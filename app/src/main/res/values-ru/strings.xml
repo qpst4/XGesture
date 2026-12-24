@@ -5934,6 +5934,7 @@
     <string name="search_panel_pinned_drag_hint">Удерживайте для сортировки</string>
     <string name="search_panel_pinned_order_title">Порядок отображения</string>
     <string name="search_panel_pinned_remove">Удалить</string>
+    <string name="search_panel_pinned_add_action">Добавить действие / ярлык</string>
     <string name="widget_panel_blur_follow_desc">Действует, когда «Следовать глобальному материалу» отключено.</string>
     <string name="widget_panel_blur_strength_title">Сила размытия</string>
     <string name="widget_panel_blur_strength_value">%1$d dp</string>

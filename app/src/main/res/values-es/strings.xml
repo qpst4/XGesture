@@ -5914,6 +5914,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="search_panel_pinned_drag_hint">Mantén pulsado para reordenar</string>
     <string name="search_panel_pinned_order_title">Orden de visualización</string>
     <string name="search_panel_pinned_remove">Quitar</string>
+    <string name="search_panel_pinned_add_action">Añadir acción / acceso directo</string>
     <string name="widget_panel_blur_follow_desc">Se aplica cuando «Seguir material global» está desactivado.</string>
     <string name="widget_panel_blur_strength_title">Intensidad del desenfoque</string>
     <string name="widget_panel_blur_strength_value">%1$d dp</string>

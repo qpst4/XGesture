@@ -5902,6 +5902,7 @@
     <string name="search_panel_pinned_drag_hint">長押しで並べ替え</string>
     <string name="search_panel_pinned_order_title">表示順</string>
     <string name="search_panel_pinned_remove">削除</string>
+    <string name="search_panel_pinned_add_action">アクション / ショートカットを追加</string>
     <string name="widget_panel_blur_follow_desc">「グローバル素材に従う」がオフのときに有効になります。</string>
     <string name="widget_panel_blur_strength_title">ぼかしの強さ</string>
     <string name="widget_panel_blur_strength_value">%1$d dp</string>

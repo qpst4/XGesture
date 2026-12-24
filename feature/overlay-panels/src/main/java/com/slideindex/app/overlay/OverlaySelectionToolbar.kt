@@ -385,10 +385,14 @@ fun OverlaySelectionToolbarPopup(
     viewportCoordinates: LayoutCoordinates? = null,
     actions: OverlaySelectionToolbarActions,
     scrollOffsetYProvider: () -> Int = { 0 },
-    viewportHeightPx: Float = Float.MAX_VALUE
+    viewportHeightPx: Float = Float.MAX_VALUE,
+    /** 是否允许在折叠选区（未选中文字）时显示：此时只展示「粘贴」和（非空时）「全选」。 */
+    allowCollapsed: Boolean = false,
 ) {
-    if (!visible || selection.collapsed || fieldCoordinates == null) return
-    val selected = selectedText(text, selection) ?: return
+    if (!visible || fieldCoordinates == null) return
+    val isCollapsed = selection.collapsed
+    if (isCollapsed && !allowCollapsed) return
+    val selected = if (isCollapsed) "" else (selectedText(text, selection) ?: return)
     val context = LocalContext.current
     val density = LocalDensity.current
     val gapPx = with(density) { 8.dp.roundToPx() }
@@ -419,6 +423,8 @@ fun OverlaySelectionToolbarPopup(
         OverlaySelectionToolbarBar(
             actions = actions,
             selectedText = selected,
+            fullTextNotEmpty = text.isNotEmpty(),
+            isCollapsed = isCollapsed,
             onCopy = {
                 copyTextToClipboard(context, selected)
                 actions.onCopy(selected)
@@ -449,6 +455,8 @@ fun OverlaySelectionToolbarPopup(
 private fun OverlaySelectionToolbarBar(
     actions: OverlaySelectionToolbarActions,
     selectedText: String,
+    fullTextNotEmpty: Boolean = selectedText.isNotEmpty(),
+    isCollapsed: Boolean = false,
     onCopy: () -> Unit,
     onCut: () -> Unit,
     onPaste: () -> Unit,
@@ -474,46 +482,50 @@ private fun OverlaySelectionToolbarBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            OverlaySelectionToolbarIcon(
-                icon = Icons.Outlined.ContentCopy,
-                contentDescription = stringResource(android.R.string.copy),
-                onClick = onCopy
-            )
-            if (actions.editable) {
+            if (!isCollapsed) {
                 OverlaySelectionToolbarIcon(
-                    icon = Icons.Outlined.ContentCut,
-                    contentDescription = stringResource(android.R.string.cut),
-                    enabled = selectedText.isNotEmpty(),
-                    onClick = onCut
+                    icon = Icons.Outlined.ContentCopy,
+                    contentDescription = stringResource(android.R.string.copy),
+                    onClick = onCopy
                 )
+            }
+            if (actions.editable) {
+                if (!isCollapsed) {
+                    OverlaySelectionToolbarIcon(
+                        icon = Icons.Outlined.ContentCut,
+                        contentDescription = stringResource(android.R.string.cut),
+                        enabled = selectedText.isNotEmpty(),
+                        onClick = onCut
+                    )
+                }
                 OverlaySelectionToolbarIcon(
                     icon = Icons.Outlined.ContentPaste,
                     contentDescription = stringResource(android.R.string.paste),
                     onClick = onPaste
                 )
             }
-            if (actions.onSelectAll != null) {
+            if (actions.onSelectAll != null && (!isCollapsed || fullTextNotEmpty)) {
                 OverlaySelectionToolbarIcon(
                     icon = Icons.Outlined.SelectAll,
                     contentDescription = stringResource(R.string.float_ball_action_select_all),
                     onClick = onSelectAll
                 )
             }
-            if (actions.showSearch && actions.onSearch != null) {
+            if (!isCollapsed && actions.showSearch && actions.onSearch != null) {
                 OverlaySelectionToolbarIcon(
                     icon = Icons.Outlined.Search,
                     contentDescription = stringResource(R.string.gesture_action_search_panel),
                     onClick = onSearch
                 )
             }
-            if (actions.showShare && actions.onShare != null) {
+            if (!isCollapsed && actions.showShare && actions.onShare != null) {
                 OverlaySelectionToolbarIcon(
                     icon = Icons.Outlined.Share,
                     contentDescription = stringResource(R.string.float_ball_action_share),
                     onClick = onShare
                 )
             }
-            if (actions.showTranslate && actions.onTranslate != null) {
+            if (!isCollapsed && actions.showTranslate && actions.onTranslate != null) {
                 OverlaySelectionToolbarIcon(
                     icon = Icons.Outlined.Translate,
                     contentDescription = stringResource(R.string.float_ball_translate_panel_title),

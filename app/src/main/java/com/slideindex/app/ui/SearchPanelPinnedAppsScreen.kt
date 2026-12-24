@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -51,21 +52,39 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.R
+import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.settings.SearchPanelPinnedAppsCodec
 import com.slideindex.app.ui.compose.appChecklistItems
 import com.slideindex.app.ui.compose.collectPickerAppsAsState
+import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffoldWithExpandableSearch
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 
+private sealed interface PinnedPreviewEntry {
+    val key: String
+    val label: String
+
+    data class App(
+        override val key: String,
+        override val label: String,
+    ) : PinnedPreviewEntry
+
+    data class Action(
+        override val key: String,
+        val action: GestureAction,
+        override val label: String,
+    ) : PinnedPreviewEntry
+}
+
 /**
- * 搜索面板「固定应用」选择页。
+ * 搜索面板「固定项目」选择页（应用 + 动作 + 快捷方式）。
  *
- * 只做一件事：从完整应用清单里勾选一批应用，顺序就是它们将来在搜索面板引擎区里的顺序。
- * 列表行复用 [appChecklistItems]（与全息启动器的应用页同一份实现），因此搜索、分身、
- * 加载/空态行为与既有选择器完全一致，不引入第二套精简列表。
+ * - 下方复用 [appChecklistItems] 支持快速批量勾选应用；
+ * - 顶部操作栏提供「添加动作 / 快捷方式」入口，复用 [GestureActionPickerScreen]；
+ * - 顶部「显示顺序」预览卡支持混合长按拖拽排序，动作/快捷方式条目带右上角移除角标。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,6 +92,7 @@ fun SearchPanelPinnedAppsScreen(
     selectedTargets: List<String>,
     onBack: () -> Unit,
     onSetSelection: (List<String>) -> Unit,
+    onAddAction: () -> Unit = {},
     /** 与搜索面板引擎区同口径的列数（预览网格用它，保证所见即所得）。 */
     columns: Int = 4,
 ) {
@@ -86,6 +106,9 @@ fun SearchPanelPinnedAppsScreen(
     }
 
     val selectedKeys = remember(selectedTargets) { selectedTargets.toSet() }
+    val selectedAppCount = remember(selectedTargets) {
+        selectedTargets.count { !SearchPanelPinnedAppsCodec.isActionTarget(it) }
+    }
     val visibleApps = remember(allApps, searchQuery) {
         val query = searchQuery.trim().lowercase()
         allApps
@@ -103,7 +126,7 @@ fun SearchPanelPinnedAppsScreen(
     val limitText = stringResource(R.string.search_panel_pinned_apps_limit, SearchPanelPinnedAppsCodec.MAX_ENTRIES)
     val sectionTitle = stringResource(
         R.string.search_panel_pinned_apps_section_count,
-        selectedKeys.size,
+        selectedAppCount,
         allApps.size,
     )
     // `LazyListScope` 里的 lambda 不是 composable，文案必须在组合期先取好。
@@ -111,18 +134,26 @@ fun SearchPanelPinnedAppsScreen(
     val emptyAppsText = stringResource(R.string.no_apps)
     val orderTitle = stringResource(R.string.search_panel_pinned_order_title)
 
-    // 已固定的应用按"显示顺序"列出：搜索框为空时，面板引擎区就是这个次序。
-    // 以前这一页只有勾选清单、顺序靠点选先后，用户看不到也调不了。
-    val orderedSelected = remember(selectedTargets, allApps) {
+    // 已固定项按"显示顺序"列出：同时包含应用、动作、快捷方式。
+    val orderedSelected = remember(selectedTargets, allApps, context) {
         val byKey = allApps.associateBy { AppTarget.encode(it.packageName, it.cloneUserId) }
-        selectedTargets.mapNotNull { key -> byKey[key]?.let { key to it.label } }
+        selectedTargets.mapNotNull { key ->
+            if (SearchPanelPinnedAppsCodec.isActionTarget(key)) {
+                val action = SearchPanelPinnedAppsCodec.decodeAction(key) ?: return@mapNotNull null
+                val label = runCatching { gestureActionLabelText(context, action) }
+                    .getOrDefault(action.type.name)
+                PinnedPreviewEntry.Action(key = key, action = action, label = label)
+            } else {
+                byKey[key]?.let { PinnedPreviewEntry.App(key = key, label = it.label) }
+            }
+        }
     }
 
-    // 存储里可能留着已卸载应用的键（用户实测：计数有、列表里找不到、也没有预览卡）。
-    // 应用列表加载完成后清一次，孤儿键不再占计数、也不再干扰预览卡。
+    // 存储里可能留着已卸载应用的键：应用列表加载完成后只清掉失效的**应用**键，
+    // 动作 / 快捷方式条目必须原样保留（它们不在 allApps 里）。
     LaunchedEffect(allApps, isLoading) {
         if (!isLoading && allApps.isNotEmpty()) {
-            val resolved = orderedSelected.map { it.first }
+            val resolved = orderedSelected.map { it.key }
             if (resolved != selectedTargets) {
                 onSetSelection(resolved)
             }
@@ -148,6 +179,14 @@ fun SearchPanelPinnedAppsScreen(
         onSearchQueryChange = { searchQuery = it },
         onBack = onBack,
         extraActions = {
+            if (selectedKeys.size < SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
+                MiuixTopBarIconButton(onClick = onAddAction) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = stringResource(R.string.search_panel_pinned_add_action),
+                    )
+                }
+            }
             if (visibleApps.isNotEmpty() && selectedKeys.size < SearchPanelPinnedAppsCodec.MAX_ENTRIES) {
                 MiuixTopBarIconButton(
                     onClick = {
@@ -202,13 +241,16 @@ fun SearchPanelPinnedAppsScreen(
                                 dragOrder = null
                             }
                         }
-                        val displayKeys = dragOrder ?: selectedTargets
+                        val entryByKey = remember(orderedSelected) {
+                            orderedSelected.associateBy { it.key }
+                        }
+                        val displayKeys = (dragOrder ?: selectedTargets).filter { it in entryByKey }
                         val columnCount = columns.coerceIn(3, 8)
                         val rowCount = ((displayKeys.size + columnCount - 1) / columnCount)
                             .coerceAtLeast(1)
                         val iconSize = com.slideindex.app.overlay.pickresult
                             .searchIconSizeForColumns(columnCount)
-                        val cellHeight = iconSize + 20.dp
+                        val cellHeight = iconSize + 24.dp
                         val gridState = rememberLazyGridState()
                         val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
                             val fromId = from.key as? String ?: return@rememberReorderableLazyGridState
@@ -231,10 +273,8 @@ fun SearchPanelPinnedAppsScreen(
                                 .height(cellHeight * rowCount),
                         ) {
                             items(displayKeys, key = { it }) { key ->
+                                val entry = entryByKey[key] ?: return@items
                                 ReorderableItem(state = reorderState, key = key) { _ ->
-                                    val label = orderedSelected
-                                        .firstOrNull { it.first == key }?.second
-                                        ?: key.substringBefore('\u0002')
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -243,29 +283,57 @@ fun SearchPanelPinnedAppsScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         // 拖动手柄只挂在图标上（和搜索引擎预览卡一致）。
-                                        Box(
-                                            modifier = Modifier.longPressDraggableHandle(
-                                                onDragStarted = {
-                                                    dragOrder = selectedTargets
-                                                    haptic.performHapticFeedback(
-                                                        HapticFeedbackType.LongPress,
+                                        Box {
+                                            Box(
+                                                modifier = Modifier.longPressDraggableHandle(
+                                                    onDragStarted = {
+                                                        dragOrder = selectedTargets
+                                                        haptic.performHapticFeedback(
+                                                            HapticFeedbackType.LongPress,
+                                                        )
+                                                    },
+                                                    onDragStopped = {
+                                                        val order = dragOrder
+                                                        if (order != null && order != selectedTargets) {
+                                                            onSetSelection(order)
+                                                        }
+                                                        haptic.performHapticFeedback(
+                                                            HapticFeedbackType.GestureEnd,
+                                                        )
+                                                    },
+                                                ),
+                                            ) {
+                                                when (entry) {
+                                                    is PinnedPreviewEntry.App ->
+                                                        PinnedPreviewIcon(entry.key, iconSize)
+                                                    is PinnedPreviewEntry.Action ->
+                                                        PinnedPreviewActionIcon(entry.action, iconSize)
+                                                }
+                                            }
+                                            if (entry is PinnedPreviewEntry.Action) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .offset(x = 4.dp, y = (-4).dp)
+                                                        .size(16.dp)
+                                                        .clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                                        .clickable {
+                                                            onSetSelection(selectedTargets.filterNot { it == entry.key })
+                                                        },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Close,
+                                                        contentDescription = stringResource(R.string.search_panel_pinned_remove),
+                                                        tint = MaterialTheme.colorScheme.onSurface,
+                                                        modifier = Modifier.size(10.dp),
                                                     )
-                                                },
-                                                onDragStopped = {
-                                                    val order = dragOrder
-                                                    if (order != null && order != selectedTargets) {
-                                                        onSetSelection(order)
-                                                    }
-                                                    haptic.performHapticFeedback(
-                                                        HapticFeedbackType.GestureEnd,
-                                                    )
-                                                },
-                                            ),
-                                        ) {
-                                            PinnedPreviewIcon(key, iconSize)
+                                                }
+                                            }
                                         }
                                         Text(
-                                            text = label,
+                                            text = entry.label,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MiuixTheme.colorScheme.onSurfaceContainer,
                                             fontSize = 10.sp,
@@ -293,6 +361,28 @@ fun SearchPanelPinnedAppsScreen(
             emptyText = emptyAppsText,
             keyOf = { AppTarget.encode(it.packageName, it.cloneUserId) },
             onToggle = { _, target -> toggle(target, target in selectedKeys) },
+        )
+    }
+}
+
+/** 预览卡里的一枚动作 / 快捷方式图标。 */
+@Composable
+private fun PinnedPreviewActionIcon(
+    action: GestureAction,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = gestureActionIcon(action),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(size * 0.56f),
         )
     }
 }

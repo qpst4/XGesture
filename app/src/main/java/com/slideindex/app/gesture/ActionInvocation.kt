@@ -55,6 +55,7 @@ object ActionInvocation {
         context: Context,
         action: GestureAction,
         settings: AppSettings,
+        longPressArmed: Boolean = false,
     ): ActionInvokeResult {
         val dependencies = OverlayDependencyAccess.overlayDependencies(context)
             ?: return ActionInvokeResult.UNAVAILABLE
@@ -79,6 +80,7 @@ object ActionInvocation {
             executor.execute(
                 action = action,
                 settings = settings,
+                longPressArmed = longPressArmed,
                 anchorRawX = pointerAnchor?.first,
                 anchorRawY = pointerAnchor?.second,
             )

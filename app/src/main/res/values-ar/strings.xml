@@ -5906,6 +5906,7 @@
     <string name="search_panel_pinned_drag_hint">اضغط مطولًا لإعادة الترتيب</string>
     <string name="search_panel_pinned_order_title">ترتيب العرض</string>
     <string name="search_panel_pinned_remove">إزالة</string>
+    <string name="search_panel_pinned_add_action">إضافة إجراء / اختصار</string>
     <string name="widget_panel_blur_follow_desc">يُطبّق عند إيقاف «اتّباع المادة العامة».</string>
     <string name="widget_panel_blur_strength_title">قوة الضبابية</string>
     <string name="widget_panel_blur_strength_value">%1$d dp</string>

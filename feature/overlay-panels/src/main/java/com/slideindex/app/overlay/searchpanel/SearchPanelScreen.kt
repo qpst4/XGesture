@@ -24,7 +24,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -227,7 +231,12 @@ internal fun shouldShowSearchSelectionToolbar(
     selectionCollapsed: Boolean,
     autoSelectedAllOnOpen: Boolean,
     keepAutoSelectAllToolbar: Boolean,
-): Boolean = !selectionCollapsed && (!autoSelectedAllOnOpen || keepAutoSelectAllToolbar)
+    manualCollapsedToolbarVisible: Boolean = false,
+): Boolean = if (selectionCollapsed) {
+    manualCollapsedToolbarVisible
+} else {
+    !autoSelectedAllOnOpen || keepAutoSelectAllToolbar
+}
 
 @Composable
 fun SearchPanelScreen(
@@ -313,17 +322,19 @@ fun SearchPanelScreen(
         .collectAsState(initial = appRepository?.getCachedAppsForSearch().orEmpty())
     val appsForSearchRevision by (appRepository?.appsForSearchRevision ?: kotlinx.coroutines.flow.flowOf(0L))
         .collectAsState(initial = 0L)
-    // 固定应用：目标键解析成当前可启动的应用（卸载 / 隐藏 / 分身删除的条目在这里就被丢掉）。
+    // 固定项：目标键解析成当前可启动的应用或动作 / 快捷方式（卸载 / 隐藏 / 分身删除的应用条目丢弃）。
     // 用 revision 当 remember key 而不是列表本身：每次重组都对比上百个 AppInfo 太贵。
     val pinnedAppTargets = settings.searchPanel.searchPanelPinnedApps
-    val pinnedApps = remember(pinnedAppTargets, appsForSearchRevision) {
-        resolvePinnedApps(appsForSearch, pinnedAppTargets)
+    val pinnedItems = remember(pinnedAppTargets, appsForSearchRevision, context) {
+        resolvePinnedItems(appsForSearch, pinnedAppTargets) { action ->
+            searchPanelDeps.pinnedActionLabel?.invoke(context, action) ?: action.type.name
+        }
     }
-    val showPinnedAppsDock = shouldShowPinnedAppsDock(
+    val showPinnedAppsDock = shouldShowPinnedItemsDock(
         mode = mode,
         query = textQuery,
         enabled = settings.searchPanelPinnedAppsEnabled,
-        pinnedApps = pinnedApps,
+        pinnedItems = pinnedItems,
     )
     var settingsCandidates by remember { mutableStateOf<List<SystemSettingsSearchEntry>>(emptyList()) }
     var contactCandidates by remember { mutableStateOf<List<ContactSearchEntry>>(emptyList()) }
@@ -964,6 +975,20 @@ fun SearchPanelScreen(
     }
 
     /**
+     * 固定项（动作 / 快捷方式）单击：先关闭搜索面板，短暂等待退出动画后再执行，
+     * 与 [runLibraryEntry] 时序一致，避免需要前台焦点的动作被搜索窗挡住。
+     */
+    fun runPinnedActionItem(item: SearchPanelPinnedItem.Action, longPressArmed: Boolean) {
+        dismissPanel()
+        coroutineScope.launch {
+            kotlinx.coroutines.delay(160)
+            runCatching {
+                searchPanelDeps.runPinnedAction?.invoke(context, item.action, longPressArmed)
+            }
+        }
+    }
+
+    /**
      * 库条目单击 / 回车首项共用：
      * 先走正常关闭流程（持久化查询词、通知取词面板等），等搜索窗退出后再执行或打开配置。
      */
@@ -1118,7 +1143,7 @@ fun SearchPanelScreen(
         }
     }
 
-    fun launchShortcutCandidate(entry: ShortcutSearchEntry, @Suppress("UNUSED_PARAMETER") longPressTriggered: Boolean) {
+    fun launchShortcutCandidate(entry: ShortcutSearchEntry, longPressTriggered: Boolean) {
         val item = TaskSwitcherMenuItem(
             label = entry.label,
             type = TaskSwitcherMenuItemType.SHORTCUT,
@@ -1128,7 +1153,7 @@ fun SearchPanelScreen(
         )
         hideSearchKeyboard()
         com.slideindex.app.overlay.searchpanel.searchPanelDeps.launchTaskShortcut
-            ?.invoke(context, entry.packageName, item)
+            ?.invoke(context, entry.packageName, item, longPressTriggered)
         dismissPanel()
     }
 
@@ -1492,9 +1517,19 @@ fun SearchPanelScreen(
                                     when (currentMode) {
                                         SearchMode.TEXT -> {
                                             val toolbarState = rememberOverlaySelectionToolbarState()
+                                            var manualCollapsedToolbarVisible by remember { mutableStateOf(false) }
+                                            val latestSelectionCollapsed by androidx.compose.runtime.rememberUpdatedState(
+                                                textFieldValue.selection.collapsed,
+                                            )
+                                            LaunchedEffect(textFieldValue.selection.collapsed) {
+                                                if (!textFieldValue.selection.collapsed) {
+                                                    manualCollapsedToolbarVisible = false
+                                                }
+                                            }
                                             val searchToolbarActions = OverlaySelectionToolbarActions(
                                                 editable = true,
                                                 onCopy = { copied ->
+                                                    manualCollapsedToolbarVisible = false
                                                     com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
                                                         context,
                                                         copied,
@@ -1510,6 +1545,7 @@ fun SearchPanelScreen(
                                                 },
                                                 onCut = {
                                                     autoSelectedAllOnOpen = false
+                                                    manualCollapsedToolbarVisible = false
                                                     textFieldValue = cutTextFieldValue(textFieldValue) { copied ->
                                                         com.slideindex.app.overlay.panels.PanelStashWriteHooks.copyText?.invoke(
                                                             context,
@@ -1524,21 +1560,61 @@ fun SearchPanelScreen(
                                                 },
                                                 onPaste = {
                                                     autoSelectedAllOnOpen = false
+                                                    manualCollapsedToolbarVisible = false
                                                     textFieldValue = pasteIntoTextFieldValue(context, textFieldValue)
                                                 },
                                                 onSelectAll = {
                                                     autoSelectedAllOnOpen = false
+                                                    manualCollapsedToolbarVisible = false
                                                     textFieldValue = textFieldValue.copy(
                                                         selection = TextRange(0, textFieldValue.text.length),
                                                     )
                                                 },
                                             )
                                             Box(
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .pointerInput(Unit) {
+                                                        // 观察长按而不消费事件：不破坏 TextField 原生光标拖动与长按选词。
+                                                        awaitEachGesture {
+                                                            val down = awaitFirstDown(
+                                                                requireUnconsumed = false,
+                                                                pass = PointerEventPass.Initial,
+                                                            )
+                                                            val timeout = viewConfiguration.longPressTimeoutMillis
+                                                            val touchSlop = viewConfiguration.touchSlop
+                                                            var moved = false
+                                                            val releasedBeforeTimeout = withTimeoutOrNull(timeout) {
+                                                                while (true) {
+                                                                    val event = awaitPointerEvent(
+                                                                        pass = PointerEventPass.Initial,
+                                                                    )
+                                                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                                                        ?: return@withTimeoutOrNull true
+                                                                    if (!change.pressed) return@withTimeoutOrNull true
+                                                                    if ((change.position - down.position).getDistance() > touchSlop) {
+                                                                        moved = true
+                                                                        return@withTimeoutOrNull true
+                                                                    }
+                                                                }
+                                                            }
+                                                            if (releasedBeforeTimeout == null && !moved) {
+                                                                if (latestSelectionCollapsed) {
+                                                                    autoSelectedAllOnOpen = false
+                                                                    manualCollapsedToolbarVisible = true
+                                                                }
+                                                            }
+                                                        }
+                                                    },
                                             ) {
                                                 TextField(
                                                     value = textFieldValue,
                                                     onValueChange = { updated ->
+                                                        if (updated.text != textFieldValue.text ||
+                                                            updated.selection != textFieldValue.selection
+                                                        ) {
+                                                            manualCollapsedToolbarVisible = false
+                                                        }
                                                         applyTextFieldInput(updated)
                                                     },
                                                     modifier = Modifier
@@ -1712,12 +1788,14 @@ fun SearchPanelScreen(
                                                         selectionCollapsed = textFieldValue.selection.collapsed,
                                                         autoSelectedAllOnOpen = autoSelectedAllOnOpen,
                                                         keepAutoSelectAllToolbar = settings.searchPanelSelectAllToolbar,
+                                                        manualCollapsedToolbarVisible = manualCollapsedToolbarVisible,
                                                     ),
                                                     selection = textFieldValue.selection,
                                                     text = textFieldValue.text,
                                                     textLayoutResult = toolbarState.textLayoutResult,
                                                     fieldCoordinates = toolbarState.fieldCoordinates,
                                                     actions = searchToolbarActions,
+                                                    allowCollapsed = true,
                                                 )
                                             }
                                         }
@@ -2168,11 +2246,12 @@ fun SearchPanelScreen(
                                         bottomPadding = SearchPanelEngineDockTopPadding,
                                     ) {
                                         SearchPanelPinnedAppsDock(
-                                            apps = pinnedApps,
+                                            items = pinnedItems,
                                             settings = settings,
                                             columns = settings.searchEngineGridColumns,
                                             onLaunchApp = ::launchAppCandidate,
                                             onAppQuickAction = ::handleAppQuickAction,
+                                            onRunAction = ::runPinnedActionItem,
                                         )
                                     }
                                 } else if (settings.searchPanelShowEngines) {

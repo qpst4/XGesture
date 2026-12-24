@@ -57,7 +57,7 @@ class SearchPanelDependencies {
     var isAppPaused: ((Context, AppInfo) -> Boolean)? = null
     var setAppPaused: (suspend (Context, AppInfo, Boolean) -> Boolean)? = null
     var launchAppFromSearch: (suspend (Context, AppInfo, Boolean) -> Boolean)? = null
-    var launchTaskShortcut: ((Context, String, Any) -> Unit)? = null
+    var launchTaskShortcut: ((Context, String, Any, Boolean) -> Unit)? = null
     var launchSystemSetting:
         ((Context, SystemSettingsSearchEntry, AppSettings, Boolean) -> Boolean)? = null
 
@@ -81,6 +81,14 @@ class SearchPanelDependencies {
 
     /** 切换面板底部搜索引擎区显隐。 */
     var setSearchPanelShowEngines: (suspend (Context, Boolean) -> Unit)? = null
+
+    // ---------------------------------------------------------------- 固定项（动作与快捷方式）
+
+    /** 返回固定项动作 / 快捷方式的显示名称；null = 未接线（退回枚举名）。 */
+    var pinnedActionLabel: ((Context, com.slideindex.app.gesture.GestureAction) -> String)? = null
+
+    /** 执行固定项动作 / 快捷方式；`longPressArmed = true` 用于快捷方式长按按启动策略小窗/全屏打开。 */
+    var runPinnedAction: ((Context, com.slideindex.app.gesture.GestureAction, Boolean) -> Unit)? = null
 }
 
 /**

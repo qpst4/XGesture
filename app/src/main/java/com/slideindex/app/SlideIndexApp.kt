@@ -662,6 +662,28 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         searchPanelDepsImpl.setSearchPanelShowEngines = { _, enabled ->
             deps.settingsRepository.setSearchPanelShowEngines(enabled)
         }
+        searchPanelDepsImpl.pinnedActionLabel = { ctx, action ->
+            runCatching {
+                com.slideindex.app.ui.gesturepicker.gestureActionLabelText(ctx, action)
+            }.getOrDefault(action.type.name)
+        }
+        searchPanelDepsImpl.runPinnedAction = { ctx, action, longPressArmed ->
+            if (action is com.slideindex.app.gesture.GestureAction.FloatComponent) {
+                runCatching {
+                    ctx.startActivity(
+                        com.slideindex.app.service.SearchLibraryConfigTrampolineActivity
+                            .createRunIntent(ctx, action),
+                    )
+                }
+            } else {
+                com.slideindex.app.gesture.ActionInvocation.invoke(
+                    ctx,
+                    action,
+                    deps.settingsRepository.readSnapshot(),
+                    longPressArmed = longPressArmed,
+                )
+            }
+        }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.dispatchTapAsync = { x, y, onFinished ->
             com.slideindex.app.util.InputTapUtil.dispatchTapAsync(x, y, onFinished = onFinished)
         }
@@ -947,12 +969,18 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
                     longPress,
                 )
             }
-        searchPanelDepsImpl.launchTaskShortcut = { ctx, pkg, item ->
-            com.slideindex.app.util.AppShortcutLoader.launchShortcut(
-                ctx,
-                pkg,
-                item as com.slideindex.app.overlay.TaskSwitcherMenuItem,
-            )
+        searchPanelDepsImpl.launchTaskShortcut = { ctx, pkg, item, longPressArmed ->
+            val shortcutItem = item as com.slideindex.app.overlay.TaskSwitcherMenuItem
+            val settings = deps.settingsRepository.readSnapshot()
+            if (!settings.shouldLaunchFullscreen(longPressTriggered = longPressArmed) &&
+                com.slideindex.app.util.FreeWindowBootstrap.run(ctx, pkg, settings) {
+                    com.slideindex.app.util.AppShortcutLoader.launchShortcut(ctx, pkg, shortcutItem)
+                }
+            ) {
+                Unit
+            } else {
+                com.slideindex.app.util.AppShortcutLoader.launchShortcut(ctx, pkg, shortcutItem)
+            }
         }
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.closeCNoticePanel = {
             com.slideindex.app.overlay.CNoticeOverlayWindow.closePanel()
