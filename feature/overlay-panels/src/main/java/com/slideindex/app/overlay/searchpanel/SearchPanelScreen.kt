@@ -1599,8 +1599,8 @@ fun SearchPanelScreen(
                                                                 }
                                                             }
                                                             if (releasedBeforeTimeout == null && !moved) {
+                                                                autoSelectedAllOnOpen = false
                                                                 if (latestSelectionCollapsed) {
-                                                                    autoSelectedAllOnOpen = false
                                                                     manualCollapsedToolbarVisible = true
                                                                 }
                                                             }
