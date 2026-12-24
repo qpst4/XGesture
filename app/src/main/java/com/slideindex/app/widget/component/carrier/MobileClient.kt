@@ -1,12 +1,25 @@
 package com.slideindex.app.widget.component.carrier
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import com.slideindex.app.R
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -70,8 +83,8 @@ object MobileClient {
                 cookie = cookie,
             )
             val marginJson = account.mobileMarginUrl.takeIf { it.startsWith("http") }?.let { url ->
-                runCatching { fetchJsonWithCookie(url, cookie) }.getOrNull()
-            }
+                runCatching { fetchMarginJson(context, url, cookie, account.mobileMarginBody) }.getOrNull()
+            } ?: runCatching { fetchMarginViaWebView(context, cookie) }.getOrNull()
             val balanceJson = account.mobileBalanceUrl.takeIf { it.startsWith("http") }?.let { url ->
                 runCatching { fetchJsonWithCookie(url, cookie) }.getOrNull()
             }
@@ -82,17 +95,22 @@ object MobileClient {
                 pageText = "",
                 phone = account.phone,
             )
-            val merged = mergeWithCache(parsed, existingCache)
-            if (merged.planName.isBlank() &&
-                merged.flowTotalGb == null &&
-                merged.voiceTotalMin == null &&
-                merged.balanceYuan == null
-            ) {
-                return CarrierRefreshResult.Failure(
-                    CarrierError.PARSE,
+            val hasFreshData = parsed.planName.isNotBlank() ||
+                parsed.balanceYuan != null ||
+                parsed.monthFeeYuan != null ||
+                parsed.flowTotalGb != null ||
+                parsed.voiceTotalMin != null ||
+                parsed.smsTotal != null
+            if (!hasFreshData) {
+                Log.w(
+                    TAG,
+                    "no fresh mobile data fetched (marginUrl=${account.mobileMarginUrl.isNotBlank()} balanceUrl=${account.mobileBalanceUrl.isNotBlank()})",
+                )
+                return CarrierRefreshResult.AuthExpired(
                     context.getString(R.string.carrier_error_mobile_parse),
                 )
             }
+            val merged = mergeWithCache(parsed, existingCache)
             CarrierRefreshResult.Success(merged)
         }.getOrElse {
             Log.w(TAG, "fetch failed", it)
@@ -103,20 +121,175 @@ object MobileClient {
         }
     }
 
-    private fun fetchJsonWithCookie(url: String, cookie: String): JSONObject? {
-        val req = Request.Builder()
+    private fun fetchMarginJson(
+        context: Context,
+        url: String,
+        cookie: String,
+        capturedBody: String,
+    ): JSONObject? {
+        // 新版移动 uniApi/getNewMarginInfo 强制校验前端 JS 动态请求头，
+        // 直接走离屏 WebView 触发官方页面请求，避免每次先发无意义的 400 非法请求。
+        if (url.contains("uniApi/getNewMarginInfo")) {
+            return fetchMarginViaWebView(context, cookie)
+        }
+        val body = capturedBody.takeIf { it.isNotBlank() } ?: ""
+        val postResult = fetchJsonWithCookie(url, cookie, postJsonBody = body)
+        if (postResult != null && postResult.optInt("status", 200) < 400) return postResult
+        return fetchMarginViaWebView(context, cookie)
+    }
+
+    /**
+     * 离屏 WebView 兜底：带上已存 Cookie 打开 `newHome`，让移动页面自己的 JS
+     * 计算最新的 csrf-token 与动态风控头，拦截 `getNewMarginInfo` 响应后立刻销毁 WebView。
+     */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun fetchMarginViaWebView(context: Context, cookie: String): JSONObject? {
+        val appContext = context.applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+        val resultRef = AtomicReference<JSONObject?>(null)
+        val latch = CountDownLatch(1)
+        val webViewRef = AtomicReference<WebView?>(null)
+        val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val hookScript = """
+            (function() {
+              if (window.__xgMarginOnlyHooked) return;
+              window.__xgMarginOnlyHooked = true;
+              function match(u) { return u && u.indexOf('getNewMarginInfo') >= 0; }
+              const origFetch = window.fetch;
+              if (origFetch) {
+                window.fetch = async function(...args) {
+                  const resp = await origFetch.apply(this, args);
+                  try {
+                    const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+                    if (match(rawUrl)) {
+                      resp.clone().text().then(t => window.XGestureMargin.onCaptured(t));
+                    }
+                  } catch (e) {}
+                  return resp;
+                };
+              }
+              const origOpen = XMLHttpRequest.prototype.open;
+              XMLHttpRequest.prototype.open = function(method, url) {
+                this.__xgUrl = url || '';
+                return origOpen.apply(this, arguments);
+              };
+              const origSend = XMLHttpRequest.prototype.send;
+              XMLHttpRequest.prototype.send = function() {
+                const self = this;
+                self.addEventListener('load', function() {
+                  try {
+                    if (match(self.__xgUrl) && self.responseText) {
+                      window.XGestureMargin.onCaptured(self.responseText);
+                    }
+                  } catch (e) {}
+                });
+                return origSend.apply(this, arguments);
+              };
+            })();
+        """.trimIndent()
+
+        fun complete(json: JSONObject?) {
+            if (!finished.compareAndSet(false, true)) return
+            resultRef.set(json)
+            latch.countDown()
+        }
+
+        mainHandler.post {
+            runCatching {
+                val cm = CookieManager.getInstance()
+                cm.setAcceptCookie(true)
+                cookie.split(";").forEach { part ->
+                    val trimmed = part.trim()
+                    if (trimmed.isNotEmpty()) {
+                        cm.setCookie("https://wx.10086.cn", trimmed)
+                    }
+                }
+                cm.flush()
+
+                val wv = WebView(appContext).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    cm.setAcceptThirdPartyCookies(this, true)
+                    addJavascriptInterface(
+                        object {
+                            @JavascriptInterface
+                            fun onCaptured(payload: String) {
+                                val decoded = aesDecryptHexIfNeeded(payload)
+                                val json = runCatching { JSONObject(decoded) }.getOrNull()
+                                if (json != null && json.optInt("status", 200) < 400) {
+                                    Log.d(TAG, "webview captured getNewMarginInfo len=${decoded.length}")
+                                    complete(json)
+                                }
+                            }
+                        },
+                        "XGestureMargin",
+                    )
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                            view?.evaluateJavascript(hookScript, null)
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            view?.evaluateJavascript(hookScript, null)
+                        }
+
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): Boolean = false
+                    }
+                    loadUrl(HOME_URL)
+                }
+                webViewRef.set(wv)
+            }.onFailure {
+                Log.w(TAG, "webview margin fetch init failed", it)
+                complete(null)
+            }
+        }
+
+        val completed = runCatching { latch.await(12, TimeUnit.SECONDS) }.getOrDefault(false)
+        if (!completed) {
+            Log.d(TAG, "webview margin fetch timed out")
+        }
+        mainHandler.post {
+            webViewRef.getAndSet(null)?.let { wv ->
+                runCatching {
+                    wv.stopLoading()
+                    wv.removeJavascriptInterface("XGestureMargin")
+                    wv.destroy()
+                }
+            }
+        }
+        return resultRef.get()
+    }
+
+    private fun fetchJsonWithCookie(
+        url: String,
+        cookie: String,
+        postJsonBody: String? = null,
+    ): JSONObject? {
+        val builder = Request.Builder()
             .url(url)
             .header("User-Agent", UA)
             .header("Accept", "application/json, text/plain, */*")
             .header("X-Requested-With", "XMLHttpRequest")
             .header("Referer", HOME_URL)
             .header("Cookie", cookie)
-            .get()
-            .build()
+        val req = if (postJsonBody != null) {
+            builder
+                .header("Origin", "https://wx.10086.cn")
+                .post(postJsonBody.toRequestBody("application/json; charset=UTF-8".toMediaType()))
+                .build()
+        } else {
+            builder.get().build()
+        }
+        val method = if (postJsonBody != null) "POST" else "GET"
         client.newCall(req).execute().use { resp ->
             val raw = resp.body.string()
             val decoded = aesDecryptHexIfNeeded(raw)
-            Log.d(TAG, "GET ${url.substringBefore('?')} status=${resp.code} preview=${decoded.take(140)}")
+            val bodyLen = postJsonBody?.length ?: 0
+            Log.d(TAG, "$method ${url.substringBefore('?')} status=${resp.code} bodyLen=$bodyLen preview=${decoded.take(140)}")
             if (!decoded.trimStart().startsWith("{")) return null
             return JSONObject(decoded)
         }

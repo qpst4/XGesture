@@ -907,6 +907,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
     var capturedMainPlan by remember { mutableStateOf<String?>(null) }
     var capturedMargin by remember { mutableStateOf<String?>(null) }
     var capturedMarginUrl by remember { mutableStateOf("") }
+    var capturedMarginBody by remember { mutableStateOf("") }
     var capturedBalance by remember { mutableStateOf<String?>(null) }
     var capturedBalanceUrl by remember { mutableStateOf("") }
     var capturedNames by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -929,15 +930,49 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
             }
             return null;
           }
+          function resolveUrl(url) {
+            try { return new URL(url, location.href).href; } catch (e) { return url || ''; }
+          }
+          function serializeBody(b) {
+            try {
+              if (!b) return '';
+              if (typeof b === 'string') return b;
+              if (typeof URLSearchParams !== 'undefined' && b instanceof URLSearchParams) return b.toString();
+              if (typeof FormData !== 'undefined' && b instanceof FormData) {
+                const p = new URLSearchParams();
+                b.forEach((v, k) => p.append(k, String(v)));
+                return p.toString();
+              }
+              return '';
+            } catch (e) { return ''; }
+          }
+          function headerMeta(headers) {
+            try {
+              if (!headers) return '';
+              const names = [];
+              if (typeof headers.forEach === 'function') {
+                headers.forEach((_, k) => names.push(k));
+              } else if (Array.isArray(headers)) {
+                headers.forEach(pair => { if (pair && pair[0]) names.push(pair[0]); });
+              } else {
+                Object.keys(headers).forEach(k => names.push(k));
+              }
+              return names.join(',');
+            } catch (e) { return ''; }
+          }
           const origFetch = window.fetch;
           if (origFetch) {
             window.fetch = async function(...args) {
+              const init = args[1] || {};
+              const reqBody = serializeBody(init.body);
+              const meta = (init.method || 'GET') + ' hdr=[' + headerMeta(init.headers) + ']';
               const resp = await origFetch.apply(this, args);
               try {
-                const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+                const rawUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+                const url = resolveUrl(rawUrl);
                 const kind = matchKind(url);
                 if (kind) {
-                  resp.clone().text().then(t => window.XGestureCarrier.onApiCaptured(kind, url, t));
+                  resp.clone().text().then(t => window.XGestureCarrier.onApiCaptured(kind, url, t, reqBody, meta));
                 }
               } catch (e) {}
               return resp;
@@ -945,17 +980,28 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
           }
           const origOpen = XMLHttpRequest.prototype.open;
           XMLHttpRequest.prototype.open = function(method, url) {
-            this.__xgUrl = url;
+            this.__xgMethod = method || 'GET';
+            this.__xgUrl = resolveUrl(url);
+            this.__xgHdrs = [];
             return origOpen.apply(this, arguments);
           };
+          const origSetHdr = XMLHttpRequest.prototype.setRequestHeader;
+          XMLHttpRequest.prototype.setRequestHeader = function(name, value) {
+            try {
+              if (this.__xgHdrs && name) this.__xgHdrs.push(name);
+            } catch (e) {}
+            return origSetHdr.apply(this, arguments);
+          };
           const origSend = XMLHttpRequest.prototype.send;
-          XMLHttpRequest.prototype.send = function() {
+          XMLHttpRequest.prototype.send = function(body) {
             const self = this;
+            const reqBody = serializeBody(body);
+            const meta = (self.__xgMethod || 'GET') + ' hdr=[' + ((self.__xgHdrs || []).join(',')) + ']';
             self.addEventListener('load', function() {
               try {
                 const kind = matchKind(self.__xgUrl || '');
                 if (kind && self.responseText) {
-                  window.XGestureCarrier.onApiCaptured(kind, self.__xgUrl || '', self.responseText);
+                  window.XGestureCarrier.onApiCaptured(kind, self.__xgUrl || '', self.responseText, reqBody, meta);
                 }
               } catch (e) {}
             });
@@ -993,20 +1039,29 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
-                            fun onApiCaptured(kind: String, url: String, payload: String) {
-                                when (kind) {
-                                    "getMainPlan" -> capturedMainPlan = payload
-                                    "getNewMarginInfo" -> {
-                                        capturedMargin = payload
-                                        if (url.startsWith("http")) capturedMarginUrl = url
-                                    }
-                                    "fareBalance", "accountFeeBalanceQuery" -> {
-                                        capturedBalance = payload
-                                        if (url.startsWith("http")) capturedBalanceUrl = url
-                                    }
+                            fun onApiCaptured(kind: String, url: String, payload: String, reqBody: String, meta: String) {
+                                val normalizedUrl = when {
+                                    url.startsWith("http") -> url
+                                    url.startsWith("//") -> "https:$url"
+                                    url.startsWith("/") -> "https://wx.10086.cn$url"
+                                    else -> ""
                                 }
-                                if (kind !in capturedNames) {
-                                    capturedNames = capturedNames + kind
+                                post {
+                                    when (kind) {
+                                        "getMainPlan" -> capturedMainPlan = payload
+                                        "getNewMarginInfo" -> {
+                                            capturedMargin = payload
+                                            if (normalizedUrl.isNotBlank()) capturedMarginUrl = normalizedUrl
+                                            if (reqBody.isNotBlank()) capturedMarginBody = reqBody
+                                        }
+                                        "fareBalance", "accountFeeBalanceQuery" -> {
+                                            capturedBalance = payload
+                                            if (normalizedUrl.isNotBlank()) capturedBalanceUrl = normalizedUrl
+                                        }
+                                    }
+                                    if (kind !in capturedNames) {
+                                        capturedNames = capturedNames + kind
+                                    }
                                 }
                             }
                         },
@@ -1108,6 +1163,7 @@ private fun MobileLoginCard(onSuccess: () -> Unit) {
                                 label = nextLabel,
                                 mobileCookies = freshCookies,
                                 mobileMarginUrl = capturedMarginUrl,
+                                mobileMarginBody = capturedMarginBody,
                                 mobileBalanceUrl = capturedBalanceUrl,
                             )
                             if (!CarrierCredentialStore.upsertAccount(context, account)) {

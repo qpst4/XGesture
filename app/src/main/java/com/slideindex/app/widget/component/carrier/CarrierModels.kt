@@ -58,6 +58,7 @@ data class CarrierAccount(
     // Mobile
     val mobileCookies: String = "",
     val mobileMarginUrl: String = "",
+    val mobileMarginBody: String = "",
     val mobileBalanceUrl: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -79,6 +80,7 @@ data class CarrierAccount(
         put("telecomUseSmsChannel", telecomUseSmsChannel)
         put("mobileCookies", mobileCookies)
         put("mobileMarginUrl", mobileMarginUrl)
+        put("mobileMarginBody", mobileMarginBody)
         put("mobileBalanceUrl", mobileBalanceUrl)
     }
 
@@ -110,6 +112,7 @@ data class CarrierAccount(
                 telecomUseSmsChannel = obj.optBoolean("telecomUseSmsChannel", false),
                 mobileCookies = obj.optString("mobileCookies", ""),
                 mobileMarginUrl = obj.optString("mobileMarginUrl", ""),
+                mobileMarginBody = obj.optString("mobileMarginBody", ""),
                 mobileBalanceUrl = obj.optString("mobileBalanceUrl", ""),
             )
         }
