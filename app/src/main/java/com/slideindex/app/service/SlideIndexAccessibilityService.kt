@@ -165,6 +165,39 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         }
         edgeOverlayHost?.onAccessibilityEvent(event)
         when (event.eventType) {
+            AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
+                val source = event.source
+                if (source != null) {
+                    val pkg = event.packageName?.toString()
+                    val cls = source.className?.toString().orEmpty()
+                    val editable = source.isEditable ||
+                        cls.contains("EditText", ignoreCase = true) ||
+                        cls.contains("TextInputEditText", ignoreCase = true) ||
+                        cls.contains("AutoCompleteTextView", ignoreCase = true) ||
+                        cls.contains("SearchAutoComplete", ignoreCase = true)
+                    val rect = android.graphics.Rect()
+                    source.getBoundsInScreen(rect)
+                    val fieldRect = rect.takeIf { it.width() > 0 && it.height() > 0 }
+                    InjectTextQuickInputWindow.onViewFocused(
+                        packageName = pkg,
+                        fieldRect = fieldRect,
+                        isEditable = editable,
+                    )
+                    if (editable && !source.isPassword) {
+                        val text = source.text?.toString() ?: event.text.joinToString("")
+                        val rawStart = source.textSelectionStart
+                        val cursor = if (rawStart in 0..text.length) rawStart else text.length
+                        InjectTextQuickInputWindow.onFocusedEditable(
+                            service = this,
+                            packageName = pkg,
+                            text = text,
+                            cursor = cursor,
+                            fieldRect = fieldRect,
+                        )
+                    }
+                    source.recycle()
+                }
+            }
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
                 // 快速输入：监听任意应用输入框文本变化，匹配触发词后弹出候选悬浮窗。
                 // 只认输入框（可编辑节点 / EditText 系）：普通 TextView 的文本变化不能当成输入内容。
@@ -194,6 +227,10 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 InjectTextQuickInputWindow.onWindowStateChanged(
                     event.packageName?.toString(),
                 )
+                InjectTextQuickInputWindow.onForegroundChanged(
+                    this,
+                    event.packageName?.toString(),
+                )
                 // 打开新 app / 页内弹层 / 看大图 的必经事件。
                 // 1) 事件包名可信时直接播种缓存（零 IPC）；
                 // 2) 不可信事件（Dialog/PopupWindow/SystemUI/隐藏状态栏）在缓存仍新鲜时不主动
@@ -212,6 +249,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 handleImeWindowsChanged()
             }
             AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
+                InjectTextQuickInputWindow.onWindowsChanged(this)
                 // 注意：这里**不**失效前台包名缓存。WINDOWS_CHANGED 由输入法/弹窗/Toast 高频触发，
                 // 用它失效会让缓存失去意义；前台正确性由 WINDOW_STATE_CHANGED + TTL 双重保证。
                 foregroundTracker.handleWindowsChanged()

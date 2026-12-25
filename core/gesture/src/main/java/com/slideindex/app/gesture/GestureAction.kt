@@ -408,6 +408,14 @@ enum class GestureActionType(val id: Int) {
 
     /** 「即圈即搜」：通过移植自 MiCTS 的 LSPosed 链路唤起 Google Circle to Search。 */
     CIRCLE_TO_SEARCH(170),
+    /** 「快速记待办」：直接打开待办页的新建待办悬浮窗。 */
+    QUICK_TODO(171),
+
+    /** 「待办识别」：识别屏幕文字并按规则/AI 场景新建待办。 */
+    TODO_RECOGNIZE(172),
+
+    /** 「语音转待办」：录音并离线转文字，再由 AI 生成待办。 */
+    VOICE_TODO(173),
     ;
 
     companion object {
@@ -1247,6 +1255,21 @@ sealed class GestureAction {
         override val payload = ""
     }
 
+    data object QuickTodo : GestureAction() {
+        override val type = GestureActionType.QUICK_TODO
+        override val payload = ""
+    }
+
+    data object TodoRecognize : GestureAction() {
+        override val type = GestureActionType.TODO_RECOGNIZE
+        override val payload = ""
+    }
+
+    data object VoiceTodo : GestureAction() {
+        override val type = GestureActionType.VOICE_TODO
+        override val payload = ""
+    }
+
     /** Opens the float-ball clipboard tab via [com.slideindex.app.overlay.FloatBallStashPanel]. */
     data object ClipboardPanel : GestureAction() {
         override val type = GestureActionType.OPEN_CLIPBOARD_PANEL
@@ -1995,6 +2018,9 @@ sealed class GestureAction {
                 GestureActionType.WIDGET_POPUP_OVERLAY -> WidgetPopupOverlay(payload)
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel
                 GestureActionType.PIN_COLLAGE -> PinCollage
+                GestureActionType.QUICK_TODO -> QuickTodo
+                GestureActionType.TODO_RECOGNIZE -> TodoRecognize
+                GestureActionType.VOICE_TODO -> VoiceTodo
                 GestureActionType.OPEN_CLIPBOARD_PANEL -> ClipboardPanel
                 GestureActionType.OPEN_CLIPBOARD_FLOAT -> ClipboardFloat
                 GestureActionType.CLIPBOARD_PICK -> ClipboardPick

@@ -325,6 +325,17 @@ internal fun GestureSession.handleClassifiedGesture(
         // 「移动屏幕」只走持续触发；松手时才分类到这里说明没有拖动阶段，直接收尾。
         GestureAction.MoveScreen -> endSession()
 
+        GestureAction.QuickTodo, GestureAction.TodoRecognize, GestureAction.VoiceTodo -> {
+            sessionCallbacks.hapticConfirmLaunch()
+            sessionActionExecutor.execute(
+                action,
+                sessionSettings,
+                anchorRawX = rawX,
+                anchorRawY = rawY,
+            )
+            endSession()
+        }
+
         // 组合动作：交给执行器顺序执行。
         is GestureAction.Composite, is GestureAction.CompositeRef ->
             sessionActionExecutor.execute(action, sessionSettings, anchorRawX = rawX, anchorRawY = rawY)

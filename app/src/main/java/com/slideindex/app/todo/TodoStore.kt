@@ -1,0 +1,430 @@
+package com.slideindex.app.todo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+
+object TodoStore {
+    const val PREFS_NAME = "todo_prefs"
+    private const val KEY_ITEMS = "items"
+    private const val KEY_TAGS = "tags"
+    private const val KEY_SLOTS = "slots"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun newId(): String = UUID.randomUUID().toString()
+
+    fun loadItems(context: Context): List<TodoItem> {
+        val raw = prefs(context).getString(KEY_ITEMS, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    add(parseItem(obj))
+                }
+            }.sortedWith(
+                compareBy<TodoItem>({ !it.pinned }, { it.completed }, { it.order }, { it.createdAtEpochMs }),
+            )
+        }.getOrDefault(emptyList())
+    }
+
+    fun loadTags(context: Context): List<TodoTag> {
+        val raw = prefs(context).getString(KEY_TAGS, null)
+        if (raw == null) {
+            val defaults = defaultTags()
+            saveTags(context, defaults)
+            return defaults
+        }
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString("id")
+                    val name = obj.optString("name")
+                    if (id.isNotBlank() && name.isNotBlank()) {
+                        add(TodoTag(id, name, obj.optLong("color", 0xFF5B8DEF)))
+                    }
+                }
+            }
+        }.getOrDefault(defaultTags())
+    }
+
+    private fun defaultTags(): List<TodoTag> = listOf(
+        TodoTag("work", "工作", 0xFF5B8DEF), // i18n-ignore
+        TodoTag("pickup", "取件码", 0xFFE59A3A), // i18n-ignore
+        TodoTag("memo", "备忘", 0xFF9B7BE8), // i18n-ignore
+        TodoTag("todo", "待办", 0xFF43B581), // i18n-ignore
+        TodoTag("life", "生活", 0xFFE86B8C), // i18n-ignore
+        TodoTag("meeting", "会议", 0xFF39B8C8), // i18n-ignore
+    )
+
+    fun saveTags(context: Context, tags: List<TodoTag>) {
+        val array = JSONArray()
+        tags.forEach { tag ->
+            array.put(JSONObject().put("id", tag.id).put("name", tag.name).put("color", tag.colorArgb))
+        }
+        prefs(context).edit().putString(KEY_TAGS, array.toString()).apply()
+    }
+
+
+    fun loadSlots(context: Context): List<TodoTimeSlot> {
+        val raw = prefs(context).getString(KEY_SLOTS, null)
+        if (raw != null) {
+            val parsed = runCatching {
+                val array = JSONArray(raw)
+                buildList {
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        add(
+                            TodoTimeSlot(
+                                id = obj.optString("id").ifBlank { newId() },
+                                kind = runCatching { TodoSlotKind.valueOf(obj.optString("kind")) }
+                                    .getOrDefault(TodoSlotKind.RELATIVE),
+                                minutes = obj.optInt("minutes", 60),
+                                dayOffset = obj.optInt("dayOffset", 0),
+                                hour = obj.optInt("hour", 9),
+                                minute = obj.optInt("minute", 0),
+                            ),
+                        )
+                    }
+                }
+            }.getOrNull()
+            if (parsed != null) return parsed
+        }
+        val defaults = listOf(
+            TodoTimeSlot("slot_15", minutes = 15),
+            TodoTimeSlot("slot_30", minutes = 30),
+            TodoTimeSlot("slot_60", minutes = 60),
+            TodoTimeSlot("slot_120", minutes = 120),
+            TodoTimeSlot("slot_180", minutes = 180),
+            TodoTimeSlot("slot_360", minutes = 360),
+            TodoTimeSlot("slot_720", minutes = 720),
+        )
+        saveSlots(context, defaults)
+        return defaults
+    }
+
+    fun saveSlots(context: Context, slots: List<TodoTimeSlot>) {
+        val array = JSONArray()
+        slots.forEach { slot ->
+            array.put(
+                JSONObject()
+                    .put("id", slot.id)
+                    .put("kind", slot.kind.name)
+                    .put("minutes", slot.minutes)
+                    .put("dayOffset", slot.dayOffset)
+                    .put("hour", slot.hour)
+                    .put("minute", slot.minute),
+            )
+        }
+        prefs(context).edit().putString(KEY_SLOTS, array.toString()).apply()
+    }
+
+    fun upsertSlot(context: Context, slot: TodoTimeSlot) {
+        val slots = loadSlots(context).toMutableList()
+        val index = slots.indexOfFirst { it.id == slot.id }
+        if (index >= 0) slots[index] = slot else slots.add(slot)
+        saveSlots(context, slots)
+    }
+
+
+    fun loadPreferences(context: Context): TodoPreferences = prefs(context).let { p ->
+        val share = runCatching {
+            TodoShareMode.valueOf(p.getString("pref_share_mode", TodoShareMode.EDIT.name) ?: TodoShareMode.EDIT.name)
+        }.getOrDefault(TodoShareMode.EDIT)
+        TodoPreferences(
+            calendarSync = p.getBoolean("pref_calendar_sync", true),
+            deleteSync = p.getBoolean("pref_delete_sync", true),
+            completeSync = p.getBoolean("pref_complete_sync", true),
+            shareMode = share,
+            itemBackgroundColorEnabled = p.getBoolean("pref_item_color_enabled", false),
+            showItemDateTime = p.getBoolean("pref_item_show_datetime", false),
+            colorNow = p.getLong("pref_color_now", 0xFFE86B7A),
+            colorPlan = p.getLong("pref_color_plan", 0xFF5B8DEF),
+            colorSoon = p.getLong("pref_color_soon", 0xFFE6A23C),
+            colorLater = p.getLong("pref_color_later", 0xFF9AA4B2),
+        )
+    }
+
+    fun savePreferences(context: Context, value: TodoPreferences) {
+        prefs(context).edit()
+            .putBoolean("pref_calendar_sync", value.calendarSync)
+            .putBoolean("pref_delete_sync", value.deleteSync)
+            .putBoolean("pref_complete_sync", value.completeSync)
+            .putString("pref_share_mode", value.shareMode.name)
+            .putBoolean("pref_item_color_enabled", value.itemBackgroundColorEnabled)
+            .putBoolean("pref_item_show_datetime", value.showItemDateTime)
+            .putLong("pref_color_now", value.colorNow)
+            .putLong("pref_color_plan", value.colorPlan)
+            .putLong("pref_color_soon", value.colorSoon)
+            .putLong("pref_color_later", value.colorLater)
+            .apply()
+    }
+
+    fun loadNotificationSettings(context: Context): TodoNotificationSettings = prefs(context).let { p ->
+        val style = runCatching {
+            TodoNotificationStyle.valueOf(
+                p.getString("notif_style", TodoNotificationStyle.SUPER_ISLAND.name)
+                    ?: TodoNotificationStyle.SUPER_ISLAND.name,
+            )
+        }.getOrDefault(TodoNotificationStyle.SUPER_ISLAND)
+        TodoNotificationSettings(
+            pinnedNotificationEnabled = p.getBoolean("notif_pinned_enabled", true),
+            autoPinOnReminder = p.getBoolean("notif_auto_pin", false),
+            autoClearSeconds = p.getInt("notif_auto_clear", 5),
+            style = style,
+            bypassSuperIslandLimit = p.getBoolean("notif_bypass_island", false),
+            xmsfBlindMs = p.getInt("notif_xmsf_ms", 100),
+            autoExpand = p.getBoolean("notif_auto_expand", true),
+            glow = p.getBoolean("notif_glow", false),
+            dragShare = p.getBoolean("notif_drag_share", true),
+            diagnosticLog = p.getBoolean("notif_diagnostic", false),
+        )
+    }
+
+    fun saveNotificationSettings(context: Context, value: TodoNotificationSettings) {
+        prefs(context).edit()
+            .putBoolean("notif_pinned_enabled", value.pinnedNotificationEnabled)
+            .putBoolean("notif_auto_pin", value.autoPinOnReminder)
+            .putInt("notif_auto_clear", value.autoClearSeconds)
+            .putString("notif_style", value.style.name)
+            .putBoolean("notif_bypass_island", value.bypassSuperIslandLimit)
+            .putInt("notif_xmsf_ms", value.xmsfBlindMs)
+            .putBoolean("notif_auto_expand", value.autoExpand)
+            .putBoolean("notif_glow", value.glow)
+            .putBoolean("notif_drag_share", value.dragShare)
+            .putBoolean("notif_diagnostic", value.diagnosticLog)
+            .apply()
+    }
+
+
+    fun loadRecognitionMode(context: Context): TodoRecognitionMode = prefs(context).let { p ->
+        runCatching {
+            TodoRecognitionMode.valueOf(p.getString("todo_recognition_mode", TodoRecognitionMode.OCR.name) ?: TodoRecognitionMode.OCR.name)
+        }.getOrDefault(TodoRecognitionMode.OCR)
+    }
+
+    fun saveRecognitionMode(context: Context, mode: TodoRecognitionMode) {
+        prefs(context).edit().putString("todo_recognition_mode", mode.name).apply()
+    }
+
+    fun upsertTag(context: Context, tag: TodoTag) {
+        val tags = loadTags(context).toMutableList()
+        val index = tags.indexOfFirst { it.id == tag.id }
+        if (index >= 0) tags[index] = tag else tags.add(tag)
+        saveTags(context, tags)
+    }
+
+    fun deleteTag(context: Context, tagId: String) {
+        saveTags(context, loadTags(context).filterNot { it.id == tagId })
+        val items = loadItems(context).map { item ->
+            if (tagId in item.tagIds) item.copy(tagIds = item.tagIds.filterNot { it == tagId }) else item
+        }
+        saveItems(context, items)
+    }
+
+    fun saveItems(context: Context, items: List<TodoItem>) {
+        val array = JSONArray()
+        items.forEach { array.put(toJson(it)) }
+        prefs(context).edit().putString(KEY_ITEMS, array.toString()).apply()
+    }
+
+    fun upsert(context: Context, item: TodoItem) {
+        val items = loadItems(context).toMutableList()
+        val index = items.indexOfFirst { it.id == item.id }
+        val stamped = item.copy(updatedAtEpochMs = System.currentTimeMillis())
+        if (index >= 0) items[index] = stamped else items.add(stamped.copy(order = items.size))
+        saveItems(context, items)
+    }
+
+    fun delete(context: Context, id: String) {
+        saveItems(context, loadItems(context).filterNot { it.id == id })
+    }
+
+    fun toggleCompleted(context: Context, id: String, completed: Boolean) {
+        val now = System.currentTimeMillis()
+        saveItems(
+            context,
+            loadItems(context).map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        completed = completed,
+                        completedAtEpochMs = if (completed) now else null,
+                        updatedAtEpochMs = now,
+                    )
+                } else {
+                    item
+                }
+            },
+        )
+    }
+
+    fun clearCompleted(context: Context) {
+        saveItems(context, loadItems(context).filterNot { it.completed })
+    }
+
+    fun clearCompletedBefore(context: Context, cutoffEpochMs: Long) {
+        saveItems(
+            context,
+            loadItems(context).filterNot { it.completed && (it.completedAtEpochMs ?: 0L) < cutoffEpochMs },
+        )
+    }
+
+    fun exportJson(context: Context): String {
+        val root = JSONObject()
+        root.put("version", 1)
+        root.put("items", JSONArray().also { array -> loadItems(context).forEach { array.put(toJson(it)) } })
+        root.put("tags", JSONArray().also { array ->
+            loadTags(context).forEach { tag ->
+                array.put(JSONObject().put("id", tag.id).put("name", tag.name).put("color", tag.colorArgb))
+            }
+        })
+        return root.toString(2)
+    }
+
+    fun exportMarkdown(context: Context): String = buildString {
+        append("# 待办\n\n") // i18n-ignore
+        loadItems(context).filterNot { it.completed }.forEach { item ->
+            append("- [ ] ").append(item.title).append('\n')
+            if (item.notes.isNotBlank()) append("  ").append(item.notes.replace("\n", "\n  ")).append('\n')
+            item.subtasks.forEach { step ->
+                append("  - [").append(if (step.done) 'x' else ' ').append("] ").append(step.title).append('\n')
+            }
+        }
+        append("\n## 已完成\n\n") // i18n-ignore
+        loadItems(context).filter { it.completed }.forEach { item ->
+            append("- [x] ").append(item.title).append('\n')
+        }
+    }
+
+    fun importJson(context: Context, raw: String): Boolean = runCatching {
+        val root = JSONObject(raw)
+        val itemsArray = root.optJSONArray("items") ?: return false
+        val items = buildList {
+            for (i in 0 until itemsArray.length()) {
+                val obj = itemsArray.optJSONObject(i) ?: continue
+                add(parseItem(obj))
+            }
+        }
+        saveItems(context, items)
+        root.optJSONArray("tags")?.let { tagsArray ->
+            val tags = buildList {
+                for (i in 0 until tagsArray.length()) {
+                    val obj = tagsArray.optJSONObject(i) ?: continue
+                    val id = obj.optString("id")
+                    val name = obj.optString("name")
+                    if (id.isNotBlank() && name.isNotBlank()) {
+                        add(TodoTag(id, name, obj.optLong("color", 0xFF5B8DEF)))
+                    }
+                }
+            }
+            if (tags.isNotEmpty()) saveTags(context, tags)
+        }
+        true
+    }.getOrDefault(false)
+
+    /** 复制到应用私有 files 目录，避免相册/选图临时授权失效。 */
+    fun importBitmap(context: Context, bitmap: Bitmap): String? = runCatching {
+        val dir = File(context.filesDir, "todo_images").apply { mkdirs() }
+        val file = File(dir, "${newId()}.jpg")
+        FileOutputStream(file).use { output ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)
+        }
+        file.absolutePath
+    }.getOrNull()
+
+    fun importImage(context: Context, uri: Uri): String? = runCatching {
+        val dir = File(context.filesDir, "todo_images").apply { mkdirs() }
+        val file = File(dir, "${newId()}.jpg")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        } ?: return null
+        file.absolutePath
+    }.getOrNull()
+
+    private fun toJson(item: TodoItem): JSONObject = JSONObject()
+        .put("id", item.id)
+        .put("title", item.title)
+        .put("notes", item.notes)
+        .put("tagIds", JSONArray(item.tagIds))
+        .put("imagePaths", JSONArray(item.imagePaths))
+        .put("audioPaths", JSONArray(item.audioPaths))
+        .put("priority", item.priority.name)
+        .put("remindAt", item.remindAtEpochMs ?: -1L)
+        .put("repeat", item.repeat.name)
+        .put("completed", item.completed)
+        .put("pinned", item.pinned)
+        .put("completedAt", item.completedAtEpochMs ?: -1L)
+        .put("createdAt", item.createdAtEpochMs)
+        .put("updatedAt", item.updatedAtEpochMs)
+        .put("order", item.order)
+        .put("subtasks", JSONArray().also { array ->
+            item.subtasks.forEach { step ->
+                array.put(
+                    JSONObject()
+                        .put("id", step.id)
+                        .put("title", step.title)
+                        .put("done", step.done),
+                )
+            }
+        })
+
+    private fun parseItem(obj: JSONObject): TodoItem {
+        val subtasks = mutableListOf<TodoSubtask>()
+        obj.optJSONArray("subtasks")?.let { array ->
+            for (i in 0 until array.length()) {
+                val step = array.optJSONObject(i) ?: continue
+                subtasks.add(
+                    TodoSubtask(
+                        id = step.optString("id").ifBlank { newId() },
+                        title = step.optString("title"),
+                        done = step.optBoolean("done", false),
+                    ),
+                )
+            }
+        }
+        val remind = obj.optLong("remindAt", -1L)
+        val completedAt = obj.optLong("completedAt", -1L)
+        return TodoItem(
+            id = obj.optString("id").ifBlank { newId() },
+            title = obj.optString("title"),
+            notes = obj.optString("notes"),
+            tagIds = obj.optJSONArray("tagIds").stringList(),
+            imagePaths = obj.optJSONArray("imagePaths").stringList(),
+            audioPaths = obj.optJSONArray("audioPaths").stringList(),
+            priority = runCatching { TodoPriority.valueOf(obj.optString("priority")) }
+                .getOrDefault(TodoPriority.IMPORTANT_NOT_URGENT),
+            remindAtEpochMs = remind.takeIf { it > 0L },
+            repeat = runCatching { TodoRepeat.valueOf(obj.optString("repeat")) }
+                .getOrDefault(TodoRepeat.NONE),
+            subtasks = subtasks,
+            completed = obj.optBoolean("completed", false),
+            pinned = obj.optBoolean("pinned", false),
+            completedAtEpochMs = completedAt.takeIf { it > 0L },
+            createdAtEpochMs = obj.optLong("createdAt", System.currentTimeMillis()),
+            updatedAtEpochMs = obj.optLong(
+                "updatedAt",
+                obj.optLong("createdAt", System.currentTimeMillis()),
+            ),
+            order = obj.optInt("order", 0),
+        )
+    }
+
+    private fun JSONArray?.stringList(): List<String> {
+        if (this == null) return emptyList()
+        return buildList {
+            for (i in 0 until length()) {
+                val value = optString(i)
+                if (value.isNotBlank()) add(value)
+            }
+        }
+    }
+}

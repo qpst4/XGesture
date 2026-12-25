@@ -393,6 +393,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.HomeMain to listOf(
         R.string.gesture_switch,
+        R.string.ai_service_models_title,
+        R.string.ai_service_recognition_title,
+        R.string.ai_service_ocr_rules_title,
         R.string.trigger_collection_title,
         R.string.gesture_app_profiles_title,
         R.string.corner_wheel_home_title,
@@ -465,6 +468,14 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.OcrModels to listOf(
         R.string.ocr_download_wifi_only,
+    ),
+    AppNavKey.AiServiceRecognition to listOf(
+        R.string.ai_recognition_switch_title,
+        R.string.ai_recognition_provider,
+        R.string.ai_recognition_model,
+        R.string.ai_recognition_scenes,
+        R.string.ai_recognition_pick_image,
+        R.string.ai_recognition_voice,
     ),
     AppNavKey.PhysicalKeySettings to listOf(
         R.string.physical_key_enable_title,
@@ -788,6 +799,26 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.inject_text_quick_entry_height,
         R.string.inject_text_section_entries,
     ),
+    AppNavKey.TodoPreferences to listOf(
+        R.string.todo_calendar_sync,
+        R.string.todo_delete_sync,
+        R.string.todo_complete_sync,
+        R.string.todo_item_background_color,
+        R.string.todo_show_item_datetime,
+    ),
+    AppNavKey.TodoNotificationSettings to listOf(
+        R.string.todo_notify_pinned_enable,
+        R.string.todo_notify_reminder_auto_pin,
+        R.string.todo_notify_bypass,
+        R.string.todo_notify_auto_expand,
+        R.string.todo_notify_glow,
+        R.string.todo_notify_drag_share,
+        R.string.todo_notify_diag,
+    ),
+    AppNavKey.TodoRecognitionSettings to listOf(
+        R.string.todo_recognition_link_ocr,
+        R.string.todo_recognition_link_ai,
+    ),
     AppNavKey.ExtensionExternalInvocations to listOf(
         R.string.launcher_shortcut_menu_entry_title,
     ),
@@ -801,6 +832,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.ExtensionHub to listOf(
         R.string.drag_drop_flow_title,
         R.string.link_dispatch_title,
+        R.string.todo_title,
         R.string.extension_freezer_title,
         R.string.gesture_action_inject_text,
         R.string.share_sheet_settings_title,

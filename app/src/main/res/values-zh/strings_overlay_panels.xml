@@ -11,4 +11,6 @@
     <string name="smart_screenshot_freeform_hint">单指画一个闭合形状</string>
     <string name="drag_drop_flow_need_media_permission">需要「相册访问」权限才能读取拖入的图片，授权后会自动重试</string>
     <string name="drag_drop_flow_action_convert_to_image">转为图片</string>
+    <string name="float_ball_pick_source_lock">锁定来源</string>
+    <string name="float_ball_pick_source_unlock">解锁来源</string>
 </resources>

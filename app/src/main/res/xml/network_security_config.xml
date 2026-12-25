@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- AI 服务允许连接本机/局域网的 HTTP OpenAI 兼容服务（如 Ollama、vLLM、LM Studio）。 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

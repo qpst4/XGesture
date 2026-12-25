@@ -164,6 +164,23 @@ internal object SettingsSearchIndex {
         page(R.string.gesture_hint_style_wave, MainBottomNavDestination.Home, AppNavKey.HomeWaveAnimationStyle)
         page(R.string.native_engine_packs_title, MainBottomNavDestination.Home, AppNavKey.NativeEnginePacks, parent = AppNavKey.TranslateModels)
         page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick)
+        page(R.string.ai_service_models_title, MainBottomNavDestination.Home, AppNavKey.AiServiceModels)
+        page(
+            R.string.ai_service_recognition_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceRecognition,
+        )
+        page(
+            R.string.ai_scenes_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceScenes,
+            parent = AppNavKey.AiServiceRecognition,
+        )
+        page(
+            R.string.ai_service_ocr_rules_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiServiceOcrRules,
+        )
         page(R.string.physical_key_title, MainBottomNavDestination.Home, AppNavKey.PhysicalKeySettings)
         page(R.string.search_panel_settings_title, MainBottomNavDestination.Home, AppNavKey.SearchPanel)
         page(R.string.search_panel_section_apps, MainBottomNavDestination.Home, AppNavKey.SearchPanelAppSearch, parent = AppNavKey.SearchPanel)
@@ -233,6 +250,11 @@ internal object SettingsSearchIndex {
             MainBottomNavDestination.Extension,
             AppNavKey.InjectTextSettings,
         )
+        page(R.string.todo_title, MainBottomNavDestination.Extension, AppNavKey.TodoReminders)
+        page(R.string.todo_preferences_title, MainBottomNavDestination.Extension, AppNavKey.TodoPreferences)
+        page(R.string.todo_notification_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoNotificationSettings)
+        page(R.string.todo_recognition_title, MainBottomNavDestination.Extension, AppNavKey.TodoRecognitionSettings)
+
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
         page(R.string.extension_freezer_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionFreezer)

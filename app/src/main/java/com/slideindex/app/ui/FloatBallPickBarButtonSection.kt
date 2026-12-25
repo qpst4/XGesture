@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Fullscreen
@@ -142,6 +143,12 @@ private val textBarSpecs: List<BarButtonSpec> = listOf(
         R.string.float_ball_pick_bar_process_text_desc,
         Icons.Outlined.Apps,
     ),
+    BarButtonSpec(
+        PickResultTextBarButton.TODO.id,
+        R.string.float_ball_pick_bar_todo,
+        R.string.float_ball_pick_bar_todo_desc,
+        Icons.Outlined.Checklist,
+    ),
 )
 
 private val imageBarSpecs: List<BarButtonSpec> = listOf(
@@ -186,6 +193,12 @@ private val imageBarSpecs: List<BarButtonSpec> = listOf(
         R.string.float_ball_pick_bar_stash,
         R.string.float_ball_pick_bar_stash_image_desc,
         Icons.Outlined.Archive,
+    ),
+    BarButtonSpec(
+        PickResultImageBarButton.TODO.id,
+        R.string.float_ball_pick_bar_todo,
+        R.string.float_ball_pick_bar_todo_desc,
+        Icons.Outlined.Checklist,
     ),
 )
 

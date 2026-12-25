@@ -500,6 +500,28 @@ sealed interface AppNavKey : NavKey {
 /** 组合动作库（命名保存的组合）。 */
 @Serializable data object ExtensionCompositePresets : AppNavKey
 
+/** 「AI 服务」模型连接列表。 */
+@Serializable data object AiServiceModels : AppNavKey
+
+/** 「AI 服务」连接编辑；null 表示新建。 */
+@Serializable data class AiServiceConnectionEdit(val connectionId: String? = null) : AppNavKey
+
+/** 「AI 服务」AI 识别设置与测试。 */
+@Serializable data object AiServiceRecognition : AppNavKey
+
+/** 「AI 服务」识别场景列表。 */
+@Serializable data object AiServiceScenes : AppNavKey
+
+/** 「AI 服务」识别场景编辑；null 表示新建，可携带识别测试的示例草稿。 */
+@Serializable data class AiServiceSceneEdit(
+    val sceneId: String? = null,
+    val initialInput: String? = null,
+    val initialOutput: String? = null,
+) : AppNavKey
+
+/** 「AI 服务」OCR 规则配置。 */
+@Serializable data object AiServiceOcrRules : AppNavKey
+
 /** 「注入文本」管理页（面板外观 + 分组/条目库）。 */
 @Serializable data object InjectTextSettings : AppNavKey
 
@@ -538,6 +560,14 @@ sealed interface AppNavKey : NavKey {
 
 @Serializable data object GlobalIconLibrary : AppNavKey
 @Serializable data object IconThemeSettings : AppNavKey
+    @Serializable data object TodoReminders : AppNavKey
+
+    @Serializable data object TodoPreferences : AppNavKey
+
+    @Serializable data object TodoNotificationSettings : AppNavKey
+
+    @Serializable data object TodoRecognitionSettings : AppNavKey
+
     @Serializable data object ExtensionDiagnosticLogs : AppNavKey
     @Serializable data class ExtensionDiagnosticLogDetail(val fileName: String) : AppNavKey
     @Serializable data object ExtensionFreezer : AppNavKey

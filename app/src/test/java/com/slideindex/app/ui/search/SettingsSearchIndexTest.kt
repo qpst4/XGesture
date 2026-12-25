@@ -108,9 +108,7 @@ class SettingsSearchIndexTest {
         val byTab = SettingsSearchIndex.pages
             .groupingBy { it.tab }
             .fold(0) { acc, page -> acc + page.rows.size }
-        // 2026-12-21：注入文本设置页新增注入方式开关（4）、快速输入悬浮窗设置（4），Extension +8。
-        // 2026-12-23：新增独立界面主题设置页，Home +2（主题模式、图标底板）。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 783, total)
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 865, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -137,23 +135,14 @@ class SettingsSearchIndexTest {
                 //             删除「剪贴板」分组标题与入口标题重复行（Extension -2）。
                 // 2026-12-16：合并 PR #141/#142/#143 后按主分支实际行数校准（Home +1 / Library +1）；
                 //             PR #140 新增全局图标「放大量」滑条（Home +1）；
-                // 2026-12-16：扩展 hub 新增「Toast 记录」入口（Extension +1）。
-                // 2026-12-18：搜索「动作与组件」开关入口 + 展示样式各加一行（Home +2）。
-                // 2026-12-18：面板行为新增「全选文本弹出编辑胶囊」一行（Home +1）。
-                // 2026-12-18：震动页新增「Dock 栏震动」一行（Home +1）。
-                // 2026-12-19：Toast 记录入口从扩展 hub 移入通知滤盒三点菜单（Extension -1）。
-                // 2026-12-19：圆环启动器删除「位置」搜索行（Library -1）。
-                // 2026-12-19：悬浮面板材质新增「阴影显示开关」（Home +1）；同时把 main 此前
-                //             未同步的 Extension +15 行计入（747 → 763）。
-                // 2026-12-20：链接悬浮胶囊新增「长按文本触发 / 长按判定时长」（Extension +2）。
-                // 2026-12-20：LSPosed 短信捕获开关新增搜索行（Extension +1）。
-                // 2026-12-21：反馈批量新增隐藏快捷方式角标、取词页签极简、取词来源偏好
-                //             （Home +3）；应用切换器纵向卡片样式、应用索引自定义入口
-                //             （Extension +2）。
-                MainBottomNavDestination.Home to 411,
+                //             PR #145 补齐规则胶囊与长按触发设置（Extension +8）。
+                // 2026-12-22：AI 服务（模型接入 / AI 识别 / 识别场景 / OCR 规则）接入首页搜索（Home +19；
+                // 主分支 Extension 此前未同步的 +23 行一并按实际值校准）。
+                // 2026-12-25：待办页面与待办动作搜索接入（总行数 854 → 865）。
+                MainBottomNavDestination.Home to 431,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 96,
-                MainBottomNavDestination.Extension to 238,
+                MainBottomNavDestination.Extension to 300,
             ),
             byTab,
         )

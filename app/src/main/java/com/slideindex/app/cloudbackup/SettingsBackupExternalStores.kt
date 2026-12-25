@@ -12,6 +12,8 @@ import com.slideindex.app.link.LinkDispatchHistoryRepository
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
 import com.slideindex.app.inject.InjectTextStore
+import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
 import com.slideindex.app.overlay.floatnav.FloatNavPrefs
@@ -134,6 +136,8 @@ class SettingsBackupExternalStores @Inject constructor(
             com.slideindex.app.widget.component.aitranslate.AiTranslatePrefs.exportJson(context)
         SettingsBackupExternalStore.DOCK_SETTINGS ->
             prefs(DockSettingsStore.PREFS_NAME)
+        SettingsBackupExternalStore.AI_SERVICE -> prefs(AiServiceStore.PREFS_NAME)
+        SettingsBackupExternalStore.TODO -> prefs(TodoStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -307,6 +311,10 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, DockSettingsStore.PREFS_NAME, raw)
                 DockSettingsStore.refreshAfterImport(context)
             }
+            SettingsBackupExternalStore.AI_SERVICE ->
+                SharedPreferencesBackupCodec.import(context, AiServiceStore.PREFS_NAME, raw)
+            SettingsBackupExternalStore.TODO ->
+                SharedPreferencesBackupCodec.import(context, TodoStore.PREFS_NAME, raw)
         }
     }
 

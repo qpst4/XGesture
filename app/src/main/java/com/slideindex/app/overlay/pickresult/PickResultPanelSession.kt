@@ -96,6 +96,10 @@ class PickResultPanelSession {
     var a11yTextState: MutableState<String?>? = null
     var ocrTextState: MutableState<String?>? = null
     var textSourceState: MutableState<PickResultTextSource>? = null
+    /** 「固定来源」锁：true 时自动来源切换（OCR 完成后自动切 OCR）不再生效。 */
+    var textSourceLockedState: MutableState<Boolean>? = null
+    /** 锁定时被拦下的「OCR 完成后自动切 OCR」请求；解锁后补上。 */
+    var ocrAutoSwitchPending: Boolean = false
     var ocrAvailableState: MutableState<Boolean>? = null
     var ocrLoadingState: MutableState<Boolean>? = null
     var a11ySourceEnabledState: MutableState<Boolean>? = null

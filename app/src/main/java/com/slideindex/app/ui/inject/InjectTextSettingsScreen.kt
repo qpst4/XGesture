@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -805,6 +806,7 @@ fun InjectTextSettingsScreen(
                                                                 type = InjectTextEntryType.TEXT,
                                                                 content = "",
                                                                 timeoutSeconds = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+                                                                streamInjection = false,
                                                                 // 新条目默认落到当前筛选的标签。
                                                                 tagId = selectedTag2Id ?: selectedTag1Id,
                                                             )
@@ -820,6 +822,7 @@ fun InjectTextSettingsScreen(
                                                             type = entry.type,
                                                             content = entry.content,
                                                             timeoutSeconds = entry.timeoutSeconds,
+                                                            streamInjection = entry.streamInjection,
                                                             tagId = entry.tagId,
                                                             triggerWords = entry.triggerWords,
                                                         )
@@ -968,6 +971,7 @@ fun InjectTextSettingsScreen(
                         InjectTextLimits.MIN_TIMEOUT_SECONDS,
                         InjectTextLimits.MAX_TIMEOUT_SECONDS,
                     ),
+                    streamInjection = state.streamInjection,
                     tagId = state.tagId,
                     triggerWords = state.triggerWords,
                 )
@@ -1073,13 +1077,16 @@ fun InjectTextGroupEntriesScreen(
                             entry.content.lineSequence().firstOrNull().orEmpty()
                                 .take(InjectTextLimits.MAX_NAME_LENGTH)
                         },
-                        summary = if (entry.type == InjectTextEntryType.SHELL) {
-                            stringResource(
+                        summary = when (entry.type) {
+                            InjectTextEntryType.SHELL -> stringResource(
                                 R.string.inject_text_entry_shell_summary,
                                 entry.timeoutSeconds,
                             )
-                        } else {
-                            stringResource(R.string.inject_text_type_text)
+                            InjectTextEntryType.AI -> stringResource(
+                                if (entry.streamInjection) R.string.inject_text_ai_stream
+                                else R.string.inject_text_type_ai,
+                            )
+                            else -> stringResource(R.string.inject_text_type_text)
                         },
                         onClick = {
                             entryEditor = EntryEditor(
@@ -1089,6 +1096,7 @@ fun InjectTextGroupEntriesScreen(
                                 type = entry.type,
                                 content = entry.content,
                                 timeoutSeconds = entry.timeoutSeconds,
+                                streamInjection = entry.streamInjection,
                                 tagId = entry.tagId,
                                 triggerWords = entry.triggerWords,
                             )
@@ -1137,6 +1145,7 @@ fun InjectTextGroupEntriesScreen(
                         InjectTextLimits.MIN_TIMEOUT_SECONDS,
                         InjectTextLimits.MAX_TIMEOUT_SECONDS,
                     ),
+                    streamInjection = state.streamInjection,
                     tagId = state.tagId,
                     triggerWords = state.triggerWords,
                 )
@@ -1226,6 +1235,8 @@ private data class EntryEditor(
     val type: InjectTextEntryType,
     val content: String,
     val timeoutSeconds: Int,
+    /** AI 条目：模型回答是否流式写入输入框。 */
+    val streamInjection: Boolean = false,
     /** 条目所属标签：null = 直接属于分组；否则为第一层/第二层标签 id。 */
     val tagId: String? = null,
     /** 触发词（每行一个正则）。 */
@@ -1642,6 +1653,13 @@ private fun EntryEditorDialog(
                                 onChange(current.copy(type = InjectTextEntryType.SHELL))
                             },
                         )
+                        TypeChip(
+                            text = stringResource(R.string.inject_text_type_ai),
+                            selected = current.type == InjectTextEntryType.AI,
+                            onClick = {
+                                onChange(current.copy(type = InjectTextEntryType.AI))
+                            },
+                        )
                     }
                     // 所属分组：与设置页一致的分组芯片行（只用来选，不在这里增删）。
                     val allGroups = remember(current.groupId) {
@@ -1719,6 +1737,28 @@ private fun EntryEditorDialog(
                         showAdd = false,
                         showEdit = false,
                     )
+                    if (current.type == InjectTextEntryType.AI) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.inject_text_ai_stream),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    text = stringResource(R.string.inject_text_ai_stream_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = current.streamInjection,
+                                onCheckedChange = { onChange(current.copy(streamInjection = it)) },
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = contentField,
                         onValueChange = { value ->
@@ -1733,10 +1773,10 @@ private fun EntryEditorDialog(
                         label = {
                             Text(
                                 stringResource(
-                                    if (current.type == InjectTextEntryType.SHELL) {
-                                        R.string.inject_text_content_shell
-                                    } else {
-                                        R.string.inject_text_content_text
+                                    when (current.type) {
+                                        InjectTextEntryType.SHELL -> R.string.inject_text_content_shell
+                                        InjectTextEntryType.AI -> R.string.inject_text_content_ai
+                                        else -> R.string.inject_text_content_text
                                     },
                                 ),
                             )

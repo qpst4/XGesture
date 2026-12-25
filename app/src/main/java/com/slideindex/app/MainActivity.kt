@@ -482,6 +482,8 @@ open class MainActivity : ComponentActivity() {
         const val NAV_ROUTE_WIDGET_PANEL_EDIT_PREFIX = "widget_panel_edit:"
         /** 小组件面板单格双槽配置：`widget_panel_item_edit:<pageId>:<appWidgetId>`。 */
         const val NAV_ROUTE_WIDGET_PANEL_ITEM_EDIT_PREFIX = "widget_panel_item_edit:"
+
+        const val NAV_ROUTE_TODO = "todo"
         const val FREEZER_TAB_FROZEN = "frozen"
 
         /** Gaps after resume; first tick is relative to scheduling (see [schedulePermissionRefreshRetries]). */

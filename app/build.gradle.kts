@@ -157,9 +157,9 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
+            pickFirsts += "**/libonnxruntime.so"
             excludes += setOf(
                 "**/libopencv_java5.so",
-                "**/libonnxruntime.so",
                 "**/libtesseract.so",
                 "**/libleptonica.so",
                 "**/libtranslate_jni.so",
@@ -423,6 +423,7 @@ dependencies {
     nativeEnginePackArtifacts(libs.mlkit.translate)
     nativeEnginePackArtifacts(libs.mlkit.language.id)
 
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
