@@ -156,6 +156,12 @@ fun QuickWheelOverlayContent(
     backdropDimScope: QuickWheelBackdropScope = QuickWheelBackdropScope.WHEEL_ONLY,
     /** 「仅轮盘区域」时色调边缘的羽化宽度（px，0 = 硬边），用来柔化模糊的硬边界。 */
     backdropFeatherPx: Float = 0f,
+    /**
+     * 二级展开时一级容器（含中心大圆）的**压暗强度**（0–1，默认 0.45f = 历史观感）。
+     *
+     * 只影响绘制：展开进度仍由 `appearSecondary` 驱动；被展开的父容器不压暗。
+     */
+    primaryDimStrength: Float = 0.45f,
     /** Shell 命令表：HUD 的动作名称按它回查用户自定义名。 */
     shellCommands: List<ShellCommand> = emptyList(),
     /**
@@ -621,6 +627,7 @@ fun QuickWheelOverlayContent(
             // ⚠️ 不能直接用 appearSecondary.value：它**没展开时就是 1f**（表示"二级直接就位"），
             // 直接当进度会让一级在平时也常驻压暗。只有真的在展开二级时才取它的值。
             primaryDimProgress = { if (expandedPrimary >= 0) appearSecondary.value else 0f },
+            primaryDimStrength = primaryDimStrength,
             expandedPrimaryIndex = expandedPrimary,
             highlightCenter = hoverHit.kind == QuickWheelHitKind.CENTER,
             highlightPrimaryIndex = if (hoverHit.kind == QuickWheelHitKind.PRIMARY) {

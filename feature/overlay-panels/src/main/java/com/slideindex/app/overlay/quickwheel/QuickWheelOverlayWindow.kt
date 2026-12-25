@@ -341,6 +341,9 @@ object QuickWheelOverlayWindow {
                         backdropBlurScope = wheel.backdropBlurScope,
                         backdropDimScope = wheel.backdropDimScope,
                         backdropFeatherPx = featherPx,
+                        // 二级展开时一级容器的压暗强度（0 = 不压暗、1 = 完全淡出）。
+                        primaryDimStrength = QuickWheelLayoutEngine
+                            .clampPrimaryDimPercent(wheel.primaryDimPercent) / 100f,
                         shellCommands = settings.shellCommands,
                         // 与圆环启动器同一套触觉：划过容器 / 按满长按时间 / 松手执行。
                         hapticSettings = settings,
@@ -395,6 +398,7 @@ object QuickWheelOverlayWindow {
                 "flags=0x${Integer.toHexString(params.flags)} alpha=${params.alpha} " +
                 "externalTracking=$externalTracking " +
                 "blurDp=$blurDp blurRadiusPx=$blurRadiusPx dim=${wheel.backdropDimPercent} " +
+                "primaryDim=${QuickWheelLayoutEngine.clampPrimaryDimPercent(wheel.primaryDimPercent)} " +
                 "scope=${wheel.backdropBlurScope}/${wheel.backdropDimScope} " +
                 "featherPx=$featherPx",
         )

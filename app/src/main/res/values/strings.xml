@@ -5605,6 +5605,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_long_press_time_desc">How long to press a container to trigger its long-press action and open the second level</string>
     <string name="quick_wheel_hide_secondary_dots">Hide secondary-wheel dots</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Hide the red dot on containers that open a second level, for a cleaner look. The editing view keeps the dots.</string>
+    <string name="quick_wheel_primary_dim">Dim first level on second level</string>
+    <string name="quick_wheel_primary_dim_desc">How much the first-level containers fade when a second level opens; 0 = no dimming, 100 = fully hidden. The expanded parent stays bright.</string>
     <string name="quick_wheel_backdrop_blur">Background blur</string>
     <string name="quick_wheel_backdrop_blur_desc">Blur strength; falls back to tint only when the system blocks cross-window blur</string>
     <string name="quick_wheel_backdrop_tint">Background tint</string>

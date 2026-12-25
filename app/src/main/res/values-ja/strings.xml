@@ -5246,6 +5246,8 @@
     <string name="quick_wheel_long_press_time_desc">コンテナを長押しして長押しアクションと二級の展開を起こすまでの時間</string>
     <string name="quick_wheel_hide_secondary_dots">二級の赤ドットを非表示</string>
     <string name="quick_wheel_hide_secondary_dots_desc">二級ホイールを開くコンテナ右上の赤ドットを非表示にし、見た目をすっきりさせます。編集画面では表示されます。</string>
+    <string name="quick_wheel_primary_dim">二級展開時の一級の暗さ</string>
+    <string name="quick_wheel_primary_dim_desc">二級を開いたときに一級コンテナが薄くなる程度。0 = 暗くしない、100 = 完全に非表示。展開元の親は明るいままです。</string>
     <string name="quick_wheel_backdrop_blur">背景のぼかし</string>
     <string name="quick_wheel_backdrop_blur_desc">ぼかしの強さ。システムでウィンドウ間のぼかしが無効なら色のみになります</string>
     <string name="quick_wheel_backdrop_tint">背景の色味</string>
