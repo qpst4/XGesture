@@ -1929,6 +1929,8 @@ private enum class TodoEditorSection { TAGS, REMINDER, PRIORITY, SUBTASKS }
 internal fun TodoEditorSheet(
     show: Boolean,
     quickAddMode: Boolean,
+    /** 快速新建独立 Activity 直接把编辑内容放进 Activity 窗口，避免再叠一层 Dialog 抢输入法焦点。 */
+    useInlineHost: Boolean = false,
     voiceRecording: Boolean = false,
     draft: TodoItem?,
     draftText: String,
@@ -2395,13 +2397,7 @@ internal fun TodoEditorSheet(
         if (wasSelected && next.isEmpty()) restoreInput() else toolbarInteraction()
     }
     if (!show) return
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
+    val editorContent: @Composable () -> Unit = {
         val targetBottomInset = if (expandedAll) imeBottom else if (lockedHeight != null) 0.dp else imeBottom
         val animatedBottomInset by animateDpAsState(
             targetValue = targetBottomInset,
@@ -2854,6 +2850,17 @@ internal fun TodoEditorSheet(
         }
     }
     TodoImagePreviewDialog(viewerImagePath, onDismiss = { viewerImagePath = null })
+    if (useInlineHost) {
+        Box(Modifier.fillMaxSize()) { editorContent() }
+    } else {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
+        ) { editorContent() }
+    }
 }
 
 @Composable
