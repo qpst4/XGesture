@@ -3801,6 +3801,9 @@
     <string name="activity_shortcut_app_list_title">App list</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Choose shortcut</string>
     <string name="activity_shortcut_change_icon">Change icon</string>
+    <string name="activity_shortcut_add_to_desktop">Add to home screen</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Already on home screen</string>
+    <string name="activity_shortcut_add_to_desktop_failed">Could not add home screen shortcut; your launcher may not support it</string>
     <string name="app_picker_more_menu">More</string>
     <string name="app_picker_show_system_apps">Show system apps</string>
     <string name="app_picker_hide_system_apps">Hide system apps</string>

@@ -2,6 +2,7 @@ package com.slideindex.app.ui.viewmodel
 
 import android.content.Context
 import com.slideindex.app.R
+import com.slideindex.app.activity.ActivityShortcutPinHelper
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureTriggerMode
 import com.slideindex.app.gesture.GestureTriggerType
@@ -106,7 +107,9 @@ class HomeDetailSettingsViewModel @Inject constructor(
 
     fun setActivityShortcuts(value: List<com.slideindex.app.activity.ActivityShortcut>) =
         launchSettingsWrite {
-            settingsRepository.setActivityShortcuts(value)
+            settingsRepository.setActivityShortcuts(value).onSuccess {
+                ActivityShortcutPinHelper.syncPinnedShortcuts(appContext, value)
+            }
         }
 
     fun setKeyboardTriggerBehavior(behavior: KeyboardTriggerBehavior, landscape: Boolean) = launchSettingsWrite {

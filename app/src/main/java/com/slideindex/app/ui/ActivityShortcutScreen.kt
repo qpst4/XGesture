@@ -1,6 +1,7 @@
 package com.slideindex.app.ui
 
 import android.app.Activity
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -44,6 +45,8 @@ import com.slideindex.app.activity.ActivityShortcut
 import com.slideindex.app.activity.ActivityShortcutCatalog
 import com.slideindex.app.activity.ActivityShortcutKind
 import com.slideindex.app.activity.ActivityShortcutLauncher
+import com.slideindex.app.activity.ActivityShortcutPinHelper
+import com.slideindex.app.activity.ActivityShortcutPinResult
 import com.slideindex.app.activity.ActivityShortcutPreset
 import com.slideindex.app.activity.ManagedShortcutIconResolver
 import com.slideindex.app.activity.ShortcutIconPackBridge
@@ -169,6 +172,22 @@ fun ActivityShortcutScreen(
         ActivityShortcutLauncher.launch(context, shortcut, settings, longPressTriggered)
     }
 
+    fun addShortcutToDesktop(shortcut: ActivityShortcut) {
+        when (ActivityShortcutPinHelper.requestPinShortcut(context, shortcut)) {
+            ActivityShortcutPinResult.REQUESTED -> Unit
+            ActivityShortcutPinResult.UPDATED -> Toast.makeText(
+                context,
+                R.string.activity_shortcut_add_to_desktop_exists,
+                Toast.LENGTH_SHORT,
+            ).show()
+            ActivityShortcutPinResult.FAILED -> Toast.makeText(
+                context,
+                R.string.activity_shortcut_add_to_desktop_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     ActivityShortcutDeleteDialog(
         target = pendingDelete,
         onDismiss = { pendingDelete = null },
@@ -234,6 +253,7 @@ fun ActivityShortcutScreen(
             shortcuts = shortcuts,
             onLaunch = { launchShortcut(it) },
             onLaunchLongPress = { launchShortcut(it, longPressTriggered = true) },
+            onAddToHome = ::addShortcutToDesktop,
             onEdit = onEdit,
             onChangeIcon = {
                 changingIconShortcut = it
@@ -346,6 +366,7 @@ private fun LazyListScope.activityShortcutMineListItems(
     shortcuts: List<ActivityShortcut>,
     onLaunch: (ActivityShortcut) -> Unit,
     onLaunchLongPress: (ActivityShortcut) -> Unit,
+    onAddToHome: (ActivityShortcut) -> Unit,
     onEdit: (ActivityShortcut) -> Unit,
     onChangeIcon: (ActivityShortcut) -> Unit,
     onChangeIconFromPack: (ActivityShortcut) -> Unit,
@@ -401,6 +422,7 @@ private fun LazyListScope.activityShortcutMineListItems(
                     exported = exported,
                     onLaunch = { onLaunch(shortcut) },
                     onLaunchLongPress = { onLaunchLongPress(shortcut) },
+                    onAddToHome = { onAddToHome(shortcut) },
                     onEdit = { onEdit(shortcut) },
                     onChangeIcon = { onChangeIcon(shortcut) },
                     onChangeIconFromPack = { onChangeIconFromPack(shortcut) },
@@ -465,6 +487,7 @@ private fun ActivityShortcutSavedRowContent(
     exported: Boolean,
     onLaunch: () -> Unit,
     onLaunchLongPress: () -> Unit,
+    onAddToHome: () -> Unit,
     onEdit: () -> Unit,
     onChangeIcon: () -> Unit,
     onChangeIconFromPack: () -> Unit,
@@ -476,6 +499,7 @@ private fun ActivityShortcutSavedRowContent(
     val changeIconText = stringResource(R.string.activity_shortcut_change_icon)
     val iconFromPackText = stringResource(R.string.activity_shortcut_icon_from_icon_pack)
     val resetIconText = stringResource(R.string.activity_shortcut_reset_icon)
+    val addToDesktopText = stringResource(R.string.activity_shortcut_add_to_desktop)
     val deleteText = stringResource(R.string.stash_action_delete)
     val moreMenuDesc = stringResource(R.string.notification_filter_more_menu)
     val menuEntry = DropdownEntry(
@@ -485,6 +509,7 @@ private fun ActivityShortcutSavedRowContent(
             if (!shortcut.iconPath.isNullOrBlank()) {
                 add(DropdownItem(text = resetIconText, onClick = onResetIcon))
             }
+            add(DropdownItem(text = addToDesktopText, onClick = onAddToHome))
             add(DropdownItem(text = deleteText, onClick = onDelete))
         }
     )

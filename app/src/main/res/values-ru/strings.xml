@@ -3620,6 +3620,9 @@
     <string name="activity_shortcut_app_list_title">Список приложений</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Выберите ярлык</string>
     <string name="activity_shortcut_change_icon">Изменить значок</string>
+    <string name="activity_shortcut_add_to_desktop">Добавить на главный экран</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Уже есть на главном экране</string>
+    <string name="activity_shortcut_add_to_desktop_failed">Не удалось добавить ярлык; возможно, лаунчер не поддерживает эту функцию</string>
     <string name="app_picker_more_menu">Ещё</string>
     <string name="app_picker_show_system_apps">Показывать системные приложения</string>
     <string name="app_picker_hide_system_apps">Скрывать системные приложения</string>

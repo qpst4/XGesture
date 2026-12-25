@@ -3218,6 +3218,9 @@
     <string name="activity_shortcut_app_list_title">アプリ一覧</string>
     <string name="activity_shortcut_pick_app_shortcut_title">ショートカットを選択</string>
     <string name="activity_shortcut_change_icon">アイコンを変更</string>
+    <string name="activity_shortcut_add_to_desktop">ホーム画面に追加</string>
+    <string name="activity_shortcut_add_to_desktop_exists">すでにホーム画面にあります</string>
+    <string name="activity_shortcut_add_to_desktop_failed">ホーム画面にショートカットを追加できませんでした。ランチャーが対応していない可能性があります</string>
     <string name="activity_shortcut_reset_icon">アイコンをリセット</string>
     <string name="activity_shortcut_icon_from_gallery">ギャラリー</string>
     <string name="activity_shortcut_icon_from_app">アプリから</string>

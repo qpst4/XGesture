@@ -2,6 +2,7 @@ package com.slideindex.app.ui.viewmodel
 
 import android.content.Context
 import androidx.core.net.toUri
+import com.slideindex.app.activity.ActivityShortcutPinHelper
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureTriggerMode
 import com.slideindex.app.gesture.isModeCapable
@@ -321,7 +322,9 @@ class ExtensionSettingsViewModel @Inject constructor(
     }
 
     fun setActivityShortcuts(items: List<com.slideindex.app.activity.ActivityShortcut>) = launchSettingsWrite {
-        settingsRepository.setActivityShortcuts(items)
+        settingsRepository.setActivityShortcuts(items).onSuccess {
+            ActivityShortcutPinHelper.syncPinnedShortcuts(appContext, items)
+        }
     }
 
     fun setLauncherShortcutMenuOrder(ids: List<String>) = launchSettingsWrite {

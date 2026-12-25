@@ -3521,6 +3521,9 @@
     <string name="activity_shortcut_app_list_title">Lista de apps</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Elija atajo</string>
     <string name="activity_shortcut_change_icon">Cambiar icono</string>
+    <string name="activity_shortcut_add_to_desktop">Añadir a la pantalla de inicio</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Ya está en la pantalla de inicio</string>
+    <string name="activity_shortcut_add_to_desktop_failed">No se pudo añadir el acceso directo; puede que el launcher no lo admita</string>
     <string name="app_picker_more_menu">Más</string>
     <string name="app_picker_show_system_apps">Mostrar aplicaciones del sistema</string>
     <string name="app_picker_hide_system_apps">Ocultar aplicaciones de sistema</string>
