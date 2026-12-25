@@ -469,10 +469,10 @@ fun TodoScreen(
                     pinLabel = pinActionLabel,
                     onSetQuadrant = { showBatchPriorityDialog = true },
                     onSelectAll = {
-                        selectedIds = TodoStore.loadItems(context)
-                            .filterNot { it.completed }
-                            .map { it.id }
-                            .toSet()
+                        // 全选当前筛选/列表里看得到的条目（包括已完成分组）；
+                        // 之前只选未完成项，只有已完成待办时会把 selectedIds 清空，直接退出多选。
+                        val visibleIds = loaded.map { it.id }.toSet()
+                        if (visibleIds.isNotEmpty()) selectedIds = visibleIds
                     },
                     onClose = { selectedIds = emptySet() },
                     onRestore = {
