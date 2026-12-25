@@ -49,7 +49,6 @@ class TodoQuickAddActivity : ComponentActivity() {
             android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED,
         )
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             OverlayAwareModuleTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -132,7 +131,6 @@ private fun TodoQuickAddEditor(onFinish: () -> Unit) {
     TodoEditorSheet(
         show = true,
         quickAddMode = true,
-        useInlineHost = true,
         voiceRecording = voiceRecording,
         draft = draft,
         draftText = draftText,
