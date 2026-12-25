@@ -132,6 +132,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -564,6 +565,17 @@ internal class ClipboardActionBarState {
         moved = false
     }
 
+    /**
+     * 同一条记录的收藏 / 置顶状态在工具条仍可见时就变了（写库成功后的本地即时同步）：
+     * 换掉条目快照与动作集，保留展开态与当前高亮，避免工具条闪一下或高亮跳回第 0 项。
+     */
+    fun updateEntryActions(target: ClipboardEntry, list: List<ClipboardAction>) {
+        if (entry?.id != target.id || list.isEmpty()) return
+        entry = target
+        actions = list
+        highlight = highlight.coerceIn(0, list.lastIndex)
+    }
+
     /** x 相对工具条左边缘的比例 → 动作序号；工具条还没量出来时先落在第 0 项。 */
     private fun indexAt(windowX: Float): Int {
         val lastIndex = actions.lastIndex.coerceAtLeast(0)
@@ -751,7 +763,9 @@ private fun ClipboardCardContent(
     val categories = remember { ClipboardCategory.entries.toList() }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
+    // 多选：只在卡片内生效；退出 / 切 tab / 搜索词变化都会清空选择。
+    // 与搜索**不再互斥**：搜索词本身就是 entriesByCategory 的过滤条件，保留它，
+    // 「全选」自动变成「全选当前页的搜索结果」。
     var selecting by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     // 批量清理面板：长按卡头「多选」进入；打开时覆盖整张卡片。
@@ -773,6 +787,15 @@ private fun ClipboardCardContent(
         if (ComponentFloatOverlayWindow.isHosting(cardDragView)) {
             ComponentFloatOverlayWindow.setSearchFocus(searchOpen)
         }
+    }
+
+    // 搜索词变化后，之前选中的条目可能已不在结果里：清掉**曾经有过的**选择，
+    // 避免出现「看不见却仍被批量收藏 / 删除」（与切 tab 的清空策略一致）。
+    // 用 snapshotFlow + drop(1) 跳过初值：首次组合不产生多余的清空。
+    LaunchedEffect(Unit) {
+        snapshotFlow { searchQuery }
+            .drop(1)
+            .collect { if (selectedIds.isNotEmpty()) selectedIds = emptySet() }
     }
 
     val todayLabel = stringResource(R.string.clipboard_card_today)
@@ -1026,7 +1049,27 @@ private fun ClipboardCardContent(
                 val failed = runCatching {
                     repo.setStarred(setOf(entry.id), !entry.starred)
                 }.isFailure
-                if (failed) toast(R.string.clipboard_card_save_failed)
+                if (failed) {
+                    toast(R.string.clipboard_card_save_failed)
+                } else {
+                    // 写成功立刻同步当前帧：不等 revision 重拉，重开工具条就能拿到「取消收藏」。
+                    val updated = ClipboardCardEntryFlags.applyStarred(
+                        snapshot = ClipboardCardEntrySnapshot(entries, favoriteEntries),
+                        id = entry.id,
+                        starred = !entry.starred,
+                        favoriteLimit = favoriteLimit,
+                    )
+                    entries = updated.entries
+                    favoriteEntries = updated.favoriteEntries
+                    // 工具条还开着时（预览浮窗等并发路径）也把动作集换成新状态。
+                    if (actionBar.entry?.id == entry.id) {
+                        val target = entry.copy(starred = !entry.starred)
+                        actionBar.updateEntryActions(
+                            target,
+                            clipboardEntryActions(target, favorited = target.starred, pinned = target.pinned),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1044,7 +1087,24 @@ private fun ClipboardCardContent(
         } else {
             scope.launch {
                 val failed = runCatching { repo.setPinned(entry.id, !entry.pinned) }.isFailure
-                if (failed) toast(R.string.clipboard_card_save_failed)
+                if (failed) {
+                    toast(R.string.clipboard_card_save_failed)
+                } else {
+                    val updated = ClipboardCardEntryFlags.applyPinned(
+                        snapshot = ClipboardCardEntrySnapshot(entries, favoriteEntries),
+                        id = entry.id,
+                        pinned = !entry.pinned,
+                    )
+                    entries = updated.entries
+                    favoriteEntries = updated.favoriteEntries
+                    if (actionBar.entry?.id == entry.id) {
+                        val target = entry.copy(pinned = !entry.pinned)
+                        actionBar.updateEntryActions(
+                            target,
+                            clipboardEntryActions(target, favorited = target.starred, pinned = target.pinned),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1234,6 +1294,27 @@ private fun ClipboardCardContent(
         }
     }
 
+    /**
+     * 多选工具条的「全选」：按**当前分类页**已加载的条目一次全选；已全部选中时再点一次清空。
+     *
+     * 只覆盖当前可见页，不跨分类、也不越过已加载分页（否则会选中用户看不见的条目，
+     * 批量删除时误删）。切 tab 时 [pagerState] 的监听本来就会清空选择。
+     */
+    val currentPageIds: Set<String> by remember(entriesByCategory, pagerState.currentPage) {
+        derivedStateOf {
+            entriesByCategory.getOrElse(pagerState.currentPage) { emptyList() }
+                .mapTo(mutableSetOf()) { it.id }
+        }
+    }
+    val allCurrentSelected = currentPageIds.isNotEmpty() && selectedIds.containsAll(currentPageIds)
+    val toggleSelectAll: () -> Unit = {
+        selectedIds = if (allCurrentSelected) {
+            selectedIds - currentPageIds
+        } else {
+            selectedIds + currentPageIds
+        }
+    }
+
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
@@ -1288,8 +1369,9 @@ private fun ClipboardCardContent(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // 多选：进入后卡头出现勾选框、底部出现批量操作条。搜索与多选互斥，
-                // 进入多选先退出搜索（否则键盘 + 勾选同时抢焦点）。
+                // 多选：进入后卡头出现勾选框、底部出现批量操作条。
+                // 搜索与多选可以共存：搜索框要输入时键盘由 setSearchFocus 管理，
+                // 用户搜完收起键盘即可操作底部批量条，不需要清空搜索词。
                 Text(
                     text = stringResource(
                         if (selecting) R.string.clipboard_card_action_cancel else R.string.clipboard_card_action_multi_select,
@@ -1305,7 +1387,6 @@ private fun ClipboardCardContent(
                                 selectedIds = emptySet()
                                 actionBar.dismiss()
                                 ClipboardItemMenuOverlayWindow.dismiss()
-                                if (selecting) searchOpen = false
                             },
                             onLongClick = {
                                 selecting = false
@@ -1341,18 +1422,19 @@ private fun ClipboardCardContent(
                             )
                         }
                     }
-                    IconButton(
-                        onClick = { searchOpen = !searchOpen },
-                        modifier = Modifier.size(24.dp),
-                    ) {
-                        MiuixSymbolIcon(
-                            icon = (if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search)
-                                .at(ClipboardIconWeight),
-                            contentDescription = stringResource(R.string.clipboard_card_action_search),
-                            tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariantSummary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+                }
+                // 搜索入口在多选态也保留：搜完收起键盘即可用底部批量条操作搜索结果。
+                IconButton(
+                    onClick = { searchOpen = !searchOpen },
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    MiuixSymbolIcon(
+                        icon = (if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search)
+                            .at(ClipboardIconWeight),
+                        contentDescription = stringResource(R.string.clipboard_card_action_search),
+                        tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
 
@@ -1814,6 +1896,23 @@ private fun ClipboardCardContent(
                     maxLines = 1,
                 )
                 Spacer(Modifier.weight(1f))
+                BatchActionButton(
+                    iconRes = if (allCurrentSelected) {
+                        R.drawable.ic_iconoir_check_square
+                    } else {
+                        R.drawable.ic_iconoir_square
+                    },
+                    label = stringResource(R.string.clipboard_float_select_all),
+                    tint = scheme.primary,
+                    enabled = currentPageIds.isNotEmpty(),
+                    onClick = toggleSelectAll,
+                    stateDescription = if (allCurrentSelected) {
+                        stringResource(R.string.clipboard_card_unselect)
+                    } else {
+                        null
+                    },
+                )
+                Spacer(Modifier.width(4.dp))
                 BatchActionButton(
                     iconRes = R.drawable.ic_iconoir_star,
                     label = stringResource(R.string.clipboard_card_action_favorite),
@@ -2725,6 +2824,9 @@ internal fun ClipboardMoreMenuButton(
     val currentShowToolbar by rememberUpdatedState(onShowToolbar)
     val currentBeginToolbarDrag by rememberUpdatedState(onBeginToolbarDrag)
     val currentToolbarAction by rememberUpdatedState(onToolbarAction)
+    // pointerInput 以 entry.id 为 key：同一条记录的收藏/置顶状态变化时不会重启手势协程，
+    // 直接捕获 entry 会让「取消收藏」写库成功后仍读到旧快照。用 UpdatedState 取最新条目。
+    val currentEntry by rememberUpdatedState(entry)
 
     Box(
         modifier = Modifier
@@ -2744,7 +2846,7 @@ internal fun ClipboardMoreMenuButton(
                         }
                         val pointer = activePointer ?: continue
                         val change = event.changes.firstOrNull { it.id == pointer } ?: continue
-                        if (actionBar.drag && actionBar.entry?.id == entry.id) {
+                        if (actionBar.drag && actionBar.entry?.id == currentEntry.id) {
                             change.consume()
                             val previousHighlight = actionBar.highlight
                             val wasCancel = actionBar.cancel
@@ -2762,7 +2864,7 @@ internal fun ClipboardMoreMenuButton(
                                 val action = actionBar.finish()
                                 haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                 activePointer = null
-                                if (action != null) currentToolbarAction(entry, action)
+                                if (action != null) currentToolbarAction(currentEntry, action)
                             }
                         } else if (!change.pressed) {
                             activePointer = null
@@ -2773,11 +2875,11 @@ internal fun ClipboardMoreMenuButton(
             .pointerInput(entry.id) {
                 detectTapGestures(
                     onTap = {
-                        currentShowToolbar(entry, dotBounds.value.center.x)
+                        currentShowToolbar(currentEntry, dotBounds.value.center.x)
                     },
                     onLongPress = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentBeginToolbarDrag(entry, dotBounds.value.center.x)
+                        currentBeginToolbarDrag(currentEntry, dotBounds.value.center.x)
                     },
                 )
             }
@@ -2836,12 +2938,20 @@ private fun BatchActionButton(
     tint: Color,
     enabled: Boolean,
     onClick: () -> Unit,
+    stateDescription: String? = null,
 ) {
     val scheme = MiuixTheme.colorScheme
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, onClick = onClick)
+            .then(
+                if (stateDescription != null) {
+                    Modifier.semantics { this.stateDescription = stateDescription }
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
