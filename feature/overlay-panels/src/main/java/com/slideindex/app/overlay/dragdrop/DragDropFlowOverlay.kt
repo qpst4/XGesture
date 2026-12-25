@@ -578,15 +578,32 @@ class DragDropFlowController(
         this.anchorParams = anchor
         this.isExpanded = false
 
-        // 环形窗口是全屏的；只把环带和药丸声明为可触摸区域，
-        // 其余位置交给系统透传给下层 app（否则 drop 永远到不了输入框）。
+        // 全屏 / 大窗口只把**可见栏体**声明为可触摸区域，其余透明区域交给系统透传，
+        // 否则从剪贴板拖拽图片到下层应用时会被整块窗口截走。
         view.post {
-            OverlayTouchableRegion.installRegion(view) { buildRingTouchableRegion() }
+            OverlayTouchableRegion.installRegion(view) { buildActiveTouchableRegion() }
         }
 
         Log.d(TAG, "DragDropFlow anchor window attached (1px idle)")
         EdgeDiag.log(DIAG_TAG, "anchor attached")
         return true
+    }
+
+    /** 当前激活窗口的可触摸区域：环形用环带，其余位置只用实际可见栏体。 */
+    private fun buildActiveTouchableRegion(): Region? {
+        if (positionState.value == DragDropFlowPosition.RING) return buildRingTouchableRegion()
+        val bar = barBounds ?: return Region()
+        val slop = (8 * context.resources.displayMetrics.density).toInt()
+        val region = Region()
+        region.set(
+            AndroidRect(
+                bar.left.toInt() - slop,
+                bar.top.toInt() - slop,
+                bar.right.toInt() + slop,
+                bar.bottom.toInt() + slop,
+            )
+        )
+        return region
     }
 
     /**
