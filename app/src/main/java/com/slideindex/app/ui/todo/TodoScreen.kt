@@ -2320,30 +2320,50 @@ internal fun TodoEditorSheet(
     LaunchedEffect(show, quickAddMode, current?.id) {
         if (!show || !quickAddMode) return@LaunchedEffect
         var windowFocusSeen = false
+        var focusedAttempts = 0
+        var imeSampled = false
+        var hadImeAtFocus = false
+        var sawImeZeroAfterFocus = false
         var attempt = 0
-        while (attempt < 20) {
+        while (attempt < 40) {
             if (imeHiding || lockedHeight != null || !inputEnabled) break
             if (!localView.hasWindowFocus()) {
                 attempt++
                 delay(50L)
                 continue
             }
+            windowFocusSeen = true
             val imePx = ViewCompat.getRootWindowInsets(localView)
                 ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
-            if (windowFocusSeen && imePx > 0) break
-            if (!windowFocusSeen) windowFocusSeen = true
-            runCatching { focusRequester.requestFocus() }
-            keyboardController?.show()
-            localView.post {
-                val imm = localView.context.getSystemService(
-                    Context.INPUT_METHOD_SERVICE,
-                ) as? InputMethodManager
-                imm?.showSoftInput(localView, InputMethodManager.SHOW_IMPLICIT)
-                ViewCompat.getWindowInsetsController(localView)
-                    ?.show(WindowInsetsCompat.Type.ime())
+            if (!imeSampled) {
+                imeSampled = true
+                hadImeAtFocus = imePx > 0
+            }
+            if (imePx <= 0) sawImeZeroAfterFocus = true
+            // 如果调用前原应用的输入法还开着，inset 会在切换过程中一直 >0；
+            // 不能一看到 >0 就退出。必须等到旧输入法收起过（0 -> >0），或者
+            // 连续多次主动 show 后再确认它已经属于当前窗口。
+            val likelyOurIme = imePx > 0 && (
+                !hadImeAtFocus || sawImeZeroAfterFocus || focusedAttempts >= 7
+                )
+            if (likelyOurIme && focusedAttempts > 0) break
+            if (focusedAttempts < 16) {
+                runCatching { focusRequester.requestFocus() }
+                keyboardController?.show()
+                localView.post {
+                    val imm = localView.context.getSystemService(
+                        Context.INPUT_METHOD_SERVICE,
+                    ) as? InputMethodManager
+                    imm?.showSoftInput(localView, InputMethodManager.SHOW_IMPLICIT)
+                    ViewCompat.getWindowInsetsController(localView)
+                        ?.show(WindowInsetsCompat.Type.ime())
+                }
+                focusedAttempts++
+            } else if (imePx > 0) {
+                break
             }
             attempt++
-            delay(if (attempt <= 3) 70L else 150L)
+            delay(if (attempt <= 3) 70L else 120L)
         }
     }
 
