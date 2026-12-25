@@ -450,6 +450,8 @@ class ActionExecutor(
                         // 其它入口没有按下点，窗口会退回触发点。
                         touchDownRawX = gestureTouchDownRawX,
                         touchDownRawY = gestureTouchDownRawY,
+                        // 「触钮中心」锚点：本入口是悬浮球手势 / 快捷方式 / 语音等，没有边缘
+                        // 触钮几何，故不传，由窗口按优先级回退到按下点 / 触发点。
                     )
                 }
             }

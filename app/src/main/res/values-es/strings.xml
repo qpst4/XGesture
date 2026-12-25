@@ -5437,6 +5437,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_action_anchor_follow_desc">Centro = posición del dedo al dispararse; cuanto más deslices, más al interior</string>
     <string name="quick_wheel_action_anchor_edge">Posición del toque inicial (recomendado)</string>
     <string name="quick_wheel_action_anchor_edge_desc">Centro = punto de pulsación, estable; cerca del borde el sector se estrecha solo</string>
+    <string name="quick_wheel_action_anchor_trigger_center">Centro del disparador</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">Centro = centro de la franja disparadora que tocaste; fijo sin importar dónde pulses o cuánto deslices</string>
     <string name="quick_wheel_secondary_hint">Edición de sub-ring de contenedor %1$d</string>
     <string name="quick_wheel_slot_save">Guardar</string>
     <string name="smart_screenshot_saved">Captura de pantallaguardado en la galería</string>

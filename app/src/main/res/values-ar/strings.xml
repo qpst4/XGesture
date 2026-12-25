@@ -5421,6 +5421,8 @@
     <string name="quick_wheel_action_anchor_follow_desc">المركز = موضع الإصبع لحظة التشغيل؛ وكلما ابتعدت بالسحب اقترب من الداخل</string>
     <string name="quick_wheel_action_anchor_edge">موضع الضغط (موصى به)</string>
     <string name="quick_wheel_action_anchor_edge_desc">المركز = نقطة الضغط، ثابت ويمكن توقعه؛ وعند الحافة يضيق القطاع تلقائياً</string>
+    <string name="quick_wheel_action_anchor_trigger_center">مركز شريط التشغيل</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">المركز = منتصف شريط التشغيل الذي لمسته؛ ثابت بغض النظر عن موضع الضغط أو مسافة السحب</string>
     <string name="quick_wheel_secondary_hint">تحرير الحلقة الفرعية للحاوية %1$d</string>
     <string name="quick_wheel_slot_save">حفظ</string>
     <string name="gesture_action_screen_control">لوحة اللمس</string>

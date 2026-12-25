@@ -49,6 +49,13 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** 圆心锚点下拉的顺序：与 [QuickWheelAnchorMode] 一一对应，避免两处硬编码 index 漂移。 */
+private val anchorOptions = listOf(
+    QuickWheelAnchorMode.TOUCH_DOWN,
+    QuickWheelAnchorMode.FOLLOW_FINGER,
+    QuickWheelAnchorMode.TRIGGER_CENTER,
+)
+
 /**
  * 「快捷轮盘」动作的参数配置页（在动作绑定处以 Dialog 形式弹出）。
  *
@@ -64,7 +71,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *    扇区环**一个都不选 = 自动**（运行时按触发位置求解），与开关默认态一样表示"不想操心，
  *    程序自动"；选了扇区才手动固定该跨度（可能出屏，属用户显式选择）。二级与矩形基准角始终自动。
  * 4. 圆心**锚点**（[QuickWheelAnchorMode]）：按下的位置（默认，圆心 = 手指按下的位置，位置稳定）/
- *    触发时的位置（圆心 = 动作触发那一帧的手指位置，滑得越远越靠内）。
+ *    触发时的位置（圆心 = 动作触发那一帧的手指位置，滑得越远越靠内）/
+ *    触钮中心（圆心 = 命中触钮的 capture 条带中心，与手指落点无关，绝对固定）。
  *    **不受第 2 点的开关管辖** —— 锚点与形态是两条正交的轴。
  *
  * 确认后由调用方构造 `GestureAction.QuickWheel` 并写回。
@@ -112,7 +120,7 @@ fun GestureQuickWheelActionScreen(
     // 形态"一样表示"我不想操心，程序自动"；选了扇区才手动固定。
     // ⚠️ 与轮盘配置页不同：这里允许取消到空，否则回不到"自动"。
     var sectorMask by remember(initialSectorMask) { mutableStateOf(initialSectorMask ?: 0) }
-    // 圆心锚点：按下的位置（默认）/ 触发时的位置。与形态开关无关，始终可选。
+    // 圆心锚点：按下的位置（默认）/ 触发时的位置 / 触钮中心。与形态开关无关，始终可选。
     var anchorMode by remember(initialAnchorMode) { mutableStateOf(initialAnchorMode) }
     // 正在弹"二选一"的那一级；null = 没有弹框。
 
@@ -296,14 +304,11 @@ fun GestureQuickWheelActionScreen(
                         items = listOf(
                             stringResource(R.string.quick_wheel_action_anchor_edge),
                             stringResource(R.string.quick_wheel_action_anchor_follow),
+                            stringResource(R.string.quick_wheel_action_anchor_trigger_center),
                         ),
-                        selectedIndex = if (anchorMode == QuickWheelAnchorMode.TOUCH_DOWN) 0 else 1,
+                        selectedIndex = anchorOptions.indexOf(anchorMode).coerceAtLeast(0),
                         onSelectedIndexChange = { index ->
-                            anchorMode = if (index == 0) {
-                                QuickWheelAnchorMode.TOUCH_DOWN
-                            } else {
-                                QuickWheelAnchorMode.FOLLOW_FINGER
-                            }
+                            anchorMode = anchorOptions.getOrElse(index) { QuickWheelAnchorMode.TOUCH_DOWN }
                         },
                     )
                 },

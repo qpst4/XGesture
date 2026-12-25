@@ -157,6 +157,30 @@ class QuickWheelActionShapeTest {
         assertEquals("wheel-uuid\u0001CIRCLE", decoded.payload)
     }
 
+    @Test
+    fun triggerCenterAnchor_encodesFourthSegmentAndRoundTrips() {
+        val action = GestureAction.QuickWheel(
+            wheelId = "wheel-uuid",
+            shape = QuickWheelLaunchShape.CIRCLE_CIRCLE,
+            manualSectorMask = 0b0110,
+            anchorMode = QuickWheelAnchorMode.TRIGGER_CENTER,
+        )
+        assertEquals("wheel-uuid\u0001CIRCLE_CIRCLE\u00016\u0001TRIGGER_CENTER", action.payload)
+        assertEquals(action, roundTrip(action))
+    }
+
+    @Test
+    fun triggerCenterAnchorWithAutoSector_usesPlaceholderZero() {
+        val action = GestureAction.QuickWheel(
+            wheelId = "wheel-uuid",
+            anchorMode = QuickWheelAnchorMode.TRIGGER_CENTER,
+        )
+        assertEquals("wheel-uuid\u0001DEFAULT\u00010\u0001TRIGGER_CENTER", action.payload)
+        val decoded = roundTrip(action) as GestureAction.QuickWheel
+        assertEquals(null, decoded.manualSectorMask)
+        assertEquals(QuickWheelAnchorMode.TRIGGER_CENTER, decoded.anchorMode)
+    }
+
     // ── 一级 + 二级四组合 ───────────────────────────────────
 
     @Test

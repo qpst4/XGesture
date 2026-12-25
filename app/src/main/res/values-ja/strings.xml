@@ -5417,6 +5417,8 @@
     <string name="quick_wheel_action_anchor_follow_desc">円心 = 発動した瞬間の指の位置。遠くへスライドするほど内側になります</string>
     <string name="quick_wheel_action_anchor_edge">押し始めた位置（推奨）</string>
     <string name="quick_wheel_action_anchor_edge_desc">円心 = 押した位置。位置は安定。端ではセクターが自動的に狭くなります</string>
+    <string name="quick_wheel_action_anchor_trigger_center">トリガー中央</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">円心 = 触れたトリガー帯の中央。押した場所やスライド距離に関係なく固定されます</string>
     <string name="quick_wheel_secondary_hint">コンテナ %1$d のサブリングを編集しています</string>
     <string name="quick_wheel_slot_save">保存</string>
     <string name="gesture_action_screen_control">タッチパッド</string>

@@ -86,11 +86,14 @@ object QuickWheelOverlayWindow {
         shape: QuickWheelLaunchShape = QuickWheelLaunchShape.DEFAULT,
         /** 动作绑定处手动固定的**一级圆形**扇区；`null`（默认）= 按触发位置自适应求解。 */
         manualSectorMask: Int? = null,
-        /** 圆心锚点：按下的位置（默认）/ 触发时的位置。 */
+        /** 圆心锚点：按下的位置（默认）/ 触发时的位置 / 触钮中心。 */
         anchorMode: QuickWheelAnchorMode = QuickWheelAnchorMode.TOUCH_DOWN,
         /** 手指**按下点**（raw 坐标）；`null` = 取不到（外部调用 / 快捷方式），退回 [anchorRawX]。 */
         touchDownRawX: Float? = null,
         touchDownRawY: Float? = null,
+        /** 触钮 capture 条带中心（raw）；`null` = 非手势入口 / 取不到几何，按锚点优先级回退。 */
+        triggerCenterRawX: Float? = null,
+        triggerCenterRawY: Float? = null,
     ): Boolean {
         // 始终以「最新设置快照」为准：调用方（手势会话）传入的 settings 可能是旧快照，
         // 会出现"预览已改、调用仍是旧配置"，甚至取不到轮盘而不显示。
@@ -127,10 +130,12 @@ object QuickWheelOverlayWindow {
             adaptivePlacement = true,
             // 动作绑定处手动固定的一级圆形扇区（null = 自动）。
             primarySectorMaskOverride = manualSectorMask,
-            // 圆心锚点（按下的位置 / 触发时的位置）。
+            // 圆心锚点（按下的位置 / 触发时的位置 / 触钮中心）。
             anchorMode = anchorMode,
             touchDownRawX = touchDownRawX,
             touchDownRawY = touchDownRawY,
+            triggerCenterRawX = triggerCenterRawX,
+            triggerCenterRawY = triggerCenterRawY,
         )
     }
 
@@ -187,11 +192,14 @@ object QuickWheelOverlayWindow {
         adaptivePlacement: Boolean,
         /** 手动固定的一级圆形扇区（`null` = 自适应求解；动作页"空环"即 null）。 */
         primarySectorMaskOverride: Int? = null,
-        /** 圆心锚点：按下的位置（默认）/ 触发时的位置。 */
+        /** 圆心锚点：按下的位置（默认）/ 触发时的位置 / 触钮中心。 */
         anchorMode: QuickWheelAnchorMode = QuickWheelAnchorMode.TOUCH_DOWN,
         /** 手指按下点（raw）；`null` = 取不到，退回 [anchorRawX] / [anchorRawY]。 */
         touchDownRawX: Float? = null,
         touchDownRawY: Float? = null,
+        /** 触钮 capture 条带中心（raw）；`null` = 取不到，按锚点优先级回退。 */
+        triggerCenterRawX: Float? = null,
+        triggerCenterRawY: Float? = null,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             // ⚠️ 等待期间主线程可能已经 dismiss()（手势会话结束 / dismissAllPanels）。
@@ -219,6 +227,8 @@ object QuickWheelOverlayWindow {
                         anchorMode = anchorMode,
                         touchDownRawX = touchDownRawX,
                         touchDownRawY = touchDownRawY,
+                        triggerCenterRawX = triggerCenterRawX,
+                        triggerCenterRawY = triggerCenterRawY,
                     )
                 }
                 latch.countDown()
@@ -250,12 +260,20 @@ object QuickWheelOverlayWindow {
         // - TOUCH_DOWN（默认）：手指**按下**的位置 —— 边缘触钮本来就在屏边，等于"从触钮长出来"；
         //   位置稳定，不随滑动距离 / 触发模式（即时、松手）漂移；
         // - FOLLOW_FINGER：动作**触发那一帧**的手指位置 —— 滑得越远圆心越靠内，圆盘更完整。
-        // 取不到按下点时（外部调用 / 快捷方式 / 语音）自动退回当前触发点。
-        val prefersTouchDown = anchorMode == QuickWheelAnchorMode.TOUCH_DOWN
-        val baseAnchorX = if (prefersTouchDown) touchDownRawX ?: anchorRawX else anchorRawX
-        val baseAnchorY = if (prefersTouchDown) touchDownRawY ?: anchorRawY else anchorRawY
-        val anchorX = baseAnchorX.coerceIn(0f, screenWidthPx)
-        val anchorY = baseAnchorY.coerceIn(0f, screenHeightPx)
+        // - TRIGGER_CENTER：本次命中触钮的 capture 条带中心 —— 与手指落点、滑动距离、触发模式
+        //   都无关，位置绝对固定；多触钮时各取自己那一条的中心。
+        // 取不到按下点 / 条带中心时（外部调用 / 快捷方式 / 语音）按优先级回退到当前触发点。
+        val (anchorX, anchorY) = resolveWheelAnchor(
+            mode = anchorMode,
+            triggerX = anchorRawX,
+            triggerY = anchorRawY,
+            touchDownX = touchDownRawX,
+            touchDownY = touchDownRawY,
+            triggerCenterX = triggerCenterRawX,
+            triggerCenterY = triggerCenterRawY,
+            screenWidthPx = screenWidthPx,
+            screenHeightPx = screenHeightPx,
+        )
         // 真实呼出：扇区（圆形）/ 网格基准角（矩形）按"锚点 + 所有容器都在屏内"自适应求解。
         val adaptive = if (adaptivePlacement) {
             QuickWheelAdaptiveScreen(
@@ -501,4 +519,37 @@ object QuickWheelOverlayWindow {
         if (wheelId.isBlank()) return wheels.firstOrNull()
         return wheels.firstOrNull { it.id == wheelId } ?: wheels.firstOrNull()
     }
+}
+
+/**
+ * 按 [QuickWheelAnchorMode] 选圆心（raw 坐标）并夹进屏幕。
+ *
+ * - [QuickWheelAnchorMode.TOUCH_DOWN]：按下点，取不到退回触发点；
+ * - [QuickWheelAnchorMode.FOLLOW_FINGER]：触发点；
+ * - [QuickWheelAnchorMode.TRIGGER_CENTER]：触钮 capture 条带中心，取不到退回按下点 / 触发点。
+ *
+ * 抽成顶层纯函数，便于单测覆盖「非手势入口」的回退链，不牵扯 WindowManager / ComposeView。
+ */
+internal fun resolveWheelAnchor(
+    mode: QuickWheelAnchorMode,
+    triggerX: Float,
+    triggerY: Float,
+    touchDownX: Float?,
+    touchDownY: Float?,
+    triggerCenterX: Float?,
+    triggerCenterY: Float?,
+    screenWidthPx: Float,
+    screenHeightPx: Float,
+): Pair<Float, Float> {
+    val baseX = when (mode) {
+        QuickWheelAnchorMode.TOUCH_DOWN -> touchDownX ?: triggerX
+        QuickWheelAnchorMode.FOLLOW_FINGER -> triggerX
+        QuickWheelAnchorMode.TRIGGER_CENTER -> triggerCenterX ?: touchDownX ?: triggerX
+    }
+    val baseY = when (mode) {
+        QuickWheelAnchorMode.TOUCH_DOWN -> touchDownY ?: triggerY
+        QuickWheelAnchorMode.FOLLOW_FINGER -> triggerY
+        QuickWheelAnchorMode.TRIGGER_CENTER -> triggerCenterY ?: touchDownY ?: triggerY
+    }
+    return baseX.coerceIn(0f, screenWidthPx) to baseY.coerceIn(0f, screenHeightPx)
 }
