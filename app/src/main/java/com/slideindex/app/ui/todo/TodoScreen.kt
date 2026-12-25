@@ -2311,6 +2311,32 @@ internal fun TodoEditorSheet(
             }
         }
     }
+    // 快速新建是独立透明 Activity + Dialog：第一帧请求焦点时 Dialog 窗口可能还没拿到 window focus，
+    // 系统会直接丢弃这次 showSoftInput，表现为光标在输入框里但键盘不出来。这里在窗口稳定前
+    // 短暂重试；输入法已经显示、用户主动收起或切换工具栏后立即停止，不会反复拉起。
+    LaunchedEffect(show, quickAddMode, current?.id) {
+        if (!show || !quickAddMode) return@LaunchedEffect
+        var attempt = 0
+        while (attempt < 15) {
+            val imePx = ViewCompat.getRootWindowInsets(localView)
+                ?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+            if (imePx > 0 || imeHiding || lockedHeight != null || !inputEnabled) break
+            runCatching { focusRequester.requestFocus() }
+            keyboardController?.show()
+            localView.post {
+                if (localView.hasWindowFocus()) {
+                    val imm = localView.context.getSystemService(
+                        Context.INPUT_METHOD_SERVICE,
+                    ) as? InputMethodManager
+                    imm?.showSoftInput(localView, InputMethodManager.SHOW_IMPLICIT)
+                    ViewCompat.getWindowInsetsController(localView)
+                        ?.show(WindowInsetsCompat.Type.ime())
+                }
+            }
+            attempt++
+            delay(if (attempt <= 3) 70L else 150L)
+        }
+    }
     val showSubtasks = expandedAll || TodoEditorSection.SUBTASKS in activeSections
     val highlightedSections: (TodoEditorSection) -> Boolean = { section ->
         when (section) {
