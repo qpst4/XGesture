@@ -335,11 +335,6 @@ private fun CapsuleChipRow(
                             bitmap = icon,
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
-                            colorFilter = if (chip.kind == CapsuleChipKind.APP) {
-                                null
-                            } else {
-                                ColorFilter.tint(if (isNight) DARK_TEXT else LIGHT_TEXT)
-                            },
                         )
                     } else {
                         Icon(

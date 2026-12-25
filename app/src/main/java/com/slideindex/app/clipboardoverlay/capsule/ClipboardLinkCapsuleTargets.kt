@@ -280,8 +280,14 @@ internal object ClipboardLinkCapsuleTargets {
         CapsuleTarget(label = null, kind = CapsuleChipKind.MANUAL, icon = manualIcon(context))
 
     private fun manualIcon(context: Context) = runCatching {
-        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_clipboard_overlay_open)
-            ?.toSafeImageBitmap(ICON_PX)
+        val drawable = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.ic_clipboard_overlay_open,
+        )
+        // 通用链接占位图用统一的蓝色，亮/暗胶囊背景下都可见；
+        // 规则自己选择的应用图标保持原色，不能被染成单色。
+        drawable?.let { androidx.core.graphics.drawable.DrawableCompat.setTint(it, 0xFF8AB4F8.toInt()) }
+        drawable?.toSafeImageBitmap(ICON_PX)
     }.getOrNull()
 
     /**

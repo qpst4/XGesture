@@ -1967,6 +1967,7 @@ internal fun TodoEditorSheet(
     var aiRecognizing by remember(show, current?.id) { mutableStateOf(false) }
     var aiAudioRecognizing by remember(show, current?.id) { mutableStateOf(false) }
     var imeHiding by remember(show) { mutableStateOf(false) }
+    var quickAddContentVisible by remember(show, quickAddMode) { mutableStateOf(!quickAddMode) }
     val editorScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -2274,6 +2275,16 @@ internal fun TodoEditorSheet(
             imm?.showSoftInput(localView.rootView, InputMethodManager.SHOW_IMPLICIT)
         }
     }
+    LaunchedEffect(quickAddMode, imeBottom) {
+        if (!quickAddMode || imeBottom > 0.dp) quickAddContentVisible = true
+    }
+    LaunchedEffect(show, quickAddMode) {
+        if (quickAddMode && !quickAddContentVisible) {
+            // 输入法弹出慢（或外接键盘）时的兜底，避免内容一直不可见。
+            delay(650L)
+            quickAddContentVisible = true
+        }
+    }
     LaunchedEffect(show, current?.id) {
         if (show) {
             if (!quickAddMode) delay(180)
@@ -2343,7 +2354,8 @@ internal fun TodoEditorSheet(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = bottomInset),
+                .padding(bottom = bottomInset)
+                .alpha(if (quickAddContentVisible) 1f else 0f),
             contentAlignment = Alignment.BottomCenter,
         ) {
             val maxExpandedHeight = (maxHeight - statusBarTop - 16.dp).let {

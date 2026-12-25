@@ -43,6 +43,12 @@ import androidx.compose.ui.res.stringResource
 class TodoQuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 真正跟随输入法的是 Compose Dialog；透明 Activity 窗口不要同时 adjustResize，
+        // 否则键盘弹出时背景窗口和 Dialog 各动一次，会在底部闪一下。
+        window.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED,
+        )
         setContent {
             OverlayAwareModuleTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
