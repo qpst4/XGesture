@@ -2348,9 +2348,15 @@ internal fun TodoEditorSheet(
             animationSpec = tween(280),
             label = "todoEditorBottomInset",
         )
-        // 快速新建没有独立的入场动画；直接跟随输入法 inset，避免 280ms 补间反复被
-        // 16ms 刷新的键盘高度重设目标，出现底部停顿/闪烁。普通编辑页保留补间。
-        val bottomInset = if (quickAddMode) targetBottomInset else animatedBottomInset
+        // 首次快速新建直接跟随输入法 inset，避免 280ms 补间被 16ms 刷新的键盘高度重设目标；
+        // 但点工具栏隐藏输入法时会同时锁定高度并补间高度，此时底部 inset 必须同步补间，
+        // 否则底边瞬间落下、高度还在慢慢变，会跳闪。普通编辑页始终使用补间。
+        val quickAddSyncedToHeight = lockedHeight != null || imeHiding
+        val bottomInset = if (!quickAddMode || quickAddSyncedToHeight) {
+            animatedBottomInset
+        } else {
+            targetBottomInset
+        }
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
