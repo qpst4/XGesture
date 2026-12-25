@@ -107,6 +107,12 @@ private data class CollageImage(
         get() = if (origWidth > 0 && origHeight > 0) origWidth.toFloat() / origHeight else 1f
 }
 
+/** 预览内存图上限：足够覆盖 1080px 级预览，又不会为每张图常驻解码后的整张原图。 */
+private const val COLLAGE_PREVIEW_DECODE_MAX_SIDE = 2048
+
+/** 最终导出时重新从文件解码的源图上限；与导出成品单边上限保持一致。 */
+private const val COLLAGE_EXPORT_DECODE_MAX_SIDE = 6000
+
 /** 拼图工具的两种模式：布局（固定画布 + 排版结构）/ 拼接（原比例顺次拼接）。 */
 private enum class CollageMode { LAYOUT, STITCH }
 
@@ -295,7 +301,7 @@ fun PhotoCollageCard(
             if (fresh.isEmpty()) return@launch
             scope.launch {
                 val decoded = withContext(Dispatchers.IO) {
-                    fresh.mapNotNull { path -> decodeForCollage(path, 960) }
+                    fresh.mapNotNull { path -> decodeForCollage(path, COLLAGE_PREVIEW_DECODE_MAX_SIDE) }
                 }
                 val room = (CollageComposer.MAX_CELLS - images.size).coerceAtLeast(0)
                 images.addAll(decoded.take(room))
@@ -973,11 +979,15 @@ private fun CollageViewport(
 
         // 拼接预览直接使用与导出同一套合成算法渲染成一张预览位图，
         // 保证"预览看到什么，保存/编辑/钉图就是什么"（避免逐格 Image 的缩放/裁剪与导出不一致）。
-        val stitchPreviewWidth = 540f
+        // 预览质量跟屏幕宽度走；高密度屏至少用 1080px，不再使用 540px 的糊图。
+        val stitchPreviewWidth = with(density) {
+            vpW.toPx().roundToInt().coerceAtLeast(1080).toFloat()
+        }
         val stitchSizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() }
         val stitchOrderKey = images.map { it.path }
         val content: PreviewContent = remember(
             stitchOrderKey, mode, layout, align, scaleMode, ratio, template, gapDp, cornerDp, vpWidthDp,
+            stitchPreviewWidth,
         ) {
             if (mode == CollageMode.LAYOUT) {
                 val contentH = vpWidthDp / ratio.ratio
@@ -1019,6 +1029,7 @@ private fun CollageViewport(
         var stitchPreview by remember { mutableStateOf<Pair<Bitmap, Float>?>(null) }
         val stitchPreviewKey = listOf(
             stitchOrderKey, mode, layout, align, scaleMode, gapDp, cornerDp, background, vpWidthDp,
+            stitchPreviewWidth,
         )
         LaunchedEffect(stitchPreviewKey) {
             if (mode != CollageMode.STITCH || images.isEmpty()) {
@@ -1497,29 +1508,43 @@ private data class CollageExportParams(
 
 /** 按当前参数把已选图片拼成成品位图（保存与"编辑"共用）。需在 IO 线程调用。 */
 private fun buildCollageBitmap(images: List<CollageImage>, params: CollageExportParams): Bitmap {
-    val bitmaps = images.map { it.bitmap }
-    return if (params.mode == CollageMode.LAYOUT) {
-        CollageComposer.composeLayout(
-            bitmaps = bitmaps,
-            ratio = params.ratio,
-            template = params.template,
-            gapPx = (params.gapDp * params.density).toInt(),
-            cornerPx = params.cornerDp * params.density,
-            backgroundArgb = params.background,
-        )
-    } else {
-        CollageComposer.compose(
-            bitmaps = bitmaps,
-            spec = CollageSpec(
-                layout = params.layout,
-                align = params.align,
-                scale = params.scale,
+    // 预览图只用于界面显示；真正保存/钉图/编辑时重新从源文件解码，
+    // 不用预览阶段缩到 2048px 的位图当最终素材。
+    val bitmaps = images.map { image ->
+        if (image.path.startsWith("pinned_")) {
+            image.bitmap
+        } else {
+            decodeForCollage(image.path, COLLAGE_EXPORT_DECODE_MAX_SIDE)?.bitmap ?: image.bitmap
+        }
+    }
+    try {
+        return if (params.mode == CollageMode.LAYOUT) {
+            CollageComposer.composeLayout(
+                bitmaps = bitmaps,
+                ratio = params.ratio,
+                template = params.template,
                 gapPx = (params.gapDp * params.density).toInt(),
                 cornerPx = params.cornerDp * params.density,
                 backgroundArgb = params.background,
-            ),
-            sizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() },
-        )
+            )
+        } else {
+            CollageComposer.compose(
+                bitmaps = bitmaps,
+                spec = CollageSpec(
+                    layout = params.layout,
+                    align = params.align,
+                    scale = params.scale,
+                    gapPx = (params.gapDp * params.density).toInt(),
+                    cornerPx = params.cornerDp * params.density,
+                    backgroundArgb = params.background,
+                ),
+                sizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() },
+            )
+        }
+    } finally {
+        bitmaps.forEachIndexed { index, bitmap ->
+            if (bitmap !== images[index].bitmap) runCatching { bitmap.recycle() }
+        }
     }
 }
 

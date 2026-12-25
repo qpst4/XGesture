@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -80,6 +81,10 @@ object InjectTextQuickInputWindow {
     private var windowManager: WindowManager? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var appContext: Context? = null
+    /** 等手指抬起后执行的条目动作；不能在 Compose 手势回调里直接销毁窗口。 */
+    private var pendingItemAction: (() -> Unit)? = null
+    private var touchActive = false
+
     private val itemsState = androidx.compose.runtime.mutableStateOf<List<InjectTextEntry>>(emptyList())
     private val panelState = androidx.compose.runtime.mutableStateOf(InjectTextPanelSettings())
     private var anchorRect: Rect? = null
@@ -183,22 +188,38 @@ object InjectTextQuickInputWindow {
         val view = OverlayCompose.createComposeView(host, owner).apply {
             isClickable = true
             isFocusable = false
+            setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> touchActive = true
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        touchActive = false
+                        if (pendingItemAction != null) schedulePendingItemAction(48L)
+                    }
+                }
+                false
+            }
             setContent {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     QuickInputContent(
                         items = itemsState.value,
                         settings = panelState.value,
                         onClick = { entry ->
-                            appContext?.let { ctx ->
-                                dismiss()
-                                clearTriggerThenRun(ctx, entry)
+                            pendingItemAction = {
+                                appContext?.let { ctx ->
+                                    dismiss()
+                                    clearTriggerThenRun(ctx, entry)
+                                }
                             }
+                            schedulePendingItemAction(48L)
                         },
                         onLongClick = { entry ->
-                            appContext?.let { ctx ->
-                                dismiss()
-                                runWithCurrentMatch(ctx, entry)
+                            pendingItemAction = {
+                                appContext?.let { ctx ->
+                                    dismiss()
+                                    runWithCurrentMatch(ctx, entry)
+                                }
                             }
+                            schedulePendingItemAction(48L)
                         },
                         onMove = { dx, dy -> moveBy(dx, dy) },
                         onMoveEnd = { persistOffset() },
@@ -395,8 +416,27 @@ object InjectTextQuickInputWindow {
         )
     }
 
+    /**
+     * 等手指抬起、本次触摸事件分发完全结束后再执行条目动作。
+     * Compose 手势协程还在处理 up 时销毁 ComposeView，会读已卸载节点的
+     * CompositionLocal 并抛 IllegalStateException，长按路径尤其容易触发。
+     */
+    private fun schedulePendingItemAction(delayMs: Long = 48L) {
+        mainHandler.postDelayed({
+            val action = pendingItemAction ?: return@postDelayed
+            if (touchActive) {
+                schedulePendingItemAction(48L)
+                return@postDelayed
+            }
+            pendingItemAction = null
+            runCatching { action() }
+        }, delayMs)
+    }
+
     fun dismiss() {
         checkGeneration++
+        pendingItemAction = null
+        touchActive = false
         pendingPackage = null
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingCheck = null
