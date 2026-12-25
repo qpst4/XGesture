@@ -188,6 +188,7 @@ private val CaptureGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     ),
     R.string.action_group_cap_assistant to listOf(
         GestureActionType.VOICE_SEARCH, GestureActionType.VOICE_ASSISTANT,
+        GestureActionType.VOICE_TODO,
         GestureActionType.LAUNCH_ASSISTANT, GestureActionType.CIRCLE_TO_SEARCH,
     ),
     R.string.action_group_cap_scan to listOf(
