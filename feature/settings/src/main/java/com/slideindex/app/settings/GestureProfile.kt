@@ -613,6 +613,29 @@ object GestureProfileCodec {
 /** 某个 `AppSettings` 的触钮集合快照（"恢复为全局"与"建档复制"共用）。 */
 fun AppSettings.gestureSnapshot(): GestureProfileSnapshot = GestureProfileSnapshot.from(this)
 
+/** 只改该档快照里某一方向（竖/横屏）的键盘触发行为，另一方向原样保留。 */
+fun GestureProfileSnapshot.withKeyboardTriggerBehavior(
+    isLandscape: Boolean,
+    behavior: KeyboardTriggerBehavior,
+): GestureProfileSnapshot = copy(
+    keyboardTriggerBehaviorPortrait = if (isLandscape) keyboardTriggerBehaviorPortrait else behavior,
+    keyboardTriggerBehaviorLandscape = if (isLandscape) behavior else keyboardTriggerBehaviorLandscape,
+)
+
+/** 只改该档快照里某一方向的收窄比例（夹取口径与全局设置一致），另一方向原样保留。 */
+fun GestureProfileSnapshot.withKeyboardTriggerNarrowPercent(
+    isLandscape: Boolean,
+    percent: Int,
+): GestureProfileSnapshot {
+    val coerced = KeyboardTriggerNarrowPercents.coerce(percent)
+    return copy(
+        keyboardTriggerNarrowPercentPortrait =
+            if (isLandscape) keyboardTriggerNarrowPercentPortrait else coerced,
+        keyboardTriggerNarrowPercentLandscape =
+            if (isLandscape) coerced else keyboardTriggerNarrowPercentLandscape,
+    )
+}
+
 /** 一个档内、指定触钮组在该侧的动作是否与全局不同（UI 标「已覆盖 / 跟随全局」用）。 */
 fun GestureProfileSnapshot.rulesFor(side: PanelSide, landscape: Boolean): List<GestureRule> =
     if (landscape) gestureRulesLandscape.filter { it.side == side } else gestureRules.filter { it.side == side }

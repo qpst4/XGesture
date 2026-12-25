@@ -6,9 +6,11 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import com.slideindex.app.data.AppRepository
+import com.slideindex.app.gesture.KeyboardTriggerBoundsAdjuster
 import com.slideindex.app.launcher.QuickLauncherItem
 import com.slideindex.app.shell.ShellCommand
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.keyboardTriggerBehavior
 import com.slideindex.app.settings.triggerHandles
 import com.slideindex.app.settings.withRuntimeLandscapeSettings
 import com.slideindex.app.util.TriggerVisibility
@@ -110,7 +112,20 @@ class SideOverlayController(
     }
 
     internal fun shouldShowRuntimeVisuals(): Boolean =
-        !runtimeVisualsSuppressed && !captureVisualsSuppressed && !previewMode
+        !runtimeVisualsSuppressed && !captureVisualsSuppressed && !previewMode &&
+            !isKeyboardTriggerHidden()
+
+    /**
+     * 「禁止触发器」下左右触钮的捕获窗宽度会被算成 0；但视觉不能只靠“宽 0 所以不绘制”，
+     * 部分 ROM 下那一侧窗口会残留上一帧（表现为宽 0 后触摸已禁用、图案却还在）。
+     * 这里把键盘禁用纳入视觉显隐，让两侧都显式把 `showVisual` 置 false。
+     */
+    private fun isKeyboardTriggerHidden(): Boolean =
+        KeyboardTriggerBoundsAdjuster.isHiddenByKeyboard(
+            side = side,
+            behavior = settings.keyboardTriggerBehavior(isLandscapeLayout()),
+            imeTop = KeyboardTriggerImeState.imeTopOrNull(),
+        )
 
     internal fun syncRuntimeVisuals() {
         if (shouldShowRuntimeVisuals()) {

@@ -28,8 +28,15 @@ import com.slideindex.app.message.MessageOverlayPort
 import com.slideindex.app.message.MessageStyle
 import com.slideindex.app.message.NotificationData
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.GestureProfile
+import com.slideindex.app.settings.GestureProfileSnapshot
+import com.slideindex.app.settings.KeyboardTriggerBehavior
+import com.slideindex.app.settings.KeyboardTriggerNarrowPercents
 import com.slideindex.app.settings.clearTestSettings
+import com.slideindex.app.settings.gestureProfileById
 import com.slideindex.app.settings.testSettingsRepository
+import com.slideindex.app.settings.withKeyboardTriggerBehavior
+import com.slideindex.app.settings.withKeyboardTriggerNarrowPercent
 import com.slideindex.app.launcher.QuickLauncherPanel
 import com.slideindex.app.ui.feedback.UserMessage
 import com.slideindex.app.ui.feedback.UserMessageBus
@@ -221,6 +228,58 @@ class HomeDetailSettingsViewModelTest : ViewModelCoroutineTest() {
             0.001f,
         )
     }
+
+    @Test
+    fun editGestureProfileSnapshot_persistsKeyboardTriggerPerOrientationWithoutTouchingGlobal() =
+        runViewModelTest {
+            val context = RuntimeEnvironment.getApplication()
+            clearTestSettings(context)
+            val repository = testSettingsRepository(context)
+            val viewModel = HomeDetailSettingsViewModel(repository, UserMessageBus(), context)
+            primeSettingsFlow(repository)
+
+            val profileId = "gp-keyboard-trigger-test"
+            repository.upsertGestureProfile(
+                GestureProfile(
+                    id = profileId,
+                    name = "键盘测试",
+                    snapshot = GestureProfileSnapshot(
+                        keyboardTriggerBehaviorPortrait = KeyboardTriggerBehavior.OVERLAY,
+                        keyboardTriggerBehaviorLandscape = KeyboardTriggerBehavior.OVERLAY,
+                        keyboardTriggerNarrowPercentPortrait = 40,
+                        keyboardTriggerNarrowPercentLandscape = 60,
+                    ),
+                ),
+            )
+            awaitSettings(repository) { it.gestureProfileById(profileId) != null }
+
+            viewModel.editGestureProfileSnapshot(profileId, optimistic = true) { snapshot ->
+                snapshot.withKeyboardTriggerBehavior(isLandscape = false, KeyboardTriggerBehavior.DISABLE)
+            }
+            val afterBehavior = awaitSettings(repository) {
+                it.gestureProfileById(profileId)?.snapshot?.keyboardTriggerBehaviorPortrait ==
+                    KeyboardTriggerBehavior.DISABLE
+            }
+            val afterBehaviorSnapshot = afterBehavior.gestureProfileById(profileId)!!.snapshot
+            assertEquals(KeyboardTriggerBehavior.OVERLAY, afterBehaviorSnapshot.keyboardTriggerBehaviorLandscape)
+            assertEquals(40, afterBehaviorSnapshot.keyboardTriggerNarrowPercentPortrait)
+
+            viewModel.editGestureProfileSnapshot(profileId, optimistic = true) { snapshot ->
+                snapshot.withKeyboardTriggerNarrowPercent(isLandscape = true, 120)
+            }
+            val afterPercent = awaitSettings(repository) {
+                it.gestureProfileById(profileId)?.snapshot?.keyboardTriggerNarrowPercentLandscape ==
+                    KeyboardTriggerNarrowPercents.MAX
+            }
+            val stored = afterPercent.gestureProfileById(profileId)!!.snapshot
+            assertEquals(KeyboardTriggerBehavior.DISABLE, stored.keyboardTriggerBehaviorPortrait)
+            assertEquals(KeyboardTriggerBehavior.OVERLAY, stored.keyboardTriggerBehaviorLandscape)
+            assertEquals(40, stored.keyboardTriggerNarrowPercentPortrait)
+            assertEquals(KeyboardTriggerNarrowPercents.MAX, stored.keyboardTriggerNarrowPercentLandscape)
+            // 档内写入不能改到全局
+            assertEquals(KeyboardTriggerBehavior.OVERLAY, afterPercent.keyboardTriggerBehaviorPortrait)
+            assertEquals(KeyboardTriggerBehavior.OVERLAY, afterPercent.keyboardTriggerBehaviorLandscape)
+        }
 }
 
 @RunWith(RobolectricTestRunner::class)

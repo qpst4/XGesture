@@ -464,6 +464,7 @@ internal class SideOverlayWindowManager(
             val touchHandler = captureTouchHandler(presentation, index)
             val capture = EdgeTouchCaptureView(overlayContext, side, index, touchHandler)
             applyCaptureChrome(capture, handles.getOrNull(index)?.design)
+            capture.setZeroStripHidden(bounds.isZeroTouchStrip(side))
             runCatching { addOverlayView(capture, params) }
                 .onSuccess { touchCaptureWindows += CaptureWindow(capture, params) }
                 .onFailure { Log.e(TAG, "Failed to add capture window", it) }
@@ -534,7 +535,8 @@ internal class SideOverlayWindowManager(
         }
         bounds.forEachIndexed { index, bound ->
             val touchHandler = captureTouchHandler(presentation, index)
-            val stripPassthrough = passthrough || bound.isZeroTouchStrip(side)
+            val zeroStrip = bound.isZeroTouchStrip(side)
+            val stripPassthrough = passthrough || zeroStrip
             if (index >= touchCaptureWindows.size) {
                 if (!applyToWindowManager) return@forEachIndexed
                 val params = createCaptureLayoutParams()
@@ -546,6 +548,7 @@ internal class SideOverlayWindowManager(
                 }
                 val capture = EdgeTouchCaptureView(overlayContext, side, index, touchHandler)
                 applyCaptureChrome(capture, handles.getOrNull(index)?.design)
+                capture.setZeroStripHidden(zeroStrip)
                 runCatching { addOverlayView(capture, params) }
                     .onSuccess { touchCaptureWindows += CaptureWindow(capture, params) }
                     .onFailure { Log.e(TAG, "Failed to add capture window", it) }
@@ -559,6 +562,7 @@ internal class SideOverlayWindowManager(
                 }
                 (slot.view as? EdgeTouchCaptureView)?.let { capture ->
                     applyCaptureChrome(capture, handles.getOrNull(index)?.design)
+                    capture.setZeroStripHidden(zeroStrip)
                 }
                 if (applyToWindowManager) {
                     runCatching { windowManager.updateViewLayout(slot.view, slot.params) }
@@ -894,3 +898,13 @@ internal class SideOverlayWindowManager(
 
 private fun CollapsedWindowBounds.isZeroTouchStrip(side: PanelSide): Boolean =
     widthPx <= 0 || heightPx <= 0
+
+/**
+ * 宽度/高度算成 0 的触钮捕获窗，不能只靠“0 尺寸不绘制”来隐藏：
+ * 已经画出来的那一帧在部分 ROM 上会继续留在屏幕上（键盘禁用时表现为触摸已禁、图案还在）。
+ * 这里把根 View 设为 INVISIBLE，让 WindowManager 真正隐藏该窗口的 Surface；尺寸恢复后再显示。
+ */
+private fun EdgeTouchCaptureView.setZeroStripHidden(hidden: Boolean) {
+    val target = if (hidden) View.INVISIBLE else View.VISIBLE
+    if (visibility != target) visibility = target
+}

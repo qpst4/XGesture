@@ -748,12 +748,16 @@ class HomeDetailSettingsViewModel @Inject constructor(
     }
 
     /**
-     * **档内编辑的唯一写入口**：把 [transform]（与全局路径同一批纯函数）作用在
+     * **档内触钮配置编辑的写入口**：把 [transform]（与全局路径同一批纯函数）作用在
      * 「全局 + 该档那一片」的副本上，再整片写回该档。
      *
      * 与全局方法的区别只有两处：读之前先 `materializeGestureProfile`，写的时候把整片快照交回档。
      * 横屏编辑态（[TriggerSettingsLandscapeSession]）的口径与全局完全一致：
      * 先把横屏字段映射到主字段、改完再 [mergeLandscapeEdits] 写回横屏字段。
+     *
+     * 只属于快照、且不走横屏字段映射的设置（例如键盘触发行为 / 收窄比例）请用
+     * [editGestureProfileSnapshot]，不要在这里改 `gestureProfiles` 列表：提取快照读的是
+     * 副本的 `edgeTrigger`，只改列表会被旧值覆盖。
      */
     fun editGestureProfile(
         profileId: String,
@@ -784,6 +788,39 @@ class HomeDetailSettingsViewModel @Inject constructor(
         }
         if (optimistic) {
             launchOptimisticSettingsWrite(optimisticUpdate = applyTo, block = persist)
+        } else {
+            launchSettingsWrite(block = persist)
+        }
+    }
+
+    /**
+     * 档内直接改快照本身（例如键盘触发行为 / 收窄比例）。
+     *
+     * 这类字段在快照里本来就按竖屏、横屏各存一份，直接改快照即可，不需要也不应该经过
+     * [editGestureProfile] 的横屏字段映射（`forLandscapeEditing` / `mergeLandscapeEdits` 不搬运它们）。
+     */
+    fun editGestureProfileSnapshot(
+        profileId: String,
+        optimistic: Boolean = false,
+        transform: (GestureProfileSnapshot) -> GestureProfileSnapshot,
+    ) {
+        fun applyTo(settings: AppSettings): AppSettings {
+            val profile = settings.gestureProfileById(profileId) ?: return settings
+            return settings.withGestureProfileSnapshotApplied(profileId, transform(profile.snapshot))
+        }
+
+        val persist: suspend () -> Result<Unit> = {
+            gestureProfileWriteMutex.withLock {
+                val profile = settingsRepository.settings.first().gestureProfileById(profileId)
+                if (profile == null) {
+                    Result.success(Unit)
+                } else {
+                    settingsRepository.setGestureProfileSnapshot(profileId, transform(profile.snapshot))
+                }
+            }
+        }
+        if (optimistic) {
+            launchOptimisticSettingsWrite(optimisticUpdate = ::applyTo, block = persist)
         } else {
             launchSettingsWrite(block = persist)
         }

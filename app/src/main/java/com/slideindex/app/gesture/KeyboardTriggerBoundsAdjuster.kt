@@ -21,6 +21,18 @@ object KeyboardTriggerBoundsAdjuster {
 
     fun overlapsKeyboard(bottomPx: Int, imeTop: Int): Boolean = bottomPx > imeTop
 
+    /**
+     * 这一侧的触钮视觉是否应当因「禁止触发器」而隐藏。
+     *
+     * 左右触钮的「禁止」目前靠把捕获窗宽度算成 0；宽度为 0 的窗口在部分 ROM 上会残留上一帧，
+     * 所以绘制侧还要按这个判据显式把视觉关掉。上下边触钮不参与键盘避让，这里同样排除。
+     */
+    fun isHiddenByKeyboard(
+        side: PanelSide,
+        behavior: KeyboardTriggerBehavior,
+        imeTop: Int?,
+    ): Boolean = imeTop != null && !side.isVerticalEdge && behavior == KeyboardTriggerBehavior.DISABLE
+
     fun adjustCollapsedBounds(
         bounds: List<CollapsedWindowBounds>,
         side: PanelSide,

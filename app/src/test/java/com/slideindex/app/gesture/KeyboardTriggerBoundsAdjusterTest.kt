@@ -176,6 +176,48 @@ class KeyboardTriggerBoundsAdjusterTest {
     }
 
     @Test
+    fun isHiddenByKeyboard_trueOnlyForSideTriggersWhenDisableIsActive() {
+        for (side in listOf(PanelSide.LEFT, PanelSide.RIGHT)) {
+            assertTrue(
+                KeyboardTriggerBoundsAdjuster.isHiddenByKeyboard(
+                    side = side,
+                    behavior = KeyboardTriggerBehavior.DISABLE,
+                    imeTop = 2000,
+                ),
+            )
+            assertTrue(
+                !KeyboardTriggerBoundsAdjuster.isHiddenByKeyboard(
+                    side = side,
+                    behavior = KeyboardTriggerBehavior.DISABLE,
+                    imeTop = null,
+                ),
+            )
+            for (behavior in listOf(
+                KeyboardTriggerBehavior.OVERLAY,
+                KeyboardTriggerBehavior.MOVE_UP,
+                KeyboardTriggerBehavior.NARROW,
+            )) {
+                assertTrue(
+                    !KeyboardTriggerBoundsAdjuster.isHiddenByKeyboard(
+                        side = side,
+                        behavior = behavior,
+                        imeTop = 2000,
+                    ),
+                )
+            }
+        }
+        for (side in listOf(PanelSide.TOP, PanelSide.BOTTOM)) {
+            assertTrue(
+                !KeyboardTriggerBoundsAdjuster.isHiddenByKeyboard(
+                    side = side,
+                    behavior = KeyboardTriggerBehavior.DISABLE,
+                    imeTop = 2000,
+                ),
+            )
+        }
+    }
+
+    @Test
     fun adjustCollapsedBounds_skipsTopBottomTriggers() {
         val bounds = listOf(
             CollapsedWindowBounds(widthPx = 400, heightPx = 48, xPx = 100, yPx = 0),
