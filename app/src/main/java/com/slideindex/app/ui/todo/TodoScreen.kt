@@ -1971,6 +1971,8 @@ internal fun TodoEditorSheet(
     var aiAudioRecognizing by remember(show, current?.id) { mutableStateOf(false) }
     var imeHiding by remember(show) { mutableStateOf(false) }
     var quickAddContentVisible by remember(show, quickAddMode) { mutableStateOf(!quickAddMode) }
+    /** 本窗口是否已经真正拉起过一次自己的输入法；旧应用输入法收起造成的 inset=0 不能当成用户手动隐藏。 */
+    var quickAddImeConfirmed by remember(show, quickAddMode) { mutableStateOf(!quickAddMode) }
     /** 快速新建一旦进入过工具栏/输入法切换，后续全程使用补间，避免恢复输入法时直接跳变。 */
     var quickAddUseAnimatedInset by remember(show, quickAddMode) { mutableStateOf(false) }
     val editorScope = rememberCoroutineScope()
@@ -2028,8 +2030,13 @@ internal fun TodoEditorSheet(
             if (pendingToolbarHide) {
                 pendingToolbarHide = false
                 imeHiding = false
-            } else if (lockedHeight == null && measuredHeight > 0.dp) {
+            } else if (
+                lockedHeight == null && measuredHeight > 0.dp &&
+                (!quickAddMode || quickAddImeConfirmed)
+            ) {
                 // 用户手动收起输入法：底边回落到屏幕底部，同时冻结当前高度，切换工具栏不再抬升。
+                // 快速新建首次打开时若旧应用的输入法还在收起，inset 从 >0 变成 0 并非用户隐藏，
+                // 此时不能冻结高度，否则会把仍在等待输入法的快速新建面板锁死。
                 lockedHeight = measuredHeight
             }
         }
@@ -2328,7 +2335,7 @@ internal fun TodoEditorSheet(
         var sawImeZeroAfterFocus = false
         var attempt = 0
         while (attempt < 40) {
-            if (imeHiding || lockedHeight != null || !inputEnabled) break
+            if (imeHiding || !inputEnabled) break
             if (!localView.hasWindowFocus()) {
                 attempt++
                 delay(50L)
@@ -2348,7 +2355,10 @@ internal fun TodoEditorSheet(
             val likelyOurIme = imePx > 0 && (
                 !hadImeAtFocus || sawImeZeroAfterFocus || focusedAttempts >= 7
                 )
-            if (likelyOurIme && focusedAttempts > 0) break
+            if (likelyOurIme && focusedAttempts > 0) {
+                quickAddImeConfirmed = true
+                break
+            }
             if (focusedAttempts < 16) {
                 runCatching { focusRequester.requestFocus() }
                 keyboardController?.show()
@@ -2362,6 +2372,7 @@ internal fun TodoEditorSheet(
                 }
                 focusedAttempts++
             } else if (imePx > 0) {
+                quickAddImeConfirmed = true
                 break
             }
             attempt++
