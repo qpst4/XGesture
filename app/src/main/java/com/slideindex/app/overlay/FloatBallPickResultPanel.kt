@@ -44,6 +44,7 @@ import com.slideindex.app.overlay.pickresult.PickResultQrOverlayWindow
 import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.pickresult.PickResultTextModeStore
 import com.slideindex.app.overlay.pickresult.areAllPickResultSearchEngineIconsCached
+import com.slideindex.app.overlay.pickresult.pickResultPanelInputFlags
 import com.slideindex.app.overlay.pickresult.preloadPickResultSearchEngineIcons
 import com.slideindex.app.overlay.pickresult.resolvePickResultEnterTextMode
 import com.slideindex.app.overlay.pickresult.translateErrorMessage
@@ -126,7 +127,7 @@ object FloatBallPickResultPanel {
     private var appContext: android.app.Application? = null
 
     /** 因「搜图」把面板临时藏起来（搜索面板窗口层级比取词面板低，见 hideForSearchPanel 注释）。 */
-    /** hide 之前的窗口 flags，恢复时按原样还原（点词/图片模式本来就是 NOT_FOCUSABLE）。 */
+    /** hide 之前的窗口 flags，恢复时按原样还原（含浏览态的可获焦 + ALT_FOCUSABLE_IM）。 */
     /** 图片全屏查看器是否展开：返回键要先关它，再关面板。 */
 
     /**
@@ -429,7 +430,7 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
-        // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
+        // 按 hide 之前的 flags 还原：浏览态现在也是可获焦的，恢复后要重新申请视图焦点。
         params.flags = restoreFlags
         view.visibility = View.VISIBLE
         window.updateLayout(wm, view, params)
@@ -444,12 +445,13 @@ object FloatBallPickResultPanel {
     }
 
     private fun updateWindowFocusableForMode(mode: PickResultTextMode) {
-        // 只有「编辑文字」模式需要本窗拉起输入法 → 才抢焦点。
-        // 点词/选择模式保持 FLAG_NOT_FOCUSABLE：否则面板一露头就把焦点从目标 App 抢走，
-        // 系统随即收起输入法（先开键盘再取词时，表现为"键盘先收起来，面板再弹出来"）。
-        // 不抢焦点后键盘高度仍由 rememberOverlayImeBottomHeight() 真实读到，
-        // 面板据此上浮；键盘收起时它回 0，面板自动回落。
-        updateWindowFocusable(focusable = mode == PickResultTextMode.EDIT)
+        // 非编辑态也必须让窗口可获焦：FLAG_NOT_FOCUSABLE 的浮窗收不到系统返回，
+        // 点词/选择时从屏幕边缘返回会把下层 App 退掉、面板还在（Android 16 真机实测）。
+        // 用「可获焦 + FLAG_ALT_FOCUSABLE_IM」：收得到系统返回，但不与输入法交互，
+        // 避免先开键盘再取词时把目标 App 的焦点/键盘抢走（同 OverlaySidePanelHost.ensurePanelBrowsingInput）。
+        // 只有「编辑文字」模式需要本窗拉起输入法，才清掉 ALT_FOCUSABLE_IM。
+        // 键盘高度仍由 rememberOverlayImeBottomHeight() 真实读到，面板据此上浮；键盘收起时它回 0。
+        updateWindowFocusable(editMode = mode == PickResultTextMode.EDIT)
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
@@ -1290,10 +1292,11 @@ object FloatBallPickResultPanel {
         }
     }
 
-    private fun updateWindowFocusable(focusable: Boolean) {
-        // 注意：不可获焦 ≠ 不可见。非编辑态要"看得见、点得到、手势返回能收"，只是不抢焦点。
+    private fun updateWindowFocusable(editMode: Boolean) {
+        // 注意：不可获焦 ≠ 不可见。编辑态要"看得见、点得到、能与输入法交互"；非编辑态也要
+        // 可获焦才能收系统返回，但用 ALT_FOCUSABLE_IM 保持不与输入法交互。
         // 走 applyPanelShellPassive() 是"隐藏壳"（NOT_TOUCHABLE + GONE），会把面板直接藏掉。
-        applyPanelShellActive(focusable = focusable)
+        applyPanelShellActive(editMode = editMode)
     }
 
     /** Invisible prefetch shell: must not intercept touches beneath float-ball chrome. */
@@ -1310,28 +1313,23 @@ object FloatBallPickResultPanel {
         window.updateLayout(wm, view, params)
     }
 
-    private fun applyPanelShellActive(focusable: Boolean = true) {
+    private fun applyPanelShellActive(editMode: Boolean) {
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-        params.flags = if (focusable) {
-            params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-        } else {
-            params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-        }
+        params.flags = pickResultPanelInputFlags(params.flags, editMode)
         window.updateLayout(wm, view, params)
-        if (focusable) {
-            view.isFocusable = true
-            view.isFocusableInTouchMode = true
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+        if (editMode) {
             view.requestFocus()
         } else {
-            view.isFocusable = false
-            view.isFocusableInTouchMode = false
+            // 浏览态的窗口可获焦以接收系统返回，但不把视图焦点抢给输入法。
             view.clearFocus()
         }
-        // 返回处理两种情况都要装：手势返回由 injector 路由到 requestBackIfShowing()，
-        // 依赖这里的 backHandler 存在；非获焦分支若拆掉它，就变成"返回关不掉面板"。
+        // 返回处理两种情况都要装：系统返回经 OnBackInvoked 进 dispatchBack，
+        // 手势返回由 injector 路由到 requestBackIfShowing()；拆掉它就会"返回关不掉面板"。
         activatePanelBackHandling()
     }
 
@@ -1356,11 +1354,12 @@ object FloatBallPickResultPanel {
     }
 
     /**
-     * 日志包：把与"系统返回能不能落到本窗"直接相关的两个 flag 翻成人话。
+     * 日志包：把与"系统返回能不能落到本窗、会不会和输入法交互"直接相关的 flag 翻成人话。
      * `NOT_FOCUSABLE` 在就是**收不到系统返回**（见 `OverlaySidePanelHost.ensurePanelBrowsingInput` 的注释）。
      */
     private fun flagsLabel(flags: Int): String = buildString {
         append(if (flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0) "NOT_FOCUSABLE" else "focusable")
+        append(if (flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM != 0) "+ALT_FOCUSABLE_IM" else "")
         append(if (flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0) "+NOT_TOUCHABLE" else "+touchable")
         append("(0x").append(flags.toString(16)).append(")")
     }
