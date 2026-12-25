@@ -94,4 +94,32 @@ class AppControlFullParityTest {
         )
         assertEquals(96, blocked.score)
     }
+
+    @Test
+    fun `pss meminfo subtracts vmswap and clamps active ram at 35 percent`() {
+        val output = """
+            Total PSS by process:
+                100,000K: com.example.one (pid 100 / activities)
+                 50,000K: com.example.one:worker (pid 101)
+                 30,000K: com.example.two (pid 200) (user 999)
+                 25,000K: com.example.zero (pid 300)
+                999,000K: com.other (pid 400)
+            ===SWAP===
+            /proc/100/status:VmSwap:	  10240 kB
+            /proc/200/status:VmSwap:	 204800 kB
+        """.trimIndent()
+
+        val rows = AppSpaceScanner.parsePssMeminfo(
+            output = output,
+            knownPackages = setOf("com.example.one", "com.example.two", "com.example.zero"),
+        ).associateBy { it.packageName }
+
+        assertEquals(136.484375f, rows.getValue("com.example.one").ramMb, 0.01f)
+        assertEquals(10f, rows.getValue("com.example.one").swapMb, 0.01f)
+        assertEquals(10.25390625f, rows.getValue("com.example.two").ramMb, 0.01f)
+        assertEquals(200f, rows.getValue("com.example.two").swapMb, 0.01f)
+        assertEquals(24.4140625f, rows.getValue("com.example.zero").ramMb, 0.01f)
+        assertEquals(0f, rows.getValue("com.example.zero").swapMb, 0.01f)
+        assertEquals(setOf("com.example.one", "com.example.two", "com.example.zero"), rows.keys)
+    }
 }

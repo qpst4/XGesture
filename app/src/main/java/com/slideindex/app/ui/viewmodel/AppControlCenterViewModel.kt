@@ -75,6 +75,8 @@ internal data class AppControlUiState(
     val ram: List<AppRamUse> = emptyList(),
     val ramLoading: Boolean = false,
     val ramFailed: Boolean = false,
+    /** 原版 PSS 不可用时降级到运行情况微件 RSS，界面必须明确标注。 */
+    val ramRssFallback: Boolean = false,
     val storage: AppStorageScanResult? = null,
     val storageLoading: Boolean = false,
     val storageFailed: Boolean = false,
@@ -498,6 +500,7 @@ class AppControlCenterViewModel @Inject constructor(
                     ramLoading = false,
                     ram = result?.entries.orEmpty(),
                     ramFailed = result == null || !result.available,
+                    ramRssFallback = result?.usingRssFallback == true,
                 )
             }
         }

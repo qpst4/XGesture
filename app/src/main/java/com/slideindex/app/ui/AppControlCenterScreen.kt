@@ -859,6 +859,9 @@ private fun LazyListScope.ramContent(
         return
     }
     settingsLazyTipCard(key = "ram-hint", text = context.getString(R.string.app_control_ram_hint))
+    if (state.ramRssFallback) {
+        settingsLazyTipCard(key = "ram-rss-fallback", text = context.getString(R.string.app_control_ram_rss_fallback))
+    }
     if (state.ramLoading) item(key = "ram-loading") {
         LoadingContent(message = context.getString(R.string.app_control_ram_loading), modifier = Modifier.fillMaxWidth())
     }

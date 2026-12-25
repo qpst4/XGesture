@@ -7415,7 +7415,7 @@ RAM</string>
     <string name="app_control_battery_history_today">TODAY</string>
     <string name="app_control_battery_history_week">7D</string>
     <string name="app_control_battery_history_value">%1$s mAh · %2$s%%</string>
-    <string name="app_control_ram_hint">Process resident memory (RSS) and VmSwap from the Running Status snapshot. Tap an app to freeze or force-stop it.</string>
+    <string name="app_control_ram_hint">Uses the original Lightspeed PSS minus VmSwap for each app. If unavailable, falls back to RSS from the Running Status widget. Tap an app to freeze or force-stop it.</string>
     <string name="app_control_ram_loading">Scanning process memory…</string>
     <string name="app_control_ram_failed">Could not read process memory.</string>
     <string name="app_control_ram_empty">No process memory data.</string>
@@ -7462,4 +7462,5 @@ RAM</string>
     <string name="app_control_uninstall_confirm_summary">%1$s (%2$s) will be uninstalled and its app data deleted. This cannot be undone.</string>
     <string name="app_control_uninstall_confirm_action">Uninstall app</string>
     <string name="app_control_toast_uninstalled">%1$s uninstalled</string>
+    <string name="app_control_ram_rss_fallback">PSS could not be read. Showing RSS from the Running Status widget instead; these values are not directly comparable with PSS.</string>
 </resources>
