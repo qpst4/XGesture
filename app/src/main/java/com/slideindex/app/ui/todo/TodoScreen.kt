@@ -1968,6 +1968,8 @@ internal fun TodoEditorSheet(
     var aiAudioRecognizing by remember(show, current?.id) { mutableStateOf(false) }
     var imeHiding by remember(show) { mutableStateOf(false) }
     var quickAddContentVisible by remember(show, quickAddMode) { mutableStateOf(!quickAddMode) }
+    /** 快速新建一旦进入过工具栏/输入法切换，后续全程使用补间，避免恢复输入法时直接跳变。 */
+    var quickAddUseAnimatedInset by remember(show, quickAddMode) { mutableStateOf(false) }
     val editorScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -2252,6 +2254,7 @@ internal fun TodoEditorSheet(
         }
     }
     val toolbarInteraction: () -> Unit = {
+        if (quickAddMode) quickAddUseAnimatedInset = true
         if (imeBottom > 0.dp && !expandedAll && measuredHeight > 0.dp) {
             pendingToolbarHide = true
             imeHiding = true
@@ -2266,6 +2269,7 @@ internal fun TodoEditorSheet(
     val restoreInput: () -> Unit = {
         // 保持当前锁定高度，等输入法真正显示后再由 LaunchedEffect(imeBottom) 清除锁定，
         // 避免悬浮窗先落回屏幕底部再拉起输入法。
+        if (quickAddMode) quickAddUseAnimatedInset = true
         imeHiding = false
         inputEnabled = true
         localView.post {
@@ -2351,8 +2355,7 @@ internal fun TodoEditorSheet(
         // 首次快速新建直接跟随输入法 inset，避免 280ms 补间被 16ms 刷新的键盘高度重设目标；
         // 但点工具栏隐藏输入法时会同时锁定高度并补间高度，此时底部 inset 必须同步补间，
         // 否则底边瞬间落下、高度还在慢慢变，会跳闪。普通编辑页始终使用补间。
-        val quickAddSyncedToHeight = lockedHeight != null || imeHiding
-        val bottomInset = if (!quickAddMode || quickAddSyncedToHeight) {
+        val bottomInset = if (!quickAddMode || quickAddUseAnimatedInset) {
             animatedBottomInset
         } else {
             targetBottomInset
