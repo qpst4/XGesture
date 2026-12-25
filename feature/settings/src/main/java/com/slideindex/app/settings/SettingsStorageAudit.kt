@@ -64,6 +64,8 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("slide_index_image_editor", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "图片编辑器上次工具/颜色/线宽：可重建的编辑状态，不是设置页选项"),
         SettingsStorageEntry("accessibility_rebind_state", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "无障碍条目改写账本：中断标记有 10 分钟 TTL、写入轨迹只留 12 条，补回或过期即清空，换设备无意义"), // i18n-ignore
         SettingsStorageEntry("toast_history", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "Toast 原文可能含验证码或隐私消息；仅保留当前设备最近 200 条，不参与备份或换机恢复"),
+        SettingsStorageEntry("app_control_firewall_rules", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "后台数据/全部后台/LAN 防火墙规则的系统命令结果镜像；系统规则绑定当前设备，换机恢复会把另一台设备的包名意外限制"), // i18n-ignore
+        SettingsStorageEntry("app_control_battery_history", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用耗电估算的 7 日累计：来自本机 batterystats 周期数据，不能跨设备移植"), // i18n-ignore
 
         SettingsStorageEntry("component_float_prefs", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "浮窗尺寸，可重新拖拽设置"), // i18n-ignore
         SettingsStorageEntry("app_launcher_stats", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "应用启动器点击次数与最近打开时间：本地运行态统计，随新设备使用自然重新积累"), // i18n-ignore

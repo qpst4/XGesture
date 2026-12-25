@@ -2,11 +2,13 @@ package com.slideindex.app.appcontrol
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.app.usage.UsageStatsManager
 import android.os.Build
 import android.os.Process
 import android.util.Log
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.privilege.PrivilegeGateway
+import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -47,11 +49,13 @@ internal object AppDrainScanner {
         """dumpsys power | sed -n '/^Wake Locks:/,/^$/p'"""
     private const val BATTERY_COMMAND =
         """dumpsys batterystats --charged | sed -n '/Estimated power use (mAh)/,/^$/p' | grep -E 'Estimated power use|^[[:space:]]*UID '"""
+    private const val CPU_COMMAND =
+        """dumpsys cpuinfo 2>/dev/null; echo '===PS==='; ps -A -o %CPU,TIME,NAME 2>/dev/null"""
 
     suspend fun scan(context: Context, apps: List<AppInfo>): AppDrainReport =
         withContext(Dispatchers.IO) {
             val useRoot = PrivilegeGateway.isRootMode()
-            val cpuResult = runDump("dumpsys cpuinfo", useRoot, CPU_TIMEOUT_MS)
+            val cpuResult = runDump(CPU_COMMAND, useRoot, CPU_TIMEOUT_MS)
             val powerResult = runDump(POWER_COMMAND, useRoot, POWER_TIMEOUT_MS)
             val batteryResult = runDump(
                 BATTERY_COMMAND,
@@ -75,17 +79,27 @@ internal object AppDrainScanner {
                 Log.w(TAG, "batterystats unavailable exit=${batteryResult.exitCode}: ${batteryResult.output.take(160)}")
             }
 
+            val cpu = if (cpuAvailable) {
+                AppDrainParsers.parseCpuInfo(
+                    output = cpuResult.output,
+                    knownPackages = knownPackages,
+                    foregroundMinutes = queryForegroundMinutes(context),
+                )
+            } else {
+                emptyList()
+            }
+            val wakeLocks = if (powerAvailable) {
+                mergeCpuActivityIntoWakeLocks(
+                    AppDrainParsers.parseActiveWakeLocks(powerResult.output, uidToPackages),
+                    cpu,
+                )
+            } else {
+                emptyList()
+            }
+
             AppDrainReport(
-                cpu = if (cpuAvailable) {
-                    AppDrainParsers.parseCpuInfo(cpuResult.output, knownPackages)
-                } else {
-                    emptyList()
-                },
-                wakeLocks = if (powerAvailable) {
-                    AppDrainParsers.parseActiveWakeLocks(powerResult.output, uidToPackages)
-                } else {
-                    emptyList()
-                },
+                cpu = cpu,
+                wakeLocks = wakeLocks,
                 battery = if (batteryAvailable) {
                     AppDrainParsers.parseBatteryUsage(batteryResult.output, uidToPackages)
                 } else {
@@ -97,6 +111,58 @@ internal object AppDrainScanner {
                 batteryAvailable = batteryAvailable,
             )
         }
+
+    /** 原版以最近一天 UsageStats 前台分钟数判断「后台高耗 CPU」；没有使用情况权限时不猜。 */
+    private fun queryForegroundMinutes(context: Context): Map<String, Long>? {
+        if (!PermissionHelper.hasUsageAccess(context)) return null
+        return try {
+            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+            val now = System.currentTimeMillis()
+            val stats = usm.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                now - 24L * 3_600_000L,
+                now,
+            ) ?: return emptyMap()
+            val result = linkedMapOf<String, Long>()
+            for (u in stats) {
+                val mins = u.totalTimeInForeground / 60_000L
+                if (mins > 0L) result[u.packageName] = (result[u.packageName] ?: 0L) + mins
+            }
+            result
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** 原版 Wakelocks 页在没有活跃锁时会把 CPU 活动补成 BG AWAKE ACTIVITY（至少 0.5 分钟）。 */
+    private fun mergeCpuActivityIntoWakeLocks(
+        wakeLocks: List<WakeLockAppLoad>,
+        cpu: List<CpuAppLoad>,
+    ): List<WakeLockAppLoad> {
+        val byPackage = wakeLocks.associateByTo(linkedMapOf()) { it.packageName }
+        for (entry in cpu) {
+            if (byPackage.containsKey(entry.packageName)) continue
+            val estimatedMinutes = if (entry.cpuTimeSec > 0L) {
+                (entry.cpuTimeSec / 60f).coerceAtLeast(0.5f)
+            } else {
+                (entry.percent * 2f).coerceAtLeast(0.5f)
+            }
+            val heldMs = (estimatedMinutes * 60_000f).toLong()
+            byPackage[entry.packageName] = WakeLockAppLoad(
+                packageName = entry.packageName,
+                lockCount = 0,
+                totalHeldMs = heldMs,
+                longestHeldMs = heldMs,
+                names = emptyList(),
+                estimatedFromCpu = true,
+            )
+        }
+        return byPackage.values.sortedWith(
+            compareByDescending<WakeLockAppLoad> { it.lockCount }
+                .thenByDescending { it.totalHeldMs }
+                .thenBy { it.packageName }
+        )
+    }
 
     /** 过滤后的输出仍可能遇到临时超时；只对超时类失败重试一次，不重跑权限/命令错误。 */
     private suspend fun runDump(

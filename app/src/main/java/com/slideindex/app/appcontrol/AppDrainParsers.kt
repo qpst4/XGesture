@@ -12,6 +12,9 @@ internal data class CpuAppLoad(
     val packageName: String,
     val percent: Float,
     val processCount: Int,
+    val cpuTimeSec: Long = 0L,
+    val foregroundMinutes: Long? = null,
+    val backgroundHog: Boolean = false,
 )
 
 /**
@@ -25,6 +28,8 @@ internal data class WakeLockAppLoad(
     val totalHeldMs: Long,
     val longestHeldMs: Long,
     val names: List<String>,
+    /** 原版叫 BG AWAKE ACTIVITY：没有活跃锁时，用 CPU 活动估算的替代条目。 */
+    val estimatedFromCpu: Boolean = false,
 )
 
 /**
@@ -44,6 +49,7 @@ internal data class BatteryAppUse(
  */
 internal object AppDrainParsers {
     private val CPU_LINE = Regex("""^\s*([0-9]+(?:\.[0-9]+)?)%\s+\d+/(\S+).*$""")
+    private val PS_LINE = Regex("""^\s*([0-9]+(?:\.[0-9]+)?)\s+(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s+([a-zA-Z0-9._]+)(?::\S+)?\s*$""")
     private val WAKE_LOCK_LINE = Regex("""^\s*([A-Z0-9_]+_WAKE_LOCK)\s+'([^']*)'(.*)$""")
     private val DIRECT_UID = Regex("""\buid=(\d+)""")
     private val WORK_SOURCE = Regex("""\bws=WorkSource\{(.*?)\}""")
@@ -58,24 +64,58 @@ internal object AppDrainParsers {
      * CPU 行形如 `63% 9020/com.example.app: 42% user + 20% kernel`。
      * 同一包可能有 `:push` / `:remote` 等多进程，按主包名合并。
      */
-    fun parseCpuInfo(output: String, knownPackages: Set<String>): List<CpuAppLoad> {
-        val totals = linkedMapOf<String, Float>()
-        val counts = linkedMapOf<String, Int>()
-        output.lineSequence().forEach { line ->
+    fun parseCpuInfo(
+        output: String,
+        knownPackages: Set<String>,
+        foregroundMinutes: Map<String, Long>? = null,
+    ): List<CpuAppLoad> {
+        data class Acc(var percent: Float = 0f, var processCount: Int = 0, var cpuTimeSec: Long = 0L)
+
+        val stats = linkedMapOf<String, Acc>()
+        val sections = output.split("===PS===", limit = 2)
+        sections[0].lineSequence().forEach { line ->
             val match = CPU_LINE.matchEntire(line.trimEnd()) ?: return@forEach
             val percent = match.groupValues[1].toFloatOrNull() ?: return@forEach
             if (percent <= 0f) return@forEach
             val processName = match.groupValues[2].trimEnd(':')
             val packageName = processName.substringBefore(':')
             if (packageName !in knownPackages) return@forEach
-            totals[packageName] = (totals[packageName] ?: 0f) + percent
-            counts[packageName] = (counts[packageName] ?: 0) + 1
+            val acc = stats.getOrPut(packageName) { Acc() }
+            acc.percent += percent
+            acc.processCount += 1
         }
-        return totals.map { (packageName, percent) ->
+        if (sections.size == 2) {
+            sections[1].lineSequence().forEach { line ->
+                val match = PS_LINE.matchEntire(line) ?: return@forEach
+                val pct = match.groupValues[1].toFloatOrNull() ?: return@forEach
+                val days = match.groupValues[2].toLongOrNull() ?: 0L
+                val hours = match.groupValues[3].toLongOrNull() ?: 0L
+                val mins = match.groupValues[4].toLongOrNull() ?: 0L
+                val secs = match.groupValues[5].toLongOrNull() ?: 0L
+                val packageName = match.groupValues[6].substringBefore(':')
+                if (packageName !in knownPackages) return@forEach
+                val totalSec = days * 86_400L + hours * 3_600L + mins * 60L + secs
+                if (pct <= 0.1f && totalSec < 15L) return@forEach
+                val acc = stats.getOrPut(packageName) { Acc() }
+                if (pct > acc.percent) acc.percent = pct
+                if (acc.processCount == 0) acc.processCount = 1
+                acc.cpuTimeSec += totalSec
+            }
+        }
+        return stats.map { (packageName, acc) ->
+            val percent = acc.percent
+            val fgMin = foregroundMinutes?.get(packageName)
+            val cpuMin = acc.cpuTimeSec / 60L
+            val backgroundHog = fgMin != null &&
+                (percent >= 2.0f || cpuMin >= 8L) &&
+                fgMin <= maxOf(2L, cpuMin / 4L)
             CpuAppLoad(
                 packageName = packageName,
                 percent = percent,
-                processCount = counts[packageName] ?: 1,
+                processCount = acc.processCount,
+                cpuTimeSec = acc.cpuTimeSec,
+                foregroundMinutes = fgMin,
+                backgroundHog = backgroundHog,
             )
         }.sortedWith(
             compareByDescending<CpuAppLoad> { it.percent }.thenBy { it.packageName }

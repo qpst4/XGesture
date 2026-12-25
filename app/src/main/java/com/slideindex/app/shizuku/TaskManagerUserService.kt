@@ -440,10 +440,17 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         val trimmed = command?.trim().orEmpty()
         if (trimmed.isEmpty()) return shell.formatShellOutput(-1, "Empty command")
         val wantRoot = useRoot && !forceAdb
+        // dumpsys meminfo 在一加/魅族等设备上单次可超过 7 秒（含收集所有进程），远大于普通命令的
+        // 2.5 秒兜底。只有 root/降级一次执行路径会使用该超时；常驻 shell 会话仍走自身 30 秒。
+        val timeoutMs = if (trimmed.startsWith("dumpsys ")) {
+            DUMPSYS_FALLBACK_TIMEOUT_MS
+        } else {
+            shell.SHELL_COMMAND_TIMEOUT_MS
+        }
         val result = when {
-            wantRoot -> shell.runAsRootUser(trimmed)
+            wantRoot -> shell.runAsRootUser(trimmed, timeoutMs)
             // shell 身份下走常驻会话：单次从 ~100ms 降到几毫秒（亮度/音量的连续调节靠它）。
-            else -> runViaSession(trimmed) ?: shell.runAsShellUser(trimmed, appContext)
+            else -> runViaSession(trimmed) ?: shell.runAsShellUser(trimmed, appContext, timeoutMs)
         }
         return shell.formatShellOutput(result.exitCode, result.output)
     }
@@ -545,7 +552,8 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
 
     companion object {
         /** 单条会话命令的超时：远大于正常 `settings put`（几毫秒），只兜底卡死。 */
-        private const val SESSION_TIMEOUT_MS = 30_000L
+    private const val SESSION_TIMEOUT_MS = 30_000L
+    private const val DUMPSYS_FALLBACK_TIMEOUT_MS = 20_000L
 
         const val API_VERSION = ShizukuUserServiceHost.SERVICE_BUILD
         @StringRes

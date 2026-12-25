@@ -14,7 +14,6 @@ ActionCenter                    # 内置动作网格，条目来自动作目录
 ClipboardFloatBlacklist         # 应用黑名单列表
 ClipboardLsposedWhitelist       # 应用白名单列表
 ExtensionDiagnosticLogs         # 日志列表
-ExtensionAppControlCenter       # 应用联网开关与诊断结果均为运行期应用数据
 ExtensionFreezer                # 冰箱应用网格
 ExtensionFreezerApps            # 应用选择列表
 ExtensionLauncherShortcutMenu   # 桌面长按菜单项列表

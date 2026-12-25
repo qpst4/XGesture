@@ -126,9 +126,13 @@ object TaskManagerShellExecutor {
         )
     }
 
-    fun runAsShellUser(command: String, context: Context? = null): ShellExecResult {
+    fun runAsShellUser(
+        command: String,
+        context: Context? = null,
+        timeoutMs: Long = SHELL_COMMAND_TIMEOUT_MS,
+    ): ShellExecResult {
         if (Process.myUid() != 0) {
-            return shellCommandWithOutput(*buildPlainShellArgs(command))
+            return shellCommandWithOutput(timeoutMs, *buildPlainShellArgs(command))
         }
         val wrapper = findShellDowngradeWrapper()
             ?: return ShellExecResult(
@@ -136,7 +140,7 @@ object TaskManagerShellExecutor {
                 output = ShellRuntimeHooks.stringOf(context, "shell_downgrade_failed")
                     ?: "Cannot downgrade to adb/shell identity."
             )
-        val result = shellCommandWithOutput(resolveShPath(), "-c", wrapper(command))
+        val result = shellCommandWithOutput(timeoutMs, resolveShPath(), "-c", wrapper(command))
         val hint = context?.let(::shellDowngradeHint).orEmpty()
         return ShellExecResult(
             exitCode = result.exitCode,

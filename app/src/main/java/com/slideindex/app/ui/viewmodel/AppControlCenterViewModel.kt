@@ -11,7 +11,22 @@ import androidx.lifecycle.viewModelScope
 import com.slideindex.app.R
 import com.slideindex.app.appcontrol.AppDrainReport
 import com.slideindex.app.appcontrol.AppDrainScanner
+import com.slideindex.app.appcontrol.AppBatteryHistorySnapshot
+import com.slideindex.app.appcontrol.AppBatteryHistoryStore
+import com.slideindex.app.appcontrol.AppFirewallControl
+import com.slideindex.app.appcontrol.AppFirewallRules
+import com.slideindex.app.appcontrol.AppHygieneScan
+import com.slideindex.app.appcontrol.AppHygieneScanner
 import com.slideindex.app.appcontrol.AppNetworkControl
+import com.slideindex.app.appcontrol.AppNetworkUsageScanner
+import com.slideindex.app.appcontrol.AppNetworkUsageSnapshot
+import com.slideindex.app.appcontrol.AppPrivacyProfile
+import com.slideindex.app.appcontrol.AppPrivacyProfiler
+import com.slideindex.app.appcontrol.AppRamScanResult
+import com.slideindex.app.appcontrol.AppRamUse
+import com.slideindex.app.appcontrol.AppSpaceScanner
+import com.slideindex.app.appcontrol.AppStorageScanResult
+import com.slideindex.app.appcontrol.FirewallActionResult
 import com.slideindex.app.appcontrol.NetworkChangeFailure
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
@@ -48,12 +63,39 @@ internal data class AppControlUiState(
     val blockedPackages: Set<String> = emptySet(),
     val networkRulesLoading: Boolean = false,
     val networkRulesFailed: Boolean = false,
+    val firewallRules: AppFirewallRules = AppFirewallRules(),
+    val backgroundDataSupported: Boolean = false,
+    val lanSupported: Boolean = false,
+    val restoreRulesRunning: Boolean = false,
     val drainReport: AppDrainReport? = null,
     val drainLoading: Boolean = false,
     val drainFailed: Boolean = false,
+    val batteryHistory: AppBatteryHistorySnapshot = AppBatteryHistorySnapshot(),
+    val ram: List<AppRamUse> = emptyList(),
+    val ramLoading: Boolean = false,
+    val ramFailed: Boolean = false,
+    val storage: AppStorageScanResult? = null,
+    val storageLoading: Boolean = false,
+    val storageFailed: Boolean = false,
+    val storageIncludeSystem: Boolean = false,
+    val traffic: AppNetworkUsageSnapshot? = null,
+    val trafficLoading: Boolean = false,
+    val trafficFailed: Boolean = false,
+    val trafficSpan: String = "7D",
+    val privacyApps: List<AppPrivacyRow> = emptyList(),
+    val privacyLoading: Boolean = false,
+    val privacyFailed: Boolean = false,
+    val oldApps: AppHygieneScan? = null,
+    val oldAppsLoading: Boolean = false,
+    val oldAppsFailed: Boolean = false,
     val busyPackages: Set<String> = emptySet(),
     /** 冻结/解冻后让 Compose 重新查一次实时 PackageManager 状态。 */
     val revision: Int = 0,
+)
+
+internal data class AppPrivacyRow(
+    val app: AppInfo,
+    val profile: AppPrivacyProfile,
 )
 
 @HiltViewModel
@@ -102,11 +144,20 @@ class AppControlCenterViewModel @Inject constructor(
             val report = withContext(Dispatchers.IO) {
                 runCatching { AppDrainScanner.scan(context, apps) }
             }.getOrNull()
+            val labels = _state.value.appsByPackage.mapValues { it.value.label }
+            val history = if (report != null && report.batteryAvailable) {
+                withContext(Dispatchers.IO) {
+                    runCatching { AppBatteryHistoryStore.ingest(context, report.battery, labels) }.getOrNull()
+                }
+            } else {
+                null
+            }
             _state.update {
                 it.copy(
                     drainLoading = false,
                     drainReport = report?.takeIf { result -> result.anyAvailable },
                     drainFailed = report == null || !report.anyAvailable,
+                    batteryHistory = history ?: it.batteryHistory,
                 )
             }
         }
@@ -159,6 +210,113 @@ class AppControlCenterViewModel @Inject constructor(
                 }
             } finally {
                 setBusy(packageName, false)
+            }
+        }
+    }
+
+    fun setBackgroundDataBlocked(app: AppInfo, blocked: Boolean) {
+        mutateExtraFirewall(
+            app = app,
+            blocked = blocked,
+            action = { AppFirewallControl.toggleBackgroundData(context, app.packageName, blocked) },
+        ) { rules, pkg, value ->
+            rules.copy(
+                backgroundDataBlocked = updateRuleSet(rules.backgroundDataBlocked, pkg, value),
+                allBackgroundBlocked = if (value) rules.allBackgroundBlocked - pkg else rules.allBackgroundBlocked,
+            )
+        }
+    }
+
+    fun setAllBackgroundBlocked(app: AppInfo, blocked: Boolean) {
+        mutateExtraFirewall(
+            app = app,
+            blocked = blocked,
+            action = { AppFirewallControl.toggleAllBackground(context, app.packageName, blocked) },
+        ) { rules, pkg, value ->
+            rules.copy(
+                allBackgroundBlocked = updateRuleSet(rules.allBackgroundBlocked, pkg, value),
+                backgroundDataBlocked = if (value) rules.backgroundDataBlocked - pkg else rules.backgroundDataBlocked,
+            )
+        }
+    }
+
+    fun setLanBlocked(app: AppInfo, blocked: Boolean) {
+        mutateExtraFirewall(
+            app = app,
+            blocked = blocked,
+            action = { AppFirewallControl.toggleLan(context, app.packageName, blocked) },
+        ) { rules, pkg, value ->
+            rules.copy(lanBlocked = updateRuleSet(rules.lanBlocked, pkg, value))
+        }
+    }
+
+    private fun mutateExtraFirewall(
+        app: AppInfo,
+        blocked: Boolean,
+        action: () -> FirewallActionResult,
+        update: (AppFirewallRules, String, Boolean) -> AppFirewallRules,
+    ) {
+        val packageName = app.packageName
+        if (packageName in _state.value.busyPackages) return
+        viewModelScope.launch {
+            setBusy(packageName, true)
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching(action).getOrElse {
+                        FirewallActionResult(false, blocked, it.message.orEmpty())
+                    }
+                }
+                if (result.success) {
+                    _state.update {
+                        it.copy(firewallRules = update(it.firewallRules, packageName, blocked))
+                    }
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_rule_changed_toast, app.label),
+                    )
+                } else {
+                    Log.w(TAG, "firewall rule change failed for $packageName: ${result.detail}")
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_rule_change_failed_toast, app.label),
+                    )
+                }
+            } finally {
+                setBusy(packageName, false)
+            }
+        }
+    }
+
+    fun restoreAllFirewallRules() {
+        if (_state.value.restoreRulesRunning) return
+        if (!_state.value.privileged) {
+            _messages.tryEmit(context.getString(R.string.app_control_permission_required))
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(restoreRulesRunning = true) }
+            try {
+                val internetBlocked = _state.value.blockedPackages
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        AppFirewallControl.restoreAll(context, internetBlocked)
+                    }.getOrNull()
+                }
+                if (result == null) {
+                    _messages.tryEmit(context.getString(R.string.app_control_restore_all_failed))
+                } else {
+                    val remaining = AppFirewallControl.readRules(context)
+                    _state.update { it.copy(firewallRules = remaining) }
+                    // Internet rules mirror the system; re-read after the restore commands.
+                    readNetworkRules()
+                    _messages.tryEmit(
+                        context.getString(
+                            R.string.app_control_restore_all_result,
+                            result.restoredCount,
+                            result.failedCount,
+                        ),
+                    )
+                }
+            } finally {
+                _state.update { it.copy(restoreRulesRunning = false) }
             }
         }
     }
@@ -246,6 +404,123 @@ class AppControlCenterViewModel @Inject constructor(
         }
     }
 
+    fun refreshRam() {
+        if (_state.value.ramLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(ramLoading = true, ramFailed = false) }
+            val known = _state.value.appsByPackage.keys
+            val result = withContext(Dispatchers.IO) {
+                runCatching { AppSpaceScanner.scanRam(context, known) }.getOrNull()
+            }
+            _state.update {
+                it.copy(
+                    ramLoading = false,
+                    ram = result?.entries.orEmpty(),
+                    ramFailed = result == null || !result.available,
+                )
+            }
+        }
+    }
+
+    fun refreshStorage() {
+        if (_state.value.storageLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(storageLoading = true, storageFailed = false) }
+            val apps = _state.value.appsByPackage.values.toList()
+            val includeSystem = _state.value.storageIncludeSystem
+            val result = withContext(Dispatchers.IO) {
+                runCatching { AppSpaceScanner.scanStorage(context, apps, includeSystem) }.getOrNull()
+            }
+            _state.update {
+                it.copy(
+                    storageLoading = false,
+                    storage = result,
+                    storageFailed = result == null || !result.available,
+                )
+            }
+        }
+    }
+
+    fun setStorageIncludeSystem(include: Boolean) {
+        if (_state.value.storageIncludeSystem == include) return
+        _state.update { it.copy(storageIncludeSystem = include, storage = null) }
+        refreshStorage()
+    }
+
+    fun refreshTraffic(span: String = _state.value.trafficSpan) {
+        if (_state.value.trafficLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(trafficLoading = true, trafficFailed = false, trafficSpan = span) }
+            val apps = _state.value.appsByPackage.values.toList()
+            val snapshot = withContext(Dispatchers.IO) {
+                runCatching { AppNetworkUsageScanner.scan(context, span, apps) }.getOrNull()
+            }
+            _state.update {
+                it.copy(
+                    trafficLoading = false,
+                    traffic = snapshot,
+                    trafficFailed = snapshot == null,
+                )
+            }
+        }
+    }
+
+    fun refreshPrivacy() {
+        if (_state.value.privacyLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(privacyLoading = true, privacyFailed = false) }
+            val snapshot = _state.value
+            val rules = snapshot.firewallRules
+            val privileged = snapshot.privileged
+            val blocked = snapshot.blockedPackages
+            val rows = withContext(Dispatchers.IO) {
+                runCatching {
+                    snapshot.appsByPackage.values
+                        .asSequence()
+                        .filter { it.packageName != context.packageName }
+                        .map { app ->
+                            AppPrivacyRow(
+                                app = app,
+                                profile = AppPrivacyProfiler.profile(
+                                    context = context,
+                                    packageName = app.packageName,
+                                    privilegeActive = privileged,
+                                    rules = rules,
+                                    internetBlocked = app.packageName in blocked,
+                                ),
+                            )
+                        }
+                        .sortedWith(compareBy<AppPrivacyRow> { it.profile.score }.thenBy { it.app.label.lowercase() })
+                        .toList()
+                }.getOrNull()
+            }
+            _state.update {
+                it.copy(
+                    privacyLoading = false,
+                    privacyApps = rows.orEmpty(),
+                    privacyFailed = rows == null,
+                )
+            }
+        }
+    }
+
+    fun refreshOldApps() {
+        if (_state.value.oldAppsLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(oldAppsLoading = true, oldAppsFailed = false) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching { AppHygieneScanner.scan(context) }.getOrNull()
+            }
+            _state.update {
+                it.copy(
+                    oldAppsLoading = false,
+                    oldApps = result,
+                    oldAppsFailed = result == null,
+                )
+            }
+        }
+    }
+
     private fun load(force: Boolean) {
         loadJob = viewModelScope.launch {
             _state.update { it.copy(loading = true) }
@@ -298,6 +573,9 @@ class AppControlCenterViewModel @Inject constructor(
             }
             val appsByPackage = (baseInstalled + appsForRules).associateBy { it.packageName }
             val networkReady = privileged && AppNetworkControl.isSupported()
+            val firewallRules = withContext(Dispatchers.IO) {
+                runCatching { AppFirewallControl.readRules(context) }.getOrDefault(AppFirewallRules())
+            }
             _state.update {
                 it.copy(
                     loading = false,
@@ -307,6 +585,9 @@ class AppControlCenterViewModel @Inject constructor(
                     appsByPackage = appsByPackage,
                     internetPackages = internetPackages,
                     protectedPackages = protectedPackages,
+                    firewallRules = firewallRules,
+                    backgroundDataSupported = AppFirewallControl.hasCellularCapability(context),
+                    lanSupported = AppFirewallControl.isLanSupported(),
                     networkRulesLoading = networkReady,
                     networkRulesFailed = false,
                 )
@@ -354,6 +635,9 @@ class AppControlCenterViewModel @Inject constructor(
             state.copy(busyPackages = next)
         }
     }
+
+    private fun updateRuleSet(existing: Set<String>, packageName: String, blocked: Boolean): Set<String> =
+        if (blocked) existing + packageName else existing - packageName
 
     private companion object {
         const val TAG = "AppControlCenterVM"

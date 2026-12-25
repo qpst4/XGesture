@@ -93,4 +93,29 @@ class AppDrainParsersTest {
         assertEquals("1h 2m", AppDrainParsers.formatDurationCompact(3_723_000L))
         assertEquals("0s", AppDrainParsers.formatDurationCompact(0L))
     }
+
+    @Test
+    fun `cpu ps section adds lifetime time and marks background heat hog`() {
+        val output = """
+            10% 100/com.example.one: 6% user + 4% kernel
+            ===PS===
+              %CPU     TIME NAME
+               0.5 00:01:05 com.example.one
+               0.2 00:00:20 com.example.one:worker
+               0.0 00:00:20 com.example.other
+        """.trimIndent()
+
+        val result = AppDrainParsers.parseCpuInfo(
+            output = output,
+            knownPackages = setOf("com.example.one", "com.example.other"),
+            foregroundMinutes = mapOf("com.example.one" to 1L, "com.example.other" to 100L),
+        )
+
+        val one = result.first { it.packageName == "com.example.one" }
+        assertEquals(10f, one.percent, 0.001f)
+        assertEquals(85L, one.cpuTimeSec)
+        assertEquals(1L, one.foregroundMinutes)
+        assertEquals(true, one.backgroundHog)
+        assertEquals(1, one.processCount)
+    }
 }

@@ -791,6 +791,11 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.ExtensionExternalInvocations to listOf(
         R.string.launcher_shortcut_menu_entry_title,
     ),
+    AppNavKey.ExtensionAppControlCenter to listOf(
+        R.string.app_control_storage_usage_action,
+        R.string.app_control_restore_all,
+        R.string.app_control_show_system_apps,
+    ),
     AppNavKey.ExtensionFreezerSettings to listOf(
         R.string.freezer_action_freeze,
         R.string.freezer_action_pause,
