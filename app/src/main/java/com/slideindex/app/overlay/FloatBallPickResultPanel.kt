@@ -43,6 +43,7 @@ import com.slideindex.app.overlay.pickresult.PickResultPanelNotification
 import com.slideindex.app.overlay.pickresult.PickResultQrOverlayWindow
 import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.pickresult.PickResultTextModeStore
+import com.slideindex.app.overlay.pickresult.PickResultTextSourcePolicy
 import com.slideindex.app.overlay.pickresult.areAllPickResultSearchEngineIconsCached
 import com.slideindex.app.overlay.pickresult.pickResultPanelInputFlags
 import com.slideindex.app.overlay.pickresult.preloadPickResultSearchEngineIcons
@@ -703,10 +704,15 @@ object FloatBallPickResultPanel {
         composeView?.requestFocus()
         // 「文本区优先扫码」：结果里已经带扫码文本时，直接以扫码来源打开文本区。
         val barcodeText = result.textFor(PickResultTextSource.BARCODE)
-        val preferBarcode = session.settingsState?.value?.floatBallPickBarcodeFirst == true &&
-            !barcodeText.isNullOrBlank()
-        val initialSource = if (preferBarcode) PickResultTextSource.BARCODE else result.activeSource
+        val barcodeFirstEnabled = session.settingsState?.value?.floatBallPickBarcodeFirst == true
+        val preferBarcode = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        val initialSource = PickResultTextSourcePolicy.initialSource(
+            settingEnabled = barcodeFirstEnabled,
+            barcodeText = barcodeText,
+            fallback = result.activeSource,
+        )
         val initialText = if (preferBarcode) barcodeText else result.text
+        session.textSourceChosenByUser = false
         session.a11yTextState?.value = result.a11yText
         session.ocrTextState?.value = result.ocrText
         session.textSourceState?.value = initialSource
@@ -856,6 +862,7 @@ object FloatBallPickResultPanel {
         session.a11yTextState?.value = null
         session.ocrTextState?.value = null
         session.textSourceState?.value = loadingSource
+        session.textSourceChosenByUser = false
         session.isShareImageOcrState?.value = false
         session.textState?.value = null
         session.activeTextState?.value = ""
@@ -919,17 +926,26 @@ object FloatBallPickResultPanel {
         session.ocrLoadingState?.value = false
         session.ocrTextState?.value = ocrText
         session.ocrAvailableState?.value = true
-        val currentlyOcr = session.textSourceState?.value == PickResultTextSource.OCR
-        val barcodeFirst = session.settingsState?.value?.floatBallPickBarcodeFirst == true &&
-            session.barcodeResultsState?.value.orEmpty().isNotEmpty()
-        if (ocrText.isNotBlank() && (currentlyOcr || (!barcodeFirst && switchToOcr))) {
+        val settings = session.settingsState?.value
+        val barcodeFirstEnabled = settings?.floatBallPickBarcodeFirst == true
+        val barcodeText = session.barcodeResultsState?.value.orEmpty().joinDisplayText()
+        val adoptOcr = PickResultTextSourcePolicy.shouldAdoptOcrResult(
+            ocrText = ocrText,
+            currentSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
+            sourceChosenByUser = session.textSourceChosenByUser,
+            barcodeFirstEnabled = barcodeFirstEnabled,
+            barcodeText = barcodeText,
+            switchToOcrOnComplete = switchToOcr,
+        )
+        if (adoptOcr) {
             clearTranslateState()
             session.textSourceState?.value = PickResultTextSource.OCR
             session.textState?.value = ocrText
             session.activeTextState?.value = ocrText
         }
-        // 扫码优先时，延迟的 OCR 只补充识别结果，保留用户当前的编辑模式。
-        if (!barcodeFirst && initialTextMode != null) {
+        // 只有真正采用 OCR 结果且不处于扫码优先时，才应用 OCR 附带的模式。
+        val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        if (adoptOcr && !barcodeFirst && initialTextMode != null) {
             session.textModeState?.value = initialTextMode
             updateWindowFocusableForMode(initialTextMode)
         }
@@ -949,11 +965,19 @@ object FloatBallPickResultPanel {
         if (panelShowToken != null && !isStillShowing(panelShowToken)) return
         session.barcodeResultsState?.value = barcodeResults
         PickPerf.mark("panel_barcode_updated", "count=${barcodeResults.size}")
-        // 「文本区优先扫码」：扫码异步结果到达后，仍未查看该来源时自动切到扫码。
-        // 用户随后仍可手动切换；切到扫码后也不再让延迟到达的 OCR 把来源抢回去。
-        if (session.settingsState?.value?.floatBallPickBarcodeFirst == true) {
+        val barcodeFirstEnabled =
+            session.settingsState?.value?.floatBallPickBarcodeFirst == true
+        val barcodeText = barcodeResults.joinDisplayText()
+        val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        // 「文本区优先扫码」：只拦截自动选择；用户手动切到其它来源后不能再抢回来。
+        if (barcodeFirst) {
             session.ocrSwitchOnComplete = false
-            if (session.textSourceState?.value != PickResultTextSource.BARCODE) {
+            val adoptBarcode = PickResultTextSourcePolicy.shouldAdoptBarcodeResult(
+                prefersBarcode = barcodeFirst,
+                currentSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
+                sourceChosenByUser = session.textSourceChosenByUser,
+            )
+            if (adoptBarcode) {
                 clearTranslateState()
                 session.textSourceState?.value = PickResultTextSource.BARCODE
             }
@@ -1600,6 +1624,7 @@ object FloatBallPickResultPanel {
                         if (source == PickResultTextSource.BARCODE && barcodeResultsHolder.value.isEmpty()) {
                             return@FloatBallPickResultContent
                         }
+                        session.textSourceChosenByUser = true
                         clearTranslateState()
                         textSourceHolder.value = source
                         val switched = textForSource(
