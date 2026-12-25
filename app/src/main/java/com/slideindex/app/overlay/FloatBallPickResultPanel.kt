@@ -118,12 +118,14 @@ object FloatBallPickResultPanel {
         set(value) {
             composeViewRef = java.lang.ref.WeakReference(value)
         }
-    private var backHandlerRef = java.lang.ref.WeakReference<OverlayViewBackHandler>(null)
-    private var backHandler: OverlayViewBackHandler?
-        get() = backHandlerRef.get()
-        set(value) {
-            backHandlerRef = java.lang.ref.WeakReference(value)
-        }
+    /**
+     * 返回处理器必须由这里强引用。
+     *
+     * 只放 WeakReference 时，一旦 GC 回收，`requestBackIfShowing()` 就拿不到 handler，
+     * 连 App 自己的返回动作也只能走 `dismiss()` 兜底（OnePlus / Android 16 日志已复现）。
+     * 生命周期由 [activatePanelBackHandling] / [deactivatePanelBackHandling] 与 [destroy] 管理。
+     */
+    private var backHandler: OverlayViewBackHandler? = null
     private var appContext: android.app.Application? = null
 
     /** 因「搜图」把面板临时藏起来（搜索面板窗口层级比取词面板低，见 hideForSearchPanel 注释）。 */
@@ -550,7 +552,7 @@ object FloatBallPickResultPanel {
         if (consumed) return true
 
         // 走到这里有两种可能：
-        //   ① handler 缺失（还没建好 / 被 WeakReference 回收 / 被动外壳已 deactivate）；
+        //   ① handler 缺失（还没建好 / 被动外壳已 deactivate / 已 destroy）；
         //   ② handler 在但自己的返回链没认领（例如子层判定异常）。
         // 两种情况原来都直接 `return false` → 调用方落到 `GLOBAL_ACTION_BACK`，
         // 而这个面板在部分 ROM 上**收不到系统返回**（见方法 KDoc），于是"手势返回点了没反应、
