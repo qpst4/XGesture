@@ -8,6 +8,7 @@ import com.slideindex.app.cloudbackup.CloudBackupCoordinator
 import com.slideindex.app.cloudbackup.CloudBackupStage
 import com.slideindex.app.cloudstorage.CloudBackupEntry
 import com.slideindex.app.cloudstorage.CloudStorageSettings
+import com.slideindex.app.diagnostic.CloudStorageTrace
 import com.slideindex.app.settings.CloudStorageConfigRepository
 import com.slideindex.app.settings.SettingsBackupPreview
 import com.slideindex.app.settings.SettingsRepository
@@ -110,8 +111,21 @@ class CloudBackupViewModel @Inject constructor(
         viewModelScope.launch {
             _loadingBackups.value = true
             runCatching { coordinator.listBackups(config) }
-                .onSuccess { _backups.value = it }
-                .onFailure { error -> showFailure(R.string.cloud_backup_list_failed, error) }
+                .onSuccess {
+                    CloudStorageTrace.record(
+                        appContext,
+                        "listBackups OK active=${config.id} type=${config.javaClass.simpleName} count=${it.size}",
+                    )
+                    _backups.value = it
+                }
+                .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "listBackups FAILED active=${config.id} type=${config.javaClass.simpleName} " +
+                            CloudStorageTrace.brief(error),
+                    )
+                    showFailure(R.string.cloud_backup_list_failed, error)
+                }
             _loadingBackups.value = false
         }
     }

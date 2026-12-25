@@ -60,6 +60,7 @@ object DiagnosticReportExporter {
             append(LocalCrashHandler.generateDiagnosticReport(appContext))
             append(com.slideindex.app.diagnostic.EdgeDiag.exportText(appContext))
             append(com.slideindex.app.diagnostic.BlurTrace.exportText(appContext))
+            append(com.slideindex.app.diagnostic.CloudStorageTrace.exportText(appContext))
             append(buildBrightnessSection(appContext))
         }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())

@@ -6,6 +6,7 @@ import com.slideindex.app.R
 import com.slideindex.app.cloudbackup.CloudBackupCoordinator
 import com.slideindex.app.cloudstorage.CloudStorageConfig
 import com.slideindex.app.cloudstorage.CloudStorageSettings
+import com.slideindex.app.diagnostic.CloudStorageTrace
 import com.slideindex.app.settings.CloudStorageConfigRepository
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.ui.feedback.UserMessageBus
@@ -77,9 +78,20 @@ class CloudStorageSettingsViewModel @Inject constructor(
         onSuccess: () -> Unit,
     ) {
         viewModelScope.launch {
+            CloudStorageTrace.record(
+                appContext,
+                "ui saveConfig id=${config.id} type=${config.javaClass.simpleName} makeActive=$makeActive",
+            )
             configRepository.saveAndSetActive(config, makeActive)
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    CloudStorageTrace.record(appContext, "ui saveConfig id=${config.id} OK")
+                    onSuccess()
+                }
                 .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "ui saveConfig id=${config.id} FAILED ${CloudStorageTrace.brief(error)}",
+                    )
                     if (error !is kotlinx.coroutines.CancellationException) {
                         userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
                     }
@@ -89,9 +101,17 @@ class CloudStorageSettingsViewModel @Inject constructor(
 
     fun removeConfig(configId: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
+            CloudStorageTrace.record(appContext, "ui removeConfig id=$configId requested")
             configRepository.remove(configId)
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    CloudStorageTrace.record(appContext, "ui removeConfig id=$configId OK")
+                    onSuccess()
+                }
                 .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "ui removeConfig id=$configId FAILED ${CloudStorageTrace.brief(error)}",
+                    )
                     if (error !is kotlinx.coroutines.CancellationException) {
                         userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
                     }
