@@ -132,7 +132,7 @@ class CloudStorageConfigRepository @Inject constructor(
         // 现在明确失败（并留下上面的 edit changed=false + 下面这条日志），由调用方提示并导出诊断。
         if (result.isSuccess && missing) {
             CloudStorageTrace.record(context, "remove id=$configId NOT_FOUND")
-            return Result.failure(IllegalStateException("云存储配置不存在：$configId"))
+            return Result.failure(IllegalStateException("Cloud storage configuration not found: $configId"))
         }
         return result
     }
