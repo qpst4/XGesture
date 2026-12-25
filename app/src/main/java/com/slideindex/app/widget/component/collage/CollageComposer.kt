@@ -264,7 +264,11 @@ object CollageComposer {
      *
      * @param sizes 每张图的（宽, 高）像素；非法值按 1×1 处理。
      */
-    fun plan(sizes: List<Pair<Float, Float>>, spec: CollageSpec): LayoutPlan {
+    fun plan(
+        sizes: List<Pair<Float, Float>>,
+        spec: CollageSpec,
+        contentWidthPx: Float = OUTPUT_WIDTH_PX.toFloat(),
+    ): LayoutPlan {
         val n = sizes.size
         if (n == 0) return LayoutPlan(1, 1, emptyList())
         val safeSizes = sizes.map { (w, h) ->
@@ -274,7 +278,7 @@ object CollageComposer {
         }
         val gap = spec.gapPx.coerceAtLeast(0).toFloat()
         val pad = gap
-        val contentWidth = OUTPUT_WIDTH_PX.toFloat()
+        val contentWidth = contentWidthPx.coerceAtLeast(1f)
 
         var placements: MutableList<Placement> = mutableListOf()
         var rawWidth = contentWidth + pad * 2f
@@ -404,12 +408,14 @@ object CollageComposer {
         bitmaps: List<Bitmap>,
         spec: CollageSpec,
         sizes: List<Pair<Float, Float>>? = null,
+        contentWidthPx: Float = OUTPUT_WIDTH_PX.toFloat(),
     ): Bitmap {
         val images = bitmaps.filter { !it.isRecycled }.take(MAX_CELLS)
         if (images.isEmpty()) return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         val plan = plan(
             sizes = sizes ?: images.map { it.width.toFloat() to it.height.toFloat() },
             spec = spec,
+            contentWidthPx = contentWidthPx,
         )
         return renderPlan(images, plan, spec)
     }

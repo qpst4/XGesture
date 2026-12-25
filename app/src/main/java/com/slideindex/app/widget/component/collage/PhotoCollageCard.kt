@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -87,6 +89,7 @@ import com.slideindex.app.R
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollProbe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -192,10 +195,12 @@ private class PreviewViewport {
         pan += delta
     }
 
-    /** 全宽：内容宽铺满视口。 */
+    /** 全宽：内容宽铺满视口；长图从顶部开始显示。 */
     fun fitWidth(density: Float) {
         zoom = 1f
-        pan = Offset.Zero
+        val contentHeightPx = contentDp.y * density
+        val overflow = contentHeightPx - viewportPx.y
+        pan = Offset(0f, if (overflow > 0f) overflow / 2f else 0f)
         fitHighlight = 1
     }
 
@@ -263,7 +268,9 @@ fun PhotoCollageCard(
     var mode by remember { mutableStateOf(CollageMode.STITCH) }
     var layout by remember { mutableStateOf(CollageLayout.GRID_2) }
     var align by remember { mutableStateOf(StitchAlign.CENTER) }
-    var scaleMode by remember { mutableStateOf(StitchScale.ORIGINAL) }
+    // 默认「统一宽度/统一高度」：混合分辨率照片在「原始」下会按各自像素尺寸差很多，
+    // 竖排长图默认应每张铺满宽度（仍可在「缩放」里切回原始）。
+    var scaleMode by remember { mutableStateOf(StitchScale.UNIFORM) }
     var ratio by remember { mutableStateOf(CanvasRatio.SQUARE) }
     var template by remember { mutableStateOf(CollageTemplate.GRID) }
     var gapDp by remember { mutableStateOf(4f) }
@@ -402,6 +409,28 @@ fun PhotoCollageCard(
                 }
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(background))
+                .then(
+                    // 透明底：预览区用棋盘格表示透明区域（导出 PNG 保留透明通道）。
+                    if ((background ushr 24) == 0) {
+                        Modifier.drawBehind {
+                            val cell = 14.dp.toPx()
+                            val cols = (size.width / cell).toInt() + 1
+                            val rows = (size.height / cell).toInt() + 1
+                            for (r in 0 until rows) {
+                                for (c in 0 until cols) {
+                                    val light = (r + c) % 2 == 0
+                                    drawRect(
+                                        color = if (light) Color(0xFFE6E6E6) else Color(0xFFFFFFFF),
+                                        topLeft = Offset(c * cell, r * cell),
+                                        size = Size(cell, cell),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .then(
                     if (images.isEmpty() && !isPreview) Modifier.clickable { addImages() } else Modifier,
                 ),
@@ -708,6 +737,25 @@ fun PhotoCollageCard(
                         .size(18.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color(color))
+                        .then(
+                            // 透明项：棋盘格圆点，明确表示"透明底"（不是空白/无色）。
+                            if (color == AndroidColor.TRANSPARENT) {
+                                Modifier.drawBehind {
+                                    val cell = size.width / 4f
+                                    for (r in 0..3) {
+                                        for (c in 0..3) {
+                                            drawRect(
+                                                color = if ((r + c) % 2 == 0) Color(0xFFBDBDBD) else Color.White,
+                                                topLeft = Offset(c * cell, r * cell),
+                                                size = Size(cell, cell),
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .border(
                             width = if (background == color) 2.dp else 1.dp,
                             color = if (background == color) Color(0xFF3F6DF6) else border,
@@ -908,6 +956,14 @@ private fun CollageViewport(
                         }
                     }
                 }
+            }
+            // 单指拖动平移（全宽显示长图时，图片铺满宽度，没有空白处可按，必须整块区域都能滑）。
+            // 子节点长按拖动换位会消费事件，这里在未消费时滚动，二者不冲突。
+            .pointerInput(Unit) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    viewport.panBy(dragAmount)
+                }
             },
     ) {
         val vpW = maxWidth
@@ -915,11 +971,13 @@ private fun CollageViewport(
         val vpWidthDp = vpW.value
         val vpHeightDp = vpH.value
 
-        // ---- 计算预览内容（格子坐标与尺寸）----
-        // 顺序参与计算：拼接的格子宽高取决于每张图在原顺序里的原始尺寸。
-        val orderKey = images.map { it.path }
+        // 拼接预览直接使用与导出同一套合成算法渲染成一张预览位图，
+        // 保证"预览看到什么，保存/编辑/钉图就是什么"（避免逐格 Image 的缩放/裁剪与导出不一致）。
+        val stitchPreviewWidth = 540f
+        val stitchSizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() }
+        val stitchOrderKey = images.map { it.path }
         val content: PreviewContent = remember(
-            orderKey, mode, layout, align, scaleMode, ratio, template, gapDp, vpWidthDp,
+            stitchOrderKey, mode, layout, align, scaleMode, ratio, template, gapDp, cornerDp, vpWidthDp,
         ) {
             if (mode == CollageMode.LAYOUT) {
                 val contentH = vpWidthDp / ratio.ratio
@@ -934,8 +992,7 @@ private fun CollageViewport(
                 }.filter { it.index < images.size }
                 PreviewContent(vpWidthDp, contentH, cells)
             } else {
-                // 把 dp 间距换算成导出像素空间的间距（导出宽固定 1080）。
-                val pxPerDp = 1080f / vpWidthDp
+                val pxPerDp = stitchPreviewWidth / vpWidthDp
                 val spec = CollageSpec(
                     layout = layout,
                     align = align,
@@ -944,13 +1001,54 @@ private fun CollageViewport(
                     cornerPx = cornerDp * pxPerDp,
                     backgroundArgb = background.value.toInt(),
                 )
-                val sizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() }
-                val plan = CollageComposer.plan(sizes, spec)
+                val plan = CollageComposer.plan(
+                    stitchSizes,
+                    spec,
+                    contentWidthPx = stitchPreviewWidth,
+                )
                 val s = vpWidthDp / plan.width
                 val cells = plan.placements.map {
                     PreviewCell(it.index, it.left * s, it.top * s, it.width * s, it.height * s)
                 }
                 PreviewContent(vpWidthDp, plan.height * s, cells)
+            }
+        }
+
+        // 拼接模式的预览位图：与导出同一入口，只把内容宽降到 540px 提速；参数变化防抖后重算。
+        // 保存"位图 + 生成时的内容宽高比"，切换模式/参数的瞬间旧位图比例不符时不显示，避免被拉变形。
+        var stitchPreview by remember { mutableStateOf<Pair<Bitmap, Float>?>(null) }
+        val stitchPreviewKey = listOf(
+            stitchOrderKey, mode, layout, align, scaleMode, gapDp, cornerDp, background, vpWidthDp,
+        )
+        LaunchedEffect(stitchPreviewKey) {
+            if (mode != CollageMode.STITCH || images.isEmpty()) {
+                stitchPreview = null
+                return@LaunchedEffect
+            }
+            delay(40L)
+            val snapshot = images.map { it.bitmap }
+            val sizes = stitchSizes
+            val pxPerDp = stitchPreviewWidth / vpWidthDp
+            val spec = CollageSpec(
+                layout = layout,
+                align = align,
+                scale = scaleMode,
+                gapPx = (gapDp * pxPerDp).roundToInt().coerceAtLeast(0),
+                cornerPx = cornerDp * pxPerDp,
+                backgroundArgb = background.value.toInt(),
+            )
+            val composed = withContext(Dispatchers.Default) {
+                runCatching {
+                    CollageComposer.compose(
+                        bitmaps = snapshot,
+                        spec = spec,
+                        sizes = sizes,
+                        contentWidthPx = stitchPreviewWidth,
+                    )
+                }.getOrNull()
+            }
+            if (composed != null) {
+                stitchPreview = composed to (composed.width.toFloat() / composed.height.coerceAtLeast(1))
             }
         }
 
@@ -963,11 +1061,30 @@ private fun CollageViewport(
         )
 
         // 内容变化时重置视图（长图默认自适应高度显示全图）。
-        val contentKey = listOf(
-            mode, layout, align, scaleMode, ratio, template, images.size, gapDp,
-        )
+        // 只在切换模式/排版结构时重置默认视图；改间距、圆角、增删图时保留用户当前的「全高/全宽」选择。
+        val structureKey = listOf(mode, layout, align, scaleMode, ratio, template)
+        val contentKey = listOf(structureKey, images.size, gapDp)
+        LaunchedEffect(structureKey) {
+            if (mode == CollageMode.STITCH) {
+                when (layout) {
+                    // 竖排是长图：默认「全高」，整条拼图缩到视口内看全貌。
+                    CollageLayout.VERTICAL -> viewport.fitHeight(density.density)
+                    // 横排是宽图：默认「全宽」，左右铺满视口。
+                    CollageLayout.HORIZONTAL -> viewport.fitWidth(density.density)
+                    // 两列/三列/自动：保持「全宽」默认。
+                    else -> viewport.fitWidth(density.density)
+                }
+            } else {
+                // 布局是固定画布，整页缩到视口内更直观。
+                viewport.resetFit(vpH.value)
+            }
+        }
         LaunchedEffect(contentKey) {
-            viewport.resetFit(vpH.value)
+            // 内容尺寸变化（如间距、增删图）后按当前高亮视图重新适配，而不是强制回全宽。
+            when (viewport.fitHighlight) {
+                1 -> viewport.fitWidth(density.density)
+                2 -> viewport.fitHeight(density.density)
+            }
         }
 
         // 视口坐标记录
@@ -976,17 +1093,8 @@ private fun CollageViewport(
                 .fillMaxSize()
                 .onGloballyPositioned { viewportCoords = it },
         ) {
-            // 背景层：空白处单指拖动平移（触摸落在图片上时命中图片子节点，不会到这一层）
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            viewport.panBy(dragAmount)
-                        }
-                    },
-            )
+            // 背景层
+            Box(modifier = Modifier.fillMaxSize())
 
             // 内容层：offset（平移）→ graphicsLayer 缩放（左上角为原点）→ 格子
             Box(
@@ -995,13 +1103,31 @@ private fun CollageViewport(
                         val base = viewport.basePx(density.density)
                         IntOffset(base.x.roundToInt(), base.y.roundToInt())
                     }
-                    .size(content.width.dp, content.height.dp)
+                    // 关键：内容层比视口高时必须用 wrapContentSize(unbounded) 解除父级最大高度约束。
+                    // 直接 .size(宽, 高) 会被父 Box 的 maxHeight=视口高 截断：内容层只有视口那么高，
+                    // 预览位图被 FillBounds 垂直压扁，而格子仍按原坐标摆放，导致关闭按钮与图片错位。
+                    // 展开后内容层才是真实尺寸，配合外层 clipToBounds 滚动/裁切。
+                    .wrapContentSize(Alignment.TopStart, unbounded = true)
                     .graphicsLayer {
                         scaleX = viewport.zoom
                         scaleY = viewport.zoom
                         transformOrigin = TransformOrigin(0f, 0f)
-                    },
+                    }
+                    .size(content.width.dp, content.height.dp),
             ) {
+                if (mode == CollageMode.STITCH) {
+                    val holder = stitchPreview
+                    // 参数变化后新预览位图合成完成前，继续显示上一张（保持图片一直可见）；
+                    // 不再因宽高比暂时不一致而隐藏整个预览（拖动间距时会闪成空白）。
+                    if (holder != null && !holder.first.isRecycled) {
+                        Image(
+                            bitmap = holder.first.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 content.cells.forEach { cell ->
                     val image = images.getOrNull(cell.index) ?: return@forEach
                     // key = 图片 path：拖动换位后同一个 Compose 节点（含进行中的手势协程）跟着图片走，
@@ -1011,6 +1137,7 @@ private fun CollageViewport(
                             image = image,
                             cell = cell,
                             mode = mode,
+                            drawImage = mode != CollageMode.STITCH,
                             cornerDp = cornerDp,
                             background = background,
                             viewport = viewport,
@@ -1085,6 +1212,7 @@ private fun TileBox(
     image: CollageImage,
     cell: PreviewCell,
     mode: CollageMode,
+    drawImage: Boolean,
     cornerDp: Float,
     background: Color,
     viewport: PreviewViewport,
@@ -1106,17 +1234,8 @@ private fun TileBox(
         modifier = Modifier
             .offset(x = cell.left.dp, y = cell.top.dp)
             .size(width = cell.width.dp, height = cell.height.dp)
-            .clip(RoundedCornerShape(cornerDp.dp))
-            .background(background),
-    ) {
-        Image(
-            bitmap = image.bitmap.asImageBitmap(),
-            contentDescription = null,
-            contentScale = if (mode == CollageMode.STITCH) ContentScale.Fit else ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .onGloballyPositioned { tileCoords = it }
-                .pointerInput(image.path) {
+            .onGloballyPositioned { tileCoords = it }
+            .pointerInput(image.path) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { offset ->
                             if (isPreview) return@detectDragGesturesAfterLongPress
@@ -1152,7 +1271,23 @@ private fun TileBox(
                         },
                     )
                 },
-        )
+    ) {
+        if (drawImage) {
+            // 圆角裁剪只作用于图片本体，不能裁到右上角删除按钮（删除按钮在圆角外仍要完整可点）。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(cornerDp.dp))
+                    .background(background),
+            ) {
+                Image(
+                    bitmap = image.bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = if (mode == CollageMode.STITCH) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         if (!isPreview) {
             DeleteBadge(
                 modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
