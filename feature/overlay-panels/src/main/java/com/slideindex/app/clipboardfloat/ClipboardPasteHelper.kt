@@ -199,6 +199,43 @@ object ClipboardPasteHelper {
     }
 
     /**
+     * 直接把当前焦点可编辑节点的文本替换为 [text]（允许为空，用于快速输入前清除触发词）。
+     * 替换后光标放到末尾，保证随后注入的内容接在剩余文本之后。
+     */
+    fun replaceFocusedEditableText(
+        service: AccessibilityService,
+        text: String,
+        cursorPosition: Int = -1,
+    ): Boolean {
+        val focused = findFocusedEditableAcrossWindows(service) ?: return false
+        return try {
+            if (!canTrySetText(focused)) return false
+            val args = Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+            }
+            val ok = focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+            if (ok) {
+                runCatching {
+                    focused.refresh()
+                    val cursor = if (cursorPosition >= 0) {
+                        cursorPosition.coerceIn(0, text.length)
+                    } else {
+                        text.length
+                    }
+                    val selection = Bundle().apply {
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
+                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
+                    }
+                    focused.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selection)
+                }
+            }
+            ok
+        } finally {
+            recycleNode(focused)
+        }
+    }
+
+    /**
      * 让目标输入框直接粘贴系统剪贴板的当前内容。
      *
      * 不读取 `primaryClip`（Android 10+ 后台服务可能读不到），也绝不把历史条目写进剪贴板。

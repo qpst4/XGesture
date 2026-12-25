@@ -19,6 +19,7 @@ import com.slideindex.app.freezer.FreezerLauncherHelper
 import com.slideindex.app.fvgesture.FvGestureLibrary
 import com.slideindex.app.di.ShizukuInitializer
 import com.slideindex.app.nativeengine.NativeEnginePackCoordinator
+import com.slideindex.app.todo.TodoLegacyActionMigration
 import com.slideindex.app.nativeengine.NativeEngineRuntime
 import com.slideindex.app.ocr.OcrDependencyAccess
 import com.slideindex.app.clipboardfloat.ClipboardFloatImeCoordinator
@@ -101,6 +102,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
     @Inject lateinit var otpRecordLimitsInstaller: OtpRecordLimitsInstaller
     @Inject lateinit var ocrInstalledModelStartupVerifier: OcrInstalledModelStartupVerifier
     @Inject lateinit var nativeEnginePackCoordinator: NativeEnginePackCoordinator
+    @Inject lateinit var todoLegacyActionMigration: TodoLegacyActionMigration
     @Inject lateinit var ocrEnginePackMigrationStartup: OcrEnginePackMigrationStartup
     @Inject lateinit var updatePreferencesStore: UpdatePreferencesStore
     @Inject lateinit var moduleHookConfigSync: ModuleHookConfigSync
@@ -197,6 +199,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        hookScope.launch { runCatching { todoLegacyActionMigration.run() } }
         com.slideindex.app.util.SelfAppForeground.install(this)
         val themeFilter = android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_CONFIGURATION_CHANGED)

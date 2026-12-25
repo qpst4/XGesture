@@ -50,7 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.clipboardfloat.ClipboardPasteHelper
 import com.slideindex.app.overlay.MessageOverlayHost
+import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayScreenMetrics
@@ -188,7 +190,7 @@ object InjectTextQuickInputWindow {
                         onClick = { entry ->
                             appContext?.let { ctx ->
                                 dismiss()
-                                InjectTextOverlayWindow.runEntryById(ctx, entry.id)
+                                clearTriggerThenRun(ctx, entry)
                             }
                         },
                         onMove = { dx, dy -> moveBy(dx, dy) },
@@ -333,6 +335,23 @@ object InjectTextQuickInputWindow {
                 quickWindowHeightDp = panelState.value.quickWindowHeightDp,
             ),
         )
+    }
+
+    /** 先删掉当前输入框里的触发词，再走上原有的注入链路。 */
+    private fun clearTriggerThenRun(app: Context, entry: InjectTextEntry) {
+        runCatching {
+            val service = SlideIndexAccessibilityService.accessibilityInstance()
+            if (service != null) {
+                val current = ClipboardPasteHelper.focusedEditableText(service)
+                if (current != null) {
+                    val remaining = InjectTextTrigger.textWithoutTrigger(entry, current)
+                    if (remaining != null && remaining != current) {
+                        ClipboardPasteHelper.replaceFocusedEditableText(service, remaining)
+                    }
+                }
+            }
+        }
+        InjectTextOverlayWindow.runEntryById(app, entry.id)
     }
 
     fun dismiss() {

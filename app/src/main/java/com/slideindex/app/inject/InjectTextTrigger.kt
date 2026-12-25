@@ -33,6 +33,23 @@ object InjectTextTrigger {
         }
     }
 
+    /**
+     * 从输入文本中删掉该条目命中的所有触发词，返回剩余文本。
+     * 没有任何一行触发词命中时返回 null，调用方据此决定是否改写输入框。
+     */
+    fun textWithoutTrigger(entry: InjectTextEntry, input: String): String? {
+        if (input.isEmpty()) return null
+        val lines = entry.triggerWords.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        for (line in lines) {
+            val regex = compiled(line).regex
+            val matched = if (regex != null) regex.containsMatchIn(input) else input.contains(line)
+            if (matched) {
+                return if (regex != null) regex.replace(input, "") else input.replace(line, "")
+            }
+        }
+        return null
+    }
+
     fun matchingEntries(entries: List<InjectTextEntry>, input: String): List<InjectTextEntry> {
         if (input.isEmpty()) return emptyList()
         return entries.filter { it.triggerWords.isNotBlank() && matches(it, input) }
