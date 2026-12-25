@@ -83,6 +83,7 @@ internal data class TaskSwitcherPointer(
     val y: Float
 )
 
+/** 所有坐标、[inset] 和 [outsideAllowance] 都是 px，调用方负责把 dp 换算后传入。 */
 internal fun resolveTaskSwitcherCursorPoint(
     anchorX: Float,
     anchorY: Float,
@@ -91,7 +92,7 @@ internal fun resolveTaskSwitcherCursorPoint(
     scale: Float,
     panelRect: RectF,
     inset: Float = 0f,
-    outsideAllowance: Float = TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP
+    outsideAllowance: Float
 ): TaskSwitcherCursorPoint {
     val minX = panelRect.left - outsideAllowance + inset
     val maxX = panelRect.right + outsideAllowance - inset
@@ -104,12 +105,12 @@ internal fun resolveTaskSwitcherCursorPoint(
     return TaskSwitcherCursorPoint(x, y)
 }
 
-/** 把任意坐标夹进「面板向外扩 [outsideAllowance]」的矩形，作为光标位置（区间塌缩时取中心）。 */
+/** 把任意坐标夹进「面板向外扩 [outsideAllowance] px」的矩形，作为光标位置。 */
 internal fun clampTaskSwitcherCursorPoint(
     x: Float,
     y: Float,
     panelRect: RectF,
-    outsideAllowance: Float = TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP
+    outsideAllowance: Float
 ): TaskSwitcherCursorPoint {
     val minX = panelRect.left - outsideAllowance
     val maxX = panelRect.right + outsideAllowance
@@ -129,6 +130,7 @@ internal fun resolveTaskSwitcherCursorTriggerPoint(
     rawY: Float,
     viewLocationX: Float,
     viewLocationY: Float,
-    panelRect: RectF
+    panelRect: RectF,
+    outsideAllowance: Float
 ): TaskSwitcherCursorPoint =
-    clampTaskSwitcherCursorPoint(rawX - viewLocationX, rawY - viewLocationY, panelRect)
+    clampTaskSwitcherCursorPoint(rawX - viewLocationX, rawY - viewLocationY, panelRect, outsideAllowance)

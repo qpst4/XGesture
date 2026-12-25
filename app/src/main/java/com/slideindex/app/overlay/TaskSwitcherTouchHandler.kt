@@ -43,10 +43,16 @@ internal class TaskSwitcherTouchHandler(
             return true
         }
         if (cursorEnabled && ctrl.taskSwitcherExiting) return true
+        if (cursorEnabled && event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            suppressTaskSwitcherCursorForCurrentGesture()
+            ctrl.onTaskSwitcherCursorSuppressedTouchEnded()
+            return true
+        }
         val pointerX = pointer.x
         val pointerY = pointer.y
         ctrl.lastTaskSwitcherTouchX = pointerX
         ctrl.lastTaskSwitcherTouchY = pointerY
+        scrollHandler.updateCursorEdgeAutoScroll(event.actionMasked, layout, pointerX, pointerY)
         if (ctrl.taskSwitcherContextMenuActive() && !continuousPick) {
             if (contextMenuHandler.handleContextMenuTouch(event, pointerX, pointerY)) {
                 return true
@@ -115,7 +121,7 @@ internal class TaskSwitcherTouchHandler(
                         host.invalidate()
                         return true
                     }
-                    scrollHandler.applyEdgeAutoScroll(layout, pointerY)
+                    if (!cursorEnabled) scrollHandler.applyEdgeAutoScroll(layout, pointerY)
                     val current = ctrl.taskSwitcherLayout ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
                     val pick = pickResolver.resolve(current, pointerX, pointerY)
                     val menu = ctrl.taskSwitcherContextMenu.takeIf { ctrl.taskSwitcherContextMenuActive() }
@@ -143,13 +149,6 @@ internal class TaskSwitcherTouchHandler(
                 if (cursorEnabled) {
                     // 触控光标开启：列表不随手指拖动滚动，只在光标移到可见列表上/下边缘时按光标位置滚动；
                     // 选中高亮跟随光标位置，松手时选中光标下的目标（立即触发等非持续触发模式也生效）。
-                    if (scrollHandler.applyEdgeAutoScroll(layout, pointerY)) {
-                        scrollHandler.markGestureScrolledIfNeeded()
-                        longPressHandler.cancelRowLongPress()
-                        longPressHandler.cancelCloseLongPress()
-                        ctrl.taskSwitcherRowPressIndex = -1
-                        ctrl.taskSwitcherClosePressIndex = -1
-                    }
                     val current = ctrl.taskSwitcherLayout
                         ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
                     val pick = pickResolver.resolve(current, pointerX, pointerY)
@@ -240,6 +239,15 @@ internal class TaskSwitcherTouchHandler(
         ctrl.taskSwitcherCloseAllHighlight = false
         ctrl.taskSwitcherCloseHapticIndex = -1
         ctrl.taskSwitcherContinuousHapticKey = -1
+    }
+
+    /** 定时滚动后重新命中当前位置，避免静止光标保留旧行的高亮。 */
+    internal fun onTaskSwitcherCursorAutoScrolled(localX: Float, localY: Float) {
+        scrollHandler.markGestureScrolledIfNeeded()
+        longPressHandler.clearContinuousLongPressTracking()
+        val current = ctrl.taskSwitcherLayout
+            ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
+        pickResolver.apply(pickResolver.resolve(current, localX, localY), haptic = true)
     }
 
     /** 光标超时取消时清掉高亮 / 长按 / 按压 / 滚动状态，保证不会留下待触发项。 */
@@ -409,7 +417,9 @@ internal class TaskSwitcherTouchHandler(
                     contextMenuHandler.shouldDismissMenuForContinuousSlide(layout, pointerX, pointerY, menu)
                 ) {
                     if (continuousPickReady()) {
-                        scrollHandler.applyEdgeAutoScroll(layout, pointerY)
+                        if (!host.settings().taskSwitcherCursorEnabled) {
+                            scrollHandler.applyEdgeAutoScroll(layout, pointerY)
+                        }
                         pickResolver.updateContinuous(layout, pick, System.currentTimeMillis(), haptic = true)
                     }
                 }

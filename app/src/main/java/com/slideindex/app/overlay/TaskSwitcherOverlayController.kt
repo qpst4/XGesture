@@ -302,6 +302,7 @@ internal class TaskSwitcherOverlayController(
                     fingerDeltaY = localY - taskSwitcherCursorDownFingerY,
                     scale = host.settings().taskSwitcherCursorScale,
                     panelRect = panel,
+                    outsideAllowance = host.dp(TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP),
                 )
                 taskSwitcherCursorPanelX = point.x
                 taskSwitcherCursorPanelY = point.y
@@ -330,6 +331,7 @@ internal class TaskSwitcherOverlayController(
         runAfter: (() -> Unit)? = null
     ) {
         if (taskSwitcherExiting) return
+        touchHandler.cancelTaskSwitcherScrollMotion()
         dismissTaskSwitcherContextMenu(immediate = true)
         taskSwitcherExiting = true
         host.setPanelPresentationFocus(false)
@@ -499,7 +501,8 @@ internal class TaskSwitcherOverlayController(
             rawY,
             loc[0].toFloat(),
             loc[1].toFloat(),
-            panel
+            panel,
+            outsideAllowance = host.dp(TASK_SWITCHER_CURSOR_OUTSIDE_LIMIT_DP),
         )
     }
 
@@ -595,9 +598,14 @@ internal class TaskSwitcherOverlayController(
         }
     }
 
-    /** 光标隐藏后本次手势松手：解除隐藏标记，下次触摸 / 下一次会话可恢复正常。 */
+    /** 光标隐藏后松手：结束原手势的跟踪，把仍显示的面板交给后续独立触摸。 */
     internal fun onTaskSwitcherCursorSuppressedTouchEnded() {
         taskSwitcherCursorHidden = false
+        host.gestureSession().finishTaskSwitcherFingerTracking()
+        if (host.gestureSession().panelMode() == OverlayPanelMode.TASK_SWITCHER && !taskSwitcherExiting) {
+            host.setPanelPresentationFocus(true)
+        }
+        host.onInitiatingEdgeGestureReleased()
     }
 
     private fun cancelTaskSwitcherMenuAnimation() {

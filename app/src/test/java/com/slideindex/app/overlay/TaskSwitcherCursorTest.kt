@@ -24,6 +24,7 @@ class TaskSwitcherCursorTest {
             fingerDeltaY = -15f,
             scale = 2f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(220f, point.x, 0.01f)
         assertEquals(270f, point.y, 0.01f)
@@ -38,6 +39,7 @@ class TaskSwitcherCursorTest {
             fingerDeltaY = 20f,
             scale = 1f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(280f, point.x, 0.01f)
         assertEquals(420f, point.y, 0.01f)
@@ -52,6 +54,7 @@ class TaskSwitcherCursorTest {
             fingerDeltaY = 500f,
             scale = 3f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(panel.right + 20f, rightBottom.x, 0.01f)
         assertEquals(panel.bottom + 20f, rightBottom.y, 0.01f)
@@ -63,6 +66,7 @@ class TaskSwitcherCursorTest {
             fingerDeltaY = -500f,
             scale = 3f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(panel.left - 20f, leftTop.x, 0.01f)
         assertEquals(panel.top - 20f, leftTop.y, 0.01f)
@@ -103,11 +107,11 @@ class TaskSwitcherCursorTest {
 
     @Test
     fun clampPoint_allowsUpTo20DpOutsidePanel() {
-        val inside = clampTaskSwitcherCursorPoint(200f, 300f, panel)
+        val inside = clampTaskSwitcherCursorPoint(200f, 300f, panel, outsideAllowance = 20f)
         assertEquals(200f, inside.x, 0.01f)
         assertEquals(300f, inside.y, 0.01f)
 
-        val outside = clampTaskSwitcherCursorPoint(-50f, 900f, panel)
+        val outside = clampTaskSwitcherCursorPoint(-50f, 900f, panel, outsideAllowance = 20f)
         assertEquals(panel.left - 20f, outside.x, 0.01f)
         assertEquals(panel.bottom + 20f, outside.y, 0.01f)
     }
@@ -178,6 +182,7 @@ class TaskSwitcherCursorTest {
             viewLocationX = 0f,
             viewLocationY = 100f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(260f, inside.x, 0.01f)
         assertEquals(360f, inside.y, 0.01f)
@@ -189,6 +194,7 @@ class TaskSwitcherCursorTest {
             viewLocationX = 0f,
             viewLocationY = 100f,
             panelRect = panel,
+            outsideAllowance = 20f,
         )
         assertEquals(panel.left - 20f, edge.x, 0.01f)
         assertEquals(400f, edge.y, 0.01f)

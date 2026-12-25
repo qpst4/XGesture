@@ -305,6 +305,13 @@ class GestureSession(
 
     fun taskSwitcherContinuousPickActive(): Boolean = sessionContinuousPick.taskSwitcherActive()
 
+    /** 取消任务切换器的本次光标选择，保留面板并结束手指跟踪。 */
+    fun finishTaskSwitcherFingerTracking() {
+        if (sessionPanelMode != OverlayPanelMode.TASK_SWITCHER) return
+        sessionContinuousPick.taskSwitcher = false
+        finishLeaveOpenFingerTracking()
+    }
+
     fun quickLauncherPanelId(): String = sessionQuickLauncherPanelId
 
     /** 当前快速启动器面板是否处于「钉住」模式（松手后由它自己常驻）。 */
