@@ -3022,7 +3022,9 @@
     <string name="gesture_action_pin_collage_desc">Reúne todas las imágenes fijadas en la pantalla y ábrelas en el collage</string>
     <string name="pin_collage_no_pins">No hay imágenes fijadas en la pantalla</string>
     <string name="pin_collage_close_pins_title">Cerrar imágenes fijadas</string>
+    <string name="pin_collage_open_picker_when_empty_title">Elegir imagen si no hay imágenes fijadas</string>
     <string name="pin_collage_close_pins_summary">Cerrar todas las imágenes fijadas en la pantalla al ejecutar la acción</string>
+    <string name="pin_collage_open_picker_when_empty_summary">Abrir el selector de imágenes directamente si no hay imágenes fijadas para unir</string>
     <string name="gesture_action_stash_panel_permission">Requiere XGesture habilitado</string>
     <string name="gesture_action_clipboard_panel">portapapeles abiertos</string>
     <string name="gesture_action_clipboard_panel_permission">Requiere XGesture habilitado</string>

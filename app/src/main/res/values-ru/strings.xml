@@ -3098,7 +3098,9 @@
     <string name="gesture_action_pin_collage_desc">Собрать все закреплённые на экране изображения и открыть их в редакторе коллажа</string>
     <string name="pin_collage_no_pins">На экране нет закреплённых изображений</string>
     <string name="pin_collage_close_pins_title">Закрыть закреплённые</string>
+    <string name="pin_collage_open_picker_when_empty_title">Выбрать изображения, если нет закреплённых</string>
     <string name="pin_collage_close_pins_summary">После выполнения закрыть все закреплённые на экране изображения</string>
+    <string name="pin_collage_open_picker_when_empty_summary">Сразу открыть выбор изображений, если на экране нет закреплённых изображений</string>
     <string name="gesture_action_stash_panel_permission">Требуется включённый XGesture</string>
     <string name="gesture_action_clipboard_panel">Открыть буфер обмена</string>
     <string name="gesture_action_clipboard_panel_permission">Требуется включённый XGesture</string>

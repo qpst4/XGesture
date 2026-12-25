@@ -1891,7 +1891,9 @@
     <string name="gesture_action_pin_collage_desc">把屏幕上所有钉图作为图片源，打开拼图工具</string>
     <string name="pin_collage_no_pins">屏幕上没有钉图可拼接</string>
     <string name="pin_collage_close_pins_title">关闭钉图</string>
+    <string name="pin_collage_open_picker_when_empty_title">没有钉图时选择图片</string>
     <string name="pin_collage_close_pins_summary">执行后自动关闭屏幕上所有钉图</string>
+    <string name="pin_collage_open_picker_when_empty_summary">屏幕上没有可拼接的钉图时，直接打开图片选择器</string>
     <string name="gesture_action_stash_panel_permission">需要开启X手势</string>
     <string name="gesture_action_clipboard_panel">打开剪贴板</string>
     <string name="gesture_action_clipboard_panel_permission">需要开启X手势</string>

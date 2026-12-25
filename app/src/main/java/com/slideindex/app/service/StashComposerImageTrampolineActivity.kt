@@ -171,11 +171,19 @@ class StashComposerImageTrampolineActivity : ComponentActivity() {
 
     /** 解码（长边 ≤ 2048）后写成 App cache 里的 JPEG，返回绝对路径。 */
     private fun copyToCache(uri: Uri): String? = runCatching {
-        val bitmap = decodeSampled(uri) ?: return null
+        // 原样复制文件，不经过 2048px 采样和 JPEG 二次压缩；下游拼图会按原图分辨率处理。
+        val mime = contentResolver.getType(uri).orEmpty().lowercase()
+        val extension = when {
+            mime.contains("png") -> "png"
+            mime.contains("webp") -> "webp"
+            mime.contains("heic") || mime.contains("heif") -> "heic"
+            else -> "jpg"
+        }
         val dir = File(cacheDir, CacheDirName).apply { mkdirs() }
-        val file = File(dir, "${UUID.randomUUID()}.jpg")
-        file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out) }
-        bitmap.recycle()
+        val file = File(dir, "${UUID.randomUUID()}.$extension")
+        contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        } ?: return null
         file.absolutePath
     }.getOrNull()
 

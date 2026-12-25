@@ -130,9 +130,6 @@ object CollageComposer {
     /** 成品的内容宽度（px，不含底板留白）。 */
     private const val OUTPUT_WIDTH_PX = 1080
 
-    /** 成品单边上限（px）。 */
-    private const val MAX_OUTPUT_PX = 6000
-
     /** 单次最多拼多少张。 */
     const val MAX_CELLS = 9
 
@@ -264,6 +261,35 @@ object CollageComposer {
      *
      * @param sizes 每张图的（宽, 高）像素；非法值按 1×1 处理。
      */
+    /**
+     * 按原始图片尺寸计算拼接内容宽度，避免导出时统一压到 1080px。
+     *
+     * - 横排：各图原始宽度相加；
+     * - 竖排：最宽一张的原始宽度；
+     * - 网格：最宽一行的原始宽度之和；
+     * - 自动：最宽一张的原始宽度。
+     */
+    fun originalContentWidth(
+        sizes: List<Pair<Float, Float>>,
+        layout: CollageLayout,
+        gapPx: Float,
+    ): Float {
+        if (sizes.isEmpty()) return OUTPUT_WIDTH_PX.toFloat()
+        val gap = gapPx.coerceAtLeast(0f)
+        return when (layout) {
+            CollageLayout.HORIZONTAL ->
+                sizes.sumOf { it.first.toDouble() }.toFloat() + gap * (sizes.size - 1)
+            CollageLayout.VERTICAL -> sizes.maxOf { it.first }
+            CollageLayout.GRID_2 -> sizes.chunked(2).maxOf { row ->
+                row.sumOf { it.first.toDouble() }.toFloat() + gap * (row.size - 1)
+            }
+            CollageLayout.GRID_3 -> sizes.chunked(3).maxOf { row ->
+                row.sumOf { it.first.toDouble() }.toFloat() + gap * (row.size - 1)
+            }
+            CollageLayout.AUTO -> sizes.maxOf { it.first }
+        }.coerceAtLeast(1f)
+    }
+
     fun plan(
         sizes: List<Pair<Float, Float>>,
         spec: CollageSpec,
@@ -378,22 +404,9 @@ object CollageComposer {
             }
         }
 
-        val longest = max(rawWidth, rawHeight)
-        val scale = if (longest > MAX_OUTPUT_PX) MAX_OUTPUT_PX / longest else 1f
-        if (scale < 1f) {
-            placements = placements.map {
-                Placement(
-                    index = it.index,
-                    left = it.left * scale,
-                    top = it.top * scale,
-                    width = it.width * scale,
-                    height = it.height * scale,
-                )
-            }.toMutableList()
-        }
         return LayoutPlan(
-            width = max(1, (rawWidth * scale).toInt()),
-            height = max(1, (rawHeight * scale).toInt()),
+            width = max(1, rawWidth.toInt()),
+            height = max(1, rawHeight.toInt()),
             placements = placements,
         )
     }
@@ -456,18 +469,13 @@ object CollageComposer {
         gapPx: Int,
         cornerPx: Float,
         backgroundArgb: Int,
+        canvasWidthPx: Int = OUTPUT_WIDTH_PX,
     ): Bitmap {
         val images = bitmaps.filter { !it.isRecycled }.take(MAX_CELLS)
         if (images.isEmpty()) return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
-        var canvasW = OUTPUT_WIDTH_PX
-        var canvasH = (OUTPUT_WIDTH_PX / ratio.ratio).toInt().coerceAtLeast(1)
-        val longest = max(canvasW, canvasH)
-        if (longest > MAX_OUTPUT_PX) {
-            val s = MAX_OUTPUT_PX.toFloat() / longest
-            canvasW = (canvasW * s).toInt().coerceAtLeast(1)
-            canvasH = (canvasH * s).toInt().coerceAtLeast(1)
-        }
+        val canvasW = canvasWidthPx.coerceAtLeast(1)
+        val canvasH = (canvasW / ratio.ratio).toInt().coerceAtLeast(1)
         val output = Bitmap.createBitmap(canvasW, canvasH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
         canvas.drawColor(backgroundArgb)

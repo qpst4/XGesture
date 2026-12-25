@@ -1729,7 +1729,9 @@
     <string name="gesture_action_pin_collage_desc">画面のピン留め画像をすべてまとめ、コラージュツールで開く</string>
     <string name="pin_collage_no_pins">ピン留めされた画像がありません</string>
     <string name="pin_collage_close_pins_title">ピン留めを閉じる</string>
+    <string name="pin_collage_open_picker_when_empty_title">ピン留め画像がないときに画像を選択</string>
     <string name="pin_collage_close_pins_summary">実行後に画面上のピン留め画像をすべて閉じる</string>
+    <string name="pin_collage_open_picker_when_empty_summary">結合できるピン留め画像がないとき、画像選択画面を直接開く</string>
     <string name="gesture_action_stash_panel_permission">XGesture の有効化が必要です</string>
     <string name="gesture_action_clipboard_panel">クリップボードを開く</string>
     <string name="gesture_action_clipboard_panel_permission">XGesture の有効化が必要です</string>

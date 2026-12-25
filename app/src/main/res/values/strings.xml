@@ -3260,7 +3260,9 @@
     <string name="gesture_action_pin_collage_desc">Collect all pinned images on the screen and open them in the collage tool</string>
     <string name="pin_collage_no_pins">No pinned images on the screen</string>
     <string name="pin_collage_close_pins_title">Close pinned images</string>
+    <string name="pin_collage_open_picker_when_empty_title">No pinned images: open image picker</string>
     <string name="pin_collage_close_pins_summary">Close all pinned images on the screen after this action runs</string>
+    <string name="pin_collage_open_picker_when_empty_summary">Open the image picker directly when there are no pinned images to collage</string>
     <string name="gesture_action_stash_panel_permission">Requires XGesture enabled</string>
     <string name="gesture_action_clipboard_panel">Open clipboard</string>
     <string name="gesture_action_clipboard_panel_permission">Requires XGesture enabled</string>

@@ -68,6 +68,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -83,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
@@ -108,10 +110,10 @@ private data class CollageImage(
 }
 
 /** 预览内存图上限：足够覆盖 1080px 级预览，又不会为每张图常驻解码后的整张原图。 */
-private const val COLLAGE_PREVIEW_DECODE_MAX_SIDE = 2048
+private const val COLLAGE_PREVIEW_DECODE_MAX_SIDE = 0
 
 /** 最终导出时重新从文件解码的源图上限；与导出成品单边上限保持一致。 */
-private const val COLLAGE_EXPORT_DECODE_MAX_SIDE = 6000
+private const val COLLAGE_EXPORT_DECODE_MAX_SIDE = 0
 
 /** 拼图工具的两种模式：布局（固定画布 + 排版结构）/ 拼接（原比例顺次拼接）。 */
 private enum class CollageMode { LAYOUT, STITCH }
@@ -979,11 +981,14 @@ private fun CollageViewport(
 
         // 拼接预览直接使用与导出同一套合成算法渲染成一张预览位图，
         // 保证"预览看到什么，保存/编辑/钉图就是什么"（避免逐格 Image 的缩放/裁剪与导出不一致）。
-        // 预览质量跟屏幕宽度走；高密度屏至少用 1080px，不再使用 540px 的糊图。
-        val stitchPreviewWidth = with(density) {
-            vpW.toPx().roundToInt().coerceAtLeast(1080).toFloat()
-        }
+        // 预览也按原始像素宽合成，不再限制为屏幕宽度或 1080px。
         val stitchSizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() }
+        val stitchGapPx = (gapDp * density.density).roundToInt()
+        val stitchPreviewWidth = CollageComposer.originalContentWidth(
+            sizes = stitchSizes,
+            layout = layout,
+            gapPx = stitchGapPx.toFloat(),
+        )
         val stitchOrderKey = images.map { it.path }
         val content: PreviewContent = remember(
             stitchOrderKey, mode, layout, align, scaleMode, ratio, template, gapDp, cornerDp, vpWidthDp,
@@ -1002,13 +1007,13 @@ private fun CollageViewport(
                 }.filter { it.index < images.size }
                 PreviewContent(vpWidthDp, contentH, cells)
             } else {
-                val pxPerDp = stitchPreviewWidth / vpWidthDp
+                val exportDensity = density.density
                 val spec = CollageSpec(
                     layout = layout,
                     align = align,
                     scale = scaleMode,
-                    gapPx = (gapDp * pxPerDp).roundToInt().coerceAtLeast(0),
-                    cornerPx = cornerDp * pxPerDp,
+                    gapPx = (gapDp * exportDensity).roundToInt().coerceAtLeast(0),
+                    cornerPx = cornerDp * exportDensity,
                     backgroundArgb = background.value.toInt(),
                 )
                 val plan = CollageComposer.plan(
@@ -1039,13 +1044,13 @@ private fun CollageViewport(
             delay(40L)
             val snapshot = images.map { it.bitmap }
             val sizes = stitchSizes
-            val pxPerDp = stitchPreviewWidth / vpWidthDp
+            val exportDensity = density.density
             val spec = CollageSpec(
                 layout = layout,
                 align = align,
                 scale = scaleMode,
-                gapPx = (gapDp * pxPerDp).roundToInt().coerceAtLeast(0),
-                cornerPx = cornerDp * pxPerDp,
+                gapPx = (gapDp * exportDensity).roundToInt().coerceAtLeast(0),
+                cornerPx = cornerDp * exportDensity,
                 backgroundArgb = background.value.toInt(),
             )
             val composed = withContext(Dispatchers.Default) {
@@ -1107,6 +1112,28 @@ private fun CollageViewport(
             // 背景层
             Box(modifier = Modifier.fillMaxSize())
 
+            // 拼接模式把成品位图直接按当前缩放矩阵画到视口画布上。
+            // 不能和交互格子一起走 graphicsLayer：layer 会先按未缩放尺寸光栅化，放大后就是糊的。
+            if (mode == CollageMode.STITCH) {
+                val holder = stitchPreview
+                if (holder != null && !holder.first.isRecycled) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val base = viewport.basePx(density.density)
+                        val dstW = (content.width * density.density).roundToInt().coerceAtLeast(1)
+                        val dstH = (content.height * density.density).roundToInt().coerceAtLeast(1)
+                        withTransform({
+                            translate(base.x, base.y)
+                            scale(viewport.zoom, viewport.zoom, pivot = Offset.Zero)
+                        }) {
+                            drawImage(
+                                image = holder.first.asImageBitmap(),
+                                dstSize = IntSize(dstW, dstH),
+                            )
+                        }
+                    }
+                }
+            }
+
             // 内容层：offset（平移）→ graphicsLayer 缩放（左上角为原点）→ 格子
             Box(
                 modifier = Modifier
@@ -1126,19 +1153,7 @@ private fun CollageViewport(
                     }
                     .size(content.width.dp, content.height.dp),
             ) {
-                if (mode == CollageMode.STITCH) {
-                    val holder = stitchPreview
-                    // 参数变化后新预览位图合成完成前，继续显示上一张（保持图片一直可见）；
-                    // 不再因宽高比暂时不一致而隐藏整个预览（拖动间距时会闪成空白）。
-                    if (holder != null && !holder.first.isRecycled) {
-                        Image(
-                            bitmap = holder.first.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+                // 拼接位图已在视口画布层按原始分辨率绘制；这里只保留交互格子。
                 content.cells.forEach { cell ->
                     val image = images.getOrNull(cell.index) ?: return@forEach
                     // key = 图片 path：拖动换位后同一个 Compose 节点（含进行中的手势协程）跟着图片走，
@@ -1508,8 +1523,7 @@ private data class CollageExportParams(
 
 /** 按当前参数把已选图片拼成成品位图（保存与"编辑"共用）。需在 IO 线程调用。 */
 private fun buildCollageBitmap(images: List<CollageImage>, params: CollageExportParams): Bitmap {
-    // 预览图只用于界面显示；真正保存/钉图/编辑时重新从源文件解码，
-    // 不用预览阶段缩到 2048px 的位图当最终素材。
+    // 预览和导出都从源文件按原始分辨率解码，不再采样到 2048px / 6000px。
     val bitmaps = images.map { image ->
         if (image.path.startsWith("pinned_")) {
             image.bitmap
@@ -1518,29 +1532,43 @@ private fun buildCollageBitmap(images: List<CollageImage>, params: CollageExport
         }
     }
     try {
-        return if (params.mode == CollageMode.LAYOUT) {
-            CollageComposer.composeLayout(
+        if (params.mode == CollageMode.LAYOUT) {
+            val canvasSide = bitmaps.maxOfOrNull { maxOf(it.width, it.height) }
+                ?.coerceAtLeast(1) ?: 1080
+            val canvasWidth = if (params.ratio.ratio >= 1f) {
+                canvasSide
+            } else {
+                (canvasSide * params.ratio.ratio).toInt().coerceAtLeast(1)
+            }
+            return CollageComposer.composeLayout(
                 bitmaps = bitmaps,
                 ratio = params.ratio,
                 template = params.template,
                 gapPx = (params.gapDp * params.density).toInt(),
                 cornerPx = params.cornerDp * params.density,
                 backgroundArgb = params.background,
-            )
-        } else {
-            CollageComposer.compose(
-                bitmaps = bitmaps,
-                spec = CollageSpec(
-                    layout = params.layout,
-                    align = params.align,
-                    scale = params.scale,
-                    gapPx = (params.gapDp * params.density).toInt(),
-                    cornerPx = params.cornerDp * params.density,
-                    backgroundArgb = params.background,
-                ),
-                sizes = images.map { it.origWidth.toFloat() to it.origHeight.toFloat() },
+                canvasWidthPx = canvasWidth,
             )
         }
+        val sizes = bitmaps.map { it.width.toFloat() to it.height.toFloat() }
+        val gapPx = (params.gapDp * params.density).toInt()
+        return CollageComposer.compose(
+            bitmaps = bitmaps,
+            spec = CollageSpec(
+                layout = params.layout,
+                align = params.align,
+                scale = params.scale,
+                gapPx = gapPx,
+                cornerPx = params.cornerDp * params.density,
+                backgroundArgb = params.background,
+            ),
+            sizes = sizes,
+            contentWidthPx = CollageComposer.originalContentWidth(
+                sizes = sizes,
+                layout = params.layout,
+                gapPx = gapPx.toFloat(),
+            ),
+        )
     } finally {
         bitmaps.forEachIndexed { index, bitmap ->
             if (bitmap !== images[index].bitmap) runCatching { bitmap.recycle() }
@@ -1602,6 +1630,10 @@ private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
     }.getOrDefault(bitmap)
 }
 
+/** 把图片选择器返回的文件解码成拼图预览所需位图；供「钉图拼图」无钉图直接选图的路径复用。 */
+internal fun decodeCollageBitmaps(paths: List<String>): List<Bitmap> =
+    paths.mapNotNull { decodeForCollage(it, 0)?.bitmap }
+
 /** 解码并记录**原始**尺寸：压缩后的位图只用于显示，拼版比例用原图尺寸。 */
 private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
     return runCatching {
@@ -1612,8 +1644,10 @@ private fun decodeForCollage(path: String, maxSide: Int): CollageImage? {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val orientation = readExifOrientation(path)
         var sample = 1
-        val side = maxOf(bounds.outWidth, bounds.outHeight)
-        while (side / sample > maxSide * 2) sample *= 2
+        if (maxSide > 0) {
+            val side = maxOf(bounds.outWidth, bounds.outHeight)
+            while (side / sample > maxSide * 2) sample *= 2
+        }
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888

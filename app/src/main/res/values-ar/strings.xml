@@ -1714,7 +1714,9 @@
     <string name="gesture_action_pin_collage_desc">اجمع كل الصور المثبتة على الشاشة وافتحها في أداة الكولاج</string>
     <string name="pin_collage_no_pins">لا توجد صور مثبتة على الشاشة</string>
     <string name="pin_collage_close_pins_title">إغلاق الصور المثبتة</string>
+    <string name="pin_collage_open_picker_when_empty_title">تحديد صور عند عدم وجود صور مثبتة</string>
     <string name="pin_collage_close_pins_summary">إغلاق كل الصور المثبتة على الشاشة بعد تنفيذ الإجراء</string>
+    <string name="pin_collage_open_picker_when_empty_summary">فتح منتقي الصور مباشرة عند عدم وجود صور مثبتة للدمج</string>
     <string name="gesture_action_stash_panel_permission">يتطلب تفعيل XGesture</string>
     <string name="gesture_action_clipboard_panel">فتح الحافظة</string>
     <string name="gesture_action_clipboard_panel_permission">يتطلب تفعيل XGesture</string>
