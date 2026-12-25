@@ -50,6 +50,25 @@ class LockScreenTransitionStyleTest {
     }
 
     @Test
+    fun pickRandomTransitionStyle_eachRemainingStyleHasOneDrawIndex() {
+        for (previous in concreteStyles) {
+            val expected = concreteStyles - previous
+            val actual = expected.indices.map { draw ->
+                val random = object : Random() {
+                    override fun nextBits(bitCount: Int): Int = error("应使用有界索引抽取")
+
+                    override fun nextInt(until: Int): Int {
+                        assertEquals(expected.size, until)
+                        return draw
+                    }
+                }
+                pickRandomTransitionStyle(concreteStyles, previous, random)
+            }
+            assertEquals(expected, actual)
+        }
+    }
+
+    @Test
     fun pickRandomTransitionStyle_singleStyleIsStable() {
         assertEquals(
             0,

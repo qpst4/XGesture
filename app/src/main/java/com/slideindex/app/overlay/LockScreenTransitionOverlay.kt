@@ -1307,7 +1307,7 @@ object LockScreenTransitionOverlay {
 }
 
 /**
- * 随机样式抽取：从 [concreteStyles] 里均匀取一个，等于 [lastPlayed] 时顺延到下一个。
+ * 随机样式抽取：排除 [lastPlayed] 后，从 [concreteStyles] 中均匀抽取。
  *
  * 特意放在 object 外面（顶层纯函数）：好处是能注入种子做单测；而且单测里只要碰
  * [LockScreenTransitionOverlay] 这个 object 就会触发静态初始化（主线程 Handler / Looper），
@@ -1322,11 +1322,10 @@ internal fun pickRandomTransitionStyle(
 ): Int {
     if (concreteStyles.isEmpty()) return 0
     if (concreteStyles.size == 1) return concreteStyles[0]
-    val pickedIndex = random.nextInt(concreteStyles.size)
-    val picked = concreteStyles[pickedIndex]
-    if (picked != lastPlayed) return picked
-    // 命中了上一次：顺延到下一个具体样式（列表内不重复，size>1 时必不同）。
-    return concreteStyles[(pickedIndex + 1) % concreteStyles.size]
+    val previousIndex = concreteStyles.indexOf(lastPlayed)
+    if (previousIndex < 0) return concreteStyles[random.nextInt(concreteStyles.size)]
+    val index = random.nextInt(concreteStyles.size - 1)
+    return concreteStyles[if (index < previousIndex) index else index + 1]
 }
 
 private const val TWO_PI = 6.2831855f
