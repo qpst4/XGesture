@@ -278,7 +278,7 @@ fun RunningStatusCard(
         }
     }
 
-    val outerShape = RoundedCornerShape(20.dp)
+    val outerShape = componentFloatCardShape(20.dp)
     Box(
         modifier = Modifier
             .fillMaxSize()

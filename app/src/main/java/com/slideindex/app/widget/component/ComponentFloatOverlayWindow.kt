@@ -108,6 +108,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 val LocalComponentFloatWindowBlur = staticCompositionLocalOf { false }
 
 /**
+ * 组件浮窗外壳的卡片圆角（dp）；null 表示不在组件浮窗宿主中。
+ *
+ * 外壳的窗口底色、描边和边框使用全局卡片圆角。内容卡片必须用同一个半径，
+ * 否则全局设为 12dp 时，12dp 外壳会和 20dp 卡片在四角叠出两层弧形底板。
+ */
+val LocalComponentFloatCardCornerRadius = staticCompositionLocalOf<Dp?> { null }
+
+/** 生成与组件浮窗外壳一致的卡片形状；非组件浮窗宿主退回组件自己的 [fallback]。 */
+@Composable
+fun componentFloatCardShape(fallback: Dp): RoundedCornerShape =
+    RoundedCornerShape(LocalComponentFloatCardCornerRadius.current ?: fallback)
+
+/**
  * 组件浮窗的共享外壳（热点资讯、通知聚合等复用）。
  *
  * 外壳负责窗口本身，内容只提供卡片：
@@ -581,10 +594,14 @@ object ComponentFloatOverlayWindow {
                 applyWindowBackgroundAlpha()
             }
 
-            CompositionLocalProvider(LocalComponentFloatWindowBlur provides blurVisible) {
+            val cardCornerRadius = (cornerRadiusPx / density).dp
+            CompositionLocalProvider(
+                LocalComponentFloatWindowBlur provides blurVisible,
+                LocalComponentFloatCardCornerRadius provides cardCornerRadius,
+            ) {
                 ComponentFloatShell(
                     componentType = componentType,
-                    cornerRadiusDp = (cornerRadiusPx / density).dp,
+                    cornerRadiusDp = cardCornerRadius,
                     borderColorArgb = borderColor,
                     dismissThresholdPx = dismissThresholdPx,
                     pinned = pinned,

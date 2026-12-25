@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollProbe
+import com.slideindex.app.widget.component.componentFloatCardShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -274,6 +275,7 @@ fun PhotoCollageCard(
     val border = if (isDark) Color(0x22FFFFFF) else Color(0x14000000)
     val primaryText = if (isDark) Color(0xFFF2F3F7) else Color(0xFF16171B)
     val secondaryText = if (isDark) Color(0xFFA8ABB6) else Color(0xFF6B6F7A)
+    val cardShape = componentFloatCardShape(18.dp)
 
     fun addImages() {
         if (isPreview) return
@@ -353,9 +355,9 @@ fun PhotoCollageCard(
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { cardCoords = it }
-            .clip(RoundedCornerShape(18.dp))
+            .clip(cardShape)
             .background(surface)
-            .border(1.dp, border, RoundedCornerShape(18.dp))
+            .border(1.dp, border, cardShape)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

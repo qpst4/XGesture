@@ -102,6 +102,7 @@ import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollProbe
+import com.slideindex.app.widget.component.componentFloatCardShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -335,20 +336,23 @@ fun CarrierUsageCard(
             .fillMaxSize()
             .onGloballyPositioned { coords ->
                 cardBounds = Rect(0f, 0f, coords.size.width.toFloat(), coords.size.height.toFloat())
-            }
-            .padding(top = topExtraPadding, bottom = bottomExtraPadding),
+            },
     ) {
+        // 上下避让属于内容区：放在卡片背景之外会让背景缩进，
+        // 组件浮窗底部就会露出一条外壳底色（与卡片圆角叠成第二层边）。
+        val contentHeight = (maxHeight - topExtraPadding - bottomExtraPadding).coerceAtLeast(0.dp)
         val w = if (maxWidth.value > 0f) maxWidth.value else 278f
-        val h = if (maxHeight.value > 0f) maxHeight.value else 139f
+        val h = if (contentHeight.value > 0f) contentHeight.value else 139f
         val scale = min(w / 278f, h / 139f).coerceIn(0.55f, 2.5f)
-        val shape = RoundedCornerShape((16f * scale).dp)
+        val shape = componentFloatCardShape((16f * scale).dp)
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(shape)
                 .background(tokens.container)
-                .border(1.dp, tokens.border, shape),
+                .border(1.dp, tokens.border, shape)
+                .padding(top = topExtraPadding, bottom = bottomExtraPadding),
         ) {
             if (!isPreview && accounts.isEmpty()) {
                 CarrierEmptyState(
