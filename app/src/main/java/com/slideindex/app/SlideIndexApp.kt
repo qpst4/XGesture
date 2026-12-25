@@ -1873,9 +1873,13 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         // 而那条注入路在魅族 21 / Android 16 上到不了 Activity 的返回分发器 → 边缘手势返回彻底失效。
         // 现在唯一的写入点是设置页那个开关（恒定写 true + 重建），冷启动不写任何东西。
 
-        // OCR 推理回到单进程：不再安装 binder 传输，引擎直接在调用方进程里推理
-        // （省掉 AIDL 对位图的 Parcel 拷贝）。EngineOcrTransport / EngineOcrService
-        // 保留但不再接管：以后若要重新拆进程，把 manifest 的 android:process 加回去即可。
+        // OCR 推理固定在 :engine 进程：主进程同时也会加载 sherpa 的 ONNX Runtime，
+        // 与 OCR 引擎包自带的 ONNX Runtime 同 soname，放在同一进程会互相抢占加载结果。
+        // 通过 binder 把位图交给独立引擎进程，两边的 native 库互不影响。
+        if (AppProcess.isMain) {
+            com.slideindex.app.ocr.OcrRemoteBridge.transport =
+                com.slideindex.app.engine.EngineOcrTransport(this)
+        }
 
         // 剪贴板监听状态镜像：监听进程发布，其它进程（设置页）读。
         com.slideindex.app.clipboard.monitor.ClipboardMonitorStatusPort.start(this)

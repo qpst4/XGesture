@@ -1001,7 +1001,8 @@
 
         <service
             android:name=".engine.EngineOcrService"
-            android:exported="false" />
+            android:exported="false"
+            android:process=":engine" />
 
         <service
             android:name=".service.MediaNotificationListener"
