@@ -252,7 +252,10 @@ object WidgetPanelCodec {
             item.itemType,
             sanitizeField(item.packageName),
             sanitizeField(item.className),
-            sanitizeField(item.intentUri),
+            // 动作格子（ITEM_TYPE_ACTION）把 encodeActionPayload 的负载存在 intentUri 里，
+            // 其中的 \u001C 是动作 typeId 与正文的分隔符；不能交给 sanitizeField 直接删掉，
+            // 必须和 clickActionPayload / longPressActionPayload 一样走可逆转义（否则动作解析失败）。
+            escapeActionPayload(item.intentUri),
             sanitizeField(item.shortcutId),
             item.cloneUserId.toString(),
             sanitizeField(item.componentType),
@@ -277,7 +280,7 @@ object WidgetPanelCodec {
         val itemType = parts.getOrNull(6).takeUnless { it.isNullOrEmpty() } ?: ITEM_TYPE_WIDGET
         val packageName = parts.getOrNull(7).orEmpty()
         val className = parts.getOrNull(8).orEmpty()
-        val intentUri = parts.getOrNull(9).orEmpty()
+        val intentUri = unescapeActionPayload(parts.getOrNull(9).orEmpty())
         val shortcutId = parts.getOrNull(10).orEmpty()
         val cloneUserId = parts.getOrNull(11)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
         val componentType = parts.getOrNull(12).orEmpty()

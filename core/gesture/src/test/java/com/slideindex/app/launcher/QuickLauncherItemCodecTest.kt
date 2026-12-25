@@ -233,4 +233,24 @@ class QuickLauncherItemCodecTest {
         assertEquals("重命名", updatedItems.label)
         assertEquals(2, updatedItems.folderItems().size)
     }
+
+    @Test
+    fun parseActionPayload_recoversStrippedSeparatorForSingleDigitTypeId() {
+        // 回归：小组件页面编码曾删掉 intentUri 里的 \u001C，历史格子里的负载变成 `typeId正文`。
+        assertEquals(GestureAction.Back, QuickLauncherItemCodec.parseActionPayload("4"))
+        assertEquals(GestureAction.Home, QuickLauncherItemCodec.parseActionPayload("5"))
+        assertEquals(GestureAction.Recents, QuickLauncherItemCodec.parseActionPayload("6"))
+        assertEquals(
+            GestureAction.LaunchApp("com.example.app", LaunchWindowMode.FOLLOW_GLOBAL),
+            QuickLauncherItemCodec.parseActionPayload("1com.example.app"),
+        )
+    }
+
+    @Test
+    fun parseActionPayload_ambiguousNumericPrefix_isNotGuessed() {
+        // "24"：可能是 typeId 24（截图，空正文），也可能是 typeId 2 + 正文 "4"（快速启动器面板）。
+        assertNull(QuickLauncherItemCodec.parseActionPayload("24"))
+        assertNull(QuickLauncherItemCodec.parseActionPayload(""))
+        assertNull(QuickLauncherItemCodec.parseActionPayload("x4"))
+    }
 }

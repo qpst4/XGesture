@@ -97,4 +97,33 @@ class CustomWidgetConfigTest {
         assertEquals(listOf(-1), kept.map { it.appWidgetId })
         assertEquals(2, kept.first().spanX)
     }
+
+    @Test
+    fun `roundtrip keeps action payload separators in custom widget page`() {
+        // 回归：动作负载里的 \u001C 不能被 WidgetPanelCodec 的 sanitizeField 吃掉。
+        val payload = "1\u001Ccom.example.app\u001D5"
+        val base = CustomWidgetConfig(id = "w2", name = "动作测试", columns = 4, rows = 2)
+        val page = base.toWidgetPanelPage().copy(
+            items = listOf(
+                WidgetPanelItem(
+                    appWidgetId = -1,
+                    x = 0,
+                    y = 0,
+                    spanX = 1,
+                    spanY = 1,
+                    label = "启动应用",
+                    itemType = ITEM_TYPE_ACTION,
+                    intentUri = payload,
+                ),
+            ),
+        )
+
+        val decoded = CustomWidgetCodec.decode(
+            CustomWidgetCodec.encode(listOf(base.withWidgetPanelPage(page))),
+        )
+        val item = decoded.first().toWidgetPanelPage().items.single()
+
+        assertEquals(payload, item.intentUri)
+        assertEquals(ITEM_TYPE_ACTION, item.itemType)
+    }
 }

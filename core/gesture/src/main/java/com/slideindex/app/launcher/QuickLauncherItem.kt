@@ -204,11 +204,27 @@ object QuickLauncherItemCodec {
 
     fun parseActionPayload(payload: String): GestureAction? {
         val index = payload.indexOf(SHORTCUT_PAYLOAD_SEP)
-        if (index < 0) return null
+        if (index < 0) return parseStrippedActionPayload(payload)
         val typeId = payload.substring(0, index).toIntOrNull() ?: return null
         val body = payload.substring(index + 1)
         val type = GestureActionType.fromId(typeId)
         return decodeActionBody(type, body)?.normalized()
+    }
+
+    /**
+     * 兼容被历史 bug 洗掉分隔符的动作负载。
+     *
+     * 2026-12 的小组件页面编码（WidgetPanelCodec）曾把 `intentUri` 里的 `\u001C` 删掉，
+     * 使动作负载从 `<typeId>\u001C<正文>` 变成 `<typeId><正文>`；更早的格子动作只存数字 `typeId`。
+     * 这里仅恢复**无歧义**的一类：开头只有一位数字（typeId 只可能是它），其余是正文（可为空）。
+     * 多位数字开头时无法区分「typeId 前缀」和「正文开头的数字」，不猜，返回 null，避免误执行别的动作。
+     */
+    private fun parseStrippedActionPayload(payload: String): GestureAction? {
+        if (payload.isEmpty() || !payload[0].isDigit()) return null
+        if (payload.length > 1 && payload[1].isDigit()) return null
+        val type = GestureActionType.fromStoredId(payload[0] - '0') ?: return null
+        if (type == GestureActionType.NONE) return null
+        return decodeActionBody(type, payload.substring(1))?.normalized()
     }
 
     /**
