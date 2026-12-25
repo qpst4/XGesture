@@ -42,9 +42,10 @@ import kotlin.random.Random
  * ⚠️ 这层窗是**透明遮罩**，拿不到屏幕下面的内容 —— 所以这里的特效都是"自绘的抽象画面"
  * （碎裂的是一层黑玻璃、火烧的是黑底），不是对当前画面做图像处理。
  *
- * 十种样式（索引与设置项一致，0–5 是历史值，不能再动）：
+ * 样式取值（与设置存储值一一对应，0–5 是历史值，不能再动）：
  * 0 四周收暗、1 自上而下扫描、2 上下合拢、3 百叶窗、4 圆窗收缩、5 电源键收拢、
- * 6 马赛克、7 火焰燃烧、8 玻璃碎裂；9 是"随机"哨兵值，播出前才抽成 0–8 里的一个。
+ * 6 马赛克、7 火焰燃烧、8 玻璃碎裂、9 是"随机"哨兵值、10 烟花（新值接在随机后面，
+ * 不改变旧的随机值 9）；设置页展示顺序见 `ScreenOffAnimationStyles.pickerOrder`。
  */
 object LockScreenTransitionOverlay {
 
@@ -69,15 +70,19 @@ object LockScreenTransitionOverlay {
     /** 从中心放射的裂缝 + 碎片逐块变黑。 */
     const val STYLE_GLASS = ScreenOffAnimationStyles.GLASS
 
+    /** 烟花：底部中心升空 → 屏幕三分之二高度爆炸 → 火星与黑幕慢慢铺满全屏。 */
+    const val STYLE_FIREWORKS = ScreenOffAnimationStyles.FIREWORKS
+
     /**
-     * 「随机」：每次锁屏从 0–8 里抽一个，并**避开上一次**播过的那个。
+     * 「随机」：每次锁屏从具体样式里抽一个，并**避开上一次**播过的那个。
      *
      * 存这个值不需要新增设置键（样式本来就是同一个 preference），
      * 所以备份清单 / 键数快照都不受影响。
+     * 值保持旧版本的 9；烟花新样式用 10，不占用这个哨兵值。
      */
     const val STYLE_RANDOM = ScreenOffAnimationStyles.RANDOM
 
-    /** 具体样式的个数（0..8）；[STYLE_RANDOM] 只是哨兵值，不参与抽取。 */
+    /** 具体样式的个数（不含 [STYLE_RANDOM]）；随机只从具体样式里抽。 */
     const val CONCRETE_STYLE_COUNT = ScreenOffAnimationStyles.STYLE_COUNT
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -120,13 +125,18 @@ object LockScreenTransitionOverlay {
     }
 
     /**
-     * 抽一个真正要播的样式：非随机的照原样播（越界值夹回 0–8），随机的抽一个并记住。
+     * 抽一个真正要播的样式：非随机的照原样播（越界值夹回可持久化范围），随机的抽一个并记住。
      *
      * 只在主线程调用（见 [show]），所以 [lastPlayedStyle] 不需要同步。
      */
     private fun resolvePlaybackStyle(requested: Int): Int {
-        if (requested != STYLE_RANDOM) return requested.coerceIn(0, CONCRETE_STYLE_COUNT - 1)
-        val picked = pickRandomTransitionStyle(CONCRETE_STYLE_COUNT, lastPlayedStyle)
+        if (requested != STYLE_RANDOM) {
+            return requested.coerceIn(0, ScreenOffAnimationStyles.MAX_PERSISTED)
+        }
+        val picked = pickRandomTransitionStyle(
+            concreteStyles = ScreenOffAnimationStyles.concreteStyles,
+            lastPlayed = lastPlayedStyle,
+        )
         lastPlayedStyle = picked
         return picked
     }
@@ -350,6 +360,21 @@ object LockScreenTransitionOverlay {
             Shader.TileMode.CLAMP,
         )
 
+        /** 烟花火星：只随进度走、按需构建，整场动画复用。 */
+        private val fireworkSparks: List<FireworkSpark> by lazy { buildFireworkSparks() }
+
+        /** 烟花爆炸后的黑幕：中心全黑、边缘透明，靠 canvas 缩放成当前爆炸半径。 */
+        private val fireworkVeil: RadialGradient by lazy {
+            RadialGradient(
+                0f,
+                0f,
+                1f,
+                intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
+                floatArrayOf(0f, 0.9f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+
         /** 玻璃的裂缝与碎片（只在玻璃样式用到，按需构建）。 */
         private val glassField: GlassField by lazy { buildGlassField() }
 
@@ -423,6 +448,7 @@ object LockScreenTransitionOverlay {
                 } else {
                     drawGlass(canvas, w, h)
                 }
+                STYLE_FIREWORKS -> drawFireworks(canvas, w, h)
                 else -> drawRadial(canvas, w, h)
             }
             drawSeal(canvas, w, h)
@@ -770,6 +796,179 @@ object LockScreenTransitionOverlay {
         }
 
         /**
+         * 烟花：火箭从屏幕底部中心升空，到达自底部起 2/3 屏高（距顶部 1/3）时炸开。
+         * 爆炸后的火星向外铺开，同时由爆点向外扩一层黑色夜幕，慢慢盖满全屏；
+         * 最后 [drawSeal] 封口，保证任意样式最后一帧都是全黑。
+         */
+        private fun drawFireworks(canvas: Canvas, w: Float, h: Float) {
+            val cx = w / 2f
+            val burstY = h * FIREWORK_BURST_Y_FROM_TOP
+            if (progress < FIREWORK_LAUNCH_END) {
+                drawFireworkRocket(canvas, w, h, cx, burstY)
+                return
+            }
+            val burstT = ((progress - FIREWORK_LAUNCH_END) /
+                (FIREWORK_SPARK_END - FIREWORK_LAUNCH_END)).coerceIn(0f, 1f)
+            drawFireworkVeil(canvas, w, h, cx, burstY)
+            drawFireworkFlash(canvas, w, h, cx, burstY, burstT)
+            drawFireworkSparks(canvas, w, h, cx, burstY, burstT)
+        }
+
+        /** 升空阶段：底部中心的一束亮头 + 尾焰，向上加速到爆炸点。 */
+        private fun drawFireworkRocket(canvas: Canvas, w: Float, h: Float, cx: Float, burstY: Float) {
+            val launch = (progress / FIREWORK_LAUNCH_END).coerceIn(0f, 1f)
+            // 越接近爆炸越快，像真的火箭；ValueAnimator 本身还会再做一次缓动。
+            val rise = launch * launch
+            val headY = h - (h - burstY) * rise
+            val sway = sin(launch * 13f) * w * 0.006f * (1f - launch)
+            val headX = cx + sway
+            val tailY = (headY + h * FIREWORK_ROCKET_TRAIL_FRACTION).coerceAtMost(h)
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.blendMode = BlendMode.PLUS
+            paint.strokeWidth = w * 0.013f
+            paint.color = Color.argb(64, 255, 136, 42)
+            canvas.drawLine(headX, headY, headX, tailY, paint)
+            paint.strokeWidth = w * 0.0045f
+            paint.color = Color.argb(214, 255, 210, 122)
+            canvas.drawLine(headX, headY, headX, tailY, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(150, 255, 232, 160)
+            canvas.drawCircle(headX, headY, w * 0.011f, paint)
+            paint.color = Color.rgb(255, 248, 226)
+            canvas.drawCircle(headX, headY, w * 0.0055f, paint)
+            // 尾焰碎火：沿着尾焰周期性地往下掉。
+            for (index in 0 until FIREWORK_ROCKET_SPARK_COUNT) {
+                val seed = index * 131 + 7
+                val fall = (launch * 2.8f + (seed % 97) / 97f) % 1f
+                val sx = headX + (seed % 31 - 15) / 15f * w * 0.007f
+                val sy = (headY + (tailY - headY) * fall).coerceAtMost(h)
+                val alpha = (170f * (1f - fall) * (0.25f + 0.75f * launch))
+                    .toInt().coerceIn(0, 255)
+                paint.color = Color.argb(alpha, 255, 184, 86)
+                canvas.drawCircle(sx, sy, w * 0.0016f, paint)
+            }
+            paint.blendMode = BlendMode.SRC_OVER
+            paint.strokeCap = Paint.Cap.BUTT
+            paint.style = Paint.Style.FILL
+            paint.alpha = 255
+        }
+
+        /** 爆炸后自爆点向外铺开的黑色夜幕（"慢慢铺满全屏"）。 */
+        private fun drawFireworkVeil(canvas: Canvas, w: Float, h: Float, cx: Float, cy: Float) {
+            val veilT = ((progress - FIREWORK_LAUNCH_END) /
+                (FIREWORK_VEIL_END - FIREWORK_LAUNCH_END)).coerceIn(0f, 1f)
+            if (veilT <= 0f) return
+            val eased = veilT * veilT * (3f - 2f * veilT)
+            val reach = hypot(cx, h - cy) * FIREWORK_REACH
+            val radius = reach * eased
+            if (radius <= 0.5f) return
+            paint.shader = fireworkVeil
+            paint.style = Paint.Style.FILL
+            paint.alpha = 255
+            canvas.save()
+            canvas.translate(cx, cy)
+            canvas.scale(radius, radius)
+            canvas.drawCircle(0f, 0f, 1f, paint)
+            canvas.restore()
+            paint.shader = null
+            // 黑幕外沿的一圈暖色冲击波：让"铺满"的方向更明确。
+            if (veilT < 1f) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = w * 0.0035f
+                paint.blendMode = BlendMode.PLUS
+                paint.color = Color.argb(
+                    (86f * (1f - veilT)).toInt().coerceIn(0, 255),
+                    255,
+                    180,
+                    96,
+                )
+                canvas.drawCircle(cx, cy, radius, paint)
+                paint.blendMode = BlendMode.SRC_OVER
+                paint.style = Paint.Style.FILL
+            }
+            paint.alpha = 255
+        }
+
+        /** 爆炸瞬间的中心闪光。 */
+        private fun drawFireworkFlash(
+            canvas: Canvas,
+            w: Float,
+            h: Float,
+            cx: Float,
+            cy: Float,
+            burstT: Float,
+        ) {
+            val flashT = (burstT / FIREWORK_FLASH_FRACTION).coerceIn(0f, 1f)
+            if (flashT >= 1f) return
+            val fade = 1f - flashT
+            val scale = w * (0.04f + 0.13f * flashT)
+            paint.shader = null
+            paint.style = Paint.Style.FILL
+            paint.blendMode = BlendMode.PLUS
+            paint.color = Color.argb((70f * fade).toInt().coerceIn(0, 255), 255, 110, 36)
+            canvas.drawCircle(cx, cy, scale * 2.4f, paint)
+            paint.color = Color.argb((170f * fade).toInt().coerceIn(0, 255), 255, 190, 92)
+            canvas.drawCircle(cx, cy, scale, paint)
+            paint.color = Color.argb((255f * fade).toInt().coerceIn(0, 255), 255, 248, 225)
+            canvas.drawCircle(cx, cy, w * (0.011f + 0.010f * flashT), paint)
+            paint.blendMode = BlendMode.SRC_OVER
+            paint.alpha = 255
+        }
+
+        /** 烟花花瓣/内圈/余烬：加法混合，拖尾向爆点方向回看一小段，逐渐变暗。 */
+        private fun drawFireworkSparks(
+            canvas: Canvas,
+            w: Float,
+            h: Float,
+            cx: Float,
+            cy: Float,
+            burstT: Float,
+        ) {
+            if (burstT <= 0f) return
+            val reach = hypot(cx, h - cy) * FIREWORK_REACH
+            paint.shader = null
+            paint.style = Paint.Style.FILL
+            paint.blendMode = BlendMode.PLUS
+            paint.strokeCap = Paint.Cap.ROUND
+            for (spark in fireworkSparks) {
+                val local = ((burstT - spark.delay) / (1f - spark.delay)).coerceIn(0f, 1f)
+                if (local <= 0f || local >= 1f) continue
+                val spread = local * (2f - local)
+                val previousLocal = (local - 0.06f).coerceAtLeast(0f)
+                val previousSpread = previousLocal * (2f - previousLocal)
+                val twinkle = 0.78f + 0.22f * sin(local * spark.twinkleSpeed + spark.twinklePhase)
+                val alpha = ((1f - local) * twinkle * 255f).toInt().coerceIn(0, 255)
+                if (alpha <= 0) continue
+                val radius = reach * spark.reachFraction * spread
+                val previousRadius = reach * spark.reachFraction * previousSpread
+                val gravity = spark.gravity * h * local * local
+                val previousGravity = spark.gravity * h * previousLocal * previousLocal
+                val x = cx + spark.dx * radius
+                val y = cy + spark.dy * radius + gravity
+                val previousX = cx + spark.dx * previousRadius
+                val previousY = cy + spark.dy * previousRadius + previousGravity
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = w * spark.widthFactor * (0.55f + 0.45f * (1f - local))
+                paint.color = Color.argb(
+                    (alpha * 0.68f).toInt().coerceIn(0, 255),
+                    spark.red,
+                    spark.green,
+                    spark.blue,
+                )
+                canvas.drawLine(previousX, previousY, x, y, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.argb(alpha, spark.red, spark.green, spark.blue)
+                canvas.drawCircle(x, y, w * spark.sizeFactor * (1f - local * 0.5f), paint)
+            }
+            paint.blendMode = BlendMode.SRC_OVER
+            paint.strokeCap = Paint.Cap.BUTT
+            paint.style = Paint.Style.FILL
+            paint.alpha = 255
+        }
+
+        /**
          * 玻璃碎裂：先炸出放射状裂缝，再让裂缝围出的碎片逐块变黑并向外微移。
          *
          * 碎片是"环带 × 扇区"切出来的四边形（不是真 Voronoi），成本可控且裂缝走向自然。
@@ -1108,22 +1307,26 @@ object LockScreenTransitionOverlay {
 }
 
 /**
- * 随机样式抽取：均匀取一个，但等于 [lastPlayed] 时只从**其余**样式里重抽。
+ * 随机样式抽取：从 [concreteStyles] 里均匀取一个，等于 [lastPlayed] 时顺延到下一个。
  *
  * 特意放在 object 外面（顶层纯函数）：好处是能注入种子做单测；而且单测里只要碰
  * [LockScreenTransitionOverlay] 这个 object 就会触发静态初始化（主线程 Handler / Looper），
  * 在纯 JVM 测试里直接抛 `ExceptionInInitializerError`。
+ *
+ * 不能按 0..count-1 连续编号抽：随机哨兵 9 不是具体样式，烟花是 10，具体样式集合不连续。
  */
 internal fun pickRandomTransitionStyle(
-    styleCount: Int,
+    concreteStyles: List<Int>,
     lastPlayed: Int,
     random: Random = Random.Default,
 ): Int {
-    if (styleCount <= 1) return 0
-    val picked = random.nextInt(styleCount)
+    if (concreteStyles.isEmpty()) return 0
+    if (concreteStyles.size == 1) return concreteStyles[0]
+    val pickedIndex = random.nextInt(concreteStyles.size)
+    val picked = concreteStyles[pickedIndex]
     if (picked != lastPlayed) return picked
-    // 命中了上一次：在剩下的 styleCount-1 个里均匀挑一个（+1 跳过自己）。
-    return (picked + 1 + random.nextInt(styleCount - 1)) % styleCount
+    // 命中了上一次：顺延到下一个具体样式（列表内不重复，size>1 时必不同）。
+    return concreteStyles[(pickedIndex + 1) % concreteStyles.size]
 }
 
 private const val TWO_PI = 6.2831855f
@@ -1194,3 +1397,145 @@ private val FIRE_RIM_LAYERS = arrayOf(
     FireRimLayer(1.020f, 0.018f, 0.72f, 255, 130, 30),
     FireRimLayer(0.996f, 0.010f, 0.95f, 255, 225, 150),
 )
+
+/** 烟花爆炸点：屏幕自底部起 2/3 高，即距顶部 1/3。 */
+private const val FIREWORK_BURST_Y_FROM_TOP = 1f / 3f
+
+/** 升空阶段占整场动画进度的比例。 */
+private const val FIREWORK_LAUNCH_END = 0.30f
+
+/** 火星完全结束的进度（之后只剩黑幕与封口）。 */
+private const val FIREWORK_SPARK_END = 0.92f
+
+/** 黑幕铺满全屏的进度（之后由 drawSeal 完成最终全黑）。 */
+private const val FIREWORK_VEIL_END = 0.90f
+
+/** 爆炸闪光占绽放段的时长比例。 */
+private const val FIREWORK_FLASH_FRACTION = 0.18f
+
+/** 爆炸点到最远屏幕角的距离再放大一点，保证火星与黑幕越过四角。 */
+private const val FIREWORK_REACH = 1.15f
+
+/** 火箭尾焰长度（屏幕高度的比例）。 */
+private const val FIREWORK_ROCKET_TRAIL_FRACTION = 0.16f
+
+/** 火箭尾焰上的碎火数量。 */
+private const val FIREWORK_ROCKET_SPARK_COUNT = 6
+
+/** 主爆炸花瓣数 / 内圈火星数 / 余烬数。 */
+private const val FIREWORK_MAIN_RAYS = 40
+private const val FIREWORK_INNER_RAYS = 26
+private const val FIREWORK_EMBERS = 26
+
+/** 一束烟花火星：归一化的方向/速度/颜色，只随进度变形。 */
+private class FireworkSpark(
+    val dx: Float,
+    val dy: Float,
+    val reachFraction: Float,
+    val delay: Float,
+    val widthFactor: Float,
+    val sizeFactor: Float,
+    val gravity: Float,
+    val red: Int,
+    val green: Int,
+    val blue: Int,
+    val twinklePhase: Float,
+    val twinkleSpeed: Float,
+)
+
+private fun buildFireworkSparks(): List<FireworkSpark> {
+    val random = Random(0x5F1E2)
+    val sparks = ArrayList<FireworkSpark>(
+        FIREWORK_MAIN_RAYS + FIREWORK_INNER_RAYS + FIREWORK_EMBERS,
+    )
+    val outerColors = intArrayOf(
+        Color.rgb(255, 244, 214),
+        Color.rgb(255, 214, 112),
+        Color.rgb(255, 181, 78),
+        Color.rgb(255, 232, 170),
+    )
+    val innerColors = intArrayOf(
+        Color.rgb(112, 224, 255),
+        Color.rgb(164, 136, 255),
+        Color.rgb(255, 130, 190),
+        Color.rgb(120, 255, 214),
+        Color.rgb(255, 225, 120),
+    )
+    val emberColors = intArrayOf(
+        Color.rgb(255, 250, 236),
+        Color.rgb(255, 196, 102),
+        Color.rgb(255, 144, 118),
+    )
+    fun addRay(
+        angle: Float,
+        reachFraction: Float,
+        delay: Float,
+        widthFactor: Float,
+        sizeFactor: Float,
+        gravity: Float,
+        colors: IntArray,
+        twinkleSpeed: Float,
+    ) {
+        val color = colors[random.nextInt(colors.size)]
+        sparks += FireworkSpark(
+            dx = cos(angle),
+            dy = sin(angle),
+            reachFraction = reachFraction,
+            delay = delay,
+            widthFactor = widthFactor,
+            sizeFactor = sizeFactor,
+            gravity = gravity,
+            red = Color.red(color),
+            green = Color.green(color),
+            blue = Color.blue(color),
+            twinklePhase = random.nextFloat() * TWO_PI,
+            twinkleSpeed = twinkleSpeed,
+        )
+    }
+    for (index in 0 until FIREWORK_MAIN_RAYS) {
+        val angle = index * (TWO_PI / FIREWORK_MAIN_RAYS) +
+            (random.nextFloat() - 0.5f) * 0.08f
+        val longRay = index % 2 == 0
+        addRay(
+            angle = angle,
+            reachFraction = if (longRay) {
+                0.88f + random.nextFloat() * 0.16f
+            } else {
+                0.66f + random.nextFloat() * 0.12f
+            },
+            delay = random.nextFloat() * 0.04f,
+            widthFactor = 0.0046f + random.nextFloat() * 0.0012f,
+            sizeFactor = 0.0052f + random.nextFloat() * 0.0016f,
+            gravity = 0.06f + random.nextFloat() * 0.14f,
+            colors = outerColors,
+            twinkleSpeed = 28f + random.nextFloat() * 14f,
+        )
+    }
+    for (index in 0 until FIREWORK_INNER_RAYS) {
+        val angle = (index + 0.5f) * (TWO_PI / FIREWORK_INNER_RAYS) +
+            (random.nextFloat() - 0.5f) * 0.14f
+        addRay(
+            angle = angle,
+            reachFraction = 0.34f + random.nextFloat() * 0.28f,
+            delay = 0.03f + random.nextFloat() * 0.08f,
+            widthFactor = 0.0032f + random.nextFloat() * 0.0010f,
+            sizeFactor = 0.0040f + random.nextFloat() * 0.0014f,
+            gravity = 0.05f + random.nextFloat() * 0.12f,
+            colors = innerColors,
+            twinkleSpeed = 32f + random.nextFloat() * 16f,
+        )
+    }
+    for (index in 0 until FIREWORK_EMBERS) {
+        addRay(
+            angle = random.nextFloat() * TWO_PI,
+            reachFraction = 0.46f + random.nextFloat() * 0.60f,
+            delay = 0.08f + random.nextFloat() * 0.18f,
+            widthFactor = 0.0022f + random.nextFloat() * 0.0012f,
+            sizeFactor = 0.0028f + random.nextFloat() * 0.0012f,
+            gravity = 0.20f + random.nextFloat() * 0.24f,
+            colors = emberColors,
+            twinkleSpeed = 42f + random.nextFloat() * 22f,
+        )
+    }
+    return sparks
+}

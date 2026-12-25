@@ -5954,6 +5954,7 @@
     <string name="screen_off_style_mosaic">Мозаика</string>
     <string name="screen_off_style_fire">Огонь</string>
     <string name="screen_off_style_glass">Разбитое стекло</string>
+    <string name="screen_off_style_fireworks">Фейерверк</string>
     <string name="screen_off_style_random">Случайный</string>
     <string name="screen_off_style_radial">Затемнение от краёв</string>
     <string name="screen_off_style_scan">Сверху вниз</string>

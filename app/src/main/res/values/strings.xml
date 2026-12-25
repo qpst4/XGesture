@@ -2959,6 +2959,7 @@
     <string name="screen_off_style_mosaic">Mosaic</string>
     <string name="screen_off_style_fire">Burning fire</string>
     <string name="screen_off_style_glass">Shattered glass</string>
+    <string name="screen_off_style_fireworks">Fireworks</string>
     <string name="screen_off_style_random">Random</string>
     <string name="screen_off_duration_title">Duration</string>
     <string name="screen_off_duration_summary">%1$.1f s</string>
