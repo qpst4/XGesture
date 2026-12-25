@@ -409,7 +409,7 @@ enum class GestureActionType(val id: Int) {
     /** 「即圈即搜」：通过移植自 MiCTS 的 LSPosed 链路唤起 Google Circle to Search。 */
     CIRCLE_TO_SEARCH(170),
     /** 「快速记待办」：直接打开待办页的新建待办悬浮窗。 */
-    QUICK_TODO(171),
+    QUICK_TODO(174),
 
     /** 「待办识别」：识别屏幕文字并按规则/AI 场景新建待办。 */
     TODO_RECOGNIZE(172),

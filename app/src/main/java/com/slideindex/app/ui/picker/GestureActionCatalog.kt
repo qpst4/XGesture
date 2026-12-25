@@ -451,6 +451,7 @@ object GestureActionCatalog {
         GestureAction.SelectToSpeak,
         GestureAction.VoiceSearch,
         GestureAction.VoiceAssistant,
+        GestureAction.VoiceTodo,
         GestureAction.LaunchAssistant,
         GestureAction.CircleToSearch,
         // 「扫码与付款码」一族（系统 / 微信 / 支付宝）相邻，放在「截屏与识别」末尾。
