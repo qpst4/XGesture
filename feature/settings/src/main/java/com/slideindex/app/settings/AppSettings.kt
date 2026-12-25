@@ -494,6 +494,7 @@ data class AppSettings(
     val floatBallPickAutoSelectAll get() = floatBall.floatBallPickAutoSelectAll
     val floatBallPickCopyDismissPanel get() = floatBall.floatBallPickCopyDismissPanel
     val floatBallPickClearSelectionOnCopy get() = floatBall.floatBallPickClearSelectionOnCopy
+    val floatBallPickBarcodeFirst get() = floatBall.floatBallPickBarcodeFirst
     val floatBallPickCopyButtonPosition get() = floatBall.floatBallPickCopyButtonPosition
     val floatBallPickImageToolbarPosition get() = floatBall.floatBallPickImageToolbarPosition
     val floatBallPickIconBarEnabled get() = floatBall.floatBallPickIconBarEnabled

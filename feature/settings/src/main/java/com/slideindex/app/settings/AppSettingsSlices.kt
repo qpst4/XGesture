@@ -425,6 +425,8 @@ data class FloatBallSettings(
     val floatBallPickCopyDismissPanel: Boolean = false,
     /** Pick panel: clear the current selection after a copy that keeps the panel open. */
     val floatBallPickClearSelectionOnCopy: Boolean = false,
+    /** Pick panel: when barcode/QR results exist, show the scan result first in the text area. */
+    val floatBallPickBarcodeFirst: Boolean = false,
     /** Pick panel: primary copy chip on the left or right of the bottom action bar. */
     val floatBallPickCopyButtonPosition: PickResultCopyButtonPosition = PickResultCopyButtonPosition.LEFT,
     val floatBallPickImageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,

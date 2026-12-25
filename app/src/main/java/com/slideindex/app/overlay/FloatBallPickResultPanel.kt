@@ -701,14 +701,20 @@ object FloatBallPickResultPanel {
         OverlaySceneController.onContentPanelShown()
         OverlayCompositor.bringAboveContentPanels()
         composeView?.requestFocus()
+        // 「文本区优先扫码」：结果里已经带扫码文本时，直接以扫码来源打开文本区。
+        val barcodeText = result.textFor(PickResultTextSource.BARCODE)
+        val preferBarcode = session.settingsState?.value?.floatBallPickBarcodeFirst == true &&
+            !barcodeText.isNullOrBlank()
+        val initialSource = if (preferBarcode) PickResultTextSource.BARCODE else result.activeSource
+        val initialText = if (preferBarcode) barcodeText else result.text
         session.a11yTextState?.value = result.a11yText
         session.ocrTextState?.value = result.ocrText
-        session.textSourceState?.value = result.activeSource
+        session.textSourceState?.value = initialSource
         session.ocrAvailableState?.value = result.ocrAvailable
         session.ocrLoadingState?.value = result.ocrPending
         session.a11ySourceEnabledState?.value = result.a11ySourceEnabled
         session.isShareImageOcrState?.value = result.isShareImageOcr
-        session.ocrSwitchOnComplete = result.ocrPreferSwitchOnComplete
+        session.ocrSwitchOnComplete = !preferBarcode && result.ocrPreferSwitchOnComplete
         val safeImageIndex = result.initialImageIndex.coerceIn(0, (resolvedImages.size - 1).coerceAtLeast(0))
         session.panelImagesState?.value = resolvedImages
         session.currentImageIndexState?.value = safeImageIndex
@@ -719,15 +725,15 @@ object FloatBallPickResultPanel {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { mapOf(safeImageIndex to it) }
             ?: emptyMap()
-        session.textState?.value = result.text
-        session.activeTextState?.value = result.text.orEmpty()
+        session.textState?.value = initialText
+        session.activeTextState?.value = initialText.orEmpty()
         session.screenshotState?.value?.takeIf { it !in resolvedImages }?.recycle()
         session.screenshotState?.value = resolvedImages.getOrNull(safeImageIndex) ?: result.screenshot
         session.screenRectState?.value = result.screenRect?.let { Rect(it) }
         session.layoutMetaState?.value = result.layoutMeta
         session.barcodeResultsState?.value = result.barcodeResults
         clearTranslateState()
-        val enterTextMode = initialTextMode ?: defaultTextModeFor(result.text)
+        val enterTextMode = initialTextMode ?: defaultTextModeFor(initialText)
         session.textModeState?.value = enterTextMode
         updateWindowFocusableForMode(enterTextMode)
         when {
@@ -756,7 +762,7 @@ object FloatBallPickResultPanel {
             Toast.makeText(hostContext, R.string.float_ball_text_not_found, Toast.LENGTH_SHORT).show()
             dismiss()
         }
-        PickPerf.mark("panel_showResult_done", "source=${result.activeSource}")
+        PickPerf.mark("panel_showResult_done", "source=$initialSource")
     }
 
     fun capturePickReturnContextForEditor(): ImageEditorPickReturnContext? {
@@ -913,7 +919,10 @@ object FloatBallPickResultPanel {
         session.ocrLoadingState?.value = false
         session.ocrTextState?.value = ocrText
         session.ocrAvailableState?.value = true
-        if (ocrText.isNotBlank() && (switchToOcr || session.textSourceState?.value == PickResultTextSource.OCR)) {
+        val currentlyOcr = session.textSourceState?.value == PickResultTextSource.OCR
+        val barcodeFirst = session.settingsState?.value?.floatBallPickBarcodeFirst == true &&
+            session.barcodeResultsState?.value.orEmpty().isNotEmpty()
+        if (ocrText.isNotBlank() && (currentlyOcr || (!barcodeFirst && switchToOcr))) {
             clearTranslateState()
             session.textSourceState?.value = PickResultTextSource.OCR
             session.textState?.value = ocrText
@@ -939,6 +948,18 @@ object FloatBallPickResultPanel {
         if (panelShowToken != null && !isStillShowing(panelShowToken)) return
         session.barcodeResultsState?.value = barcodeResults
         PickPerf.mark("panel_barcode_updated", "count=${barcodeResults.size}")
+        // 「文本区优先扫码」：扫码异步结果到达后，仍未查看该来源时自动切到扫码。
+        // 用户随后仍可手动切换；切到扫码后也不再让延迟到达的 OCR 把来源抢回去。
+        if (session.settingsState?.value?.floatBallPickBarcodeFirst == true) {
+            session.ocrSwitchOnComplete = false
+            if (session.textSourceState?.value != PickResultTextSource.BARCODE) {
+                clearTranslateState()
+                session.textSourceState?.value = PickResultTextSource.BARCODE
+            }
+        }
+        if (session.textSourceState?.value == PickResultTextSource.BARCODE) {
+            applyTextForCurrentSource()
+        }
     }
 
     fun isShowingTranslation(): Boolean = session.showingTranslationState?.value == true

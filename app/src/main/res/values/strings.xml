@@ -1316,6 +1316,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">On: tap copy closes the panel, long-press copy keeps it open. Off: tap copy keeps the panel open, long-press copy closes it</string>
     <string name="float_ball_pick_clear_selection_on_copy">Clear selection after copy</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">When a copy keeps the panel open, clear the current selection so you can pick the next text right away</string>
+    <string name="float_ball_pick_barcode_first">Prefer scan in text area</string>
+    <string name="float_ball_pick_barcode_first_desc">When only a QR code is obtained: show the scan result first</string>
     <string name="float_ball_pick_copy_button_position">Copy button position</string>
     <string name="float_ball_pick_copy_button_position_left">Left</string>
     <string name="float_ball_pick_copy_button_position_right">Right</string>

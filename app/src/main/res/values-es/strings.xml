@@ -1232,6 +1232,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">Activado: copiar con un toque cierra el panel; con pulsación larga lo mantiene abierto. Desactivado: el toque lo mantiene y la pulsación larga lo cierra</string>
     <string name="float_ball_pick_clear_selection_on_copy">Borrar selección tras copiar</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">Si la copia mantiene el panel abierto, borra la selección actual para elegir el siguiente texto enseguida</string>
+    <string name="float_ball_pick_barcode_first">Priorizar escaneo en el área de texto</string>
+    <string name="float_ball_pick_barcode_first_desc">Cuando solo se obtiene un código QR: mostrar primero el resultado del escaneo</string>
     <string name="float_ball_pick_copy_button_position">Copie la posición del botón</string>
     <string name="float_ball_pick_copy_button_position_left">Izquierda</string>
     <string name="float_ball_pick_copy_button_position_right">Derecha</string>
