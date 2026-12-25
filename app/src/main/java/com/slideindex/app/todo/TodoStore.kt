@@ -97,12 +97,15 @@ object TodoStore {
                     }
                 }
             }.getOrNull()
-            if (parsed != null) return parsed
+            if (parsed != null) {
+                // 旧数据可能包含重复档位；按实际时间语义去重，保留第一次出现。
+                return parsed.distinctBy {
+                    listOf(it.kind, it.minutes, it.dayOffset, it.hour, it.minute).joinToString(":")
+                }
+            }
         }
         val defaults = listOf(
-            TodoTimeSlot("slot_15", minutes = 15),
             TodoTimeSlot("slot_30", minutes = 30),
-            TodoTimeSlot("slot_60", minutes = 60),
             TodoTimeSlot("slot_120", minutes = 120),
             TodoTimeSlot("slot_180", minutes = 180),
             TodoTimeSlot("slot_360", minutes = 360),

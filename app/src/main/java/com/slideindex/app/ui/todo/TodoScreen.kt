@@ -162,6 +162,7 @@ import com.slideindex.app.todo.TodoPriority
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoReminderScheduler
 import com.slideindex.app.todo.TodoRepeat
+import com.slideindex.app.todo.TodoSlotKind
 import com.slideindex.app.todo.TodoSort
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.todo.TodoSubtask
@@ -3033,6 +3034,18 @@ private fun TodoReminderSection(
 ) {
     SectionLabel(stringResource(R.string.todo_reminder))
     val now = System.currentTimeMillis()
+    // 固定档位里已经有「15 分钟后 / 1 小时后 / 今天 17:00 / 明天 07:00」，
+    // 旧默认档位或用户早先保存的同值档位不再重复展示。
+    val visibleSlots = slots
+        .distinctBy { listOf(it.kind, it.minutes, it.dayOffset, it.hour, it.minute).joinToString(":") }
+        .filterNot { slot ->
+            when (slot.kind) {
+                TodoSlotKind.RELATIVE -> slot.minutes == 15 || slot.minutes == 60
+                TodoSlotKind.ABSOLUTE ->
+                    (slot.dayOffset == 0 && slot.hour == 17 && slot.minute == 0) ||
+                        (slot.dayOffset == 1 && slot.hour == 7 && slot.minute == 0)
+            }
+        }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -3052,7 +3065,7 @@ private fun TodoReminderSection(
                 label = { Text(if (past) stringResource(R.string.todo_reminder_past, rawLabel) else rawLabel) },
             )
         }
-        slots.forEach { slot ->
+        visibleSlots.forEach { slot ->
             FilterChip(
                 selected = false,
                 onClick = {
