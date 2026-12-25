@@ -5769,6 +5769,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_action_anchor_follow_desc">Center = the finger position at trigger time; the farther you swipe, the more inward it sits</string>
     <string name="quick_wheel_action_anchor_edge">Where you pressed (recommended)</string>
     <string name="quick_wheel_action_anchor_edge_desc">Center = where you pressed, stable and predictable; near the edge the sector narrows automatically</string>
+    <string name="quick_wheel_action_anchor_trigger_center">Trigger centre</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">Center = centre of the trigger strip you hit; fixed regardless of where you press or how far you swipe</string>
     <string name="quick_wheel_secondary_hint">Editing sub-ring of container %1$d</string>
     <string name="quick_wheel_slot_save">Save</string>
     <string name="smart_screenshot_saved">Screenshot saved to gallery</string>

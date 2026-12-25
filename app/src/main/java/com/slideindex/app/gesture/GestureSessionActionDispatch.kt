@@ -181,6 +181,9 @@ internal fun GestureSession.trackContinuousGesture(
                     // 「按下的位置」锚点：用本次手势的 DOWN 点，而不是处理动作时的当前位置。
                     touchDownRawX = sessionTouchDownRawX,
                     touchDownRawY = sessionTouchDownRawY,
+                    // 「触钮中心」锚点：本次命中触钮的 capture 条带中心。
+                    triggerCenterRawX = sessionTriggerCenterRawX,
+                    triggerCenterRawY = sessionTriggerCenterRawY,
                 )
                 if (shown) {
                     sessionContinuousPick.quickWheel = true
