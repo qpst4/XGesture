@@ -892,11 +892,19 @@ private fun LazyListScope.ramContent(
                 actionIcon = Icons.Default.MoreVert,
                 actionDescription = context.getString(R.string.app_control_actions),
                 missingIcon = Icons.Default.TouchApp,
-                subtitle = context.getString(
-                    R.string.app_control_ram_value,
-                    String.format(Locale.getDefault(), "%.1f", row.ramMb),
-                    String.format(Locale.getDefault(), "%.1f", row.swapMb),
-                ),
+                subtitle = if (state.ramRssFallback) {
+                    context.getString(
+                        R.string.app_control_ram_value,
+                        String.format(Locale.getDefault(), "%.1f", row.ramMb),
+                        String.format(Locale.getDefault(), "%.1f", row.swapMb),
+                    )
+                } else {
+                    context.getString(
+                        R.string.app_control_ram_value_pss,
+                        String.format(Locale.getDefault(), "%.1f", row.pssMb),
+                        String.format(Locale.getDefault(), "%.1f", row.swapMb),
+                    )
+                },
                 onAction = { onOpenApp(app) },
                 onRowClick = { onOpenApp(app) },
             )

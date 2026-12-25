@@ -40,6 +40,8 @@ data class RunningProcess(
     val hasAppIcon: Boolean,
     /** zRAM 换出量（/proc/<pid>/status 的 VmSwap），未知时保持 0。 */
     val swapMb: Float = 0f,
+    /** 原版 PSS（dumpsys meminfo，未扣 VmSwap）；PSS 不可用时为 0。 */
+    val pssMb: Float = 0f,
 )
 
 /**
@@ -64,4 +66,6 @@ data class RunningStatusSnapshot(
     val processes: List<RunningProcess>,
     val channel: PrivilegeChannel,
     val topPackage: String,
+    /** 进程 memoryMb 是否来自 PSS；false 时表示运行情况微件降级使用 RSS。 */
+    val memoryIsPss: Boolean = false,
 )

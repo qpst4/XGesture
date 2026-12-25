@@ -678,6 +678,13 @@ private fun DashboardOverviewView(
                     items(snapshot.topHogs, key = { "${it.packageName}_${it.pid}" }) { proc ->
                         TopHogRow(
                             proc = proc,
+                            memoryLabel = stringResource(
+                                if (snapshot.memoryIsPss) {
+                                    R.string.running_status_memory_pss
+                                } else {
+                                    R.string.running_status_memory_rss
+                                },
+                            ),
                             palette = palette,
                             onClick = { onProcessClick(proc) },
                             onMenuStart = onMenuStart,
@@ -799,6 +806,7 @@ private fun ArcProgressGauge(
 @Composable
 private fun TopHogRow(
     proc: RunningProcess,
+    memoryLabel: String,
     palette: RunningStatusPalette,
     onClick: () -> Unit,
     onMenuStart: (RunningProcess, Rect, Float) -> Unit,
@@ -878,9 +886,9 @@ private fun TopHogRow(
             val ramRatio = (proc.memoryMb / 1024f).coerceIn(0f, 1f)
             val ramBg = heatColor(ramRatio, palette.isDark)
             val ramText = if (proc.memoryMb >= 1024f) {
-                String.format("RAM %.1fG", proc.memoryMb / 1024f)
+                String.format("%s %.1fG", memoryLabel, proc.memoryMb / 1024f)
             } else {
-                String.format("RAM %.0fM", proc.memoryMb)
+                String.format("%s %.0fM", memoryLabel, proc.memoryMb)
             }
             Text(
                 text = ramText,
@@ -986,6 +994,7 @@ private fun MiniTaskManagerView(
                     category = sortedChildren.minBy { it.category.ordinal }.category,
                     hasAppIcon = sortedChildren.any { it.hasAppIcon },
                     swapMb = sortedChildren.sumOf { it.swapMb.toDouble() }.toFloat(),
+                    pssMb = sortedChildren.sumOf { it.pssMb.toDouble() }.toFloat(),
                 )
             }
             ProcessGroup(pkg, summary, sortedChildren)
@@ -1068,9 +1077,15 @@ private fun MiniTaskManagerView(
 
             Text(
                 text = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) {
-                    stringResource(R.string.running_status_mem_arrow, sortArrow)
+                    "${stringResource(if (snapshot.memoryIsPss) R.string.running_status_memory_pss else R.string.running_status_memory_rss)} $sortArrow"
                 } else {
-                    stringResource(R.string.running_status_sort_memory)
+                    stringResource(
+                        if (snapshot.memoryIsPss) {
+                            R.string.running_status_memory_pss
+                        } else {
+                            R.string.running_status_memory_rss
+                        },
+                    )
                 },
                 color = if (sortColumn == RunningStatusPrefs.SORT_COLUMN_RAM) palette.primaryText else palette.secondaryText,
                 fontSize = 10.5.sp,

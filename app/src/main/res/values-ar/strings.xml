@@ -7388,11 +7388,11 @@ RAM</string>
     <string name="app_control_battery_history_today">TODAY</string>
     <string name="app_control_battery_history_week">7D</string>
     <string name="app_control_battery_history_value">%1$s mAh · %2$s%%</string>
-    <string name="app_control_ram_hint">Uses the original Lightspeed PSS minus VmSwap for each app. If unavailable, falls back to RSS from the Running Status widget. Tap an app to freeze or force-stop it.</string>
+    <string name="app_control_ram_hint">Shows the original Lightspeed PSS and VmSwap; RAM sort uses active RAM (PSS minus swap, floor 35% PSS). Falls back to Running Status RSS if PSS is unavailable. Tap an app to freeze or force-stop it.</string>
     <string name="app_control_ram_loading">Scanning process memory…</string>
     <string name="app_control_ram_failed">Could not read process memory.</string>
     <string name="app_control_ram_empty">No process memory data.</string>
-    <string name="app_control_ram_value">RAM %1$s MB · SWAP %2$s MB</string>
+    <string name="app_control_ram_value">RSS %1$s MB · SWAP %2$s MB</string>
     <string name="app_control_storage_hint">Installed app storage by APK, data and cache. Usage Access is required for full data and cache sizes.</string>
     <string name="app_control_storage_loading">Scanning app storage…</string>
     <string name="app_control_storage_failed">Could not read app storage.</string>
@@ -7436,4 +7436,7 @@ RAM</string>
     <string name="app_control_uninstall_confirm_action">Uninstall app</string>
     <string name="app_control_toast_uninstalled">%1$s uninstalled</string>
     <string name="app_control_ram_rss_fallback">PSS could not be read. Showing RSS from the Running Status widget instead; these values are not directly comparable with PSS.</string>
+    <string name="app_control_ram_value_pss">PSS %1$s MB · SWAP %2$s MB</string>
+    <string name="running_status_memory_pss">PSS</string>
+    <string name="running_status_memory_rss">RSS</string>
 </resources>

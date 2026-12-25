@@ -1,5 +1,6 @@
 package com.slideindex.app.appcontrol
 
+import com.slideindex.app.widget.component.RunningStatusRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,30 +97,20 @@ class AppControlFullParityTest {
     }
 
     @Test
-    fun `pss meminfo subtracts vmswap and clamps active ram at 35 percent`() {
-        val output = """
-            Total PSS by process:
+    fun `pss parser maps pid to kB and active ram formula clamps at 35 percent`() {
+        val section = """
                 100,000K: com.example.one (pid 100 / activities)
                  50,000K: com.example.one:worker (pid 101)
                  30,000K: com.example.two (pid 200) (user 999)
                  25,000K: com.example.zero (pid 300)
-                999,000K: com.other (pid 400)
-            ===SWAP===
-            /proc/100/status:VmSwap:	  10240 kB
-            /proc/200/status:VmSwap:	 204800 kB
         """.trimIndent()
 
-        val rows = AppSpaceScanner.parsePssMeminfo(
-            output = output,
-            knownPackages = setOf("com.example.one", "com.example.two", "com.example.zero"),
-        ).associateBy { it.packageName }
-
-        assertEquals(136.484375f, rows.getValue("com.example.one").ramMb, 0.01f)
-        assertEquals(10f, rows.getValue("com.example.one").swapMb, 0.01f)
-        assertEquals(10.25390625f, rows.getValue("com.example.two").ramMb, 0.01f)
-        assertEquals(200f, rows.getValue("com.example.two").swapMb, 0.01f)
-        assertEquals(24.4140625f, rows.getValue("com.example.zero").ramMb, 0.01f)
-        assertEquals(0f, rows.getValue("com.example.zero").swapMb, 0.01f)
-        assertEquals(setOf("com.example.one", "com.example.two", "com.example.zero"), rows.keys)
+        val pssKb = RunningStatusRepository.parsePssByPidKb(section)
+        assertEquals(100_000f, pssKb.getValue(100), 0.01f)
+        assertEquals(50_000f, pssKb.getValue(101), 0.01f)
+        assertEquals(30_000f, pssKb.getValue(200), 0.01f)
+        assertEquals(25_000f, pssKb.getValue(300), 0.01f)
+        assertEquals(87.65625f, AppSpaceScanner.activePssRamMb(100_000f / 1024f, 10f), 0.01f)
+        assertEquals(0.35f * 30_000f / 1024f, AppSpaceScanner.activePssRamMb(30_000f / 1024f, 200f), 0.01f)
     }
 }

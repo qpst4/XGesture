@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import com.slideindex.app.R
 import com.slideindex.app.di.AppGraphEntryPoint
 import com.slideindex.app.privilege.PrivilegeGateway
 import com.slideindex.app.settings.AppSettings
@@ -19,7 +20,11 @@ import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -37,12 +42,17 @@ object RunningStatusRepository {
 
     private const val TAG = "RunningStatusRepo"
     private const val CACHE_FILE_NAME = "running_status_snapshot.cache"
-    private const val CACHE_VERSION = 2
+    private const val CACHE_VERSION = 3
     private const val DISK_WRITE_THROTTLE_MS = 10_000L
     private const val ROOT_PROBE_TTL_MS = 30_000L
     private const val MAX_CPU_HISTORY = 24
     private const val MAX_TOP_HOGS = 4
     private const val SHELL_TIMEOUT_MS = 6_000L
+    private const val PSS_TIMEOUT_MS = 30_000L
+    private const val PSS_REFRESH_INTERVAL_MS = 20_000L
+    private const val PSS_COMMAND =
+        """dumpsys meminfo 2>/dev/null | sed -n '/Total PSS by process:/,/^$/p'"""
+    private val pssPidLine = Regex("""^\s*([\d,]+)K:\s+.*\(pid\s+(\d+).*$""")
 
     @Volatile
     var cachedSnapshot: RunningStatusSnapshot? = null
@@ -51,6 +61,13 @@ object RunningStatusRepository {
     private var lastDiskWriteElapsedMs = 0L
     private var lastRootProbeElapsedMs = 0L
     private var cachedRootAvailable = false
+    private val pssScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pssLock = Any()
+    private var pssRefresh: Deferred<Map<Int, Float>>? = null
+    private var pssRefreshStartedAtMs = 0L
+
+    @Volatile
+    private var cachedPssByPidKb: Map<Int, Float> = emptyMap()
 
     private var lastTotalJiffies = 0L
     private var lastIdleJiffies = 0L
@@ -130,7 +147,10 @@ object RunningStatusRepository {
     /**
      * 采集完整运行情况快照（在 IO 线程执行）。
      */
-    suspend fun collectSnapshot(context: Context): RunningStatusSnapshot = withContext(Dispatchers.IO) {
+    suspend fun collectSnapshot(
+        context: Context,
+        requireFreshPss: Boolean = false,
+    ): RunningStatusSnapshot = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val channel = resolvePrivilegeChannel()
         val (usedMb, maxMb, memPercent) = readSystemMemoryMb(appContext)
@@ -150,6 +170,13 @@ object RunningStatusRepository {
             cachedSnapshot = snap
             return@withContext snap
         }
+
+        if (requireFreshPss) {
+            awaitPssRefreshIfStale(channel)
+        } else {
+            requestPssRefreshIfStale(channel)
+        }
+        val pssByPidKb = cachedPssByPidKb
 
         val cmd = buildString {
             append("dumpsys activity activities | grep -E 'mResumedActivity|ResumedActivity'; ")
@@ -251,6 +278,7 @@ object RunningStatusRepository {
                 stateChar = stat?.state ?: entry.state,
                 isForeground = isForeground,
             )
+            val pssKb = pssByPidKb[entry.pid] ?: 0f
 
             processes.add(
                 RunningProcess(
@@ -260,7 +288,7 @@ object RunningStatusRepository {
                     state = stateLabel,
                     threads = stat?.threads ?: 1,
                     cpuPercent = procCpu,
-                    memoryMb = entry.rssMb,
+                    memoryMb = if (pssKb > 0f) pssKb / 1024f else entry.rssMb,
                     isRecentTask = isRecent,
                     isSystem = category == ProcessCategory.SYSTEM,
                     isForeground = isForeground,
@@ -268,20 +296,49 @@ object RunningStatusRepository {
                     category = category,
                     hasAppIcon = meta?.hasIcon == true,
                     swapMb = pidSwapMb[entry.pid] ?: 0f,
+                    pssMb = pssKb / 1024f,
                 ),
             )
         }
         lastPidJiffies = newPidJiffies
 
-        // 高占用进程：优先按 CPU + 内存综合权重筛选非系统/可启动进程（若无则取全量）
-        val topHogs = processes
+        // 高占用进程与任务页共用按包聚合口径：同一应用的多进程 PSS/CPU 相加，
+        // 否则高占用页取单个进程、任务页取整包合计，两页同一应用数字会不一致。
+        val showSystem = RunningStatusPrefs.showSystem(appContext)
+        val visibleProcesses = if (showSystem) {
+            processes
+        } else {
+            processes.filter { it.category != ProcessCategory.SYSTEM }
+        }
+        val aggregatedHogs = visibleProcesses.groupBy { it.packageName }.values.map { children ->
+            val first = children.maxByOrNull { it.cpuPercent } ?: return@map null
+            if (children.size == 1) {
+                first
+            } else {
+                first.copy(
+                    name = first.name.substringBefore(" ("),
+                    pid = -1,
+                    state = appContext.getString(R.string.running_status_proc_count, children.size),
+                    threads = children.sumOf { it.threads },
+                    cpuPercent = children.sumOf { it.cpuPercent.toDouble() }.toFloat(),
+                    memoryMb = children.sumOf { it.memoryMb.toDouble() }.toFloat(),
+                    isRecentTask = children.any { it.isRecentTask },
+                    isSystem = children.all { it.isSystem },
+                    isForeground = children.any { it.isForeground },
+                    category = children.minBy { it.category.ordinal }.category,
+                    hasAppIcon = children.any { it.hasAppIcon },
+                    swapMb = children.sumOf { it.swapMb.toDouble() }.toFloat(),
+                    pssMb = children.sumOf { it.pssMb.toDouble() }.toFloat(),
+                )
+            }
+        }.filterNotNull()
+        val topHogs = aggregatedHogs
             .filter { it.category != ProcessCategory.SYSTEM && (it.cpuPercent > 0f || it.memoryMb >= 20f) }
-            .ifEmpty { processes.filter { it.memoryMb >= 20f } }
+            .ifEmpty { aggregatedHogs.filter { it.memoryMb >= 20f } }
             .sortedWith(
                 compareByDescending<RunningProcess> { it.cpuPercent * 12f + it.memoryMb / 100f }
                     .thenByDescending { it.memoryMb },
             )
-            .distinctBy { it.packageName }
             .take(MAX_TOP_HOGS)
 
         val snapshot = RunningStatusSnapshot(
@@ -294,6 +351,7 @@ object RunningStatusRepository {
             processes = processes,
             channel = channel,
             topPackage = topPackage,
+            memoryIsPss = pssByPidKb.isNotEmpty() && processes.any { it.pssMb > 0f },
         )
         cachedSnapshot = snapshot
         writeDiskSnapshotThrottled(appContext, snapshot)
@@ -387,7 +445,11 @@ object RunningStatusRepository {
         }.getOrDefault(AppSettings())
     }
 
-    private fun execShell(channel: PrivilegeChannel, command: String): String? {
+    private fun execShell(
+        channel: PrivilegeChannel,
+        command: String,
+        timeoutMs: Long = SHELL_TIMEOUT_MS,
+    ): String? {
         val mode = when (channel) {
             PrivilegeChannel.ROOT -> ShellExecutionMode.ROOT
             PrivilegeChannel.SHIZUKU -> ShellExecutionMode.SHIZUKU
@@ -396,9 +458,69 @@ object RunningStatusRepository {
         val res = TaskManagerUtil.runShellCommandLineExplicit(
             command = command,
             mode = mode,
-            timeoutMs = SHELL_TIMEOUT_MS,
+            timeoutMs = timeoutMs,
         )
         return if (res.exitCode == 0 || res.output.isNotBlank()) res.output else null
+    }
+
+    /**
+     * 原版 PSS 刷新与 1.5 秒 CPU 轮询分离：微件每 20 秒在后台异步取一次
+     * `dumpsys meminfo`，其余轮询继续沿用最近一次 PSS；应用管控中心强制等一次新鲜结果。
+     */
+    private fun requestPssRefreshIfStale(channel: PrivilegeChannel) {
+        if (channel == PrivilegeChannel.NONE) return
+        val now = SystemClock.elapsedRealtime()
+        synchronized(pssLock) {
+            val running = pssRefresh
+            if (running != null && running.isActive) return
+            if (cachedPssByPidKb.isNotEmpty() && now - pssRefreshStartedAtMs < PSS_REFRESH_INTERVAL_MS) return
+            pssRefreshStartedAtMs = now
+            pssRefresh = pssScope.async { fetchPss(channel) }
+        }
+    }
+
+    private suspend fun awaitPssRefreshIfStale(channel: PrivilegeChannel) {
+        if (channel == PrivilegeChannel.NONE) return
+        val now = SystemClock.elapsedRealtime()
+        val job = synchronized(pssLock) {
+            val running = pssRefresh
+            when {
+                running != null && running.isActive -> running
+                cachedPssByPidKb.isNotEmpty() && now - pssRefreshStartedAtMs < PSS_REFRESH_INTERVAL_MS -> null
+                else -> {
+                    pssRefreshStartedAtMs = now
+                    pssScope.async { fetchPss(channel) }.also { pssRefresh = it }
+                }
+            }
+        }
+        if (job != null) {
+            runCatching { job.await() }.onFailure { Log.w(TAG, "await PSS failed", it) }
+        }
+    }
+
+    private suspend fun fetchPss(channel: PrivilegeChannel): Map<Int, Float> {
+        val raw = runCatching { execShell(channel, PSS_COMMAND, PSS_TIMEOUT_MS) }
+            .getOrElse {
+                Log.w(TAG, "PSS shell failed: ${it.message.orEmpty()}")
+                null
+            }
+        val parsed = raw?.let(::parsePssByPidKb).orEmpty()
+        if (parsed.isNotEmpty()) {
+            cachedPssByPidKb = parsed
+        }
+        return parsed
+    }
+
+    /** 解析 `Total PSS by process:` 输出，返回 pid → PSS kB；PSS 不可用时返回空 map。 */
+    internal fun parsePssByPidKb(section: String): Map<Int, Float> {
+        val map = HashMap<Int, Float>()
+        section.lineSequence().forEach { line ->
+            val match = pssPidLine.matchEntire(line.trim()) ?: return@forEach
+            val pssKb = match.groupValues[1].replace(",", "").toFloatOrNull() ?: return@forEach
+            val pid = match.groupValues[2].toIntOrNull() ?: return@forEach
+            if (pssKb > 0f) map[pid] = pssKb
+        }
+        return map
     }
 
     private fun readSystemMemoryMb(context: Context): Triple<Float, Float, Float> {
@@ -657,6 +779,7 @@ object RunningStatusRepository {
                 processes = processes,
                 channel = channel,
                 topPackage = obj.optString("topPackage", ""),
+                memoryIsPss = obj.optBoolean("memoryIsPss", false),
             )
         }.getOrNull()
     }
@@ -674,6 +797,7 @@ object RunningStatusRepository {
                 put("memPercent", snapshot.memPercent.toDouble())
                 put("channel", snapshot.channel.name)
                 put("topPackage", snapshot.topPackage)
+                put("memoryIsPss", snapshot.memoryIsPss)
                 put("cpuHistory", JSONArray().apply {
                     snapshot.cpuHistory.forEach { put(it.toDouble()) }
                 })
@@ -704,6 +828,7 @@ object RunningStatusRepository {
                     put("category", proc.category.name)
                     put("hasAppIcon", proc.hasAppIcon)
                     put("swapMb", proc.swapMb.toDouble())
+                    put("pssMb", proc.pssMb.toDouble())
                 },
             )
         }
@@ -732,6 +857,7 @@ object RunningStatusRepository {
                         category = cat,
                         hasAppIcon = o.optBoolean("hasAppIcon", false),
                         swapMb = o.optDouble("swapMb", 0.0).toFloat(),
+                        pssMb = o.optDouble("pssMb", 0.0).toFloat(),
                     ),
                 )
             }

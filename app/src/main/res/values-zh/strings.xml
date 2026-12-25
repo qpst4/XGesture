@@ -6604,9 +6604,8 @@ adb 模式应返回 uid=2000。
     <string name="running_status_clean_failed">清理失败或无特权</string>
     <string name="running_status_switch_view">切换视图</string>
     <string name="running_status_cpu_title">CPU 处理器</string>
-    <string name="running_status_ram_vertical">运行
-内存
-RAM</string>
+    <string name="running_status_ram_vertical">整机已用
+内存</string>
     <string name="running_status_high_usage">高占用进程</string>
     <string name="running_status_basic_hint">基础模式：授权 Shizuku/Root 可查看进程</string>
     <string name="running_status_no_active_proc">暂无活跃进程</string>
@@ -7409,11 +7408,11 @@ RAM</string>
     <string name="app_control_battery_history_today">今天</string>
     <string name="app_control_battery_history_week">7 天</string>
     <string name="app_control_battery_history_value">%1$s mAh · %2$s%%</string>
-    <string name="app_control_ram_hint">优先按 Lightspeed 原版口径读取应用 PSS（已扣 VmSwap 换出量）；读取失败时降级为运行情况微件的 RSS。点击应用可冻结或强制停止。</string>
+    <string name="app_control_ram_hint">优先显示 Lightspeed 原版的 PSS 与 VmSwap 换出量；RAM 排序使用扣除换出后的活跃内存（不低于 PSS 的 35%）。PSS 不可用时降级为运行情况微件 RSS。点击应用可冻结或强制停止。</string>
     <string name="app_control_ram_loading">正在扫描进程内存…</string>
     <string name="app_control_ram_failed">无法读取进程内存。</string>
     <string name="app_control_ram_empty">没有进程内存数据。</string>
-    <string name="app_control_ram_value">内存 %1$s MB · 换出 %2$s MB</string>
+    <string name="app_control_ram_value">RSS %1$s MB · 换出 %2$s MB</string>
     <string name="app_control_storage_hint">已安装应用的 APK、数据与缓存占用。完整数据和缓存大小需要“使用情况访问权限”。</string>
     <string name="app_control_storage_loading">正在扫描应用存储…</string>
     <string name="app_control_storage_failed">无法读取应用存储。</string>
@@ -7457,4 +7456,7 @@ RAM</string>
     <string name="app_control_uninstall_confirm_action">确认卸载</string>
     <string name="app_control_toast_uninstalled">%1$s 已卸载</string>
     <string name="app_control_ram_rss_fallback">原版 PSS 读取失败，当前显示的是运行情况微件的 RSS；数值与 PSS 不可直接比较。</string>
+    <string name="app_control_ram_value_pss">PSS %1$s MB · 换出 %2$s MB</string>
+    <string name="running_status_memory_pss">PSS</string>
+    <string name="running_status_memory_rss">RSS</string>
 </resources>

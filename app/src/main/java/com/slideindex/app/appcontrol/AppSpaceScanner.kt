@@ -7,10 +7,7 @@ import android.os.storage.StorageManager
 import android.app.usage.StorageStatsManager
 import android.util.Log
 import com.slideindex.app.data.AppInfo
-import com.slideindex.app.shell.ShellExecutionMode
 import com.slideindex.app.util.PermissionHelper
-import com.slideindex.app.util.TaskManagerUtil
-import com.slideindex.app.widget.component.PrivilegeChannel
 import com.slideindex.app.widget.component.RunningStatusRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +15,11 @@ import kotlinx.coroutines.withContext
 
 internal data class AppRamUse(
     val packageName: String,
+    /** 排序用的活跃内存：PSS 模式下是 PSS - 换出（保底 35% PSS）；RSS 模式是 RSS。 */
     val ramMb: Float,
     val swapMb: Float = 0f,
+    /** 原始 PSS（不扣换出）；RSS 降级时为 0。 */
+    val pssMb: Float = 0f,
 )
 
 internal data class AppStorageUse(
@@ -48,106 +48,52 @@ internal data class AppRamScanResult(
 
 internal object AppSpaceScanner {
     private const val TAG = "AppSpaceScanner"
-    private const val PSS_TIMEOUT_MS = 25_000L
-    private const val PSS_COMMAND =
-        """dumpsys meminfo 2>/dev/null | sed -n '/Total PSS by process:/,/^$/p'; echo '===SWAP==='; grep '^VmSwap:' /proc/[0-9]*/status 2>/dev/null"""
-    private val PSS_LINE =
-        Regex("""^\s*([\d,]+)K:\s+([A-Za-z0-9_.-]+)(?::\S+)?\s+\(pid\s+(\d+).*$""")
 
     /**
-     * 原版 Lightspeed 口径：`dumpsys meminfo` 的 PSS 减去 /proc VmSwap 得到活跃 RAM，
-     * 再用运行情况微件的显式特权通道路由（能执行 >7 秒的长命令，超时 25 秒）。
-     * 命令失败或解析不到时，才降级到 [RunningStatusRepository] 的 ps RSS + VmSwap。
+     * 与「运行情况」微件共用 RunningStatusRepository 的 PSS 快照：PSS 以 20 秒缓存/异步节流
+     * 采集，应用管控中心打开时用 requireFreshPss 等一次新鲜结果。
+     * PSS 成功：RAM = PSS - VmSwap（保底 35% PSS）；PSS 不可用：降级为微件的 RSS + VmSwap。
      */
     suspend fun scanRam(context: Context, knownPackages: Set<String>): AppRamScanResult =
         withContext(Dispatchers.IO) {
-            val pss = runCatching { scanPssRam(knownPackages) }.getOrElse {
-                Log.w(TAG, "PSS scan failed: ${it.message.orEmpty()}")
-                null
-            }
-            if (!pss.isNullOrEmpty()) {
-                return@withContext AppRamScanResult(pss, available = true)
-            }
-            Log.w(TAG, "PSS unavailable; falling back to RunningStatusRepository RSS")
-            scanWidgetRam(context, knownPackages)
-        }
-
-    private fun scanPssRam(knownPackages: Set<String>): List<AppRamUse>? {
-        val mode = when (RunningStatusRepository.resolvePrivilegeChannel()) {
-            PrivilegeChannel.ROOT -> ShellExecutionMode.ROOT
-            PrivilegeChannel.SHIZUKU -> ShellExecutionMode.SHIZUKU
-            PrivilegeChannel.NONE -> return null
-        }
-        val result = TaskManagerUtil.runShellCommandLineExplicit(
-            command = PSS_COMMAND,
-            mode = mode,
-            timeoutMs = PSS_TIMEOUT_MS,
-        )
-        if (!result.output.contains("Total PSS by process:")) {
-            Log.w(
-                TAG,
-                "PSS command unavailable exit=${result.exitCode} mode=$mode: ${result.output.take(160)}",
-            )
-            return null
-        }
-        val entries = parsePssMeminfo(result.output, knownPackages)
-        if (entries.isEmpty()) {
-            Log.w(TAG, "PSS section has no known package")
-            return null
-        }
-        return entries
-    }
-
-    /** 原版算法：PSS 含换出，RAM = PSS - VmSwap（不低于 PSS 的 35%）；按包累加各进程。 */
-    internal fun parsePssMeminfo(output: String, knownPackages: Set<String>): List<AppRamUse> {
-        val swapByPid = RunningStatusRepository.parsePidSwapMb(
-            output.substringAfter("===SWAP===", ""),
-        )
-        val pssPart = output.substringBefore("===SWAP===")
-        val byPackage = linkedMapOf<String, FloatArray>()
-        pssPart.lineSequence().forEach { line ->
-            val match = PSS_LINE.matchEntire(line) ?: return@forEach
-            val packageName = match.groupValues[2]
-            if (packageName !in knownPackages) return@forEach
-            val pssKb = match.groupValues[1].replace(",", "").toFloatOrNull() ?: return@forEach
-            val pid = match.groupValues[3].toIntOrNull() ?: return@forEach
-            val swapKb = (swapByPid[pid] ?: 0f) * 1024f
-            val activeRamKb = (pssKb - swapKb).coerceAtLeast(pssKb * 0.35f)
-            val totals = byPackage.getOrPut(packageName) { FloatArray(2) }
-            totals[0] += activeRamKb / 1024f
-            totals[1] += swapKb / 1024f
-        }
-        return byPackage.map { (pkg, totals) -> AppRamUse(pkg, totals[0], totals[1]) }
-            .sortedWith(compareByDescending<AppRamUse> { it.ramMb }.thenBy { it.packageName })
-    }
-
-    private suspend fun scanWidgetRam(
-        context: Context,
-        knownPackages: Set<String>,
-    ): AppRamScanResult {
-        val snapshot = runCatching { RunningStatusRepository.collectSnapshot(context) }
-            .getOrElse {
+            val snapshot = runCatching {
+                RunningStatusRepository.collectSnapshot(context, requireFreshPss = true)
+            }.getOrElse {
                 Log.w(TAG, "running-status snapshot failed: ${it.message.orEmpty()}")
-                return AppRamScanResult(emptyList(), available = false)
+                return@withContext AppRamScanResult(emptyList(), available = false)
             }
-        if (snapshot.processes.isEmpty()) {
-            Log.w(TAG, "running-status snapshot has no processes")
-            return AppRamScanResult(emptyList(), available = false)
+            if (snapshot.processes.isEmpty()) {
+                Log.w(TAG, "running-status snapshot has no processes")
+                return@withContext AppRamScanResult(emptyList(), available = false)
+            }
+            if (!snapshot.memoryIsPss) {
+                Log.w(TAG, "PSS unavailable; using RunningStatusRepository RSS fallback")
+            }
+            val byPackage = linkedMapOf<String, FloatArray>()
+            for (process in snapshot.processes) {
+                if (process.packageName !in knownPackages) continue
+                val totals = byPackage.getOrPut(process.packageName) { FloatArray(3) }
+                if (snapshot.memoryIsPss && process.pssMb > 0f) {
+                    totals[0] += activePssRamMb(process.pssMb, process.swapMb)
+                    totals[1] += process.swapMb
+                    totals[2] += process.pssMb
+                } else {
+                    totals[0] += process.memoryMb
+                    totals[1] += process.swapMb
+                }
+            }
+            AppRamScanResult(
+                entries = byPackage.map { (pkg, totals) ->
+                    AppRamUse(packageName = pkg, ramMb = totals[0], swapMb = totals[1], pssMb = totals[2])
+                },
+                available = true,
+                usingRssFallback = !snapshot.memoryIsPss,
+            )
         }
-        val byPackage = linkedMapOf<String, FloatArray>()
-        for (process in snapshot.processes) {
-            val packageName = process.packageName
-            if (packageName !in knownPackages) continue
-            val totals = byPackage.getOrPut(packageName) { FloatArray(2) }
-            totals[0] += process.memoryMb
-            totals[1] += process.swapMb
-        }
-        return AppRamScanResult(
-            entries = byPackage.map { (pkg, totals) -> AppRamUse(pkg, totals[0], totals[1]) },
-            available = true,
-            usingRssFallback = true,
-        )
-    }
+
+    /** 原版算法：PSS 含换出，活跃 RAM = PSS - VmSwap，且不低于 PSS 的 35%。 */
+    internal fun activePssRamMb(pssMb: Float, swapMb: Float): Float =
+        (pssMb - swapMb).coerceAtLeast(pssMb * 0.35f)
 
     suspend fun scanStorage(
         context: Context,
