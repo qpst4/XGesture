@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -722,20 +723,7 @@ private fun QuickInputContent(
         modifier = Modifier
             .width(settings.quickWidthDp.coerceAtLeast(1f).dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(tint.copy(alpha = settings.opacity))
-            .pointerInput(Unit) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        onMove(dragAmount.x, dragAmount.y)
-                    },
-                    onDragEnd = { onMoveEnd() },
-                    onDragCancel = { onMoveEnd() },
-                )
-            },
+            .background(tint.copy(alpha = settings.opacity)),
     ) {
         // 内容区：条目高度/字号不变，宽度跟随窗体；列表超高时可滑动。
         // 内边距固定 8dp：条目外缘到窗体边缘的距离不随缩放变化。
@@ -752,7 +740,7 @@ private fun QuickInputContent(
         }
         LazyColumn(
             modifier = listModifier,
-            contentPadding = PaddingValues(8.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             items(items, key = { it.id }) { entry ->
@@ -800,6 +788,35 @@ private fun QuickInputContent(
                     )
                 }
             }
+        }
+        // 顶部中央横条：只在这里长按拖动，避免抢占条目长按和列表点击。
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(20.dp)
+                .pointerInput(Unit) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onMove(dragAmount.x, dragAmount.y)
+                        },
+                        onDragEnd = { onMoveEnd() },
+                        onDragCancel = { onMoveEnd() },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(contentColor.copy(alpha = 0.45f)),
+            )
         }
         // 底边：向下拖拉增加窗体高度（避开右下角弧线区域）。
         Box(
