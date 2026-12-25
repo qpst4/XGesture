@@ -3,6 +3,7 @@ package com.slideindex.app.clipboardoverlay.capsule
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.asImageBitmap
 import com.slideindex.app.R
 import com.slideindex.app.link.LinkDispatchResult
 import com.slideindex.app.link.LinkDispatchRule
@@ -10,6 +11,7 @@ import com.slideindex.app.link.LinkDispatcher
 import com.slideindex.app.link.LinkLauncher
 import com.slideindex.app.link.LinkMatchType
 import com.slideindex.app.link.LinkRuleAction
+import com.slideindex.app.link.LinkRuleIconStorage
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.link.LinkResolveStrategy
 import com.slideindex.app.overlay.pickresult.PickResultUrl
@@ -164,7 +166,7 @@ internal object ClipboardLinkCapsuleTargets {
             return CapsuleTarget(
                 label = ruleLabel,
                 kind = CapsuleChipKind.RULE,
-                icon = manualIcon(appContext),
+                icon = ruleIcon(appContext, rule) ?: manualIcon(appContext),
                 ruleId = rule.id,
                 dispatchUrl = url,
             )
@@ -178,6 +180,7 @@ internal object ClipboardLinkCapsuleTargets {
         return appTarget.copy(
             // 规则名优先：两条规则打同一个应用时，光看应用名分不出来。
             label = ruleLabel ?: appTarget.label,
+            icon = ruleIcon(appContext, rule) ?: appTarget.icon,
             ruleId = rule.id,
             dispatchUrl = url,
         )
@@ -221,7 +224,7 @@ internal object ClipboardLinkCapsuleTargets {
                         label = LinkDispatcher.ruleDisplayName(rule, result.inputUrl)
                             .takeIf(String::isNotBlank),
                         kind = CapsuleChipKind.RULE,
-                        icon = manualIcon(appContext),
+                        icon = ruleIcon(appContext, rule) ?: manualIcon(appContext),
                     )
                 } else {
                     resolveApp(
@@ -243,11 +246,35 @@ internal object ClipboardLinkCapsuleTargets {
         }
         // 把这次预测用的分发结果一并带上，点击时直接执行（所见即所得）。
         // 「选择应用」不钉 route：否则点了会直接按 NoRule 开默认浏览器，和文案对不上。
+        val routedRule = (result as? LinkDispatchResult.Routed)?.rule
         target.copy(
+            icon = routedRule?.let { ruleIcon(appContext, it) } ?: target.icon,
             route = result.takeIf { target.kind != CapsuleChipKind.MANUAL },
             resolvedShortLink = resolvedShortLink,
         )
     }
+
+    /** 编辑规则时选的自定义图标 / 指定应用图标。 */
+    private fun ruleIcon(context: Context, rule: LinkDispatchRule) =
+        when (rule.iconType) {
+            LinkDispatchRule.ICON_TYPE_CUSTOM -> runCatching {
+                LinkRuleIconStorage.loadBitmap(
+                    context,
+                    rule.iconValue.ifBlank { rule.iconPath },
+                    ICON_PX,
+                )?.asImageBitmap()
+            }.getOrNull()
+            LinkDispatchRule.ICON_TYPE_APP -> if (rule.iconValue.isNotBlank()) {
+                runCatching {
+                    context.packageManager
+                        .getApplicationIcon(rule.iconValue)
+                        .toSafeImageBitmap(ICON_PX)
+                }.getOrNull()
+            } else {
+                null
+            }
+            else -> null
+        }
 
     private fun manualTarget(context: Context): CapsuleTarget =
         CapsuleTarget(label = null, kind = CapsuleChipKind.MANUAL, icon = manualIcon(context))

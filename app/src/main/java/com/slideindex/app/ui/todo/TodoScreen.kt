@@ -2332,11 +2332,14 @@ internal fun TodoEditorSheet(
         ),
     ) {
         val targetBottomInset = if (expandedAll) imeBottom else if (lockedHeight != null) 0.dp else imeBottom
-        val bottomInset by animateDpAsState(
+        val animatedBottomInset by animateDpAsState(
             targetValue = targetBottomInset,
             animationSpec = tween(280),
             label = "todoEditorBottomInset",
         )
+        // 快速新建没有独立的入场动画；直接跟随输入法 inset，避免 280ms 补间反复被
+        // 16ms 刷新的键盘高度重设目标，出现底部停顿/闪烁。普通编辑页保留补间。
+        val bottomInset = if (quickAddMode) targetBottomInset else animatedBottomInset
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
