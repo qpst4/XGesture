@@ -41,6 +41,15 @@ class CloudBackupCatalogTest {
     }
 
     @Test
+    fun listBackups_ensuresBackupDirectoryExistsFirst() = runBlocking {
+        val client = FakeClient()
+
+        CloudBackupCatalog(client).listBackups()
+
+        assertEquals(listOf("backup"), client.createdDirectories)
+    }
+
+    @Test
     fun listBackups_fallsBackToRemoteModifiedTimeForForeignNames() = runBlocking {
         val client = FakeClient()
         client.entries += CloudStorageEntry(

@@ -88,12 +88,16 @@ class WebDavClientTest {
     }
 
     @Test
-    fun list_returnsEmptyWhenParentCollectionIsMissing_409() = runBlocking {
-        // 坚果云等对“父集合缺失”的 PROPFIND 返回 409，而不是 404。
-        // 首次配置且 baseDir/backup 还没创建时，列目录应当表现为空列表而不是弹错误 toast。
+    fun list_surfaces409InsteadOfHidingFailedDirectorySetup() = runBlocking {
+        // 409 不是“空目录”的替代品：列目录前应由 CloudBackupCatalog.ensureReady() 建好目录；
+        // 这里仍收到 409 表示目录准备失败，必须如实让上层报错。
         server.enqueue(MockResponse().setResponseCode(409).setBody("Conflict"))
 
-        assertEquals(emptyList<Any>(), client().list("backup"))
+        val error = runCatching { client().list("backup") }.exceptionOrNull()
+
+        assertNotNull(error)
+        assertTrue("实际类型：${error!!::class}", error is CloudStorageException)
+        assertEquals(409, (error as CloudStorageException).httpStatus)
     }
 
     @Test

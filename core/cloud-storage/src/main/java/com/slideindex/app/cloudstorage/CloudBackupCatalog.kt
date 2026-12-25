@@ -32,11 +32,16 @@ class CloudBackupCatalog(private val client: CloudStorageClient) {
     /**
      * 列出远端备份，新的在前。
      *
+     * 和 ClipShare 的恢复流程一致：先确保 `<baseDir>/backup/` 存在（首次会逐级 MKCOL），
+     * 再列目录。不能只是把 404/409 当空列表——那样首次配置永远不建目录，
+     * 只是把错误藏起来。
+     *
      * 刻意不做"只认自家命名"的过滤：用户手工放进去或改过名的 zip 也应该能恢复，
      * 否则一个重命名就让人以为备份丢了。时间戳解析不到时用远端修改时间兜底。
      */
-    suspend fun listBackups(): List<CloudBackupEntry> =
-        client.list(CloudBackupNaming.BACKUP_DIR)
+    suspend fun listBackups(): List<CloudBackupEntry> {
+        ensureReady()
+        return client.list(CloudBackupNaming.BACKUP_DIR)
             .asSequence()
             .filter { !it.isDirectory && CloudBackupNaming.isBackupFile(it.name) }
             .map { entry ->
@@ -50,6 +55,7 @@ class CloudBackupCatalog(private val client: CloudStorageClient) {
             }
             .sortedWith(compareByDescending<CloudBackupEntry> { it.sortKey }.thenByDescending { it.name })
             .toList()
+    }
 
     /** 生成文件名并上传；返回的是这次写入的备份条目。 */
     suspend fun uploadBackup(

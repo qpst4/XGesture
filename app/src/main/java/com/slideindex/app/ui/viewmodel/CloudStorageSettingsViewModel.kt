@@ -71,6 +71,17 @@ class CloudStorageSettingsViewModel @Inject constructor(
         _connectionTest.value = CloudConnectionTestState()
     }
 
+    /** 目录选择器用；调用方在 IO 里跑，失败通过 Result 带回界面。 */
+    suspend fun listDirectories(
+        config: CloudStorageConfig,
+        path: String,
+    ): Result<List<String>> = runCatching { coordinator.listDirectories(config, path) }
+
+    suspend fun createDirectory(
+        config: CloudStorageConfig,
+        path: String,
+    ): Result<Unit> = runCatching { coordinator.createDirectory(config, path) }
+
     /** 保存（并在需要时切换当前）成功后才回调，避免写入未完成就返回上一页。 */
     fun saveConfig(
         config: CloudStorageConfig,
