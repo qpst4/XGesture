@@ -37,6 +37,10 @@ internal object AppNetworkControl {
     private const val QUERY_BATCH_SIZE = 80
     private const val COMMAND_TIMEOUT_MS = 15_000L
     private val PACKAGE_NAME = Regex("""^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$""")
+    private val PACKAGE_STATE = Regex(
+        """([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+):(allow|deny|allowed|denied|true|false|enabled|disabled|enable|disable)\b""",
+        RegexOption.IGNORE_CASE,
+    )
 
     fun isSupported(sdk: Int = Build.VERSION.SDK_INT): Boolean = sdk >= MIN_SDK
 
@@ -64,22 +68,22 @@ internal object AppNetworkControl {
 
     /**
      * 输出行形如 `com.example.app:allow` / `com.example.app:deny`。
+     * 实测 Shizuku 的降级提示可能直接拼在首个包名前面（无换行），所以不能假设包名一定在行首。
      * 返回「这个包当前是否被系统实际拒绝联网」；只保留 wanted 里的包名。
      */
     fun parseBlockedStates(output: String, wanted: Set<String>): Map<String, Boolean> {
         val parsed = linkedMapOf<String, Boolean>()
         output.lineSequence().forEach { rawLine ->
-            val line = rawLine.trim()
-            val colon = line.lastIndexOf(':')
-            if (colon <= 0) return@forEach
-            val packageName = line.substring(0, colon).trim()
-            if (packageName !in wanted) return@forEach
-            val blocked = when (line.substring(colon + 1).trim().lowercase()) {
-                "allow", "allowed", "true", "enabled", "enable" -> false
-                "deny", "denied", "false", "disabled", "disable" -> true
-                else -> null
+            PACKAGE_STATE.findAll(rawLine).forEach { match ->
+                val packageName = match.groupValues[1]
+                if (packageName !in wanted) return@forEach
+                val blocked = when (match.groupValues[2].lowercase()) {
+                    "allow", "allowed", "true", "enabled", "enable" -> false
+                    "deny", "denied", "false", "disabled", "disable" -> true
+                    else -> null
+                }
+                if (blocked != null) parsed[packageName] = blocked
             }
-            if (blocked != null) parsed[packageName] = blocked
         }
         return parsed
     }

@@ -33,9 +33,9 @@ class AppNetworkControlTest {
     }
 
     @Test
-    fun `blocked state parser handles allow deny and unknown lines`() {
+    fun `blocked state parser handles prefixed output allow deny and unknown lines`() {
         val output = """
-            com.example.one:deny
+            已降级为 adb/shell 身份com.example.one:deny
             com.example.two:allow
             com.example.other:deny
             android.content.pm.PackageManager${'$'}NameNotFoundException: missing

@@ -9,6 +9,7 @@ import com.slideindex.app.data.AppInfo
 import com.slideindex.app.privilege.PrivilegeGateway
 import com.slideindex.app.util.TaskManagerUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 internal data class AppDrainReport(
@@ -36,13 +37,24 @@ internal object AppDrainScanner {
     private const val POWER_TIMEOUT_MS = 15_000L
     private const val BATTERY_TIMEOUT_MS = 25_000L
 
+    /**
+     * 不能把整份 `dumpsys` 直接交给 Shizuku 的兜底 shell：它先 waitFor 再读 stdout，
+     * 实测整份 `dumpsys power` 约 249KB、`batterystats --charged` 约 385KB，超过管道缓冲后
+     * 子进程写不进去、父进程等退出，2.5 秒后必报超时。先在设备端裁到解析器真正需要的段：
+     * 活跃 WakeLock 整段、耗电估算里的 UID 行。裁后分别约 0.4KB / 5KB。
+     */
+    private const val POWER_COMMAND =
+        """dumpsys power | sed -n '/^Wake Locks:/,/^$/p'"""
+    private const val BATTERY_COMMAND =
+        """dumpsys batterystats --charged | sed -n '/Estimated power use (mAh)/,/^$/p' | grep -E 'Estimated power use|^[[:space:]]*UID '"""
+
     suspend fun scan(context: Context, apps: List<AppInfo>): AppDrainReport =
         withContext(Dispatchers.IO) {
             val useRoot = PrivilegeGateway.isRootMode()
-            val cpuResult = runShell("dumpsys cpuinfo", useRoot, CPU_TIMEOUT_MS)
-            val powerResult = runShell("dumpsys power", useRoot, POWER_TIMEOUT_MS)
-            val batteryResult = runShell(
-                "dumpsys batterystats --charged",
+            val cpuResult = runDump("dumpsys cpuinfo", useRoot, CPU_TIMEOUT_MS)
+            val powerResult = runDump(POWER_COMMAND, useRoot, POWER_TIMEOUT_MS)
+            val batteryResult = runDump(
+                BATTERY_COMMAND,
                 useRoot,
                 BATTERY_TIMEOUT_MS,
             )
@@ -85,6 +97,21 @@ internal object AppDrainScanner {
                 batteryAvailable = batteryAvailable,
             )
         }
+
+    /** 过滤后的输出仍可能遇到临时超时；只对超时类失败重试一次，不重跑权限/命令错误。 */
+    private suspend fun runDump(
+        command: String,
+        useRoot: Boolean,
+        timeoutMs: Long,
+    ): TaskManagerUtil.ShellCommandResult {
+        val first = runShell(command, useRoot, timeoutMs)
+        if (first.success) return first
+        val timedOut = first.exitCode == -1 ||
+            first.output.contains("timed out", ignoreCase = true)
+        if (!timedOut) return first
+        delay(250)
+        return runShell(command, useRoot, timeoutMs)
+    }
 
     private fun runShell(
         command: String,
