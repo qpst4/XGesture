@@ -1228,7 +1228,7 @@ private fun rememberTodoImeBottomDp(): Dp {
                 if (diff > (120 * density).toInt()) diff else 0
             }
             if (measured != bottomPx.value) bottomPx.value = measured
-            delay(50L)
+            delay(16L)
         }
     }
     return (bottomPx.value / density).dp
@@ -2276,9 +2276,24 @@ internal fun TodoEditorSheet(
     }
     LaunchedEffect(show, current?.id) {
         if (show) {
-            delay(180)
+            if (!quickAddMode) delay(180)
+            // 快速记待办的悬浮窗没有额外的逐帧入场动画，焦点和输入法要在第一帧就拉起，
+            // 否则面板会先停在屏幕底部，等 180ms 后才被输入法顶上去，看起来像卡了一下。
             runCatching { focusRequester.requestFocus() }
             keyboardController?.show()
+            if (quickAddMode) {
+                localView.post {
+                    runCatching { focusRequester.requestFocus() }
+                    keyboardController?.show()
+                    val imm = localView.context.getSystemService(
+                        Context.INPUT_METHOD_SERVICE,
+                    ) as? InputMethodManager
+                    imm?.showSoftInput(
+                        localView.rootView,
+                        InputMethodManager.SHOW_IMPLICIT,
+                    )
+                }
+            }
         }
     }
     val showSubtasks = expandedAll || TodoEditorSection.SUBTASKS in activeSections
