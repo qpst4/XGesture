@@ -37,7 +37,7 @@ object RunningStatusRepository {
 
     private const val TAG = "RunningStatusRepo"
     private const val CACHE_FILE_NAME = "running_status_snapshot.cache"
-    private const val CACHE_VERSION = 1
+    private const val CACHE_VERSION = 2
     private const val DISK_WRITE_THROTTLE_MS = 10_000L
     private const val ROOT_PROBE_TTL_MS = 30_000L
     private const val MAX_CPU_HISTORY = 24
@@ -160,7 +160,9 @@ object RunningStatusRepository {
             append("echo '===PS==='; ")
             append("ps -A -o PID,UID,RSS,S,NAME 2>/dev/null; ")
             append("echo '===STAT==='; ")
-            append("head -n 1 /proc/[0-9]*/stat 2>/dev/null")
+            append("head -n 1 /proc/[0-9]*/stat 2>/dev/null; ")
+            append("echo '===SWAP==='; ")
+            append("grep '^VmSwap:' /proc/[0-9]*/status 2>/dev/null")
         }
 
         val raw = execShell(channel, cmd)
@@ -181,6 +183,7 @@ object RunningStatusRepository {
         val (totalJiffies, idleJiffies) = parseTotalCpuJiffies(sections["CPU"].orEmpty())
         val psEntries = parsePsEntries(sections["PS"].orEmpty())
         val pidStats = parsePidStats(sections["STAT"].orEmpty())
+        val pidSwapMb = parsePidSwapMb(sections["SWAP"].orEmpty())
 
         val deltaTotal = if (lastTotalJiffies > 0L && totalJiffies > lastTotalJiffies) {
             totalJiffies - lastTotalJiffies
@@ -264,6 +267,7 @@ object RunningStatusRepository {
                     uid = entry.uid,
                     category = category,
                     hasAppIcon = meta?.hasIcon == true,
+                    swapMb = pidSwapMb[entry.pid] ?: 0f,
                 ),
             )
         }
@@ -435,6 +439,11 @@ object RunningStatusRepository {
                     sb.clear()
                     currentKey = "STAT"
                 }
+                "===SWAP===" -> {
+                    map[currentKey] = sb.toString()
+                    sb.clear()
+                    currentKey = "SWAP"
+                }
                 else -> sb.append(line).append('\n')
             }
         }
@@ -508,6 +517,23 @@ object RunningStatusRepository {
             else -> 1000
         }
     }
+
+    // 解析 grep '^VmSwap:' /proc/[0-9]*/status 输出，例如
+    // /proc/1234/status:VmSwap:\t 1536 kB，只认 VmSwap，返回 pid → MB。
+    internal fun parsePidSwapMb(section: String): Map<Int, Float> {
+        val map = HashMap<Int, Float>()
+        for (line in section.lineSequence()) {
+            val match = swapStatusRegex.matchEntire(line.trim()) ?: continue
+            val pid = match.groupValues[1].toIntOrNull() ?: continue
+            val kb = match.groupValues[2].replace(",", "").toFloatOrNull() ?: continue
+            if (kb > 0f) {
+                map[pid] = kb / 1024f
+            }
+        }
+        return map
+    }
+
+    private val swapStatusRegex = Regex("""^/proc/(\d+)/status:\s*VmSwap:\s*([\d,]+)\s+kB\s*$""")
 
     private fun parsePidStats(statSection: String): Map<Int, PidStatSample> {
         val map = HashMap<Int, PidStatSample>()
@@ -677,6 +703,7 @@ object RunningStatusRepository {
                     put("uid", proc.uid)
                     put("category", proc.category.name)
                     put("hasAppIcon", proc.hasAppIcon)
+                    put("swapMb", proc.swapMb.toDouble())
                 },
             )
         }
@@ -704,6 +731,7 @@ object RunningStatusRepository {
                         uid = o.optInt("uid", 0),
                         category = cat,
                         hasAppIcon = o.optBoolean("hasAppIcon", false),
+                        swapMb = o.optDouble("swapMb", 0.0).toFloat(),
                     ),
                 )
             }

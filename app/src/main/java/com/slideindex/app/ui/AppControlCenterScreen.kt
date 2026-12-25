@@ -101,6 +101,7 @@ fun AppControlCenterScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(TAB_NETWORK) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var actionApp by remember { mutableStateOf<AppInfo?>(null) }
+    var uninstallTarget by remember { mutableStateOf<AppInfo?>(null) }
     var privacyDetail by remember { mutableStateOf<AppPrivacyRow?>(null) }
     var showSystemDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showSystemPrivacy by rememberSaveable { mutableStateOf(false) }
@@ -358,14 +359,7 @@ fun AppControlCenterScreen(
                         enabled = canModify && !dialogApp.isSystem,
                         destructive = true,
                         onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_DELETE,
-                                        Uri.parse("package:${dialogApp.packageName}"),
-                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
+                            uninstallTarget = dialogApp
                             actionApp = null
                         },
                     ),
@@ -373,6 +367,37 @@ fun AppControlCenterScreen(
                 MiuixDialogActionsRow(actions = listOf(MiuixDialogAction(
                     text = stringResource(R.string.app_control_action_close),
                     onClick = { actionApp = null },
+                )))
+            }
+        }
+    }
+
+    val pendingUninstall = uninstallTarget
+    if (pendingUninstall != null) {
+        val busy = pendingUninstall.packageName in state.busyPackages
+        MiuixAdaptiveDialog(
+            onDismissRequest = { if (!busy) uninstallTarget = null },
+            title = stringResource(R.string.app_control_uninstall_confirm_title, pendingUninstall.label),
+            summary = stringResource(
+                R.string.app_control_uninstall_confirm_summary,
+                pendingUninstall.label,
+                pendingUninstall.packageName,
+            ),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiuixDialogActionsRow(actions = listOf(MiuixDialogAction(
+                    text = stringResource(R.string.app_control_uninstall_confirm_action),
+                    enabled = !busy,
+                    destructive = true,
+                    onClick = {
+                        viewModel.uninstallApp(pendingUninstall)
+                        uninstallTarget = null
+                    },
+                )))
+                MiuixDialogActionsRow(actions = listOf(MiuixDialogAction(
+                    text = stringResource(R.string.cancel),
+                    enabled = !busy,
+                    onClick = { uninstallTarget = null },
                 )))
             }
         }
@@ -451,13 +476,11 @@ private fun LazyListScope.networkRulesContent(
             text = context.getString(R.string.app_control_network_error),
         )
         else -> {
-            settingsLazyHint(
+            settingsLazyTipCard(
                 key = "app-control-network-hint",
-                text = context.getString(R.string.app_control_network_hint),
-            )
-            settingsLazyHint(
-                key = "app-control-firewall-hint",
-                text = context.getString(R.string.app_control_firewall_hint),
+                text = context.getString(R.string.app_control_network_hint) +
+                    "\n\n" +
+                    context.getString(R.string.app_control_firewall_hint),
             )
             val activeRules = state.blockedPackages.size + state.firewallRules.activeCount
             if (activeRules > 0) {

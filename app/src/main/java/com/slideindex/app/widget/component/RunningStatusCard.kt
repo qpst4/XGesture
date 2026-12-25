@@ -985,6 +985,7 @@ private fun MiniTaskManagerView(
                     uid = first.uid,
                     category = sortedChildren.minBy { it.category.ordinal }.category,
                     hasAppIcon = sortedChildren.any { it.hasAppIcon },
+                    swapMb = sortedChildren.sumOf { it.swapMb.toDouble() }.toFloat(),
                 )
             }
             ProcessGroup(pkg, summary, sortedChildren)

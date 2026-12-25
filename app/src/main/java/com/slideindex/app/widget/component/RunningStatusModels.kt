@@ -38,6 +38,8 @@ data class RunningProcess(
     val uid: Int,
     val category: ProcessCategory,
     val hasAppIcon: Boolean,
+    /** zRAM 换出量（/proc/<pid>/status 的 VmSwap），未知时保持 0。 */
+    val swapMb: Float = 0f,
 )
 
 /**

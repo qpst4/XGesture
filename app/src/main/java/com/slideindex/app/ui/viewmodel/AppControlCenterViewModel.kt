@@ -31,6 +31,7 @@ import com.slideindex.app.appcontrol.NetworkChangeFailure
 import com.slideindex.app.data.AppInfo
 import com.slideindex.app.data.AppRepository
 import com.slideindex.app.freezer.FreezerOperations
+import com.slideindex.app.privilege.PrivilegeGateway
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.util.TaskManagerUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -392,6 +393,86 @@ class AppControlCenterViewModel @Inject constructor(
                     _state.update { it.copy(revision = it.revision + 1) }
                     _messages.tryEmit(
                         context.getString(R.string.app_control_toast_force_stopped, app.label),
+                    )
+                } else {
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_toast_action_failed, app.label),
+                    )
+                }
+            } finally {
+                setBusy(packageName, false)
+            }
+        }
+    }
+
+    /**
+     * 卸载用确认弹窗之后的特权通道直接执行 `pm uninstall --user 0`（原 ACTION_DELETE
+     * 在部分 ROM 上没有任何反馈）。命令成功后用 PackageManager 再确认包确实不存在，并清掉
+     * 该包的防火墙规则镜像；随后重载应用列表，避免已卸载条目残留。
+     */
+    fun uninstallApp(app: AppInfo) {
+        val packageName = app.packageName
+        if (packageName in _state.value.busyPackages) return
+        if (!_state.value.privileged) {
+            _messages.tryEmit(context.getString(R.string.app_control_permission_required))
+            return
+        }
+        if (FreezerOperations.isProtectedPackage(context, packageName)) {
+            _messages.tryEmit(context.getString(R.string.app_control_protected_app))
+            return
+        }
+        viewModelScope.launch {
+            setBusy(packageName, true)
+            try {
+                val ok = withContext(Dispatchers.IO) {
+                    val result = runCatching {
+                        TaskManagerUtil.runShellCommandLine(
+                            command = "pm uninstall --user 0 $packageName",
+                            useRoot = PrivilegeGateway.isRootMode(),
+                            timeoutMs = 20_000L,
+                        )
+                    }.getOrNull()
+                    if (result == null) {
+                        Log.w(TAG, "uninstall command threw for $packageName")
+                        false
+                    } else {
+                        val removed = runCatching {
+                            context.packageManager.getApplicationInfo(packageName, 0)
+                        }.isFailure
+                        if (!result.success || !removed) {
+                            Log.w(
+                                TAG,
+                                "uninstall failed for $packageName exit=${result.exitCode} removed=$removed " +
+                                    "output=${result.output.take(200)}",
+                            )
+                        }
+                        result.success && removed
+                    }
+                }
+                if (ok) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { AppFirewallControl.forgetPackage(context, packageName) }
+                    }
+                    _state.update { current ->
+                        current.copy(
+                            networkApps = current.networkApps.filterNot { it.packageName == packageName },
+                            appsByPackage = current.appsByPackage - packageName,
+                            internetPackages = current.internetPackages - packageName,
+                            blockedPackages = current.blockedPackages - packageName,
+                            firewallRules = current.firewallRules.copy(
+                                backgroundDataBlocked = current.firewallRules.backgroundDataBlocked - packageName,
+                                allBackgroundBlocked = current.firewallRules.allBackgroundBlocked - packageName,
+                                lanBlocked = current.firewallRules.lanBlocked - packageName,
+                            ),
+                            ram = current.ram.filterNot { it.packageName == packageName },
+                            privacyApps = current.privacyApps.filterNot { it.app.packageName == packageName },
+                            oldApps = null,
+                            revision = current.revision + 1,
+                        )
+                    }
+                    load(force = true)
+                    _messages.tryEmit(
+                        context.getString(R.string.app_control_toast_uninstalled, app.label),
                     )
                 } else {
                     _messages.tryEmit(

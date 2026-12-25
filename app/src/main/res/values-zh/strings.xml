@@ -7409,7 +7409,7 @@ RAM</string>
     <string name="app_control_battery_history_today">今天</string>
     <string name="app_control_battery_history_week">7 天</string>
     <string name="app_control_battery_history_value">%1$s mAh · %2$s%%</string>
-    <string name="app_control_ram_hint">复用“运行情况”微件的进程内存快照（常驻 RSS）。点击应用可冻结或强制停止。</string>
+    <string name="app_control_ram_hint">复用“运行情况”微件的进程快照（常驻 RSS + /proc VmSwap 换出量）。点击应用可冻结或强制停止。</string>
     <string name="app_control_ram_loading">正在扫描进程内存…</string>
     <string name="app_control_ram_failed">无法读取进程内存。</string>
     <string name="app_control_ram_empty">没有进程内存数据。</string>
@@ -7452,4 +7452,8 @@ RAM</string>
     <string name="app_control_oldapps_filter_dormant">长期未使用</string>
     <string name="app_control_action_app_info">应用信息</string>
     <string name="app_control_action_uninstall">卸载</string>
+    <string name="app_control_uninstall_confirm_title">卸载 %1$s？</string>
+    <string name="app_control_uninstall_confirm_summary">%1$s（%2$s）将被卸载，应用数据也会删除。此操作不可撤销。</string>
+    <string name="app_control_uninstall_confirm_action">确认卸载</string>
+    <string name="app_control_toast_uninstalled">%1$s 已卸载</string>
 </resources>

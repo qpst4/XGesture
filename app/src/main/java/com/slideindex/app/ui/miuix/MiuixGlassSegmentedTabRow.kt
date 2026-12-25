@@ -3,7 +3,12 @@ package com.slideindex.app.ui.miuix
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.TabRowColors
@@ -20,7 +25,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 三种走法，按优先级：
  * - **`scrollable = true`**（tab 可能多到放不下、需要横向滚动）
- *   → [MiuixTabRowWithContour] 透明轮廓行（内部是 `LazyRow`：等分铺满、溢出滚动、选中居中）。
+ *   → [MiuixTabRowWithContour] 透明轮廓行（内部是 `LazyRow`：按最长 tab 文案保证最小宽度、
+ *   溢出横向滚动、选中居中）。
  *   有栏级背板时用半透明胶囊轨道（`surfaceContainer` 0.7，见 `GlassTopBarTrackAlpha`），无背板时用实底轮廓。
  * - **有背板**（[LocalMiuixScreenBackdrop] 非空）且 `scrollable = false`
  *   → `GlassSegmentedTabRow`；玻璃材质透明度由 [LocalMiuixContentUnderBar] 驱动：
@@ -53,6 +59,7 @@ fun MiuixGlassSegmentedTabRow(
      * 不会滚；basic 的 `TabRowWithContour` 内部是 `LazyRow`，能滚、选中项还会自动居中，
      * 但它是纯色轮廓行。开启后放弃玻璃胶囊，改走轮廓 tab：
      * 有栏级背板时用半透明胶囊轨道（既能看到胶囊，又保留一点栏的模糊），无背板时退回实底轮廓。
+     * 可滚模式下按当前所有 tab 文案的加粗宽度动态计算最小 tab 宽度，避免中文长标题被截断。
      */
     scrollable: Boolean = false,
     /** 轮廓行高度（只有 [scrollable] 路径用；玻璃分段路径走它自己的 `height`）。 */
@@ -62,6 +69,9 @@ fun MiuixGlassSegmentedTabRow(
      * 想要胶囊：`cornerRadius = (height - 10.dp) / 2`。
      */
     cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
+    /** 可滚模式按最长 tab 文案自适应；显式传入时覆盖该计算。 */
+    minWidth: Dp? = null,
+    maxWidth: Dp? = null,
 ) {
     // 只用「栏级」背板（由 MiuixScaffold 录制、不含栏本身）。
     // **不能**退回 LocalMiuixPageBackdrop：那是整页录制，包含本 Tab 行自己，
@@ -70,6 +80,30 @@ fun MiuixGlassSegmentedTabRow(
     val backdrop = LocalMiuixScreenBackdrop.current
     // 只有「有玻璃栏 + 页面仍要玻璃」时才透出栏的模糊；否则轮廓行用实底。
     val onGlassBar = backdrop != null && glass
+    // Miuix 的 TabRowWithContour 默认 minWidth=62dp：九个中文 tab 会被挤成等比窄条并省略。
+    // 它本身就是 LazyRow，把最小宽度提到最长文案的实测宽度（加一点左右留白）即可完整显示并横滑。
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val tabTextStyle = MiuixTheme.textStyles.body2
+    val fittedMinWidth = remember(tabs, textMeasurer, tabTextStyle, density, scrollable) {
+        if (!scrollable) {
+            TabRowDefaults.TabRowWithContourMinWidth
+        } else {
+            val widestText = tabs.maxOfOrNull { text ->
+                textMeasurer.measure(
+                    text = AnnotatedString(text),
+                    style = tabTextStyle.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+            } ?: 0
+            with(density) {
+                (widestText.toDp() + 16.dp).coerceAtLeast(TabRowDefaults.TabRowWithContourMinWidth)
+            }
+        }
+    }
+    val resolvedMinWidth = minWidth ?: fittedMinWidth
+    val resolvedMaxWidth = maxWidth ?: maxOf(resolvedMinWidth, TabRowDefaults.TabRowWithContourMaxWidth)
     if (!scrollable && glass && backdrop != null) {
         GlassSegmentedTabRow(
             tabs = tabs,
@@ -103,5 +137,7 @@ fun MiuixGlassSegmentedTabRow(
         },
         height = height,
         cornerRadius = cornerRadius,
+        minWidth = resolvedMinWidth,
+        maxWidth = resolvedMaxWidth,
     )
 }

@@ -7395,7 +7395,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="app_control_battery_history_today">TODAY</string>
     <string name="app_control_battery_history_week">7D</string>
     <string name="app_control_battery_history_value">%1$s mAh · %2$s%%</string>
-    <string name="app_control_ram_hint">Process resident memory (RSS) from the same Running Status snapshot used by the widget. Tap an app to freeze or force-stop it.</string>
+    <string name="app_control_ram_hint">Process resident memory (RSS) and VmSwap from the Running Status snapshot. Tap an app to freeze or force-stop it.</string>
     <string name="app_control_ram_loading">Scanning process memory…</string>
     <string name="app_control_ram_failed">Could not read process memory.</string>
     <string name="app_control_ram_empty">No process memory data.</string>
@@ -7438,4 +7438,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="app_control_oldapps_filter_dormant">Dormant</string>
     <string name="app_control_action_app_info">App info</string>
     <string name="app_control_action_uninstall">Uninstall</string>
+    <string name="app_control_uninstall_confirm_title">Uninstall %1$s?</string>
+    <string name="app_control_uninstall_confirm_summary">%1$s (%2$s) will be uninstalled and its app data deleted. This cannot be undone.</string>
+    <string name="app_control_uninstall_confirm_action">Uninstall app</string>
+    <string name="app_control_toast_uninstalled">%1$s uninstalled</string>
 </resources>

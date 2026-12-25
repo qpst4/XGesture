@@ -45,8 +45,8 @@ internal object AppSpaceScanner {
     private const val TAG = "AppSpaceScanner"
 
     /**
-     * 复用既有「运行情况」微件的 RunningStatusRepository 采集通道（ps RSS + /proc，不跑
-     * 会超过 7 秒的 dumpsys meminfo）。按包名合并同名主进程/子进程的 RSS。
+     * 复用既有「运行情况」微件的 RunningStatusRepository 采集通道（ps RSS + /proc VmSwap，
+     * 不跑会超过 7 秒的 dumpsys meminfo）。按包名合并同名主进程/子进程的 RSS 与换出量。
      */
     suspend fun scanRam(context: Context, knownPackages: Set<String>): AppRamScanResult =
         withContext(Dispatchers.IO) {
@@ -59,16 +59,18 @@ internal object AppSpaceScanner {
                 Log.w(TAG, "running-status snapshot has no processes")
                 return@withContext AppRamScanResult(emptyList(), available = false)
             }
-            val byPackage = linkedMapOf<String, Float>()
+            val byPackage = linkedMapOf<String, FloatArray>()
             for (process in snapshot.processes) {
                 val packageName = process.packageName
                 if (packageName !in knownPackages) continue
-                byPackage[packageName] = (byPackage[packageName] ?: 0f) + process.memoryMb
+                val totals = byPackage.getOrPut(packageName) { FloatArray(2) }
+                totals[0] += process.memoryMb
+                totals[1] += process.swapMb
             }
             AppRamScanResult(
-                entries = byPackage.map { (pkg, rssMb) ->
-                    AppRamUse(pkg, rssMb)
-                }.sortedWith(compareByDescending<AppRamUse> { it.ramMb }.thenBy { it.packageName }),
+                entries = byPackage.map { (pkg, totals) ->
+                    AppRamUse(pkg, totals[0], totals[1])
+                },
                 available = true,
             )
         }

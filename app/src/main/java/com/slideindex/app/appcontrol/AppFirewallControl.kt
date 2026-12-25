@@ -67,6 +67,17 @@ internal object AppFirewallControl {
         )
     }
 
+    /** 应用卸载成功后清掉本机镜像，避免恢复全部和生效规则数还引用已不存在的包。 */
+    fun forgetPackage(context: Context, packageName: String) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        for (key in listOf(KEY_BG_DATA, KEY_ALL_BG, KEY_LAN)) {
+            val remaining = prefs.getStringSet(key, emptySet()).orEmpty() - packageName
+            editor.putStringSet(key, remaining)
+        }
+        editor.apply()
+    }
+
     fun toggleBackgroundData(
         context: Context,
         packageName: String,

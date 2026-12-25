@@ -92,6 +92,9 @@ fun MiuixTabRowWithContour(
     height: Dp = TabRowDefaults.TabRowWithContourHeight,
     /** 选中块半径；外层轨道半径 = 它 + 5dp（miuix 的 contourPadding）。 */
     cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
+    /** 单个 tab 最小宽度；可滚页签需要按最长文案调大，否则长标题会被省略。 */
+    minWidth: Dp = TabRowDefaults.TabRowWithContourMinWidth,
+    maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
 ) {
     TabRowWithContour(
         tabs = tabs,
@@ -101,6 +104,8 @@ fun MiuixTabRowWithContour(
         colors = colors,
         height = height,
         cornerRadius = cornerRadius,
+        minWidth = minWidth,
+        maxWidth = maxWidth,
         modifier = modifier.miuixTabRowPadding(contentHorizontalPadding, verticalPadding),
     )
 }
