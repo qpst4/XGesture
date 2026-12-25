@@ -244,6 +244,8 @@ class ActionExecutor(
                 panelSide = panelSide,
                 gestureTouchDownRawX = gestureTouchDownRawX,
                 gestureTouchDownRawY = gestureTouchDownRawY,
+                triggerCenterRawX = triggerCenterRawX,
+                triggerCenterRawY = triggerCenterRawY,
             )
             is GestureAction.Composite -> executeComposite(
                 action = action,
@@ -255,6 +257,8 @@ class ActionExecutor(
                 panelSide = panelSide,
                 gestureTouchDownRawX = gestureTouchDownRawX,
                 gestureTouchDownRawY = gestureTouchDownRawY,
+                triggerCenterRawX = triggerCenterRawX,
+                triggerCenterRawY = triggerCenterRawY,
             )
             GestureAction.OpenIndex,
             GestureAction.TaskSwitcher,
@@ -1163,6 +1167,8 @@ class ActionExecutor(
         panelSide: PanelSide?,
         gestureTouchDownRawX: Float?,
         gestureTouchDownRawY: Float?,
+        triggerCenterRawX: Float?,
+        triggerCenterRawY: Float?,
     ): Boolean {
         val preset = com.slideindex.app.ui.composite.CompositeActionPresetStore
             .load(context)
@@ -1181,6 +1187,8 @@ class ActionExecutor(
             panelSide = panelSide,
             gestureTouchDownRawX = gestureTouchDownRawX,
             gestureTouchDownRawY = gestureTouchDownRawY,
+            triggerCenterRawX = triggerCenterRawX,
+            triggerCenterRawY = triggerCenterRawY,
         )
     }
 
@@ -1194,6 +1202,8 @@ class ActionExecutor(
         panelSide: PanelSide?,
         gestureTouchDownRawX: Float?,
         gestureTouchDownRawY: Float?,
+        triggerCenterRawX: Float?,
+        triggerCenterRawY: Float?,
     ): Boolean {
         val children = action.actions.filter {
             it.type != GestureActionType.NONE && it !is GestureAction.Composite
@@ -1211,6 +1221,7 @@ class ActionExecutor(
             }
             if (hasScheduledAction) atMs += 180L
             val run = Runnable {
+                // 组合动作沿用触发它的那次手势几何，子动作里的快捷轮盘才能拿到触钮中心。
                 execute(
                     action = child,
                     settings = settings,
@@ -1221,6 +1232,8 @@ class ActionExecutor(
                     panelSide = panelSide,
                     gestureTouchDownRawX = gestureTouchDownRawX,
                     gestureTouchDownRawY = gestureTouchDownRawY,
+                    triggerCenterRawX = triggerCenterRawX,
+                    triggerCenterRawY = triggerCenterRawY,
                 )
             }
             if (atMs <= 0L) run.run() else handler.postDelayed(run, atMs)
