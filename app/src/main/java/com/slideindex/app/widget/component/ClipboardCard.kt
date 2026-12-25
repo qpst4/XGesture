@@ -192,6 +192,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -638,9 +639,11 @@ private fun ClipboardCardContent(
 
     // 历史数据走 ClipboardFloatHistoryAccess 端口：没注入（仓库为空 / 极早期启动）时按「未启用」降级。
     val source = remember { ClipboardFloatHistoryAccess.source?.invoke(context) }
-    var entries by remember { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
-    var loading by remember { mutableStateOf(source != null) }
-    var loadingMore by remember { mutableStateOf(false) }
+    // 切换来源时立即丢弃旧页，避免新查询完成前还能全选旧来源的记录。
+    var sourceFilter by remember { mutableStateOf<String?>(null) }
+    var entries by remember(sourceFilter) { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
+    var loading by remember(sourceFilter) { mutableStateOf(source != null) }
+    var loadingMore by remember(sourceFilter) { mutableStateOf(false) }
     // 仓库版本号每变一次就 ++：删除 / 外部复制 / 置顶都按当前已加载条数重拉，不重置分页。
     var refreshTick by remember { mutableIntStateOf(0) }
 
@@ -694,7 +697,6 @@ private fun ClipboardCardContent(
     var hasMore by remember(source, maxLoaded) { mutableStateOf(true) }
     // 「按来源筛选」（仅详细卡片样式显示入口）：null = 全部来源。
     // 筛选走 SQL（`source_package` 列），切换时重置分页并从第一页重新拉。
-    var sourceFilter by remember { mutableStateOf<String?>(null) }
     var availableSources by remember { mutableStateOf<List<String>>(emptyList()) }
     // 来源胶囊行默认收起：卡头那颗筛选按钮点一下才展开，再点收起。
     var showSourceFilter by remember { mutableStateOf(false) }
@@ -733,7 +735,7 @@ private fun ClipboardCardContent(
 
     // 「收藏」页单独走 SQL 分页（`starred = 1`）：收藏是记录属性，不能只过滤已加载的几页
     //（容量可以是"无限"，收藏一多就会"翻不到"）。
-    var favoriteEntries by remember(source) { mutableStateOf(emptyList<ClipboardEntry>()) }
+    var favoriteEntries by remember(source, sourceFilter) { mutableStateOf(emptyList<ClipboardEntry>()) }
     var favoriteLimit by remember(source, maxLoaded) {
         mutableIntStateOf(minOf(ClipboardCardPageSize, maxLoaded))
     }
@@ -763,11 +765,7 @@ private fun ClipboardCardContent(
     val categories = remember { ClipboardCategory.entries.toList() }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 多选：只在卡片内生效；退出 / 切 tab / 搜索词变化都会清空选择。
-    // 与搜索**不再互斥**：搜索词本身就是 entriesByCategory 的过滤条件，保留它，
-    // 「全选」自动变成「全选当前页的搜索结果」。
     var selecting by remember { mutableStateOf(false) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     // 批量清理面板：长按卡头「多选」进入；打开时覆盖整张卡片。
     // 注意：浮窗宿主是裸 ComposeView，没有 OnBackPressedDispatcherOwner，不能用 BackHandler。
     var cleanupOpen by remember { mutableStateOf(false) }
@@ -787,15 +785,6 @@ private fun ClipboardCardContent(
         if (ComponentFloatOverlayWindow.isHosting(cardDragView)) {
             ComponentFloatOverlayWindow.setSearchFocus(searchOpen)
         }
-    }
-
-    // 搜索词变化后，之前选中的条目可能已不在结果里：清掉**曾经有过的**选择，
-    // 避免出现「看不见却仍被批量收藏 / 删除」（与切 tab 的清空策略一致）。
-    // 用 snapshotFlow + drop(1) 跳过初值：首次组合不产生多余的清空。
-    LaunchedEffect(Unit) {
-        snapshotFlow { searchQuery }
-            .drop(1)
-            .collect { if (selectedIds.isNotEmpty()) selectedIds = emptySet() }
     }
 
     val todayLabel = stringResource(R.string.clipboard_card_today)
@@ -862,6 +851,16 @@ private fun ClipboardCardContent(
     // 设置面板里的卡片把当前页写回 prefs，下次打开停在同一个分类；
     // 浮窗（[resetCategoryOnEnter]）不参与记忆，读和写都跳过。
     val pagerState = rememberPagerState(initialPage = initialCategoryIndex) { categories.size }
+
+    // 筛选条件或分类变化时同步重置选择。仓库刷新可能挤出已选记录，批量操作只取当前页交集。
+    val currentPage = pagerState.currentPage
+    var checkedIds by remember(sourceFilter, searchQuery, currentPage) { mutableStateOf<Set<String>>(emptySet()) }
+    val currentPageIds = remember(entriesByCategory, currentPage, selecting) {
+        if (!selecting) return@remember emptySet()
+        entriesByCategory[currentPage].mapTo(mutableSetOf()) { it.id }
+    }
+    val selection = remember(currentPageIds, checkedIds) { ClipboardPageSelection(currentPageIds, checkedIds) }
+    val selectedIds = selection.selectedIds
 
     // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
     // 横向：Tab 条 / pager 各自滚到头才把翻页交还面板；纵向：当前页的瀑布流或单行列表。
@@ -942,7 +941,7 @@ private fun ClipboardCardContent(
             actionBar.dismiss()
             // 切 tab 后原来选中的条目可能已经不在当前页，清空多选，避免“看不见却仍被删”。
             selecting = false
-            selectedIds = emptySet()
+            checkedIds = emptySet()
             ClipboardItemMenuOverlayWindow.dismiss()
         }
     }
@@ -1270,48 +1269,29 @@ private fun ClipboardCardContent(
         }
     }
 
-    /** 批量删除：直接逐条落库（收藏列随行删除）；删除后退出多选，避免选中已不存在的条目。 */
+    /** 批量删除：逐条落库，按实际成功数反馈。 */
     val batchDelete: () -> Unit = {
         val ids = selectedIds
         if (ids.isNotEmpty()) {
             val repo = source
             selecting = false
-            selectedIds = emptySet()
+            checkedIds = emptySet()
             if (repo == null) {
                 toast(R.string.clipboard_card_save_failed)
             } else {
                 scope.launch {
-                    ids.forEach { id -> runCatching { repo.delete(id) } }
-                    Toast.makeText(
-                        context,
-                        resources.getQuantityString(
-                            R.plurals.clipboard_card_deleted_group, ids.size, ids.size,
-                        ),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    val deleted = deleteClipboardSelection(ids, repo::delete)
+                    val message = buildList {
+                        if (deleted > 0) {
+                            add(resources.getQuantityString(R.plurals.clipboard_card_deleted_group, deleted, deleted))
+                        }
+                        if (deleted < ids.size) {
+                            add(resources.getString(R.string.clipboard_preview_delete_failed))
+                        }
+                    }.joinToString("\n")
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 }
             }
-        }
-    }
-
-    /**
-     * 多选工具条的「全选」：按**当前分类页**已加载的条目一次全选；已全部选中时再点一次清空。
-     *
-     * 只覆盖当前可见页，不跨分类、也不越过已加载分页（否则会选中用户看不见的条目，
-     * 批量删除时误删）。切 tab 时 [pagerState] 的监听本来就会清空选择。
-     */
-    val currentPageIds: Set<String> by remember(entriesByCategory, pagerState.currentPage) {
-        derivedStateOf {
-            entriesByCategory.getOrElse(pagerState.currentPage) { emptyList() }
-                .mapTo(mutableSetOf()) { it.id }
-        }
-    }
-    val allCurrentSelected = currentPageIds.isNotEmpty() && selectedIds.containsAll(currentPageIds)
-    val toggleSelectAll: () -> Unit = {
-        selectedIds = if (allCurrentSelected) {
-            selectedIds - currentPageIds
-        } else {
-            selectedIds + currentPageIds
         }
     }
 
@@ -1384,13 +1364,13 @@ private fun ClipboardCardContent(
                         .combinedClickable(
                             onClick = {
                                 selecting = !selecting
-                                selectedIds = emptySet()
+                                checkedIds = emptySet()
                                 actionBar.dismiss()
                                 ClipboardItemMenuOverlayWindow.dismiss()
                             },
                             onLongClick = {
                                 selecting = false
-                                selectedIds = emptySet()
+                                checkedIds = emptySet()
                                 actionBar.dismiss()
                                 ClipboardItemMenuOverlayWindow.dismiss()
                                 searchOpen = false
@@ -1597,13 +1577,7 @@ private fun ClipboardCardContent(
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
-                                        onToggleSelected = {
-                                            selectedIds = if (entry.id in selectedIds) {
-                                                selectedIds - entry.id
-                                            } else {
-                                                selectedIds + entry.id
-                                            }
-                                        },
+                                        onToggleSelected = { checkedIds = selection.toggle(entry.id) },
                                         onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
@@ -1641,13 +1615,7 @@ private fun ClipboardCardContent(
                                 actionBar = actionBar,
                                 selectionMode = selecting,
                                 selectedIds = selectedIds,
-                                onToggleSelected = { entry ->
-                                    selectedIds = if (entry.id in selectedIds) {
-                                        selectedIds - entry.id
-                                    } else {
-                                        selectedIds + entry.id
-                                    }
-                                },
+                                onToggleSelected = { entry -> checkedIds = selection.toggle(entry.id) },
                                 onOpen = openEntry,
                                 onPreview = { target, imageIndex ->
                                     actionBar.dismiss()
@@ -1702,13 +1670,7 @@ private fun ClipboardCardContent(
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
-                                        onToggleSelected = {
-                                            selectedIds = if (entry.id in selectedIds) {
-                                                selectedIds - entry.id
-                                            } else {
-                                                selectedIds + entry.id
-                                            }
-                                        },
+                                        onToggleSelected = { checkedIds = selection.toggle(entry.id) },
                                         onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
@@ -1897,7 +1859,7 @@ private fun ClipboardCardContent(
                 )
                 Spacer(Modifier.weight(1f))
                 BatchActionButton(
-                    iconRes = if (allCurrentSelected) {
+                    iconRes = if (selection.allSelected) {
                         R.drawable.ic_iconoir_check_square
                     } else {
                         R.drawable.ic_iconoir_square
@@ -1905,8 +1867,8 @@ private fun ClipboardCardContent(
                     label = stringResource(R.string.clipboard_float_select_all),
                     tint = scheme.primary,
                     enabled = currentPageIds.isNotEmpty(),
-                    onClick = toggleSelectAll,
-                    stateDescription = if (allCurrentSelected) {
+                    onClick = { checkedIds = selection.toggleAll() },
+                    stateDescription = if (selection.allSelected) {
                         stringResource(R.string.clipboard_card_unselect)
                     } else {
                         null
@@ -4117,3 +4079,32 @@ private fun searchClipboardText(context: Context, text: String) {
 /** 「即时翻译」以外的回退路径要一个目标语言：跟随应用语言即可（与翻译协调器的兜底一致）。 */
 private fun followAppTranslateTarget(): String =
     TranslateTargetResolver.resolve(TranslateTargetLanguages.FOLLOW_APP, null)
+
+/** 当前分类下已加载且符合筛选条件的记录，供勾选、计数和批量操作共用。 */
+internal class ClipboardPageSelection(
+    private val pageIds: Set<String>,
+    checkedIds: Set<String>,
+) {
+    val selectedIds = checkedIds.intersect(pageIds)
+    val allSelected = pageIds.isNotEmpty() && selectedIds.size == pageIds.size
+
+    fun toggle(id: String): Set<String> =
+        if (id in selectedIds) selectedIds - id else selectedIds + id
+
+    fun toggleAll(): Set<String> = if (allSelected) emptySet() else pageIds
+}
+
+internal suspend fun deleteClipboardSelection(ids: Set<String>, delete: suspend (String) -> Unit): Int {
+    var deleted = 0
+    for (id in ids) {
+        try {
+            delete(id)
+            deleted++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 单条失败后继续处理其余记录，调用方按成功数提示失败。
+        }
+    }
+    return deleted
+}

@@ -1,6 +1,8 @@
 package com.slideindex.app.widget.component
 
 import com.slideindex.app.clipboard.ClipboardEntry
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,5 +88,45 @@ class ClipboardCardEntryFlagsTest {
         assertEquals(listOf("a", "b", "c"), pinned.entries.map { it.id })
         assertTrue(pinned.entries.last().pinned)
         assertTrue(pinned.favoriteEntries.single().pinned)
+    }
+}
+
+class ClipboardPageSelectionTest {
+    @Test
+    fun switchingSourceExcludesOldIdsFromSelectAllAndDelete() = runBlocking {
+        val sourceA = ClipboardPageSelection(setOf("a"), emptySet()).toggleAll()
+        val sourceB = setOf("b", "c")
+        val switched = ClipboardPageSelection(sourceB, sourceA)
+        assertTrue(switched.selectedIds.isEmpty())
+        val selected = ClipboardPageSelection(sourceB, switched.toggleAll())
+        assertTrue(selected.allSelected)
+        assertTrue(selected.toggleAll().isEmpty())
+
+        val deleted = mutableListOf<String>()
+        deleteClipboardSelection(selected.selectedIds) { deleted.add(it) }
+        assertEquals(sourceB, deleted.toSet())
+    }
+
+    @Test
+    fun refreshDropsHiddenIdsAndKeepsVisibleSelections() {
+        val selection = ClipboardPageSelection(setOf("b", "c"), setOf("a", "b"))
+        assertEquals(setOf("b"), selection.selectedIds)
+        assertEquals(setOf("b", "c"), selection.toggle("c"))
+        assertFalse(selection.allSelected)
+    }
+
+    @Test
+    fun failedDeleteIsExcludedAndRemainingItemsAreProcessed() = runBlocking {
+        val deleted = deleteClipboardSelection(setOf("a", "b", "c")) {
+            if (it == "b") throw IllegalStateException()
+        }
+        assertEquals(2, deleted)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun cancellationStopsDeletion() {
+        runBlocking {
+            deleteClipboardSelection(setOf("a")) { throw CancellationException() }
+        }
     }
 }
