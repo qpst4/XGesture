@@ -1,0 +1,99 @@
+package com.slideindex.app.todo
+
+enum class TodoPriority { URGENT_IMPORTANT, IMPORTANT_NOT_URGENT, URGENT_NOT_IMPORTANT, LATER }
+
+enum class TodoRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, EVERY_3_DAYS }
+
+enum class TodoView { LIST, TIMELINE, CALENDAR, QUADRANT }
+
+enum class TodoSort { DEFAULT, REMINDER, MANUAL }
+
+enum class TodoFilter { ALL, DUE_TODAY, OVERDUE, WITH_REMINDER, WITH_IMAGE, UNCATEGORIZED }
+
+data class TodoSubtask(
+    val id: String,
+    val title: String,
+    val done: Boolean = false,
+)
+
+data class TodoTag(
+    val id: String,
+    val name: String,
+    val colorArgb: Long = 0xFF5B8DEF,
+)
+
+data class TodoItem(
+    val id: String,
+    /** 第一行是待办标题，后续行是备注描述。 */
+    val title: String,
+    val notes: String = "",
+    val tagIds: List<String> = emptyList(),
+    val imagePaths: List<String> = emptyList(),
+    val audioPaths: List<String> = emptyList(),
+    val priority: TodoPriority = TodoPriority.IMPORTANT_NOT_URGENT,
+    val remindAtEpochMs: Long? = null,
+    val repeat: TodoRepeat = TodoRepeat.NONE,
+    val subtasks: List<TodoSubtask> = emptyList(),
+    val completed: Boolean = false,
+    val pinned: Boolean = false,
+    val completedAtEpochMs: Long? = null,
+    val createdAtEpochMs: Long = System.currentTimeMillis(),
+    val updatedAtEpochMs: Long = createdAtEpochMs,
+    /** 手动排序序号（越小越靠前）。 */
+    val order: Int = 0,
+)
+
+enum class TodoSlotKind { RELATIVE, ABSOLUTE }
+
+/**
+ * 用户保存的提醒档位。
+ * RELATIVE: minutes 表示相对当前时间的分钟数；
+ * ABSOLUTE: dayOffset (0=今天,1=明天,2=后天) + hour/minute。
+ */
+data class TodoTimeSlot(
+    val id: String,
+    val kind: TodoSlotKind = TodoSlotKind.RELATIVE,
+    val minutes: Int = 60,
+    val dayOffset: Int = 0,
+    val hour: Int = 9,
+    val minute: Int = 0,
+)
+
+enum class TodoShareMode { SILENT, CAPSULE, EDIT }
+
+enum class TodoNotificationStyle { STANDARD, LIVE, SUPER_ISLAND }
+
+data class TodoPreferences(
+    val calendarSync: Boolean = true,
+    val deleteSync: Boolean = true,
+    val completeSync: Boolean = true,
+    val shareMode: TodoShareMode = TodoShareMode.EDIT,
+    val itemBackgroundColorEnabled: Boolean = false,
+    val showItemDateTime: Boolean = false,
+    val colorNow: Long = 0xFFE86B7A,
+    val colorPlan: Long = 0xFF5B8DEF,
+    val colorSoon: Long = 0xFFE6A23C,
+    val colorLater: Long = 0xFF9AA4B2,
+) {
+    fun colorFor(priority: TodoPriority): Long = when (priority) {
+        TodoPriority.URGENT_IMPORTANT -> colorNow
+        TodoPriority.IMPORTANT_NOT_URGENT -> colorPlan
+        TodoPriority.URGENT_NOT_IMPORTANT -> colorSoon
+        TodoPriority.LATER -> colorLater
+    }
+}
+
+data class TodoNotificationSettings(
+    val pinnedNotificationEnabled: Boolean = true,
+    val autoPinOnReminder: Boolean = false,
+    val autoClearSeconds: Int = 5,
+    val style: TodoNotificationStyle = TodoNotificationStyle.SUPER_ISLAND,
+    val bypassSuperIslandLimit: Boolean = false,
+    val xmsfBlindMs: Int = 100,
+    val autoExpand: Boolean = true,
+    val glow: Boolean = false,
+    val dragShare: Boolean = true,
+    val diagnosticLog: Boolean = false,
+)
+
+enum class TodoRecognitionMode { OCR, AI }

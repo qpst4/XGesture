@@ -11,4 +11,6 @@
     <string name="smart_screenshot_freeform_hint">Нарисуйте замкнутую фигуру одним пальцем</string>
     <string name="drag_drop_flow_need_media_permission">Для чтения перетащенного изображения нужен доступ к галерее. Предоставьте его, и действие повторится автоматически.</string>
     <string name="drag_drop_flow_action_convert_to_image">Преобразовать в изображение</string>
+    <string name="float_ball_pick_source_lock">Заблокировать источник</string>
+    <string name="float_ball_pick_source_unlock">Разблокировать источник</string>
 </resources>

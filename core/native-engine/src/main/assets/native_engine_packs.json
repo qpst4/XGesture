@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "packs": [
     {
       "id": "ocr-engine",
@@ -34,6 +34,23 @@
         "liblanguage_id_l2c_jni.so"
       ],
       "assetPaths": []
+    },
+    {
+      "id": "stt-engine",
+      "packRevision": 1,
+      "displayVersion": "Zipformer CTC zh int8",
+      "sizeBytes": 50536402,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16.tar.bz2",
+      "mirrorUrls": [
+        "https://gh-proxy.com/https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16.tar.bz2"
+      ],
+      "sha256": "6a71c0cc442ba85ac1455ca23e4561e2a1ef18e55269a184a649d54e9cd0524c",
+      "minAppVersionCode": 6,
+      "libraries": [],
+      "assetPaths": [
+        "stt/model.int8.onnx",
+        "stt/tokens.txt"
+      ]
     }
   ]
 }

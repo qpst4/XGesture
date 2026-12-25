@@ -97,6 +97,13 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
     GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
+    GestureActionType.QUICK_TODO -> ThinActionIcons.Inventory
+    GestureActionType.TODO_RECOGNIZE -> ThinActionIcons.Inventory
+    GestureActionType.VOICE_TODO -> ThinActionIcons.VoiceAssistant
+    GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
+    GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
+    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PASTE -> ThinActionIcons.ContentPaste
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
     GestureActionType.BACK -> ThinActionIcons.Back
@@ -261,6 +268,13 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.OPEN_CLIPBOARD_FLOAT -> TextEditingIcons.Clipboard
     GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
+    GestureActionType.QUICK_TODO -> ThinActionIcons.Inventory
+    GestureActionType.TODO_RECOGNIZE -> ThinActionIcons.Inventory
+    GestureActionType.VOICE_TODO -> ThinActionIcons.VoiceAssistant
+    GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
+    GestureActionType.OPEN_CLIPBOARD_FLOAT -> ThinActionIcons.ContentPaste
+    GestureActionType.CLIPBOARD_PICK -> ThinActionIcons.TextFields
+    GestureActionType.CLIPBOARD_PASTE -> ThinActionIcons.ContentPaste
     GestureActionType.FLOATING_POINTER -> ThinActionIcons.MyLocation
     GestureActionType.SIMULATE_POINTER_SWIPE -> ThinActionIcons.TouchApp
     GestureActionType.BACK -> ThinActionIcons.Back

@@ -13,4 +13,6 @@
     <string name="smart_screenshot_freeform_hint">Draw a closed shape with one finger</string>
     <string name="drag_drop_flow_need_media_permission">Photo library access is needed to read the dropped image. Grant it and the action will retry automatically.</string>
     <string name="drag_drop_flow_action_convert_to_image">Convert to image</string>
+    <string name="float_ball_pick_source_lock">Lock current source</string>
+    <string name="float_ball_pick_source_unlock">Unlock current source</string>
 </resources>
