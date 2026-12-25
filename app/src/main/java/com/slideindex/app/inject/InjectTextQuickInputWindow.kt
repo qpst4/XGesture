@@ -12,6 +12,7 @@ import android.view.WindowManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -193,6 +194,12 @@ object InjectTextQuickInputWindow {
                                 clearTriggerThenRun(ctx, entry)
                             }
                         },
+                        onLongClick = { entry ->
+                            appContext?.let { ctx ->
+                                dismiss()
+                                runWithCurrentMatch(ctx, entry)
+                            }
+                        },
                         onMove = { dx, dy -> moveBy(dx, dy) },
                         onMoveEnd = { persistOffset() },
                         onResize = { dx, dy -> resizeBy(dx, dy) },
@@ -337,21 +344,55 @@ object InjectTextQuickInputWindow {
         )
     }
 
-    /** 先删掉当前输入框里的触发词，再走上原有的注入链路。 */
+    /**
+     * 单击：只删光标左侧最近的一次触发词，把命中原文作为 `${match}` 传给注入内容；
+     * 不清理输入框里其它位置/同名的触发词。
+     */
     private fun clearTriggerThenRun(app: Context, entry: InjectTextEntry) {
+        var matchText = ""
         runCatching {
-            val service = SlideIndexAccessibilityService.accessibilityInstance()
-            if (service != null) {
-                val current = ClipboardPasteHelper.focusedEditableText(service)
-                if (current != null) {
-                    val remaining = InjectTextTrigger.textWithoutTrigger(entry, current)
-                    if (remaining != null && remaining != current) {
-                        ClipboardPasteHelper.replaceFocusedEditableText(service, remaining)
-                    }
-                }
-            }
+            val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return@runCatching
+            val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return@runCatching
+            val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+                entry = entry,
+                input = snapshot.text,
+                cursor = snapshot.selectionStart,
+            ) ?: return@runCatching
+            matchText = match.text
+            val remaining = snapshot.text.removeRange(match.start, match.end)
+            ClipboardPasteHelper.replaceFocusedEditableText(
+                service = service,
+                text = remaining,
+                cursorPosition = match.start,
+            )
         }
-        InjectTextOverlayWindow.runEntryById(app, entry.id)
+        InjectTextOverlayWindow.runEntryById(
+            app,
+            entry.id,
+            matchText.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    /** 当前输入框里该条目命中的触发词原文：优先光标左侧最近，其次任意位置第一个。 */
+    private fun currentMatchText(entry: InjectTextEntry): String = runCatching {
+        val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return@runCatching ""
+        val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return@runCatching ""
+        val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+            entry = entry,
+            input = snapshot.text,
+            cursor = snapshot.selectionStart,
+        ) ?: InjectTextTrigger.findFirstTriggerMatch(entry, snapshot.text)
+        match?.text.orEmpty()
+    }.getOrDefault("")
+
+    /** 长按：不改输入框内容，直接把条目内容注入（`${match}` 取当前命中的触发词原文）。 */
+    private fun runWithCurrentMatch(app: Context, entry: InjectTextEntry) {
+        val matchText = currentMatchText(entry)
+        InjectTextOverlayWindow.runEntryById(
+            app,
+            entry.id,
+            matchText.takeIf { it.isNotEmpty() },
+        )
     }
 
     fun dismiss() {
@@ -378,6 +419,7 @@ private fun QuickInputContent(
     items: List<InjectTextEntry>,
     settings: InjectTextPanelSettings,
     onClick: (InjectTextEntry) -> Unit,
+    onLongClick: (InjectTextEntry) -> Unit,
     onMove: (Float, Float) -> Unit,
     onMoveEnd: () -> Unit,
     onResize: (Float, Float) -> Unit,
@@ -435,7 +477,13 @@ private fun QuickInputContent(
                         .height(settings.quickEntryHeightDp.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(contentColor.copy(alpha = 0.08f))
-                        .clickable { onClick(entry) }
+                        .combinedClickable(
+                            onClick = { onClick(entry) },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onLongClick(entry)
+                            },
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {

@@ -764,23 +764,38 @@ object InjectTextOverlayWindow {
     }
 
     /** 绑定了单条的动作走这里：直接注入，不弹面板。 */
-    fun runEntryById(context: Context, entryId: String): Boolean {
+    fun runEntryById(
+        context: Context,
+        entryId: String,
+        matchValue: String? = null,
+    ): Boolean {
         val app = context.applicationContext
         val entry = InjectTextStore.entryById(app, entryId) ?: run {
             toastOnMain(app, R.string.inject_text_entry_missing)
             return false
         }
-        runEntry(app, entry)
+        runEntry(app, entry, matchValue)
         return true
     }
 
     /** 当前编辑条目要落到哪个分组。 */
     private var pendingGroupId: String? = null
 
-    private fun runEntry(context: Context, entry: InjectTextEntry) {
+    private fun runEntry(
+        context: Context,
+        entry: InjectTextEntry,
+        matchValue: String? = null,
+    ) {
         when (entry.type) {
             InjectTextEntryType.TEXT ->
-                inject(context, InjectTextPlaceholders.expand(context.applicationContext, entry.content))
+                inject(
+                    context,
+                    InjectTextPlaceholders.expand(
+                        context.applicationContext,
+                        entry.content,
+                        match = matchValue.orEmpty(),
+                    ),
+                )
             InjectTextEntryType.SHELL -> {
                 val timeout = entry.timeoutSeconds.coerceIn(
                     InjectTextLimits.MIN_TIMEOUT_SECONDS,
@@ -788,7 +803,7 @@ object InjectTextOverlayWindow {
                 )
                 toast(context, R.string.inject_text_shell_running)
                 ioScope.launch {
-                    val outcome = runCatching { runShell(context, entry, timeout) }
+                    val outcome = runCatching { runShell(context, entry, timeout, matchValue) }
                     val output = outcome.getOrNull()
                     if (output == null) {
                         toastOnMain(context, R.string.inject_text_shell_failed)
@@ -797,12 +812,16 @@ object InjectTextOverlayWindow {
                     inject(context, output)
                 }
             }
-            InjectTextEntryType.AI -> runAiEntry(context, entry)
+            InjectTextEntryType.AI -> runAiEntry(context, entry, matchValue)
         }
     }
 
     /** AI 条目：问题内容发给 AI 服务，回答注入当前输入框；开启流式时逐段写入。 */
-    private fun runAiEntry(context: Context, entry: InjectTextEntry) {
+    private fun runAiEntry(
+        context: Context,
+        entry: InjectTextEntry,
+        matchValue: String? = null,
+    ) {
         val app = context.applicationContext
         val recognition = AiServiceStore.loadRecognitionSettings(app)
         val connection = recognition.connectionId?.let { AiServiceStore.connectionById(app, it) }
@@ -810,7 +829,11 @@ object InjectTextOverlayWindow {
             toast(app, R.string.inject_text_ai_not_configured)
             return
         }
-        val prompt = InjectTextPlaceholders.expand(app, entry.content).trim()
+        val prompt = InjectTextPlaceholders.expand(
+            app,
+            entry.content,
+            match = matchValue.orEmpty(),
+        ).trim()
         if (prompt.isEmpty()) {
             toast(app, R.string.inject_text_ai_empty)
             return
@@ -866,9 +889,18 @@ object InjectTextOverlayWindow {
     }
 
     /** 执行 Shell 条目：`timeout Ns sh -c '…'`，拿标准输出（超时/非 0 退出都算失败）。 */
-    private fun runShell(context: Context, entry: InjectTextEntry, timeoutSeconds: Int): String? {
+    private fun runShell(
+        context: Context,
+        entry: InjectTextEntry,
+        timeoutSeconds: Int,
+        matchValue: String? = null,
+    ): String? {
         // Shell 也吃占位符：`curl "…?q=${clipboard}"` 这种把剪贴板当参数发出去。
-        val raw = InjectTextPlaceholders.expand(context.applicationContext, entry.content).trim()
+        val raw = InjectTextPlaceholders.expand(
+            context.applicationContext,
+            entry.content,
+            match = matchValue.orEmpty(),
+        ).trim()
         if (raw.isEmpty()) return null
         // 单引号转义：命令里出现 ' 时不能把外层 sh -c 的引号提前闭合。
         val quoted = raw.replace("'", "'\\''")

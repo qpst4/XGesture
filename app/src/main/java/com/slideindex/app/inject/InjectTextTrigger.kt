@@ -33,6 +33,81 @@ object InjectTextTrigger {
         }
     }
 
+    /** 命中的一次触发词：起止下标（end 不含）+ 命中原文。 */
+    data class TriggerMatch(val start: Int, val end: Int, val text: String)
+
+    /** 只找光标左侧最近的一次触发词匹配。 */
+    fun findNearestTriggerBeforeCursor(
+        entry: InjectTextEntry,
+        input: String,
+        cursor: Int,
+    ): TriggerMatch? {
+        if (input.isEmpty()) return null
+        val safeCursor = cursor.coerceIn(0, input.length)
+        val lines = entry.triggerWords.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        var best: TriggerMatch? = null
+        for (line in lines) {
+            val regex = compiled(line).regex
+            if (regex != null) {
+                regex.findAll(input).forEach { m ->
+                    val s = m.range.first
+                    val e = m.range.last + 1
+                    if (e <= safeCursor) {
+                        val current = best
+                        if (current == null || e > current.end ||
+                            (e == current.end && s > current.start)
+                        ) {
+                            best = TriggerMatch(s, e, m.value)
+                        }
+                    }
+                }
+            } else {
+                var from = 0
+                while (true) {
+                    val idx = input.indexOf(line, from)
+                    if (idx < 0) break
+                    val e = idx + line.length
+                    if (e <= safeCursor) {
+                        val current = best
+                        if (current == null || e > current.end ||
+                            (e == current.end && idx > current.start)
+                        ) {
+                            best = TriggerMatch(idx, e, line)
+                        }
+                    }
+                    from = idx + 1
+                }
+            }
+        }
+        return best
+    }
+
+    /** 文本中任意位置第一次命中的触发词（长按注入等没有光标约束场景用）。 */
+    fun findFirstTriggerMatch(entry: InjectTextEntry, input: String): TriggerMatch? {
+        if (input.isEmpty()) return null
+        val lines = entry.triggerWords.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        for (line in lines) {
+            val regex = compiled(line).regex
+            if (regex != null) {
+                val m = regex.find(input) ?: continue
+                return TriggerMatch(m.range.first, m.range.last + 1, m.value)
+            }
+            val idx = input.indexOf(line)
+            if (idx >= 0) return TriggerMatch(idx, idx + line.length, line)
+        }
+        return null
+    }
+
+    /** 只删光标左侧最近的一次触发词，其余文本和同名触发词都保留。 */
+    fun removeNearestTriggerBeforeCursor(
+        entry: InjectTextEntry,
+        input: String,
+        cursor: Int,
+    ): String? {
+        val match = findNearestTriggerBeforeCursor(entry, input, cursor) ?: return null
+        return input.removeRange(match.start, match.end)
+    }
+
     /**
      * 从输入文本中删掉该条目命中的所有触发词，返回剩余文本。
      * 没有任何一行触发词命中时返回 null，调用方据此决定是否改写输入框。

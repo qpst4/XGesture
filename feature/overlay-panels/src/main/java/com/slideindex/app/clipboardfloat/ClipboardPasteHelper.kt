@@ -198,6 +198,28 @@ object ClipboardPasteHelper {
         }
     }
 
+    /** 当前焦点可编辑节点的文本与选区快照。 */
+    data class FocusedEditableText(
+        val text: String,
+        val selectionStart: Int,
+        val selectionEnd: Int,
+    )
+
+    fun focusedEditableSnapshot(service: AccessibilityService): FocusedEditableText? {
+        val focused = findFocusedEditableAcrossWindows(service) ?: return null
+        return try {
+            val raw = focused.text?.toString().orEmpty()
+            val hint = readHintText(focused)
+            val hintOnly = hint != null && hint.isNotEmpty() && raw == hint.toString()
+            val base = if (hintOnly) "" else raw
+            val start = if (hintOnly) 0 else readSelectionStart(focused).coerceIn(0, base.length)
+            val end = if (hintOnly) 0 else readSelectionEnd(focused).coerceIn(start, base.length)
+            FocusedEditableText(base, start, end)
+        } finally {
+            recycleNode(focused)
+        }
+    }
+
     /**
      * 直接把当前焦点可编辑节点的文本替换为 [text]（允许为空，用于快速输入前清除触发词）。
      * 替换后光标放到末尾，保证随后注入的内容接在剩余文本之后。
