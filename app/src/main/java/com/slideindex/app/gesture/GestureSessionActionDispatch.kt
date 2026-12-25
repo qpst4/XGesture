@@ -453,6 +453,10 @@ internal fun GestureSession.handleClassifiedGesture(
                 anchorRawY = rawY,
                 continueTouch = false,
                 panelSide = sessionSide,
+                gestureTouchDownRawX = sessionTouchDownRawX,
+                gestureTouchDownRawY = sessionTouchDownRawY,
+                triggerCenterRawX = sessionTriggerCenterRawX,
+                triggerCenterRawY = sessionTriggerCenterRawY,
             )
             val triggerMode = sessionSettings.resolvedTriggerMode(
                 sessionSide,

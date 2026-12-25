@@ -2196,7 +2196,7 @@
     <string name="float_ball_pick_clear_selection_on_copy">مسح التحديد بعد النسخ</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">عندما يُبقي النسخُ اللوحةَ مفتوحة، يُمسح التحديد الحالي لتختار النص التالي فورًا</string>
     <string name="float_ball_pick_barcode_first">تفضيل المسح في منطقة النص</string>
-    <string name="float_ball_pick_barcode_first_desc">عند الحصول على رمز QR فقط: اعرض نتيجة المسح أولاً</string>
+    <string name="float_ball_pick_barcode_first_desc">اعرض نتائج المسح أولاً عند اكتشاف رمز QR أو رمز شريطي</string>
     <string name="float_ball_pick_haptic_enabled">اهتزاز اللوحة</string>
     <string name="float_ball_pick_haptic_enabled_desc">اهتزاز خفيف عند النسخ الناجح وعند تحديد الكلمات في وضع النقر على الكلمات</string>
     <string name="float_ball_drag_pick_enabled">التقاط النص عند سحب الكرة</string>

@@ -928,9 +928,10 @@ object FloatBallPickResultPanel {
             session.textState?.value = ocrText
             session.activeTextState?.value = ocrText
         }
-        initialTextMode?.let { mode ->
-            session.textModeState?.value = mode
-            updateWindowFocusableForMode(mode)
+        // 扫码优先时，延迟的 OCR 只补充识别结果，保留用户当前的编辑模式。
+        if (!barcodeFirst && initialTextMode != null) {
+            session.textModeState?.value = initialTextMode
+            updateWindowFocusableForMode(initialTextMode)
         }
         PickPerf.mark("panel_ocr_updated", "len=${ocrText.length}")
     }

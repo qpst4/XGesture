@@ -192,11 +192,13 @@ class ActionExecutor(
         anchorRawY: Float? = null,
         continueTouch: Boolean = false,
         panelSide: PanelSide? = null,
-        // 悬浮球手势的「手指按下位置」；只有悬浮球手势派发会传，其它入口为 null。
+        // 悬浮球和边缘手势的按下点。
         gestureTouchDownRawX: Float? = null,
         gestureTouchDownRawY: Float? = null,
         // 触发方（悬浮球手势）已经震过：启动器浮层开场不再叠第二下。
-        triggerHapticked: Boolean = false
+        triggerHapticked: Boolean = false,
+        triggerCenterRawX: Float? = null,
+        triggerCenterRawY: Float? = null,
     ): Boolean {
         val resolvedSide = panelSide ?: side
         val touchDownAnchor = FloatBallOverlayAnchorPolicy.anchorsAtTouchDown(
@@ -446,12 +448,10 @@ class ActionExecutor(
                         shape = action.shape,
                         manualSectorMask = action.manualSectorMask,
                         anchorMode = action.anchorMode,
-                        // 「按下的位置」锚点：悬浮球手势派发时已带上按下点，这里透传给轮盘；
-                        // 其它入口没有按下点，窗口会退回触发点。
                         touchDownRawX = gestureTouchDownRawX,
                         touchDownRawY = gestureTouchDownRawY,
-                        // 「触钮中心」锚点：本入口是悬浮球手势 / 快捷方式 / 语音等，没有边缘
-                        // 触钮几何，故不传，由窗口按优先级回退到按下点 / 触发点。
+                        triggerCenterRawX = triggerCenterRawX,
+                        triggerCenterRawY = triggerCenterRawY,
                     )
                 }
             }

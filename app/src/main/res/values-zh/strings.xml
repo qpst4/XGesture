@@ -2503,7 +2503,7 @@
     <string name="float_ball_pick_clear_selection_on_copy">复制后清除选择</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">复制后面板保留时，清掉当前选中的文字，方便直接选择下一段</string>
     <string name="float_ball_pick_barcode_first">文本区优先扫码</string>
-    <string name="float_ball_pick_barcode_first_desc">仅获取二维码时：默认先看扫码结果</string>
+    <string name="float_ball_pick_barcode_first_desc">识别到二维码或条码时，优先显示扫码结果</string>
     <string name="float_ball_pick_copy_button_position">复制按钮位置</string>
     <string name="float_ball_pick_copy_button_position_left">左侧</string>
     <string name="float_ball_pick_copy_button_position_right">右侧</string>

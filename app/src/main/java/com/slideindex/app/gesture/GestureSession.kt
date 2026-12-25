@@ -859,12 +859,7 @@ class GestureSession(
                     shape = action.shape,
                     manualSectorMask = action.manualSectorMask,
                     anchorMode = action.anchorMode,
-                    // 「按下的位置」锚点：用本次手势的 DOWN 点，而不是处理动作时的当前位置。
-                    touchDownRawX = sessionTouchDownRawX,
-                    touchDownRawY = sessionTouchDownRawY,
-                    // 「触钮中心」锚点：本次命中触钮的 capture 条带中心。
-                    triggerCenterRawX = sessionTriggerCenterRawX,
-                    triggerCenterRawY = sessionTriggerCenterRawY,
+                    // 外部面板入口只提供本次触发点，不能复用上次边缘手势的坐标。
                 )
             }
             GestureAction.HolographicLauncher -> {
