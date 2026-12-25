@@ -86,6 +86,8 @@ object InjectTextQuickInputWindow {
     private var touchActive = false
 
     private val itemsState = androidx.compose.runtime.mutableStateOf<List<InjectTextEntry>>(emptyList())
+    /** 每个匹配条目本次命中的触发词原文，用于列表里展开 ${match}。 */
+    private val matchTextsState = androidx.compose.runtime.mutableStateOf<Map<String, String>>(emptyMap())
     private val panelState = androidx.compose.runtime.mutableStateOf(InjectTextPanelSettings())
     private var anchorRect: Rect? = null
     private var anchorPackage: String? = null
@@ -95,6 +97,9 @@ object InjectTextQuickInputWindow {
     /** 文本变化的代次：新的一次变化或切应用后，旧的匹配结果不能再弹窗。 */
     @Volatile
     private var checkGeneration = 0L
+    private var watchdog: Runnable? = null
+    private var watchdogMisses = 0
+    private var restoreGeneration = 0
     /** 单线程跑触发词匹配：用户配置的正则若发生回溯，不能卡住无障碍主线程。 */
     private val matchExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "inject-text-trigger-match").apply { isDaemon = true }
@@ -109,6 +114,9 @@ object InjectTextQuickInputWindow {
         val app = context.applicationContext
         // 首次弹窗之前 appContext 还是 null；提前记下来，切应用/IME 的窗口事件才判断得了包名。
         appContext = app
+        val cursor = (context as? AccessibilityService)?.let { svc ->
+            runCatching { ClipboardPasteHelper.focusedEditableSnapshot(svc)?.selectionStart }.getOrNull()
+        } ?: text.length
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingPackage = packageName
         val generation = ++checkGeneration
@@ -122,7 +130,7 @@ object InjectTextQuickInputWindow {
             if (generation != checkGeneration) return@Runnable
             matchExecutor.execute {
                 val entries = InjectTextStore.loadEntries(app)
-                val matches = InjectTextTrigger.matchingEntries(entries, text)
+                val matches = InjectTextTrigger.matchingEntriesAtCursor(entries, text, cursor)
                 mainHandler.post {
                     if (generation != checkGeneration) return@post
                     pendingPackage = null
@@ -132,6 +140,11 @@ object InjectTextQuickInputWindow {
                     }
                     panelState.value = settings
                     itemsState.value = matches
+                    matchTextsState.value = matches.associate { entry ->
+                        val match = InjectTextTrigger.findNearestTriggerBeforeCursor(entry, text, cursor)
+                            ?: InjectTextTrigger.findFirstTriggerMatch(entry, text)
+                        entry.id to match?.text.orEmpty()
+                    }
                     if (composeView == null) {
                         if (fieldRect != null) show(app, fieldRect, packageName)
                     } else {
@@ -177,6 +190,230 @@ object InjectTextQuickInputWindow {
         if (pkg != anchor) dismiss()
     }
 
+    /**
+     * 输入框失焦（焦点移到别的控件/点到屏幕其他地方）时收起快速输入悬浮窗。
+     */
+    fun onViewFocused(packageName: String?, fieldRect: Rect?, isEditable: Boolean) {
+        if (composeView == null) return
+        val pkg = packageName ?: return
+        val app = appContext
+        if (app != null && pkg == app.packageName) return
+        val imePkg = runCatching {
+            android.provider.Settings.Secure.getString(
+                app?.contentResolver,
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+            )?.substringBefore('/')
+        }.getOrNull()
+        if (pkg == imePkg) return
+        val anchorPkg = anchorPackage ?: return
+        if (pkg != anchorPkg) {
+            dismiss()
+            return
+        }
+        val anchor = anchorRect ?: return
+        if (fieldRect == null) {
+            if (!isEditable) dismiss()
+            return
+        }
+        if (!Rect.intersects(fieldRect, anchor)) {
+            dismiss()
+            return
+        }
+        if (!isEditable && fieldRect != anchor) dismiss()
+    }
+
+    /** 应用切回前台时尝试恢复快速输入窗：输入框光标仍停在触发词末尾时重新弹出。 */
+    fun onForegroundChanged(service: AccessibilityService, packageName: String?) {
+        val pkg = packageName ?: return
+        if (composeView != null) return
+        val app = service.applicationContext
+        if (pkg == app.packageName || pkg == service.packageName) return
+        val imePkg = runCatching {
+            android.provider.Settings.Secure.getString(
+                app.contentResolver,
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+            )?.substringBefore('/')
+        }.getOrNull()
+        if (pkg == imePkg) return
+        scheduleRestoreCheck(service, pkg, attempt = 0)
+    }
+
+    /** 焦点落回可编辑输入框时，若光标前恰好是触发词，则恢复悬浮窗。 */
+    fun onFocusedEditable(
+        service: AccessibilityService,
+        packageName: String?,
+        text: String,
+        cursor: Int,
+        fieldRect: Rect?,
+    ) {
+        val pkg = packageName ?: return
+        if (composeView != null) return
+        val app = service.applicationContext
+        if (pkg == app.packageName || pkg == service.packageName) return
+        val imePkg = runCatching {
+            android.provider.Settings.Secure.getString(
+                app.contentResolver,
+                android.provider.Settings.Secure.DEFAULT_INPUT_METHOD,
+            )?.substringBefore('/')
+        }.getOrNull()
+        if (pkg == imePkg) return
+        val settings = InjectTextStore.loadPanelSettings(app)
+        if (!settings.quickInputEnabled) return
+        val entries = InjectTextStore.loadEntries(app)
+        if (InjectTextTrigger.matchingEntriesAtCursor(entries, text, cursor).isEmpty()) return
+        if (fieldRect == null) return
+        onTextChanged(service, pkg, text, fieldRect)
+    }
+
+    private fun scheduleRestoreCheck(
+        service: AccessibilityService,
+        packageName: String,
+        attempt: Int,
+    ) {
+        restoreGeneration++
+        val generation = restoreGeneration
+        mainHandler.postDelayed({
+            if (generation != restoreGeneration || composeView != null) return@postDelayed
+            if (!tryRestoreFocusedTrigger(service, packageName) && attempt < 2) {
+                scheduleRestoreCheck(service, packageName, attempt + 1)
+            }
+        }, if (attempt == 0) 160L else 250L)
+    }
+
+    /**
+     * 延迟到窗口/focus 稳定后再查当前焦点输入框：
+     * 返回 true 表示已处理（无触发词/不可编辑/已请求显示/已切换到别的应用），false 才重试。
+     */
+    private fun tryRestoreFocusedTrigger(
+        service: AccessibilityService,
+        expectedPackage: String,
+    ): Boolean {
+        val app = service.applicationContext
+        val activePkg = runCatching { service.rootInActiveWindow?.packageName?.toString() }
+            .getOrNull()
+        if (activePkg != null && activePkg != expectedPackage) return true
+        val root = runCatching { service.rootInActiveWindow }.getOrNull()
+        val focus = runCatching {
+            root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+        }.getOrNull() ?: return false
+        return try {
+            val cls = focus.className?.toString().orEmpty()
+            val editable = focus.isEditable ||
+                cls.contains("EditText", ignoreCase = true) ||
+                cls.contains("TextInputEditText", ignoreCase = true) ||
+                cls.contains("AutoCompleteTextView", ignoreCase = true) ||
+                cls.contains("SearchAutoComplete", ignoreCase = true)
+            if (!editable || focus.isPassword) return true
+            val rect = Rect()
+            focus.getBoundsInScreen(rect)
+            if (rect.width() <= 0 || rect.height() <= 0) return false
+            val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return false
+            val settings = InjectTextStore.loadPanelSettings(app)
+            if (!settings.quickInputEnabled) return true
+            val entries = InjectTextStore.loadEntries(app)
+            if (InjectTextTrigger.matchingEntriesAtCursor(
+                    entries,
+                    snapshot.text,
+                    snapshot.selectionStart,
+                ).isEmpty()
+            ) return true
+            onTextChanged(service, expectedPackage, snapshot.text, rect)
+            true
+        } finally {
+            focus.recycle()
+        }
+    }
+
+    /** 定时校验：窗口切走、输入框失焦、输入内容不再命中触发词时自动收起（兜底事件丢失）。 */
+    private fun startWatchdog() {
+        watchdog?.let { mainHandler.removeCallbacks(it) }
+        watchdogMisses = 0
+        val runnable = object : Runnable {
+            override fun run() {
+                if (composeView == null) return
+                val service = SlideIndexAccessibilityService.accessibilityInstance()
+                val app = appContext
+                if (service == null || app == null) {
+                    dismiss()
+                    return
+                }
+                val anchor = anchorPackage
+                val activePkg = runCatching { service.rootInActiveWindow?.packageName?.toString() }
+                    .getOrNull()
+                if (activePkg != null && activePkg != app.packageName &&
+                    anchor != null && activePkg != anchor
+                ) {
+                    dismiss()
+                    return
+                }
+                val root = runCatching { service.rootInActiveWindow }.getOrNull()
+                val focus = runCatching {
+                    root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+                }.getOrNull()
+                val cls = focus?.className?.toString().orEmpty()
+                val focusEditable = focus != null && (
+                    focus.isEditable ||
+                        cls.contains("EditText", ignoreCase = true) ||
+                        cls.contains("TextInputEditText", ignoreCase = true) ||
+                        cls.contains("AutoCompleteTextView", ignoreCase = true) ||
+                        cls.contains("SearchAutoComplete", ignoreCase = true)
+                    )
+                if (!focusEditable) {
+                    focus?.recycle()
+                    watchdogMisses++
+                    if (watchdogMisses >= 2) {
+                        dismiss()
+                        return
+                    }
+                    scheduleWatchdog(this)
+                    return
+                }
+                focus?.recycle()
+                watchdogMisses = 0
+                val snapshot = runCatching {
+                    ClipboardPasteHelper.focusedEditableSnapshot(service)
+                }.getOrNull()
+                if (snapshot == null) {
+                    watchdogMisses++
+                    if (watchdogMisses >= 2) {
+                        dismiss()
+                        return
+                    }
+                } else {
+                    val matches = InjectTextTrigger.matchingEntriesAtCursor(
+                        InjectTextStore.loadEntries(app),
+                        snapshot.text,
+                        snapshot.selectionStart,
+                    )
+                    if (matches.isEmpty()) {
+                        dismiss()
+                        return
+                    }
+                }
+                scheduleWatchdog(this)
+            }
+        }
+        watchdog = runnable
+        mainHandler.postDelayed(runnable, 350L)
+    }
+
+    private fun scheduleWatchdog(runnable: Runnable) {
+        if (composeView != null) {
+            watchdog = runnable
+            mainHandler.postDelayed(runnable, 350L)
+        }
+    }
+
+    /** TYPE_WINDOWS_CHANGED 时立即检查当前前台窗口是否还是锚定应用。 */
+    fun onWindowsChanged(service: AccessibilityService) {
+        if (composeView == null) return
+        val anchor = anchorPackage ?: return
+        val app = appContext
+        val activePkg = runCatching { service.rootInActiveWindow?.packageName?.toString() }
+            .getOrNull() ?: return
+        if (activePkg != anchor && (app == null || activePkg != app.packageName)) dismiss()
+    }
+
     fun onServiceDestroyed() {
         dismiss()
     }
@@ -202,6 +439,7 @@ object InjectTextQuickInputWindow {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     QuickInputContent(
                         items = itemsState.value,
+                        matchTexts = matchTextsState.value,
                         settings = panelState.value,
                         onClick = { entry ->
                             pendingItemAction = {
@@ -263,6 +501,7 @@ object InjectTextQuickInputWindow {
         layoutParams = params
         // 首次布局后按「输入框相对位置」重新摆正（含记住的偏移与屏幕边界收拢）。
         view.post { applyAnchorPosition() }
+        startWatchdog()
     }
 
     private fun applyAnchorPosition() {
@@ -435,9 +674,14 @@ object InjectTextQuickInputWindow {
 
     fun dismiss() {
         checkGeneration++
+        restoreGeneration++
+        watchdog?.let { mainHandler.removeCallbacks(it) }
+        watchdog = null
+        watchdogMisses = 0
         pendingItemAction = null
         touchActive = false
         pendingPackage = null
+        matchTextsState.value = emptyMap()
         pendingCheck?.let { mainHandler.removeCallbacks(it) }
         pendingCheck = null
         val view = composeView ?: return
@@ -457,6 +701,7 @@ object InjectTextQuickInputWindow {
 @Composable
 private fun QuickInputContent(
     items: List<InjectTextEntry>,
+    matchTexts: Map<String, String>,
     settings: InjectTextPanelSettings,
     onClick: (InjectTextEntry) -> Unit,
     onLongClick: (InjectTextEntry) -> Unit,
@@ -527,9 +772,13 @@ private fun QuickInputContent(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    val matchText = matchTexts[entry.id].orEmpty()
                     Text(
-                        text = InjectTextPlaceholders.expand(context, entry.name)
-                            .ifBlank { entry.content.take(24) },
+                        text = InjectTextPlaceholders.expand(
+                            context,
+                            entry.name,
+                            match = matchText,
+                        ).ifBlank { entry.content.take(24) },
                         color = contentColor,
                         // 缩放只改窗体/条目宽度，文字字号保持设置值不变。
                         fontSize = settings.quickNameSizeSp.sp,
@@ -538,7 +787,11 @@ private fun QuickInputContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = InjectTextPlaceholders.expand(context, entry.content),
+                        text = InjectTextPlaceholders.expand(
+                            context,
+                            entry.content,
+                            match = matchText,
+                        ),
                         color = mutedColor,
                         fontSize = settings.quickContentSizeSp.sp,
                         lineHeight = (settings.quickContentSizeSp * 1.2f).sp,

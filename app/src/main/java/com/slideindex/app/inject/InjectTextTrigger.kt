@@ -125,6 +125,34 @@ object InjectTextTrigger {
         return null
     }
 
+    /** 快速输入专用：触发词必须恰好结束在光标处。 */
+    fun matchesAtCursor(entry: InjectTextEntry, input: String, cursor: Int): Boolean {
+        if (input.isEmpty()) return false
+        val c = cursor.coerceIn(0, input.length)
+        if (c <= 0) return false
+        val lines = entry.triggerWords.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return false
+        return lines.any { line ->
+            val regex = compiled(line).regex
+            if (regex != null) {
+                regex.findAll(input).any { m ->
+                    m.value.isNotEmpty() && m.range.last + 1 == c
+                }
+            } else {
+                c >= line.length && input.regionMatches(c - line.length, line, 0, line.length)
+            }
+        }
+    }
+
+    fun matchingEntriesAtCursor(
+        entries: List<InjectTextEntry>,
+        input: String,
+        cursor: Int,
+    ): List<InjectTextEntry> {
+        if (input.isEmpty()) return emptyList()
+        return entries.filter { it.triggerWords.isNotBlank() && matchesAtCursor(it, input, cursor) }
+    }
+
     fun matchingEntries(entries: List<InjectTextEntry>, input: String): List<InjectTextEntry> {
         if (input.isEmpty()) return emptyList()
         return entries.filter { it.triggerWords.isNotBlank() && matches(it, input) }
