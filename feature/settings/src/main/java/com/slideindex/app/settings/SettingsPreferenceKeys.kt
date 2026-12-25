@@ -92,6 +92,16 @@ internal object SettingsPreferenceKeys {
     val PANEL_OPACITY = floatPreferencesKey("panel_opacity")
     val TASK_SWITCHER_PANEL_WIDTH_DP = intPreferencesKey("task_switcher_panel_width_dp")
     val TASK_SWITCHER_CLOSE_MODE = intPreferencesKey("task_switcher_close_mode")
+    /** 任务切换器面板相对默认位置的固定水平 / 垂直偏移（dp，-100..100）。 */
+    val TASK_SWITCHER_OFFSET_X_DP = intPreferencesKey("task_switcher_offset_x_dp")
+    val TASK_SWITCHER_OFFSET_Y_DP = intPreferencesKey("task_switcher_offset_y_dp")
+    /** 任务切换器触控光标：是否显示虚拟光标 + 光标放大比例（1.0–5.0）。 */
+    val TASK_SWITCHER_CURSOR_ENABLED = booleanPreferencesKey("task_switcher_cursor_enabled")
+    val TASK_SWITCHER_CURSOR_SCALE = floatPreferencesKey("task_switcher_cursor_scale")
+    /** 光标持续处在收起侧（面板左/右边缘外）多久后收起面板（秒，0–1.5）。 */
+    val TASK_SWITCHER_CURSOR_DISMISS_SEC = floatPreferencesKey("task_switcher_cursor_dismiss_sec")
+    /** 光标持续处在其余面板外侧多久后隐藏光标（秒，0–1.5）。 */
+    val TASK_SWITCHER_CURSOR_CANCEL_SEC = floatPreferencesKey("task_switcher_cursor_cancel_sec")
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val PREVIOUS_APP_MODE = intPreferencesKey("previous_app_mode")
 

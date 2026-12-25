@@ -2496,6 +2496,13 @@
     <string name="task_switcher_panel_width_desc">Default 226dp matches the previous fixed width</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">Close button mode</string>
+    <string name="task_switcher_offset_x_title">Fixed horizontal position</string>
+    <string name="task_switcher_offset_y_title">Fixed vertical position</string>
+    <string name="task_switcher_cursor_title">Touch cursor</string>
+    <string name="task_switcher_cursor_desc">When enabled, a virtual cursor appears in the switcher. Sliding your finger moves the cursor at a magnified ratio, so a short swipe lets you precisely select options farther away.</string>
+    <string name="task_switcher_cursor_scale_title">Cursor magnification</string>
+    <string name="task_switcher_cursor_dismiss_title">Dismiss panel while cursor stays outside panel on trigger side</string>
+    <string name="task_switcher_cursor_cancel_title">Hide cursor while it stays outside the panel on other three sides</string>
     <string name="task_switcher_close_mode_desc">Action when tapping the "X" button on task cards</string>
     <string name="task_switcher_close_mode_dismiss_recents">Dismiss recents card</string>
     <string name="task_switcher_close_mode_force_stop">Force stop only</string>

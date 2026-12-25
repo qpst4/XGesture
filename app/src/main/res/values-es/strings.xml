@@ -5657,6 +5657,13 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="task_switcher_panel_width_desc">El valor predeterminado 226dp coincide con el ancho fijo anterior</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">Modo del botón cerrar</string>
+    <string name="task_switcher_offset_x_title">Posición horizontal fija</string>
+    <string name="task_switcher_offset_y_title">Posición vertical fija</string>
+    <string name="task_switcher_cursor_title">Cursor táctil</string>
+    <string name="task_switcher_cursor_desc">Al activarlo, aparece un cursor virtual en el conmutador. Al deslizar el dedo, el cursor se mueve con una proporción ampliada, de modo que un deslizamiento corto permite seleccionar con precisión opciones más lejanas.</string>
+    <string name="task_switcher_cursor_scale_title">Ampliación del cursor</string>
+    <string name="task_switcher_cursor_dismiss_title">Cerrar el panel si el cursor permanece fuera del panel en el lado de activación</string>
+    <string name="task_switcher_cursor_cancel_title">Ocultar el cursor si permanece fuera del panel en los otros tres lados</string>
     <string name="task_switcher_close_mode_desc">Comportamiento al tocar el botón «X» de la tarjeta de tareas</string>
     <string name="task_switcher_close_mode_dismiss_recents">Descartar la tarjeta de recientes</string>
     <string name="task_switcher_close_mode_force_stop">Solo forzar la detención</string>
