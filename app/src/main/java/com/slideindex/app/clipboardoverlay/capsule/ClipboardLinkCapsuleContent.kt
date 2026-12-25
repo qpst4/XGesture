@@ -12,6 +12,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -326,14 +329,27 @@ private fun CapsuleChipRow(
                     )
                     Spacer(Modifier.width(spacerWidth))
                 } else {
-                    chip.icon?.let { icon ->
+                    val icon = chip.icon
+                    if (icon != null) {
                         Image(
                             bitmap = icon,
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
+                            colorFilter = if (chip.kind == CapsuleChipKind.APP) {
+                                null
+                            } else {
+                                ColorFilter.tint(if (isNight) DARK_TEXT else LIGHT_TEXT)
+                            },
                         )
-                        Spacer(Modifier.width(spacerWidth))
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_clipboard_overlay_open),
+                            contentDescription = null,
+                            tint = if (isNight) DARK_TEXT else LIGHT_TEXT,
+                            modifier = Modifier.size(iconSize),
+                        )
                     }
+                    Spacer(Modifier.width(spacerWidth))
                 }
             }
             if (showText) {

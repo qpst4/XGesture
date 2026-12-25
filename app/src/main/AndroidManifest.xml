@@ -1215,6 +1215,7 @@
             android:name=".widget.component.carrier.CarrierLoginActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
             android:name=".ui.todo.TodoQuickAddActivity"
             android:exported="false"
             android:launchMode="singleTop"
