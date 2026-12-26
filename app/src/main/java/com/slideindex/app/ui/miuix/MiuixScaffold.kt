@@ -5,6 +5,13 @@ package com.slideindex.app.ui.miuix
  * Licensed under GPL-3.0. Modified for com.slideindex.app.
  */
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -38,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -65,6 +73,31 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+/** 侧边栏专用惯性滚动：稳定的指数衰减，松手后平滑减速滑行。 */
+private class GentleSidebarFlingBehavior(
+    private val decay: DecayAnimationSpec<Float>,
+) : FlingBehavior {
+    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+        if (kotlin.math.abs(initialVelocity) < 1f) return 0f
+        var lastValue = 0f
+        var carried = false
+        val state = AnimationState(
+            initialValue = 0f,
+            initialVelocity = initialVelocity * 1.25f,
+        )
+        state.animateDecay(decay) {
+            val delta = value - lastValue
+            lastValue = value
+            if (delta != 0f) {
+                val consumed = scrollBy(delta)
+                if (consumed != 0f) carried = true
+                if (kotlin.math.abs(consumed - delta) > 0.5f) cancelAnimation()
+            }
+        }
+        return if (carried) 0f else initialVelocity
+    }
+}
 
 /** 三个脚手架共用的 Scaffold inset 配置：水平方向交给 `horizontalCutoutPadding()`，避免重复计算。 */
 internal val MiuixScaffoldContentWindowInsets: WindowInsets
@@ -283,6 +316,9 @@ fun MiuixSettingsScreenScaffold(
     /** 外部持有的滚动状态（可拖拽排序的卡片段需要它来定位 from/to 项）。 */
     listState: LazyListState? = null,
     contentTopPadding: Dp = 0.dp,
+    containerColor: Color? = null,
+    imePaddingEnabled: Boolean = true,
+    hideTopBar: Boolean = false,
     /**
      * 自定义滚动内容槽：非空时**不再**创建内部 LazyColumn，由 body 自己承担滚动。
      *
@@ -295,6 +331,18 @@ fun MiuixSettingsScreenScaffold(
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
+    val resolvedSidebarFlingBehavior = if (hideTopBar) {
+        remember {
+            GentleSidebarFlingBehavior(
+                exponentialDecay(
+                    frictionMultiplier = 0.7f,
+                    absVelocityThreshold = 0.5f,
+                ),
+            )
+        }
+    } else {
+        ScrollableDefaults.flingBehavior()
+    }
     val barBackdrop = rememberMiuixBlurBackdrop(enabled = !overlayMode)
     // 同上：把列表这层交给页面级 host。
     PublishPageBackdrop(barBackdrop)
@@ -311,24 +359,31 @@ fun MiuixSettingsScreenScaffold(
         LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
     ) {
         Scaffold(
-        contentWindowInsets = MiuixScaffoldContentWindowInsets,
+        contentWindowInsets = if (hideTopBar) WindowInsets(0, 0, 0, 0)
+        else MiuixScaffoldContentWindowInsets,
+        containerColor = containerColor ?: MiuixTheme.colorScheme.surface,
             modifier = modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .imePadding(),
-            topBar = {
-                MiuixGlassTopBar(
-                    title = title,
-                    scrollBehavior = scrollBehavior,
-                    backdrop = if (overlayMode) null else barBackdrop,
-                    contentUnderBar = contentUnderBar.value,
-                    navigationIcon = {
-                        if (onBack != null) {
-                            MiuixGlassBackNavigationIcon(onBack)
-                        }
-                    },
-                    actions = actions,
-                    bottomContent = bottomContent,
+                .then(
+                    if (hideTopBar) Modifier
+                    else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 )
+                .then(if (imePaddingEnabled) Modifier.imePadding() else Modifier),
+            topBar = {
+                if (!hideTopBar) {
+                    MiuixGlassTopBar(
+                        title = title,
+                        scrollBehavior = scrollBehavior,
+                        backdrop = if (overlayMode) null else barBackdrop,
+                        contentUnderBar = contentUnderBar.value,
+                        navigationIcon = {
+                            if (onBack != null) {
+                                MiuixGlassBackNavigationIcon(onBack)
+                            }
+                        },
+                        actions = actions,
+                        bottomContent = bottomContent,
+                    )
+                }
             },
             floatingActionButton = floatingActionButton,
             bottomBar = bottomBar,
@@ -364,8 +419,12 @@ fun MiuixSettingsScreenScaffold(
                     )
                     .horizontalCutoutPadding()
                     .scrollEndHaptic()
-                    .miuixOverScrollVertical(scrollBehavior)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .then(
+                        if (hideTopBar) Modifier
+                        else Modifier
+                            .miuixOverScrollVertical(scrollBehavior)
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    )
                 val lazyContent: LazyListScope.() -> Unit = {
                     settingsPageHeaderItems(pageHint = pageHint, subtitle = subtitle)
                     content()
@@ -380,6 +439,7 @@ fun MiuixSettingsScreenScaffold(
                         contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
                         overscrollEffect = null,
                         userScrollEnabled = scrollContent,
+                        flingBehavior = resolvedSidebarFlingBehavior,
                         content = lazyContent,
                     )
                 } else {
@@ -389,6 +449,7 @@ fun MiuixSettingsScreenScaffold(
                         contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
                         overscrollEffect = null,
                         userScrollEnabled = scrollContent,
+                        flingBehavior = resolvedSidebarFlingBehavior,
                         content = lazyContent,
                     )
                 }

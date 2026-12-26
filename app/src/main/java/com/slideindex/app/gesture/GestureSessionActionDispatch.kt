@@ -325,7 +325,7 @@ internal fun GestureSession.handleClassifiedGesture(
         // 「移动屏幕」只走持续触发；松手时才分类到这里说明没有拖动阶段，直接收尾。
         GestureAction.MoveScreen -> endSession()
 
-        GestureAction.QuickTodo, GestureAction.TodoRecognize, GestureAction.VoiceTodo -> {
+        GestureAction.QuickTodo, GestureAction.TodoSidebar, GestureAction.TodoRecognize, GestureAction.VoiceTodo -> {
             sessionCallbacks.hapticConfirmLaunch()
             sessionActionExecutor.execute(
                 action,

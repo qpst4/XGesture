@@ -7314,6 +7314,8 @@
     <string name="custom_widget_remove_item">項目を削除</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
+    <string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
+    <string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>

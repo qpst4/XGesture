@@ -42,9 +42,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +70,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.ReorderableItem
@@ -82,6 +86,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -135,6 +144,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.CornerRadius
@@ -211,8 +221,17 @@ fun TodoScreen(
     onBack: () -> Unit,
     onOpenNotificationSettings: () -> Unit = {},
     onOpenTodoPreferences: () -> Unit = {},
+    sidebarMode: Boolean = false,
+    sidebarBackgroundArgb: Int? = null,
+    sidebarTagsSearchAtBottom: Boolean = false,
+    sidebarWidthPercent: Float = 92f,
+    sidebarBlurActive: Boolean = false,
+    sidebarImeInset: androidx.compose.ui.unit.Dp = 0.dp,
+    sidebarBottomBackgroundAlpha: Float = 0.97f,
+    sidebarBottomBlurRadiusDp: Float = 0f,
 ) {
     val context = LocalContext.current
+    val bottomHazeState = remember { HazeState() }
     var items by remember { mutableStateOf(TodoStore.loadItems(context)) }
     var tags by remember { mutableStateOf(TodoStore.loadTags(context)) }
     var selectedTagId by remember { mutableStateOf<String?>(null) }
@@ -452,7 +471,7 @@ fun TodoScreen(
             isSyncingCalendar = false
             result.fold(
                 onSuccess = { synced ->
-                    if (synced.total > 0) {
+                    if (!sidebarMode && synced.total > 0) {
                         Toast.makeText(
                             context,
                             context.getString(
@@ -553,53 +572,75 @@ fun TodoScreen(
             add(stringResource(R.string.todo_setting_sort_prefix) + sortLabel)
         }
     }.joinToString(" · ")
+    val sidebarControlsAtBottom = sidebarMode && sidebarTagsSearchAtBottom
 
     CompositionLocalProvider(
         LocalTodoPriorityColors provides priorityColorScheme,
         LocalTodoShowItemDateTime provides todoPrefs.showItemDateTime,
     ) {
-    PullToRefreshBox(
-        isRefreshing = isSyncingCalendar,
-        onRefresh = { requestCalendarSync() },
-        modifier = Modifier.fillMaxSize(),
+    val pageContent: @Composable () -> Unit = {
+    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (sidebarMode) Modifier.hazeSource(bottomHazeState) else Modifier),
     ) {
     SettingsScreenScaffold(
-        title = stringResource(R.string.todo_title),
-        onBack = onBack,
+        modifier = Modifier.fillMaxSize(),
+        title = if (sidebarMode) "" else stringResource(R.string.todo_title),
+        onBack = if (sidebarMode) null else onBack,
+        containerColor = if (sidebarMode) {
+            val base = Color(sidebarBackgroundArgb ?: 0xFFFFFFFF.toInt())
+            if (sidebarBlurActive) {
+                base.copy(alpha = base.alpha.coerceAtMost(0.72f))
+            } else {
+                base
+            }
+        } else {
+            null
+        },
+        imePaddingEnabled = !sidebarMode,
+        hideTopBar = sidebarMode,
+        scrollContent = true,
+        contentTopPadding = if (sidebarMode) 48.dp else 0.dp,
         actions = {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clickable(onClick = onOpenNotificationSettings),
-                contentAlignment = Alignment.Center,
-            ) {
-                SymbolsIcon(
-                    name = "Notifications",
-                    contentDescription = stringResource(R.string.todo_notification_settings_title),
-                    modifier = Modifier.size(20.dp),
+            if (!sidebarMode) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable(onClick = onOpenNotificationSettings),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SymbolsIcon(
+                        name = "Notifications",
+                        contentDescription = stringResource(R.string.todo_notification_settings_title),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clickable(onClick = onOpenTodoPreferences),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SymbolsIcon(
+                        name = "Settings",
+                        contentDescription = stringResource(R.string.todo_preferences_title),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                TodoViewSwitcher(
+                    view = view,
+                    onViewChange = updateView,
+                    modifier = Modifier.align(Alignment.CenterVertically),
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clickable(onClick = onOpenTodoPreferences),
-                contentAlignment = Alignment.Center,
-            ) {
-                SymbolsIcon(
-                    name = "Settings",
-                    contentDescription = stringResource(R.string.todo_preferences_title),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            TodoViewSwitcher(
-                view = view,
-                onViewChange = updateView,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = openNew) {
-                SymbolsIcon("Add", contentDescription = stringResource(R.string.todo_new))
+            if (!sidebarMode) {
+                FloatingActionButton(onClick = openNew) {
+                    SymbolsIcon("Add", contentDescription = stringResource(R.string.todo_new))
+                }
             }
         },
         bottomBar = {
@@ -712,6 +753,7 @@ fun TodoScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -733,40 +775,27 @@ fun TodoScreen(
                 }
             }
         }
-        if (view != TodoView.QUADRANT) {
-            item(key = "todo-tags") {
-                TodoTagsRow(
-                    items = items,
-                    tags = visibleTags,
-                    selectedTagId = selectedTagId,
-                    onSelectTag = { selectedTagId = it },
-                    onManageTags = { showTagManager = true },
+        if (!sidebarControlsAtBottom) {
+            if (view != TodoView.QUADRANT) {
+                item(key = "todo-tags") {
+                    TodoTagsRow(
+                        items = items,
+                        tags = visibleTags,
+                        selectedTagId = selectedTagId,
+                        onSelectTag = { selectedTagId = it },
+                        onManageTags = { showTagManager = true },
+                    )
+                }
+            }
+            item(key = "todo-search") {
+                TodoSearchRow(
+                    query = query,
+                    onQueryChange = { query = it },
+                    showAdd = sidebarMode,
+                    onAdd = openNew,
+                    onFilterClick = { showManage = true },
                 )
             }
-        }
-        item(key = "todo-search") {
-            MiuixLabeledTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = stringResource(R.string.todo_search_hint),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                trailingIcon = {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clickable { showManage = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        SymbolsIcon(
-                            name = "FilterList",
-                            contentDescription = stringResource(R.string.todo_filter),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                },
-            )
         }
         if (settingSummary.isNotBlank()) {
             item(key = "todo-settings-summary") {
@@ -989,6 +1018,12 @@ fun TodoScreen(
                         todoPrefs = next
                         TodoStore.savePreferences(context, next)
                     },
+                    weekMode = todoPrefs.calendarWeekMode,
+                    onWeekModeChange = { value ->
+                        val next = todoPrefs.copy(calendarWeekMode = value)
+                        todoPrefs = next
+                        TodoStore.savePreferences(context, next)
+                    },
                     onMonthChange = { month = it },
                     onSelectDate = { selectedDate = it },
                     onItemClick = openEdit,
@@ -1020,7 +1055,14 @@ fun TodoScreen(
                         else TodoReminderScheduler.schedule(context, target)
                         items = TodoStore.loadItems(context)
                     },
-                    modifier = Modifier.fillParentMaxHeight(0.58f),
+                    modifier = if (sidebarMode) {
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                    } else {
+                        Modifier.fillParentMaxHeight(0.58f)
+                    },
+                    vertical = sidebarMode,
                 )
             }
         }
@@ -1039,9 +1081,10 @@ fun TodoScreen(
                     color = MiuixTheme.colorScheme.onSurfaceSecondary,
                     modifier = Modifier.weight(1f),
                 )
-                MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.More.at(305f),
+                SymbolsIcon(
+                    name = if (showCompleted) "ExpandLess" else "ExpandMore",
                     contentDescription = stringResource(R.string.todo_completed, completed.size),
+                    modifier = Modifier.size(18.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                 )
             }
@@ -1094,7 +1137,7 @@ fun TodoScreen(
                             modifier = Modifier.weight(1f),
                         )
                         SymbolsIcon(
-                            name = if (showUndated) "ExpandMore" else "ExpandLess",
+                            name = if (showUndated) "ExpandLess" else "ExpandMore",
                             modifier = Modifier.size(18.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                         )
@@ -1132,8 +1175,97 @@ fun TodoScreen(
                 }
             }
         }
-        item(key = "todo-bottom") { Spacer(Modifier.height(24.dp)) }
+        item(key = "todo-bottom") {
+            Spacer(Modifier.height(if (sidebarControlsAtBottom) 280.dp else 24.dp))
+        }
     }
+    }
+    if (sidebarMode) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            TodoViewTabs(
+                view = view,
+                onViewChange = updateView,
+                widthPercent = sidebarWidthPercent,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .heightIn(min = 48.dp),
+            )
+        }
+    }
+    if (sidebarControlsAtBottom) {
+        val bottomShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+        val bottomAlpha = sidebarBottomBackgroundAlpha.coerceIn(0f, 1f)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(bottomShape),
+        ) {
+            if (sidebarBottomBlurRadiusDp > 0f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .hazeEffect(
+                            state = bottomHazeState,
+                            style = HazeDefaults.style(
+                                backgroundColor = Color.Transparent,
+                                tint = HazeTint(
+                                    MiuixTheme.colorScheme.surface.copy(alpha = bottomAlpha),
+                                ),
+                                blurRadius = sidebarBottomBlurRadiusDp.dp,
+                                noiseFactor = 0f,
+                            ),
+                        ),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            MiuixTheme.colorScheme.surface.copy(alpha = bottomAlpha),
+                            bottomShape,
+                        ),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 8.dp + sidebarImeInset),
+            ) {
+                TodoTagsRow(
+                    items = items,
+                    tags = visibleTags,
+                    selectedTagId = selectedTagId,
+                    onSelectTag = { selectedTagId = it },
+                    onManageTags = { showTagManager = true },
+                    wrap = true,
+                )
+                TodoSearchRow(
+                    query = query,
+                    onQueryChange = { query = it },
+                    showAdd = true,
+                    onAdd = openNew,
+                    onFilterClick = { showManage = true },
+                )
+            }
+        }
+    }
+    }
+    }
+    if (sidebarMode) {
+        pageContent()
+    } else {
+        PullToRefreshBox(
+            isRefreshing = isSyncingCalendar,
+            onRefresh = { requestCalendarSync() },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            pageContent()
+        }
     }
     }
 
@@ -1540,6 +1672,7 @@ private fun rememberTodoImeBottomDp(): Dp {
     return (bottomPx.value / density).dp
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TodoTagsRow(
     items: List<TodoItem>,
@@ -1547,43 +1680,36 @@ private fun TodoTagsRow(
     selectedTagId: String?,
     onSelectTag: (String?) -> Unit,
     onManageTags: () -> Unit,
+    wrap: Boolean = false,
 ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 44.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val allCount = items.count { !it.completed }
+    val allCount = items.count { !it.completed }
+    val chips: @Composable () -> Unit = {
+        FilterChip(
+            selected = selectedTagId == null,
+            onClick = { onSelectTag(null) },
+            label = {
+                Text(
+                    if (allCount > 0) stringResource(R.string.todo_filter_all) + " $allCount"
+                    else stringResource(R.string.todo_filter_all),
+                )
+            },
+        )
+        tags.forEach { tag ->
+            val count = items.count { !it.completed && tag.id in it.tagIds }
             FilterChip(
-                selected = selectedTagId == null,
-                onClick = { onSelectTag(null) },
+                selected = selectedTagId == tag.id,
+                onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
                 label = {
-                    Text(
-                        if (allCount > 0) stringResource(R.string.todo_filter_all) + " $allCount"
-                        else stringResource(R.string.todo_filter_all),
-                    )
+                    Text(if (count > 0) "${tag.name} $count" else tag.name)
                 },
             )
-            tags.forEach { tag ->
-                val count = items.count { !it.completed && tag.id in it.tagIds }
-                FilterChip(
-                    selected = selectedTagId == tag.id,
-                    onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
-                    label = {
-                        Text(if (count > 0) "${tag.name} $count" else tag.name)
-                    },
-                )
-            }
         }
+    }
+    val manageButton: @Composable () -> Unit = {
         Box(
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 12.dp)
                 .size(28.dp)
+                .clip(CircleShape)
                 .clickable(onClick = onManageTags),
             contentAlignment = Alignment.Center,
         ) {
@@ -1593,6 +1719,38 @@ private fun TodoTagsRow(
                 tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
+        }
+    }
+    if (wrap) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            chips()
+            manageButton()
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 44.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                chips()
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 12.dp),
+            ) {
+                manageButton()
+            }
         }
     }
 }
@@ -1808,62 +1966,64 @@ private fun TodoRow(
                 }
             }
             val remind = item.remindAtEpochMs
-            if (remind != null) {
+            if (remind != null || tagNames.isNotEmpty() || showItemDateTime) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 30.dp, top = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (overdue) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .border(1.dp, MiuixTheme.colorScheme.error.copy(alpha = 0.6f), RoundedCornerShape(50))
-                                .clickable { showPostpone = !showPostpone }
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SymbolsIcon(
-                                name = "Schedule",
-                                modifier = Modifier.size(13.dp),
-                                tint = MiuixTheme.colorScheme.error,
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = reminderText(remind),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.error,
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .border(
-                                    1.dp,
-                                    MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.35f),
-                                    RoundedCornerShape(50),
+                    if (remind != null) {
+                        if (overdue) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .border(1.dp, MiuixTheme.colorScheme.error.copy(alpha = 0.6f), RoundedCornerShape(50))
+                                    .clickable { showPostpone = !showPostpone }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SymbolsIcon(
+                                    name = "Schedule",
+                                    modifier = Modifier.size(13.dp),
+                                    tint = MiuixTheme.colorScheme.error,
                                 )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SymbolsIcon(
-                                name = "Schedule",
-                                modifier = Modifier.size(13.dp),
-                                tint = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = reminderText(remind),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                                textDecoration = if (item.completed) TextDecoration.LineThrough else null,
-                            )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = reminderText(remind),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.error,
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .border(
+                                        1.dp,
+                                        MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.35f),
+                                        RoundedCornerShape(50),
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SymbolsIcon(
+                                    name = "Schedule",
+                                    modifier = Modifier.size(13.dp),
+                                    tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = reminderText(remind),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                    textDecoration = if (item.completed) TextDecoration.LineThrough else null,
+                                )
+                            }
                         }
                     }
                     if (tagNames.isNotEmpty()) {
-                        Spacer(Modifier.width(6.dp))
+                        if (remind != null) Spacer(Modifier.width(6.dp))
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 170.dp)
@@ -1917,38 +2077,6 @@ private fun TodoRow(
                             )
                         }
                     }
-                }
-            }
-            if (remind == null && tagNames.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 30.dp, top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        tagNames.forEach { name -> TodoTagBadge(name) }
-                    }
-                }
-            }
-            if (showItemDateTime && remind == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 30.dp, top = 4.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Text(
-                        text = createdAtText,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
                 }
             }
         }
@@ -3070,8 +3198,14 @@ internal fun TodoEditorSheet(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                     ToolbarIcon(
                         selected = false,
                         icon = "Image",
@@ -3125,7 +3259,6 @@ internal fun TodoEditorSheet(
                             if (wasSelected && next.isEmpty()) restoreInput() else toolbarInteraction()
                         },
                     )
-                    Spacer(Modifier.weight(1f))
                     TodoPinToggle(
                         pinned = current.pinned,
                         onClick = { onDraftChange(current.copy(pinned = !current.pinned)) },
@@ -3154,40 +3287,21 @@ internal fun TodoEditorSheet(
                             }
                         }
                     }
-                    if (current.imagePaths.isNotEmpty()) {
-                        Spacer(Modifier.width(3.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(enabled = !aiRecognizing) { recognizeImageForTodo() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (aiRecognizing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = stringResource(R.string.todo_ai_image_filled),
-                                    tint = MiuixTheme.colorScheme.primary,
-                                    modifier = Modifier.size(21.dp),
-                                )
-                            }
-                        }
-                    }
-                    if (draftText.isNotBlank()) {
+                    if (current.imagePaths.isNotEmpty() || draftText.isNotBlank()) {
+                        val recognizeImage = current.imagePaths.isNotEmpty()
+                        val recognizing = if (recognizeImage) aiRecognizing else aiTextRecognizing
                         Spacer(Modifier.width(3.dp))
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .clickable(enabled = !aiTextRecognizing) { recognizeTextForTodo() }
+                                .clickable(enabled = !recognizing) {
+                                    if (recognizeImage) recognizeImageForTodo()
+                                    else recognizeTextForTodo()
+                                }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (aiTextRecognizing) {
+                            if (recognizing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
@@ -3195,7 +3309,10 @@ internal fun TodoEditorSheet(
                             } else {
                                 Icon(
                                     imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = stringResource(R.string.todo_ai_text_action),
+                                    contentDescription = stringResource(
+                                        if (recognizeImage) R.string.todo_ai_image_filled
+                                        else R.string.todo_ai_text_action,
+                                    ),
                                     tint = MiuixTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -3208,7 +3325,8 @@ internal fun TodoEditorSheet(
                             )
                         }
                     }
-                    Spacer(Modifier.width(3.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
                     TodoSaveButton(onClick = onSave, modifier = Modifier.padding(end = 8.dp))
                 }
                 Box(
@@ -3321,6 +3439,116 @@ internal fun TodoEditorSheet(
                 decorFitsSystemWindows = false,
             ),
         ) { editorContent() }
+    }
+}
+
+@Composable
+private fun TodoViewTabs(
+    view: TodoView,
+    onViewChange: (TodoView) -> Unit,
+    widthPercent: Float = 92f,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf(
+        TodoView.LIST to R.string.todo_view_list,
+        TodoView.TIMELINE to R.string.todo_view_timeline,
+        TodoView.CALENDAR to R.string.todo_view_calendar,
+        TodoView.QUADRANT to R.string.todo_view_quadrant,
+    )
+    val panelWidth = LocalConfiguration.current.screenWidthDp.dp * (widthPercent / 100f)
+    val tabsWidth = (panelWidth - 24.dp).coerceAtLeast(1.dp)
+    Row(
+        modifier = modifier.width(tabsWidth),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, titleRes) ->
+            val selected = view == value
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (selected) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.surfaceContainer,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.55f)
+                        else MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .clickable { onViewChange(value) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = if (selected) MiuixTheme.colorScheme.onPrimary
+                    else MiuixTheme.colorScheme.onSurfaceSecondary,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    showAdd: Boolean,
+    onAdd: () -> Unit,
+    onFilterClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (showAdd) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    .clickable(onClick = onAdd),
+                contentAlignment = Alignment.Center,
+            ) {
+                SymbolsIcon(
+                    name = "Add",
+                    contentDescription = stringResource(R.string.todo_new),
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            MiuixLabeledTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = stringResource(R.string.todo_search_hint),
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable(onClick = onFilterClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SymbolsIcon(
+                            name = "FilterList",
+                            contentDescription = stringResource(R.string.todo_filter),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -4192,6 +4420,8 @@ private fun TodoCalendarView(
     items: List<TodoItem>,
     showLunar: Boolean,
     onShowLunarChange: (Boolean) -> Unit,
+    weekMode: Boolean,
+    onWeekModeChange: (Boolean) -> Unit,
     onMonthChange: (YearMonth) -> Unit,
     onSelectDate: (LocalDate?) -> Unit,
     onItemClick: (TodoItem) -> Unit,
@@ -4199,7 +4429,6 @@ private fun TodoCalendarView(
     onRemindChange: (TodoItem, Long) -> Unit,
     onSubtaskToggle: (TodoItem, String) -> Unit,
 ) {
-    var weekMode by remember { mutableStateOf(false) }
     val anchor = selectedDate ?: LocalDate.now()
     val weekStart = anchor.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val weekEnd = weekStart.plusDays(6)
@@ -4227,40 +4456,94 @@ private fun TodoCalendarView(
     }
     var dragAmount by remember { mutableStateOf(0f) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 4.dp)
-                    .clip(RoundedCornerShape(50))
-                    .clickable { onShowLunarChange(!showLunar) }
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                SymbolsIcon(
-                    name = if (showLunar) "Visibility" else "VisibilityOff",
-                    contentDescription = stringResource(
-                        if (showLunar) R.string.todo_calendar_hide_lunar
-                        else R.string.todo_calendar_show_lunar,
-                    ),
-                    modifier = Modifier.size(18.dp),
-                    tint = if (showLunar) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurfaceSecondary,
-                )
-                Text(
-                    text = stringResource(R.string.todo_calendar_lunar_label),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = if (showLunar) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurfaceSecondary,
-                )
+                Row(
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable { onShowLunarChange(!showLunar) }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SymbolsIcon(
+                        name = if (showLunar) "Visibility" else "VisibilityOff",
+                        contentDescription = stringResource(
+                            if (showLunar) R.string.todo_calendar_hide_lunar
+                            else R.string.todo_calendar_show_lunar,
+                        ),
+                        modifier = Modifier.size(18.dp),
+                        tint = if (showLunar) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurfaceSecondary,
+                    )
+                    Text(
+                        text = stringResource(R.string.todo_calendar_lunar_label),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = if (showLunar) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurfaceSecondary,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.padding(end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val today = LocalDate.now()
+                    if (selectedDate != null && selectedDate != today) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.18f))
+                                .clickable {
+                                    onMonthChange(YearMonth.from(today))
+                                    onSelectDate(today)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.todo_today_short),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.primary,
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MiuixTheme.colorScheme.surfaceContainer)
+                            .clickable { onWeekModeChange(!weekMode) }
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(if (weekMode) R.string.todo_calendar_month else R.string.todo_calendar_week),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        SymbolsIcon(
+                            name = "ExpandMore",
+                            modifier = Modifier
+                                .size(18.dp)
+                                .rotate(modeIconRotation),
+                            tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        )
+                    }
+                }
             }
             Row(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CalendarNavButton(icon = "KeyboardArrowLeft", onClick = { goPrev() })
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(
                     text = if (weekMode) {
                         "${weekStart.monthValue}/${weekStart.dayOfMonth} - ${weekEnd.monthValue}/${weekEnd.dayOfMonth}"
@@ -4269,58 +4552,12 @@ private fun TodoCalendarView(
                     },
                     style = MiuixTheme.textStyles.title3,
                     color = MiuixTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
                 CalendarNavButton(icon = "KeyboardArrowRight", onClick = { goNext() })
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val today = LocalDate.now()
-                if (selectedDate != null && selectedDate != today) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.18f))
-                            .clickable {
-                                onMonthChange(YearMonth.from(today))
-                                onSelectDate(today)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.todo_today_short),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary,
-                        )
-                    }
-                    Spacer(Modifier.width(6.dp))
-                }
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MiuixTheme.colorScheme.surfaceContainer)
-                        .clickable { weekMode = !weekMode }
-                        .padding(horizontal = 13.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(if (weekMode) R.string.todo_calendar_month else R.string.todo_calendar_week),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    SymbolsIcon(
-                        name = "ExpandMore",
-                        modifier = Modifier
-                            .size(18.dp)
-                            .rotate(modeIconRotation),
-                        tint = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
-                }
             }
         }
         val weekdayLabels = listOf(
@@ -4582,6 +4819,7 @@ private fun TodoQuadrantView(
     onAdd: (TodoPriority) -> Unit,
     onToggle: (TodoItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
     val labels = mapOf(
         TodoPriority.URGENT_IMPORTANT to stringResource(R.string.todo_quadrant_now),
@@ -4605,19 +4843,24 @@ private fun TodoQuadrantView(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        priorities.chunked(2).forEach { row ->
+        val rows = if (vertical) priorities.chunked(1) else priorities.chunked(2)
+        rows.forEach { row ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .then(
+                        if (vertical) Modifier else Modifier.weight(1f),
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 row.forEach { priority ->
                     val list = items.filter { it.priority == priority }
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
+                        modifier = (if (vertical) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.weight(1f).fillMaxHeight()
+                        })
                             .background(
                                 if (LocalTodoPriorityColors.current.enabled) {
                                     priorityColor(priority).copy(alpha = 0.07f)
@@ -4666,24 +4909,21 @@ private fun TodoQuadrantView(
                                 .height(1.dp)
                                 .background(priorityColor(priority).copy(alpha = 0.25f)),
                         )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                        if (vertical) {
                             if (list.isEmpty()) {
                                 Text(
                                     text = subtitles[priority].orEmpty(),
                                     style = MiuixTheme.textStyles.footnote2,
                                     color = MiuixTheme.colorScheme.onSurfaceSecondary,
                                     textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
                                 )
                             } else {
                                 Column(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(rememberScrollState())
+                                        .fillMaxWidth()
                                         .padding(top = 4.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
@@ -4693,6 +4933,38 @@ private fun TodoQuadrantView(
                                             onClick = { onClick(item) },
                                             onToggle = { checked -> onToggle(item, checked) },
                                         )
+                                    }
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (list.isEmpty()) {
+                                    Text(
+                                        text = subtitles[priority].orEmpty(),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                } else {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(rememberScrollState())
+                                            .padding(top = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        list.forEach { item ->
+                                            QuadrantTodoRow(
+                                                item = item,
+                                                onClick = { onClick(item) },
+                                                onToggle = { checked -> onToggle(item, checked) },
+                                            )
+                                        }
                                     }
                                 }
                             }

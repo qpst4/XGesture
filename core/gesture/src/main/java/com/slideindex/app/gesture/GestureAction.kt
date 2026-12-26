@@ -411,6 +411,9 @@ enum class GestureActionType(val id: Int) {
     /** 「快速记待办」：直接打开待办页的新建待办悬浮窗。 */
     QUICK_TODO(174),
 
+    /** 「待办侧边栏」：从屏幕侧边打开待办面板。 */
+    TODO_SIDEBAR(175),
+
     /** 「待办识别」：识别屏幕文字并按规则/AI 场景新建待办。 */
     TODO_RECOGNIZE(172),
 
@@ -1260,6 +1263,11 @@ sealed class GestureAction {
         override val payload = ""
     }
 
+    data object TodoSidebar : GestureAction() {
+        override val type = GestureActionType.TODO_SIDEBAR
+        override val payload = ""
+    }
+
     data object TodoRecognize : GestureAction() {
         override val type = GestureActionType.TODO_RECOGNIZE
         override val payload = ""
@@ -2019,6 +2027,7 @@ sealed class GestureAction {
                 GestureActionType.OPEN_STASH_PANEL -> StashPanel
                 GestureActionType.PIN_COLLAGE -> PinCollage
                 GestureActionType.QUICK_TODO -> QuickTodo
+                GestureActionType.TODO_SIDEBAR -> TodoSidebar
                 GestureActionType.TODO_RECOGNIZE -> TodoRecognize
                 GestureActionType.VOICE_TODO -> VoiceTodo
                 GestureActionType.OPEN_CLIPBOARD_PANEL -> ClipboardPanel

@@ -581,6 +581,10 @@ class ActionExecutor(
                 context.startActivity(intent)
                 true
             }
+            GestureAction.TodoSidebar -> {
+                com.slideindex.app.ui.todo.TodoSidebarActivity.launch(context)
+                true
+            }
             GestureAction.VoiceTodo -> {
                 val intent = Intent(
                     context,

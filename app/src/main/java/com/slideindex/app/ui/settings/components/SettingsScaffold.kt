@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -81,6 +82,9 @@ fun SettingsScreenScaffold(
      * （见 [MiuixSettingsScreenScaffold] 的 `body`）。此时 `content` 不生效。
      */
     body: (@Composable (PaddingValues) -> Unit)? = null,
+    containerColor: Color? = null,
+    imePaddingEnabled: Boolean = true,
+    hideTopBar: Boolean = false,
     content: LazyListScope.() -> Unit = {},
 ) {
     if (embedded) {
@@ -103,6 +107,9 @@ fun SettingsScreenScaffold(
         listState = listState,
         contentTopPadding = contentTopPadding,
         body = body,
+        containerColor = containerColor,
+        imePaddingEnabled = imePaddingEnabled,
+        hideTopBar = hideTopBar,
         content = content,
     )
 }

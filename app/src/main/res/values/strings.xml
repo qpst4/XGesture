@@ -7328,6 +7328,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="custom_widget_remove_item">Remove item</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
+    <string name="gesture_action_todo_sidebar">To-do sidebar</string>
+    <string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>

@@ -164,6 +164,26 @@ object TodoStore {
             filter = runCatching { TodoFilter.valueOf(p.getString("pref_filter", TodoFilter.ALL.name) ?: TodoFilter.ALL.name) }
                 .getOrDefault(TodoFilter.ALL),
             calendarShowLunar = p.getBoolean("pref_calendar_show_lunar", false),
+            calendarWeekMode = p.getBoolean("pref_calendar_week_mode", false),
+            sidebarWidthPercent = p.getFloat("pref_sidebar_width_percent", 92f)
+                .coerceIn(40f, 96f),
+            sidebarBackgroundArgb = p.getInt("pref_sidebar_bg_argb", 0xFFFFFFFF.toInt()),
+            sidebarTagsSearchAtBottom = p.getBoolean("pref_sidebar_tags_search_bottom", false),
+            sidebarTopInsetDp = p.getInt("pref_sidebar_top_inset_dp", 0).coerceIn(0, 160),
+            sidebarBottomInsetDp = p.getInt("pref_sidebar_bottom_inset_dp", 0).coerceIn(0, 160),
+            sidebarBlurEnabled = p.getBoolean("pref_sidebar_blur_enabled", false),
+            sidebarBlurScope = runCatching {
+                TodoSidebarBlurScope.valueOf(
+                    p.getString("pref_sidebar_blur_scope", TodoSidebarBlurScope.SCREEN.name)
+                        ?: TodoSidebarBlurScope.SCREEN.name,
+                )
+            }.getOrDefault(TodoSidebarBlurScope.SCREEN),
+            sidebarBlurRadiusDp = p.getFloat("pref_sidebar_blur_radius_dp", 28f)
+                .coerceIn(1f, 64f),
+            sidebarBottomBackgroundAlpha = p.getFloat("pref_sidebar_bottom_bg_alpha", 0.97f)
+                .coerceIn(0f, 1f),
+            sidebarBottomBlurRadiusDp = p.getFloat("pref_sidebar_bottom_blur_radius_dp", 0f)
+                .coerceIn(0f, 64f),
         )
     }
 
@@ -184,6 +204,17 @@ object TodoStore {
             .putString("pref_sort", value.sort.name)
             .putString("pref_filter", value.filter.name)
             .putBoolean("pref_calendar_show_lunar", value.calendarShowLunar)
+            .putBoolean("pref_calendar_week_mode", value.calendarWeekMode)
+            .putFloat("pref_sidebar_width_percent", value.sidebarWidthPercent)
+            .putInt("pref_sidebar_bg_argb", value.sidebarBackgroundArgb)
+            .putBoolean("pref_sidebar_tags_search_bottom", value.sidebarTagsSearchAtBottom)
+            .putInt("pref_sidebar_top_inset_dp", value.sidebarTopInsetDp)
+            .putInt("pref_sidebar_bottom_inset_dp", value.sidebarBottomInsetDp)
+            .putBoolean("pref_sidebar_blur_enabled", value.sidebarBlurEnabled)
+            .putString("pref_sidebar_blur_scope", value.sidebarBlurScope.name)
+            .putFloat("pref_sidebar_blur_radius_dp", value.sidebarBlurRadiusDp)
+            .putFloat("pref_sidebar_bottom_bg_alpha", value.sidebarBottomBackgroundAlpha)
+            .putFloat("pref_sidebar_bottom_blur_radius_dp", value.sidebarBottomBlurRadiusDp)
             .apply()
     }
 

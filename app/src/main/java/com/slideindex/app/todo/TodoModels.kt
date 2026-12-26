@@ -6,6 +6,9 @@ enum class TodoRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, EVERY_3_DAYS }
 
 enum class TodoView { LIST, TIMELINE, CALENDAR, QUADRANT }
 
+/** 待办侧边栏毛玻璃的作用范围。 */
+enum class TodoSidebarBlurScope { SCREEN, SIDEBAR }
+
 enum class TodoSort { DEFAULT, REMINDER, MANUAL }
 
 enum class TodoFilter { ALL, DUE_TODAY, OVERDUE, WITH_REMINDER, WITH_IMAGE, UNCATEGORIZED }
@@ -98,6 +101,18 @@ data class TodoPreferences(
     val sort: TodoSort = TodoSort.DEFAULT,
     val filter: TodoFilter = TodoFilter.ALL,
     val calendarShowLunar: Boolean = false,
+    val calendarWeekMode: Boolean = false,
+    /** 待办侧边栏设置（只影响侧边栏窗口布局）。 */
+    val sidebarWidthPercent: Float = 92f,
+    val sidebarBackgroundArgb: Int = 0xFFFFFFFF.toInt(),
+    val sidebarTagsSearchAtBottom: Boolean = false,
+    val sidebarTopInsetDp: Int = 0,
+    val sidebarBottomInsetDp: Int = 0,
+    val sidebarBlurEnabled: Boolean = false,
+    val sidebarBlurScope: TodoSidebarBlurScope = TodoSidebarBlurScope.SCREEN,
+    val sidebarBlurRadiusDp: Float = 28f,
+    val sidebarBottomBackgroundAlpha: Float = 0.97f,
+    val sidebarBottomBlurRadiusDp: Float = 0f,
 ) {
     fun colorFor(priority: TodoPriority): Long = when (priority) {
         TodoPriority.URGENT_IMPORTANT -> colorNow

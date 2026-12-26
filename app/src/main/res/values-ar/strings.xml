@@ -7319,6 +7319,8 @@ RAM</string>
     <string name="custom_widget_remove_item">إزالة العنصر</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
+    <string name="gesture_action_todo_sidebar">شريط المهام الجانبي</string>
+    <string name="gesture_action_todo_sidebar_desc">فتح قائمة المهام في لوحة جانبية</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>

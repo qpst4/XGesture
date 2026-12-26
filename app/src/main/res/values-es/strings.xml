@@ -7327,6 +7327,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_view_all">Ver todo</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
+    <string name="gesture_action_todo_sidebar">Barra lateral de tareas</string>
+    <string name="gesture_action_todo_sidebar_desc">Abrir la lista de tareas en un panel lateral</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>

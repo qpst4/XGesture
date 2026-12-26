@@ -148,6 +148,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(onBack = { ctx.navigateBack() })
     }
 
+    hiltEntry<AppNavKey.TodoSidebarSettings> {
+        com.slideindex.app.ui.todo.TodoSidebarSettingsScreen(onBack = { ctx.navigateBack() })
+    }
+
     hiltEntry<AppNavKey.InjectTextSettings> {
         com.slideindex.app.ui.inject.InjectTextSettingsScreen(
             onBack = { ctx.navigateBack() },
@@ -1063,6 +1067,7 @@ internal fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (ty
     GestureActionType.FREEZER_PANEL -> AppNavKey.ExtensionFreezer
     GestureActionType.OPEN_STASH_PANEL -> AppNavKey.StashPanelSettings
     GestureActionType.TODO_RECOGNIZE -> AppNavKey.TodoRecognitionSettings
+    GestureActionType.TODO_SIDEBAR -> AppNavKey.TodoSidebarSettings
     GestureActionType.OPEN_CLIPBOARD_PANEL,
     GestureActionType.CLIPBOARD_PICK,
     GestureActionType.CLIPBOARD_PASTE,

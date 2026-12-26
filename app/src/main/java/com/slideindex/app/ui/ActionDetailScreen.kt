@@ -147,7 +147,11 @@ fun ActionDetailScreen(
     val circleToSearchModuleSettingsTitle = stringResource(R.string.circle_to_search_module_settings)
     val cycleRotationTitle = stringResource(R.string.cycle_input_method_rotation_title)
     val cycleRotationTip = stringResource(R.string.cycle_input_method_rotation_tip)
-    val openSettingsTitle = stringResource(R.string.action_center_open_settings)
+    val openSettingsTitle = if (entry.type == GestureActionType.TODO_SIDEBAR) {
+        stringResource(R.string.todo_sidebar_settings_title)
+    } else {
+        stringResource(R.string.action_center_open_settings)
+    }
     val settingsDesc = stringResource(R.string.action_center_settings_desc)
     val deeplinkTitle = stringResource(R.string.action_center_deeplink)
     val runLabel = stringResource(R.string.action_center_test)

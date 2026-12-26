@@ -7340,6 +7340,8 @@ RAM</string>
     <string name="custom_widget_remove_item">移除此项</string>
     <string name="gesture_action_quick_todo">快速记待办</string>
     <string name="gesture_action_quick_todo_desc">打开新建待办悬浮窗</string>
+    <string name="gesture_action_todo_sidebar">待办侧边栏</string>
+    <string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
     <string name="gesture_action_todo_recognize">待办识别</string>
     <string name="gesture_action_todo_recognize_desc">识别屏幕中的日程与待办并新建待办</string>
     <string name="float_ball_pick_bar_todo">待办</string>

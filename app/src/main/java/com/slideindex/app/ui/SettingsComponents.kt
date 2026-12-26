@@ -2,6 +2,7 @@ package com.slideindex.app.ui
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -52,6 +53,9 @@ fun SettingsScreenScaffold(
     fabInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** 顶栏与第一张卡之间的额外间距，见 [com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults]。 */
     contentTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    containerColor: Color? = null,
+    imePaddingEnabled: Boolean = true,
+    hideTopBar: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) = SettingsScreenScaffoldImpl(
     title = title,
@@ -67,6 +71,9 @@ fun SettingsScreenScaffold(
     embeddedContentPadding = embeddedContentPadding,
     fabInset = fabInset,
     contentTopPadding = contentTopPadding,
+    containerColor = containerColor,
+    imePaddingEnabled = imePaddingEnabled,
+    hideTopBar = hideTopBar,
     content = content,
 )
 
