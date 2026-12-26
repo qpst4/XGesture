@@ -129,7 +129,6 @@ private const val NOTIFICATION_CENTER_WINDOW_MS = 24L * 60L * 60L * 1000L
 
 private val NotificationCenterAccent = Color(0xFF4C6EF5)
 private val NotificationCenterRowShape = RoundedCornerShape(14.dp)
-private val NotificationCenterOuterShape = RoundedCornerShape(20.dp)
 
 /** 两段式的两张卡（列表卡 / 底部栏卡）统一圆角。 */
 private val NotificationCenterPanelShape = RoundedCornerShape(20.dp)
@@ -424,6 +423,7 @@ fun NotificationCenterCard(
             materialOpacityFactor = materialOpacityFactor,
         )
     }
+    val outerShape = componentFloatCardShape(20.dp)
 
     // 面板宿主是普通 ComposeView（没有 @AndroidEntryPoint），拿不到 @Inject 构造的仓库；
     // 从 application 的 Hilt EntryPoint 取，取不到就退回空数据而不是让卡片崩掉。
@@ -691,7 +691,7 @@ fun NotificationCenterCard(
         R.plurals.notification_center_subtitle, visibleEntries.size, visibleEntries.size,
     )
 
-    Box(modifier = modifier.fillMaxSize().clip(NotificationCenterOuterShape)) {
+    Box(modifier = modifier.fillMaxSize().clip(outerShape)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -703,7 +703,7 @@ fun NotificationCenterCard(
                     } else {
                         Modifier
                             .background(palette.outerContainer)
-                            .border(1.dp, palette.outerBorder, NotificationCenterOuterShape)
+                            .border(1.dp, palette.outerBorder, outerShape)
                     },
                 )
                 .padding(

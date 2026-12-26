@@ -395,7 +395,7 @@ fun HotNewsCard(
 
     val favoriteIds = remember(favorites) { favorites.mapTo(HashSet()) { it.id } }
 
-    val outerShape = RoundedCornerShape(20.dp)
+    val outerShape = componentFloatCardShape(20.dp)
     val currentRefreshing = currentSource?.let { refreshingIds[it.id] == true } ?: false
     val spinTransition = rememberInfiniteTransition(label = "hotNewsRefreshSpin")
     val spinAngle by spinTransition.animateFloat(

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,11 +98,12 @@ fun CustomWidgetComponentCard(
     } else {
         Color.Transparent
     }
+    val cardShape = componentFloatCardShape(22.dp)
 
     Column(
         modifier = modifier
             .then(if (scrollable) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-            .then(if (embeddedInPanel) Modifier else Modifier.clip(RoundedCornerShape(22.dp)))
+            .then(if (embeddedInPanel) Modifier else Modifier.clip(cardShape))
             .background(backgroundColor)
             .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             // 面板内嵌入时外层卡片已按「列数×行数」占满格子，内部必须零边距，

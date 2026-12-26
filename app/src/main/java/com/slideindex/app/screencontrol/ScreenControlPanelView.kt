@@ -86,6 +86,9 @@ internal class ScreenControlPanelView(
     private val density = resources.displayMetrics.density
     private val themeColors = OverlayPanelTheme.colors(context)
     private val isDarkTheme = OverlayPanelTheme.isDarkTheme(context)
+    /** 面板外轮廓圆角；与毛玻璃/前景层使用同一份全局卡片圆角。 */
+    private var panelCornerRadiusPx =
+        OverlayMaterialSpec.fromContext(context).cornerRadiusPx(density)
 
     private val content: LinearLayout
     private val header: FrameLayout
@@ -103,7 +106,7 @@ internal class ScreenControlPanelView(
                 if (minimized) {
                     outline.setOval(0, 0, view.width, view.height)
                 } else {
-                    outline.setRoundRect(0, 0, view.width, view.height, 18f * density)
+                    outline.setRoundRect(0, 0, view.width, view.height, panelCornerRadiusPx)
                 }
             }
         }
@@ -176,14 +179,18 @@ internal class ScreenControlPanelView(
             },
         )
 
-        resizeHandle = ResizeHandleView(context, object : ResizeListener {
-            override fun onStart() = listener.onResizeStart()
-            override fun onResize(dx: Float, dy: Float) = listener.onResize(dx, dy)
-            override fun onEnd() = listener.onResizeEnd()
-        })
+        resizeHandle = ResizeHandleView(
+            context,
+            object : ResizeListener {
+                override fun onStart() = listener.onResizeStart()
+                override fun onResize(dx: Float, dy: Float) = listener.onResize(dx, dy)
+                override fun onEnd() = listener.onResizeEnd()
+            },
+            cornerRadiusProvider = { panelCornerRadiusPx },
+        )
         addView(
             resizeHandle,
-            LayoutParams(dp(24f), dp(24f)).apply {
+            LayoutParams(resizeHandleSizePx(), resizeHandleSizePx()).apply {
                 gravity = Gravity.BOTTOM or Gravity.END
                 setMargins(0, 0, 0, 0)
             },
@@ -213,6 +220,19 @@ internal class ScreenControlPanelView(
     private fun applyPanelBackground() {
         val spec = OverlayMaterialSpec.fromContext(context)
         val isDark = OverlayPanelTheme.isDarkTheme(context)
+        val corner = spec.cornerRadiusPx(density)
+        if (panelCornerRadiusPx != corner) {
+            panelCornerRadiusPx = corner
+            invalidateOutline()
+        }
+        val handleSize = resizeHandleSizePx()
+        resizeHandle.layoutParams?.let { lp ->
+            if (lp.width != handleSize || lp.height != handleSize) {
+                lp.width = handleSize
+                lp.height = handleSize
+                resizeHandle.layoutParams = lp
+            }
+        }
         if (minimized) {
             if (!blurEnabled) {
                 background = ballBackground()
@@ -251,7 +271,6 @@ internal class ScreenControlPanelView(
             return
         }
         background = null
-        val corner = spec.cornerRadiusPx(density)
         setupBackgroundBlur(
             view = this,
             cornerRadiusPx = corner,
@@ -435,18 +454,24 @@ internal class ScreenControlPanelView(
             // 1. 最外层微暗灰轮廓（0.5dp 偏移），保证纯白底色下轮廓清晰立体
             val outerInset = panelOuterShadowPaint.strokeWidth / 2f
             panelBorderRect.set(outerInset, outerInset, width - outerInset, height - outerInset)
-            canvas.drawRoundRect(panelBorderRect, 18f * density, 18f * density, panelOuterShadowPaint)
+            canvas.drawRoundRect(
+                panelBorderRect,
+                panelCornerRadiusPx,
+                panelCornerRadiusPx,
+                panelOuterShadowPaint,
+            )
 
             // 2. 内沿高光白反光边
             val inset = panelBorderPaint.strokeWidth / 2f + 0.5f * density
             panelBorderRect.set(inset, inset, width - inset, height - inset)
-            canvas.drawRoundRect(panelBorderRect, 17.5f * density, 17.5f * density, panelBorderPaint)
+            val innerCorner = (panelCornerRadiusPx - 0.5f * density).coerceAtLeast(0f)
+            canvas.drawRoundRect(panelBorderRect, innerCorner, innerCorner, panelBorderPaint)
         }
     }
 
     private fun panelBackground(): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = 18f * density
+        cornerRadius = panelCornerRadiusPx
         setColor(withAlpha(themeColors.panelBackground, if (blurEnabled) 175 else 248))
         setStroke(
             (1f * density).roundToInt(),
@@ -588,6 +613,10 @@ internal class ScreenControlPanelView(
         (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
     private fun dp(value: Float): Int = (value * density).roundToInt()
+
+    /** 右下角缩放弧手柄要能完整容纳当前圆角的 90° 弧线。 */
+    private fun resizeHandleSizePx(): Int =
+        maxOf(dp(30f), (panelCornerRadiusPx + 12f * density).roundToInt())
 
     private inner class HeaderDragListener : OnTouchListener {
         private var lastRawX = 0f
@@ -864,6 +893,7 @@ internal class ScreenControlPanelView(
     private class ResizeHandleView(
         context: Context,
         private val listener: ResizeListener,
+        private val cornerRadiusProvider: () -> Float,
     ) : View(context) {
 
         private var startRawX = 0f
@@ -914,7 +944,7 @@ internal class ScreenControlPanelView(
                 strokeWidth = lineWidth
                 strokeCap = Paint.Cap.ROUND
             }
-            val cornerR = 18f * density
+            val cornerR = cornerRadiusProvider()
             val cx = width - cornerR
             val cy = height - cornerR
             val r = cornerR - lineWidth / 2f - 0.85f * density
