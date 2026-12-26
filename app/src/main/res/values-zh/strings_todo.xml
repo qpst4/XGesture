@@ -254,4 +254,16 @@
     <string name="todo_show_item_datetime_sub">在每个条目右下方显示创建日期时间</string>
     <string name="todo_ai_image_filled">已根据图片补充待办信息</string>
     <string name="todo_ai_audio_filled">已从录音识别并补充待办</string>
+    <string name="todo_calendar_syncing">正在同步日历…</string>
+    <string name="todo_calendar_sync_done">已同步 %1$d 条日历事件</string>
+    <string name="todo_calendar_sync_failed">日历同步失败：%1$s</string>
+    <string name="todo_calendar_permission_denied">未授予日历权限，无法同步</string>
+    <string name="todo_calendar_sync_off_hint">日历同步已关闭，开启后显示日历事件</string>
+    <string name="todo_calendar_sync_enable">开启</string>
+    <string name="todo_calendar_sync_range_title">同步范围</string>
+    <string name="todo_calendar_range_latest_1">最近1条</string>
+    <string name="todo_calendar_range_latest_3">最近3条</string>
+    <string name="todo_calendar_range_latest_5">最近5条</string>
+    <string name="todo_calendar_range_month_1">最近1月</string>
+    <string name="todo_calendar_range_month_3">最近3月</string>
 </resources>

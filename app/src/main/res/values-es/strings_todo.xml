@@ -254,4 +254,16 @@ New line for notes...</string>
     <string name="todo_show_item_datetime_sub">Show creation time at the bottom-right of each to-do</string>
     <string name="todo_ai_image_filled">AI filled the to-do from the image</string>
     <string name="todo_ai_audio_filled">Recognized the recording and filled the to-do</string>
+    <string name="todo_calendar_syncing">Sincronizando calendario…</string>
+    <string name="todo_calendar_sync_done">Se sincronizaron %1$d eventos del calendario</string>
+    <string name="todo_calendar_sync_failed">Error al sincronizar el calendario: %1$s</string>
+    <string name="todo_calendar_permission_denied">Se necesita permiso del calendario para sincronizar</string>
+    <string name="todo_calendar_sync_off_hint">La sincronización del calendario está desactivada. Actívala para ver los eventos.</string>
+    <string name="todo_calendar_sync_enable">Activar</string>
+    <string name="todo_calendar_sync_range_title">Rango de sincronización</string>
+    <string name="todo_calendar_range_latest_1">Último 1</string>
+    <string name="todo_calendar_range_latest_3">Últimos 3</string>
+    <string name="todo_calendar_range_latest_5">Últimos 5</string>
+    <string name="todo_calendar_range_month_1">Próximo mes</string>
+    <string name="todo_calendar_range_month_3">Próximos 3 meses</string>
 </resources>

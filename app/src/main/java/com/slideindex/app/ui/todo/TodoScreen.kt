@@ -53,6 +53,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -156,6 +158,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
+import com.slideindex.app.todo.TodoCalendarSync
 import com.slideindex.app.todo.TodoFilter
 import com.slideindex.app.todo.TodoItem
 import com.slideindex.app.todo.TodoPriority
@@ -195,7 +198,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TodoScreen(
     onBack: () -> Unit,
@@ -209,12 +212,12 @@ fun TodoScreen(
     var query by remember { mutableStateOf("") }
     var showCompleted by remember { mutableStateOf(false) }
     var showTagFilters by remember { mutableStateOf(true) }
-    var view by remember { mutableStateOf(TodoView.LIST) }
-    var sort by remember { mutableStateOf(TodoSort.DEFAULT) }
-    var filter by remember { mutableStateOf(TodoFilter.ALL) }
+    var todoPrefs by remember { mutableStateOf(TodoStore.loadPreferences(context)) }
+    var view by remember { mutableStateOf(todoPrefs.view) }
+    var sort by remember { mutableStateOf(todoPrefs.sort) }
+    var filter by remember { mutableStateOf(todoPrefs.filter) }
     var showManage by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
-    var todoPrefs by remember { mutableStateOf(TodoStore.loadPreferences(context)) }
     var draft by remember { mutableStateOf<TodoItem?>(null) }
     var draftText by remember { mutableStateOf("") }
     var subtaskInput by remember { mutableStateOf("") }
@@ -237,7 +240,11 @@ fun TodoScreen(
     LifecycleResumeEffect(Unit) {
         items = TodoStore.loadItems(context)
         tags = TodoStore.loadTags(context)
-        todoPrefs = TodoStore.loadPreferences(context)
+        val freshPrefs = TodoStore.loadPreferences(context)
+        todoPrefs = freshPrefs
+        view = freshPrefs.view
+        sort = freshPrefs.sort
+        filter = freshPrefs.filter
         onPauseOrDispose { }
     }
 
@@ -294,13 +301,19 @@ fun TodoScreen(
         Toast.makeText(context, context.getString(R.string.todo_exported), Toast.LENGTH_SHORT).show()
     }
 
-    val tagNameOf: (String) -> String = { id -> tags.firstOrNull { it.id == id }?.name.orEmpty() }
+    // 日历标签始终保留；关闭同步时只隐藏日历条目，并在点击该标签时提示开启同步。
+    val visibleTags = tags
+    val tagNameOf: (String) -> String = { id -> visibleTags.firstOrNull { it.id == id }?.name.orEmpty() }
     val selectedTagName = selectedTagId?.let(tagNameOf)
     val today = LocalDate.now()
     val now = System.currentTimeMillis()
 
-    val loaded = remember(items, selectedTagId, query, filter, sort) {
+    val loaded = remember(items, selectedTagId, query, filter, sort, todoPrefs.calendarSync) {
         items.filter { item ->
+            if (!todoPrefs.calendarSync && item.calendarEventId != null) return@filter false
+            if (item.calendarEventId != null &&
+                item.calendarEventEndEpochMs?.let { it < now } == true
+            ) return@filter false
             val matchesTag = selectedTagId == null || selectedTagId in item.tagIds
             val matchesQuery = query.isBlank() ||
                 item.title.contains(query, ignoreCase = true) ||
@@ -338,6 +351,7 @@ fun TodoScreen(
     val active = loaded.filterNot { it.completed }
     val completed = loaded.filter { it.completed }
     val overdueAll = items.filter {
+        if (!todoPrefs.calendarSync && it.calendarEventId != null) return@filter false
         !it.completed && it.remindAtEpochMs?.let { at -> at < System.currentTimeMillis() } == true
     }
     val selectionMode = selectedIds.isNotEmpty()
@@ -375,6 +389,8 @@ fun TodoScreen(
             title = "",
             priority = priority ?: TodoPriority.IMPORTANT_NOT_URGENT,
             remindAtEpochMs = calendarRemind,
+            // 先选了标签筛选再新建时，沿用当前标签，工具栏标签按钮随非空 tagIds 自动高亮。
+            tagIds = listOfNotNull(selectedTagId?.takeIf { id -> visibleTags.any { it.id == id } }),
         )
         draftText = ""
         subtaskInput = ""
@@ -410,6 +426,74 @@ fun TodoScreen(
         }
     }
 
+    // ---------- 系统日历同步 ----------
+    val todoScope = rememberCoroutineScope()
+    var isSyncingCalendar by remember { mutableStateOf(false) }
+    var pendingCalendarPermission by remember { mutableStateOf(false) }
+    val runCalendarSync: () -> Unit = {
+        todoScope.launch {
+            isSyncingCalendar = true
+            val result = runCatching { TodoCalendarSync.sync(context) }
+            items = TodoStore.loadItems(context)
+            isSyncingCalendar = false
+            result.fold(
+                onSuccess = { synced ->
+                    if (synced.total > 0) {
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                R.string.todo_calendar_sync_done,
+                                synced.imported + synced.updated,
+                            ),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                onFailure = { error ->
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            R.string.todo_calendar_sync_failed,
+                            error.message ?: error.javaClass.simpleName,
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+        }
+    }
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            runCalendarSync()
+        } else {
+            isSyncingCalendar = false
+            if (pendingCalendarPermission) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.todo_calendar_permission_denied),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            pendingCalendarPermission = false
+        }
+    }
+    val requestCalendarSync: () -> Unit = {
+        if (!isSyncingCalendar) {
+            if (TodoCalendarSync.hasPermission(context)) {
+                runCalendarSync()
+            } else {
+                pendingCalendarPermission = true
+                isSyncingCalendar = true
+                calendarPermissionLauncher.launch(TodoCalendarSync.PERMISSION)
+            }
+        }
+    }
+    LaunchedEffect(todoPrefs.calendarSync, todoPrefs.calendarSyncRange) {
+        if (todoPrefs.calendarSync) requestCalendarSync()
+    }
+
     val priorityColorScheme = TodoPriorityColorScheme(
         enabled = todoPrefs.itemBackgroundColorEnabled,
         colors = mapOf(
@@ -422,6 +506,11 @@ fun TodoScreen(
     CompositionLocalProvider(
         LocalTodoPriorityColors provides priorityColorScheme,
         LocalTodoShowItemDateTime provides todoPrefs.showItemDateTime,
+    ) {
+    PullToRefreshBox(
+        isRefreshing = isSyncingCalendar,
+        onRefresh = { requestCalendarSync() },
+        modifier = Modifier.fillMaxSize(),
     ) {
     SettingsScreenScaffold(
         title = stringResource(R.string.todo_title),
@@ -515,6 +604,58 @@ fun TodoScreen(
             }
         },
     ) {
+        if (isSyncingCalendar) {
+            item(key = "todo-calendar-syncing") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Text(
+                        text = stringResource(R.string.todo_calendar_syncing),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        if (selectedTagId == TodoCalendarSync.CALENDAR_TAG_ID && !todoPrefs.calendarSync) {
+            item(key = "todo-calendar-sync-off") {
+                CardSegment(
+                    isFirst = true,
+                    isLast = true,
+                    insidePadding = PaddingValues(0.dp),
+                    outerHorizontalPadding = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenTodoPreferences)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.todo_calendar_sync_off_hint),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(R.string.todo_calendar_sync_enable),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
         if (view == TodoView.QUADRANT) {
             item(key = "todo-quadrant-chips") {
                 Row(
@@ -545,7 +686,7 @@ fun TodoScreen(
             item(key = "todo-tags") {
                 TodoTagsRow(
                     items = items,
-                    tags = tags,
+                    tags = visibleTags,
                     selectedTagId = selectedTagId,
                     onSelectTag = { selectedTagId = it },
                     onManageTags = { showTagManager = true },
@@ -612,7 +753,7 @@ fun TodoScreen(
                 item(key = "todo-tags") {
                     TodoTagsRow(
                         items = items,
-                        tags = tags,
+                        tags = visibleTags,
                         selectedTagId = selectedTagId,
                         onSelectTag = { selectedTagId = it },
                         onManageTags = { showTagManager = true },
@@ -841,6 +982,7 @@ fun TodoScreen(
         item(key = "todo-bottom") { Spacer(Modifier.height(24.dp)) }
     }
     }
+    }
 
     // ---------- 视图与管理弹层 ----------
     TodoManageSheet(
@@ -850,9 +992,24 @@ fun TodoScreen(
         filter = filter,
         completedCount = completed.size,
         onDismiss = { showManage = false },
-        onViewChange = { view = it },
-        onSortChange = { sort = it },
-        onFilterChange = { filter = it },
+        onViewChange = { value ->
+            view = value
+            val next = todoPrefs.copy(view = value)
+            todoPrefs = next
+            TodoStore.savePreferences(context, next)
+        },
+        onSortChange = { value ->
+            sort = value
+            val next = todoPrefs.copy(sort = value)
+            todoPrefs = next
+            TodoStore.savePreferences(context, next)
+        },
+        onFilterChange = { value ->
+            filter = value
+            val next = todoPrefs.copy(filter = value)
+            todoPrefs = next
+            TodoStore.savePreferences(context, next)
+        },
         onCleanOldCompleted = {
             TodoStore.clearCompletedBefore(context, System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000)
             items = TodoStore.loadItems(context)
@@ -885,7 +1042,7 @@ fun TodoScreen(
         draft = draft,
         draftText = draftText,
         subtaskInput = subtaskInput,
-        tags = tags,
+        tags = visibleTags,
         slots = slots,
         onDraftTextChange = { draftText = it },
         onSubtaskInputChange = { subtaskInput = it },
@@ -969,7 +1126,7 @@ fun TodoScreen(
 
     TodoTagManagerSheet(
         show = showTagManager,
-        tags = tags,
+        tags = visibleTags,
         onDismiss = { showTagManager = false },
         onAddTag = {
             editingTag = null

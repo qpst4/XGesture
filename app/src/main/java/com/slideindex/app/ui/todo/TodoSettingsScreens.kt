@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -45,6 +46,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.slideindex.app.R
+import com.slideindex.app.todo.TodoCalendarSyncRange
 import com.slideindex.app.todo.TodoNotificationSettings
 import com.slideindex.app.todo.TodoNotificationStyle
 import com.slideindex.app.todo.TodoPreferences
@@ -91,6 +93,41 @@ fun TodoPreferencesScreen(onBack: () -> Unit) {
                         checked = prefs.calendarSync,
                         onCheckedChange = { update(prefs.copy(calendarSync = it)) },
                     )
+                    if (prefs.calendarSync) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.todo_calendar_sync_range_title),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                            )
+                            val ranges = listOf(
+                                TodoCalendarSyncRange.LATEST_1 to R.string.todo_calendar_range_latest_1,
+                                TodoCalendarSyncRange.LATEST_3 to R.string.todo_calendar_range_latest_3,
+                                TodoCalendarSyncRange.LATEST_5 to R.string.todo_calendar_range_latest_5,
+                                TodoCalendarSyncRange.MONTH_1 to R.string.todo_calendar_range_month_1,
+                                TodoCalendarSyncRange.MONTH_3 to R.string.todo_calendar_range_month_3,
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                ranges.forEach { (range, label) ->
+                                    FilterChip(
+                                        selected = prefs.calendarSyncRange == range,
+                                        onClick = {
+                                            update(prefs.copy(calendarSyncRange = range))
+                                        },
+                                        label = { Text(stringResource(label)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     SwitchPreference(
                         title = stringResource(R.string.todo_delete_sync),
                         summary = stringResource(R.string.todo_delete_sync_sub),
@@ -333,6 +370,7 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
                         style = settings.style,
                         onSelect = { update(settings.copy(style = it)) },
                     )
+                    if (settings.style == TodoNotificationStyle.SUPER_ISLAND) {
                     Text(
                         text = stringResource(R.string.todo_notify_style_hint),
                         style = MiuixTheme.textStyles.footnote2,
@@ -400,6 +438,7 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
                         checked = settings.diagnosticLog,
                         onCheckedChange = { update(settings.copy(diagnosticLog = it)) },
                     )
+                    }
                 }
             }
         }

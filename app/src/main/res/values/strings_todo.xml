@@ -254,4 +254,16 @@ New line for notes...</string>
     <string name="todo_show_item_datetime_sub">Show creation time at the bottom-right of each to-do</string>
     <string name="todo_ai_image_filled">AI filled the to-do from the image</string>
     <string name="todo_ai_audio_filled">Recognized the recording and filled the to-do</string>
+    <string name="todo_calendar_syncing">Syncing calendar…</string>
+    <string name="todo_calendar_sync_done">Synced %1$d calendar events</string>
+    <string name="todo_calendar_sync_failed">Calendar sync failed: %1$s</string>
+    <string name="todo_calendar_permission_denied">Calendar permission is required to sync</string>
+    <string name="todo_calendar_sync_off_hint">Calendar sync is off. Turn it on to show calendar events.</string>
+    <string name="todo_calendar_sync_enable">Turn on</string>
+    <string name="todo_calendar_sync_range_title">Sync range</string>
+    <string name="todo_calendar_range_latest_1">Latest 1</string>
+    <string name="todo_calendar_range_latest_3">Latest 3</string>
+    <string name="todo_calendar_range_latest_5">Latest 5</string>
+    <string name="todo_calendar_range_month_1">Next month</string>
+    <string name="todo_calendar_range_month_3">Next 3 months</string>
 </resources>

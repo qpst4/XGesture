@@ -254,4 +254,16 @@ New line for notes...</string>
     <string name="todo_show_item_datetime_sub">Show creation time at the bottom-right of each to-do</string>
     <string name="todo_ai_image_filled">AI filled the to-do from the image</string>
     <string name="todo_ai_audio_filled">Recognized the recording and filled the to-do</string>
+    <string name="todo_calendar_syncing">جارٍ مزامنة التقويم…</string>
+    <string name="todo_calendar_sync_done">تمت مزامنة %1$d حدثًا في التقويم</string>
+    <string name="todo_calendar_sync_failed">فشلت مزامنة التقويم: %1$s</string>
+    <string name="todo_calendar_permission_denied">يلزم إذن التقويم للمزامنة</string>
+    <string name="todo_calendar_sync_off_hint">مزامنة التقويم متوقفة. شغّلها لعرض أحداث التقويم.</string>
+    <string name="todo_calendar_sync_enable">تشغيل</string>
+    <string name="todo_calendar_sync_range_title">نطاق المزامنة</string>
+    <string name="todo_calendar_range_latest_1">الأحدث 1</string>
+    <string name="todo_calendar_range_latest_3">الأحدث 3</string>
+    <string name="todo_calendar_range_latest_5">الأحدث 5</string>
+    <string name="todo_calendar_range_month_1">الشهر القادم</string>
+    <string name="todo_calendar_range_month_3">الأشهر الثلاثة القادمة</string>
 </resources>

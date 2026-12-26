@@ -145,6 +145,9 @@ object TodoStore {
         }.getOrDefault(TodoShareMode.EDIT)
         TodoPreferences(
             calendarSync = p.getBoolean("pref_calendar_sync", true),
+            calendarSyncRange = TodoCalendarSyncRange.fromId(
+                p.getString("pref_calendar_sync_range", null),
+            ),
             deleteSync = p.getBoolean("pref_delete_sync", true),
             completeSync = p.getBoolean("pref_complete_sync", true),
             shareMode = share,
@@ -154,12 +157,19 @@ object TodoStore {
             colorPlan = p.getLong("pref_color_plan", 0xFF5B8DEF),
             colorSoon = p.getLong("pref_color_soon", 0xFFE6A23C),
             colorLater = p.getLong("pref_color_later", 0xFF9AA4B2),
+            view = runCatching { TodoView.valueOf(p.getString("pref_view", TodoView.LIST.name) ?: TodoView.LIST.name) }
+                .getOrDefault(TodoView.LIST),
+            sort = runCatching { TodoSort.valueOf(p.getString("pref_sort", TodoSort.DEFAULT.name) ?: TodoSort.DEFAULT.name) }
+                .getOrDefault(TodoSort.DEFAULT),
+            filter = runCatching { TodoFilter.valueOf(p.getString("pref_filter", TodoFilter.ALL.name) ?: TodoFilter.ALL.name) }
+                .getOrDefault(TodoFilter.ALL),
         )
     }
 
     fun savePreferences(context: Context, value: TodoPreferences) {
         prefs(context).edit()
             .putBoolean("pref_calendar_sync", value.calendarSync)
+            .putString("pref_calendar_sync_range", value.calendarSyncRange.id)
             .putBoolean("pref_delete_sync", value.deleteSync)
             .putBoolean("pref_complete_sync", value.completeSync)
             .putString("pref_share_mode", value.shareMode.name)
@@ -169,6 +179,9 @@ object TodoStore {
             .putLong("pref_color_plan", value.colorPlan)
             .putLong("pref_color_soon", value.colorSoon)
             .putLong("pref_color_later", value.colorLater)
+            .putString("pref_view", value.view.name)
+            .putString("pref_sort", value.sort.name)
+            .putString("pref_filter", value.filter.name)
             .apply()
     }
 
@@ -369,6 +382,8 @@ object TodoStore {
         .put("createdAt", item.createdAtEpochMs)
         .put("updatedAt", item.updatedAtEpochMs)
         .put("order", item.order)
+        .put("calendarEventId", item.calendarEventId ?: "")
+        .put("calendarEventEnd", item.calendarEventEndEpochMs ?: -1L)
         .put("subtasks", JSONArray().also { array ->
             item.subtasks.forEach { step ->
                 array.put(
@@ -418,6 +433,8 @@ object TodoStore {
                 obj.optLong("createdAt", System.currentTimeMillis()),
             ),
             order = obj.optInt("order", 0),
+            calendarEventId = obj.optString("calendarEventId").takeIf { it.isNotBlank() },
+            calendarEventEndEpochMs = obj.optLong("calendarEventEnd", -1L).takeIf { it > 0L },
         )
     }
 

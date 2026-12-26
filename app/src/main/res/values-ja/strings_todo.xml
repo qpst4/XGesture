@@ -254,4 +254,16 @@ New line for notes...</string>
     <string name="todo_show_item_datetime_sub">Show creation time at the bottom-right of each to-do</string>
     <string name="todo_ai_image_filled">AI filled the to-do from the image</string>
     <string name="todo_ai_audio_filled">Recognized the recording and filled the to-do</string>
+    <string name="todo_calendar_syncing">カレンダーを同期中…</string>
+    <string name="todo_calendar_sync_done">カレンダーイベントを %1$d 件同期しました</string>
+    <string name="todo_calendar_sync_failed">カレンダーの同期に失敗しました：%1$s</string>
+    <string name="todo_calendar_permission_denied">同期するにはカレンダー権限が必要です</string>
+    <string name="todo_calendar_sync_off_hint">カレンダー同期はオフです。オンにするとカレンダーイベントが表示されます。</string>
+    <string name="todo_calendar_sync_enable">オンにする</string>
+    <string name="todo_calendar_sync_range_title">同期範囲</string>
+    <string name="todo_calendar_range_latest_1">最新1件</string>
+    <string name="todo_calendar_range_latest_3">最新3件</string>
+    <string name="todo_calendar_range_latest_5">最新5件</string>
+    <string name="todo_calendar_range_month_1">今後1か月</string>
+    <string name="todo_calendar_range_month_3">今後3か月</string>
 </resources>

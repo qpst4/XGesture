@@ -41,6 +41,10 @@ data class TodoItem(
     val updatedAtEpochMs: Long = createdAtEpochMs,
     /** 手动排序序号（越小越靠前）。 */
     val order: Int = 0,
+    /** 从系统日历同步来的稳定来源键（eventId + occurrence begin）；空表示普通待办。 */
+    val calendarEventId: String? = null,
+    /** 日历事件结束时间，用于过期后自动移除同步待办。 */
+    val calendarEventEndEpochMs: Long? = null,
 )
 
 enum class TodoSlotKind { RELATIVE, ABSOLUTE }
@@ -61,10 +65,25 @@ data class TodoTimeSlot(
 
 enum class TodoShareMode { SILENT, CAPSULE, EDIT }
 
+/** 系统日历同步范围：最近 N 条即将发生的事件，或未来 N 个月内的事件。 */
+enum class TodoCalendarSyncRange(val id: String) {
+    LATEST_1("latest_1"),
+    LATEST_3("latest_3"),
+    LATEST_5("latest_5"),
+    MONTH_1("month_1"),
+    MONTH_3("month_3");
+
+    companion object {
+        fun fromId(id: String?): TodoCalendarSyncRange =
+            entries.firstOrNull { it.id == id } ?: MONTH_3
+    }
+}
+
 enum class TodoNotificationStyle { STANDARD, LIVE, SUPER_ISLAND }
 
 data class TodoPreferences(
     val calendarSync: Boolean = true,
+    val calendarSyncRange: TodoCalendarSyncRange = TodoCalendarSyncRange.MONTH_3,
     val deleteSync: Boolean = true,
     val completeSync: Boolean = true,
     val shareMode: TodoShareMode = TodoShareMode.EDIT,
@@ -74,6 +93,10 @@ data class TodoPreferences(
     val colorPlan: Long = 0xFF5B8DEF,
     val colorSoon: Long = 0xFFE6A23C,
     val colorLater: Long = 0xFF9AA4B2,
+    /** 待办页“视图与管理”里上次选择的视图/排序/筛选。 */
+    val view: TodoView = TodoView.LIST,
+    val sort: TodoSort = TodoSort.DEFAULT,
+    val filter: TodoFilter = TodoFilter.ALL,
 ) {
     fun colorFor(priority: TodoPriority): Long = when (priority) {
         TodoPriority.URGENT_IMPORTANT -> colorNow
