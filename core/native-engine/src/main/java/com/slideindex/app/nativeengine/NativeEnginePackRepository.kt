@@ -30,7 +30,7 @@ class NativeEnginePackRepository @Inject constructor(
 
     fun manifestFile(packId: String): File = File(packRoot(packId), "manifest.json")
 
-    fun nativeLibDir(packId: String): File = File(packRoot(packId), "lib/$ABI")
+    fun nativeLibDir(packId: String): File = File(packRoot(packId), "lib/${NativeEngineAbi.current()}")
 
     fun assetsRoot(packId: String): File = File(packRoot(packId), "assets")
 
@@ -103,8 +103,4 @@ class NativeEnginePackRepository @Inject constructor(
     }
 
     fun ensurePackDirectory(packId: String): File = packRoot(packId).also { it.mkdirs() }
-
-    private companion object {
-        private const val ABI = "arm64-v8a"
-    }
 }

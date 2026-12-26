@@ -165,8 +165,10 @@ class SystemBridge {
                         val partFile = java.io.File(part)
                         if (part.endsWith(".apk") && partFile.exists()) {
                             val zip = java.util.zip.ZipFile(partFile)
-                            val entry = zip.getEntry("lib/arm64-v8a/libevdev_manager.so")
-                                ?: zip.getEntry("lib/armeabi-v7a/libevdev_manager.so")
+                            val entry = android.os.Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi ->
+                                zip.getEntry("lib/$abi/libevdev_manager.so")
+                            } ?: zip.getEntry("lib/armeabi-v7a/libevdev_manager.so")
+                                ?: zip.getEntry("lib/arm64-v8a/libevdev_manager.so")
                             if (entry != null) {
                                 zip.getInputStream(entry).use { input ->
                                     java.io.FileOutputStream(cacheFile).use { output ->
