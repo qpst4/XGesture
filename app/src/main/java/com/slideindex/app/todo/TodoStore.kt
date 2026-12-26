@@ -163,6 +163,7 @@ object TodoStore {
                 .getOrDefault(TodoSort.DEFAULT),
             filter = runCatching { TodoFilter.valueOf(p.getString("pref_filter", TodoFilter.ALL.name) ?: TodoFilter.ALL.name) }
                 .getOrDefault(TodoFilter.ALL),
+            calendarShowLunar = p.getBoolean("pref_calendar_show_lunar", false),
         )
     }
 
@@ -182,6 +183,7 @@ object TodoStore {
             .putString("pref_view", value.view.name)
             .putString("pref_sort", value.sort.name)
             .putString("pref_filter", value.filter.name)
+            .putBoolean("pref_calendar_show_lunar", value.calendarShowLunar)
             .apply()
     }
 

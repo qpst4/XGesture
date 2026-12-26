@@ -75,7 +75,7 @@
     <string name="todo_clear_confirm_desc">确定清空所有已完成的待办吗？</string>
     <string name="todo_year_month">%1$d-%2$d</string>
     <string name="todo_day_items">当天待办</string>
-    <string name="todo_calendar_empty">这一天没有待办</string>
+    <string name="todo_calendar_empty">当日暂无安排</string>
     <string name="todo_no_search">没有匹配的待办</string>
     <string name="todo_view_selector">视图</string>
     <string name="todo_filter">筛选</string>
@@ -266,4 +266,17 @@
     <string name="todo_calendar_range_latest_5">最近5条</string>
     <string name="todo_calendar_range_month_1">最近1月</string>
     <string name="todo_calendar_range_month_3">最近3月</string>
+    <string name="todo_ai_text_action">AI识别</string>
+    <string name="todo_ai_text_filled">AI识别完成，已写入待办</string>
+    <string name="todo_setting_filter_prefix">筛选：</string>
+    <string name="todo_setting_sort_prefix">排序：</string>
+    <string name="todo_setting_view_prefix">视图：</string>
+    <string name="todo_setting_reset">重置</string>
+    <string name="todo_calendar_show_lunar">显示农历</string>
+    <string name="todo_calendar_hide_lunar">隐藏农历</string>
+    <string name="todo_calendar_today_prefix">今天</string>
+    <string name="todo_calendar_yesterday_prefix">昨天</string>
+    <string name="todo_calendar_tomorrow_prefix">明天</string>
+    <string name="todo_calendar_lunar_label">农历</string>
+    <string name="todo_calendar_empty_hint">点击右下角 + 为当天安排待办</string>
 </resources>

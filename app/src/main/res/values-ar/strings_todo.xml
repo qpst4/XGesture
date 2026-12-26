@@ -266,4 +266,17 @@ New line for notes...</string>
     <string name="todo_calendar_range_latest_5">الأحدث 5</string>
     <string name="todo_calendar_range_month_1">الشهر القادم</string>
     <string name="todo_calendar_range_month_3">الأشهر الثلاثة القادمة</string>
+    <string name="todo_ai_text_action">تعرف AI</string>
+    <string name="todo_ai_text_filled">تعرّف AI وملأ المهمة</string>
+    <string name="todo_setting_filter_prefix">التصفية: </string>
+    <string name="todo_setting_sort_prefix">الترتيب: </string>
+    <string name="todo_setting_view_prefix">العرض: </string>
+    <string name="todo_setting_reset">إعادة تعيين</string>
+    <string name="todo_calendar_show_lunar">إظهار التقويم القمري</string>
+    <string name="todo_calendar_hide_lunar">إخفاء التقويم القمري</string>
+    <string name="todo_calendar_today_prefix">اليوم</string>
+    <string name="todo_calendar_yesterday_prefix">أمس</string>
+    <string name="todo_calendar_tomorrow_prefix">غدًا</string>
+    <string name="todo_calendar_lunar_label">القمري</string>
+    <string name="todo_calendar_empty_hint">اضغط على + في الزاوية اليمنى السفلية لإضافة مهمة لهذا اليوم</string>
 </resources>

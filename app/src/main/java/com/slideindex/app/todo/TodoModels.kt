@@ -97,6 +97,7 @@ data class TodoPreferences(
     val view: TodoView = TodoView.LIST,
     val sort: TodoSort = TodoSort.DEFAULT,
     val filter: TodoFilter = TodoFilter.ALL,
+    val calendarShowLunar: Boolean = false,
 ) {
     fun colorFor(priority: TodoPriority): Long = when (priority) {
         TodoPriority.URGENT_IMPORTANT -> colorNow

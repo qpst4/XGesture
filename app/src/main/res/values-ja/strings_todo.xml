@@ -266,4 +266,17 @@ New line for notes...</string>
     <string name="todo_calendar_range_latest_5">最新5件</string>
     <string name="todo_calendar_range_month_1">今後1か月</string>
     <string name="todo_calendar_range_month_3">今後3か月</string>
+    <string name="todo_ai_text_action">AI認識</string>
+    <string name="todo_ai_text_filled">AI が認識して ToDo に入力しました</string>
+    <string name="todo_setting_filter_prefix">フィルター：</string>
+    <string name="todo_setting_sort_prefix">並び替え：</string>
+    <string name="todo_setting_view_prefix">表示：</string>
+    <string name="todo_setting_reset">リセット</string>
+    <string name="todo_calendar_show_lunar">旧暦を表示</string>
+    <string name="todo_calendar_hide_lunar">旧暦を隠す</string>
+    <string name="todo_calendar_today_prefix">今日</string>
+    <string name="todo_calendar_yesterday_prefix">昨日</string>
+    <string name="todo_calendar_tomorrow_prefix">明日</string>
+    <string name="todo_calendar_lunar_label">旧暦</string>
+    <string name="todo_calendar_empty_hint">右下の + をタップしてこの日の ToDo を追加</string>
 </resources>

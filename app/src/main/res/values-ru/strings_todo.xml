@@ -266,4 +266,17 @@ New line for notes...</string>
     <string name="todo_calendar_range_latest_5">Последние 5</string>
     <string name="todo_calendar_range_month_1">Следующий месяц</string>
     <string name="todo_calendar_range_month_3">Следующие 3 месяца</string>
+    <string name="todo_ai_text_action">AI-распознавание</string>
+    <string name="todo_ai_text_filled">AI распознал и заполнил задачу</string>
+    <string name="todo_setting_filter_prefix">Фильтр: </string>
+    <string name="todo_setting_sort_prefix">Сортировка: </string>
+    <string name="todo_setting_view_prefix">Вид: </string>
+    <string name="todo_setting_reset">Сбросить</string>
+    <string name="todo_calendar_show_lunar">Показать лунный календарь</string>
+    <string name="todo_calendar_hide_lunar">Скрыть лунный календарь</string>
+    <string name="todo_calendar_today_prefix">Сегодня</string>
+    <string name="todo_calendar_yesterday_prefix">Вчера</string>
+    <string name="todo_calendar_tomorrow_prefix">Завтра</string>
+    <string name="todo_calendar_lunar_label">Лунный</string>
+    <string name="todo_calendar_empty_hint">Нажмите + в правом нижнем углу, чтобы добавить задачу на этот день</string>
 </resources>

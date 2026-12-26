@@ -266,4 +266,17 @@ New line for notes...</string>
     <string name="todo_calendar_range_latest_5">Latest 5</string>
     <string name="todo_calendar_range_month_1">Next month</string>
     <string name="todo_calendar_range_month_3">Next 3 months</string>
+    <string name="todo_ai_text_action">AI recognize</string>
+    <string name="todo_ai_text_filled">AI recognized and filled the to-do</string>
+    <string name="todo_setting_filter_prefix">Filter: </string>
+    <string name="todo_setting_sort_prefix">Sort: </string>
+    <string name="todo_setting_view_prefix">View: </string>
+    <string name="todo_setting_reset">Reset</string>
+    <string name="todo_calendar_show_lunar">Show lunar calendar</string>
+    <string name="todo_calendar_hide_lunar">Hide lunar calendar</string>
+    <string name="todo_calendar_today_prefix">Today</string>
+    <string name="todo_calendar_yesterday_prefix">Yesterday</string>
+    <string name="todo_calendar_tomorrow_prefix">Tomorrow</string>
+    <string name="todo_calendar_lunar_label">Lunar</string>
+    <string name="todo_calendar_empty_hint">Tap + in the lower-right corner to add a to-do for this day</string>
 </resources>

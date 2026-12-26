@@ -266,4 +266,17 @@ New line for notes...</string>
     <string name="todo_calendar_range_latest_5">Últimos 5</string>
     <string name="todo_calendar_range_month_1">Próximo mes</string>
     <string name="todo_calendar_range_month_3">Próximos 3 meses</string>
+    <string name="todo_ai_text_action">Reconocer con IA</string>
+    <string name="todo_ai_text_filled">IA reconoció y completó la tarea</string>
+    <string name="todo_setting_filter_prefix">Filtro: </string>
+    <string name="todo_setting_sort_prefix">Orden: </string>
+    <string name="todo_setting_view_prefix">Vista: </string>
+    <string name="todo_setting_reset">Restablecer</string>
+    <string name="todo_calendar_show_lunar">Mostrar calendario lunar</string>
+    <string name="todo_calendar_hide_lunar">Ocultar calendario lunar</string>
+    <string name="todo_calendar_today_prefix">Hoy</string>
+    <string name="todo_calendar_yesterday_prefix">Ayer</string>
+    <string name="todo_calendar_tomorrow_prefix">Mañana</string>
+    <string name="todo_calendar_lunar_label">Lunar</string>
+    <string name="todo_calendar_empty_hint">Toca + en la esquina inferior derecha para añadir una tarea a este día</string>
 </resources>
