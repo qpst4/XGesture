@@ -5266,6 +5266,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_long_press_time_desc">Tiempo que hay que mantener un contenedor para su acción larga y abrir el segundo nivel</string>
     <string name="quick_wheel_hide_secondary_dots">Ocultar puntos del segundo nivel</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Oculta el punto rojo de los contenedores que abren un segundo nivel para un aspecto más limpio. En la vista de edición se mantienen.</string>
+    <string name="quick_wheel_primary_dim">Atenuar primer nivel al abrir el segundo</string>
+    <string name="quick_wheel_primary_dim_desc">Cuánto se desvanecen los contenedores del primer nivel al abrir el segundo; 0 = sin atenuación, 100 = totalmente ocultos. El contenedor padre permanece visible.</string>
     <string name="quick_wheel_backdrop_blur">Borde de fondo</string>
     <string name="quick_wheel_backdrop_blur_desc">Intensidad del desenfoque; si el sistema lo desactiva queda solo el tinte</string>
     <string name="quick_wheel_backdrop_tint">Tono de fondo</string>

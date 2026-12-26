@@ -176,6 +176,7 @@ fun QuickWheelConfigScreen(
             backdropDimScope = draft.backdropDimScope,
             backdropFeatherDp = draft.backdropFeatherDp,
             hideSecondaryDots = draft.hideSecondaryDots,
+            primaryDimPercent = draft.primaryDimPercent,
             // ⚠️ 动画效果 / 速度同理：不并进 effective 的话下拉与滑条都会"点了没反应、拖动被弹回"，
             // dirty 检测不到 → 保存时被静默丢掉。
             openAnimation = draft.openAnimation,
@@ -441,6 +442,7 @@ fun QuickWheelConfigScreen(
         wheel.backdropFeatherDp,
         wheel.backdropBlurScope,
         wheel.backdropDimScope,
+        wheel.primaryDimPercent,
         wheel.primaryStyle.toString(),
         wheel.secondaryStyle.toString(),
     ).toString()
@@ -533,6 +535,18 @@ fun QuickWheelConfigScreen(
                                     checked = wheel.hideSecondaryDots,
                                     onCheckedChange = { checked ->
                                         patchDraft { d -> d.copy(hideSecondaryDots = checked) }
+                                    },
+                                )
+                            }
+                        )
+                        add(
+                            settingsCardScopeItem("primary-dim") {
+                                QuickWheelPrimaryDimSliderRow(
+                                    title = stringResource(R.string.quick_wheel_primary_dim),
+                                    description = stringResource(R.string.quick_wheel_primary_dim_desc),
+                                    percent = wheel.primaryDimPercent,
+                                    onValueChange = { value ->
+                                        patchDraft { it.copy(primaryDimPercent = value.toInt()) }
                                     },
                                 )
                             }
@@ -1312,6 +1326,46 @@ private fun QuickWheelSliderRow(
 
 /** 模糊强度滑条的行程上限（dp）；真实可设范围仍是引擎那套 0–72。 */
 private const val BLUR_SLIDER_MAX_DP = 72f
+
+/** 「一级压暗」滑条行程上限（位置 0..100）；真实可设范围仍是 0–100%。 */
+private const val PRIMARY_DIM_SLIDER_MAX = 100f
+
+/**
+ * 滑条位置（0..100）→ 压暗百分比：k=2 的凸映射，**拉伸高段行程**。
+ *
+ * 线性时 80–100 那 20% 的视觉变化最显眼却只占 20% 行程，拖起来过灵敏；
+ * 映射后 80% 落在约 55.3% 位置，80–100 占约 44.7% 行程，低段则被压缩不会"拖半天没反应"。
+ * 端点不变（0→0、100→100），存的值仍是 0–100 的百分比，渲染与 codec 完全不受影响。
+ */
+internal fun primaryDimPercentFromPos(pos: Float): Float {
+    val t = (pos / PRIMARY_DIM_SLIDER_MAX).coerceIn(0f, 1f)
+    return PRIMARY_DIM_SLIDER_MAX * (1f - (1f - t) * (1f - t))
+}
+
+/** 压暗百分比 → 滑条位置：[primaryDimPercentFromPos] 的逆运算。 */
+internal fun primaryDimPosFromPercent(percent: Float): Float {
+    val p = (percent / PRIMARY_DIM_SLIDER_MAX).coerceIn(0f, 1f)
+    return PRIMARY_DIM_SLIDER_MAX * (1f - kotlin.math.sqrt(1f - p))
+}
+
+/** 带非线性行程的「一级压暗」滑条：显示与回写都换算成真实百分比。 */
+@Composable
+private fun QuickWheelPrimaryDimSliderRow(
+    title: String,
+    description: String? = null,
+    percent: Int,
+    onValueChange: (Float) -> Unit,
+) {
+    MiuixSliderRow(
+        title = title,
+        summary = description,
+        value = primaryDimPosFromPercent(percent.toFloat()),
+        valueRange = 0f..PRIMARY_DIM_SLIDER_MAX,
+        steps = PRIMARY_DIM_SLIDER_MAX.toInt() - 1,
+        formatLabel = { "${primaryDimPercentFromPos(it).roundToInt()} %" },
+        onValueChange = { pos -> onValueChange(primaryDimPercentFromPos(pos).roundToInt().toFloat()) },
+    )
+}
 
 /** 滑条位置（0..72）→ dp：平方映射，低段更细、高段更粗。 */
 private fun blurSliderDp(pos: Float): Float =

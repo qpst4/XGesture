@@ -5250,6 +5250,8 @@
     <string name="quick_wheel_long_press_time_desc">مدة الضغط على الحاوية لتنفيذ الضغطة الطويلة وفتح المستوى الثاني</string>
     <string name="quick_wheel_hide_secondary_dots">إخفاء نقاط المستوى الثاني</string>
     <string name="quick_wheel_hide_secondary_dots_desc">إخفاء النقطة الحمراء على الحاويات التي تفتح مستوى ثانيًا لمظهر أكثر بساطة. تبقى النقاط ظاهرة في وضع التحرير.</string>
+    <string name="quick_wheel_primary_dim">تعتيم المستوى الأول عند فتح الثاني</string>
+    <string name="quick_wheel_primary_dim_desc">مقدار تلاشي حاويات المستوى الأول عند فتح المستوى الثاني؛ 0 = بلا تعتيم، 100 = إخفاء كامل. تبقى الحاوية الأصلية ظاهرة.</string>
     <string name="quick_wheel_backdrop_blur">تمويه الخلفية</string>
     <string name="quick_wheel_backdrop_blur_desc">شدة التضبيب؛ يُستبدل بالتلوين فقط عند تعطيل تضبيب النوافذ من النظام</string>
     <string name="quick_wheel_backdrop_tint">لون الخلفية</string>

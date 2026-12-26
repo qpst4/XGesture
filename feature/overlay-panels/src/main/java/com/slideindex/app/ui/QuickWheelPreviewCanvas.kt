@@ -306,6 +306,13 @@ fun QuickWheelWheelRenderer(
      */
     primaryDimProgress: () -> Float = { 0f },
     /**
+     * 二级展开时一级容器的**压暗强度**（0–1，0 = 不压暗、1 = 完全淡出）。
+     *
+     * 与 [primaryDimProgress] 分开：进度由展开动画驱动，强度由用户配置决定。
+     * 默认 0.45f = 历史观感；编辑层 / 配置页预览不传，行为不变。
+     */
+    primaryDimStrength: Float = 0.45f,
+    /**
      * 当前展开的一级容器下标（没有展开 = -1）。
      *
      * **它自己不变暗**：它是二级铺开的原点，跟着一起暗会让人失去方向感。
@@ -320,10 +327,10 @@ fun QuickWheelWheelRenderer(
      */
     showCenter: Boolean = true,
 ) {
-    // 一级 / 中心的压暗系数：随二级展开进度线性降到 0.55（= 压暗 45%）。
+    // 一级 / 中心的压暗系数：随二级展开进度线性降到 1 - strength（历史默认 = 0.55）。
     // 在 graphicsLayer 里读取，属于绘制阶段，不会触发重组（与 appearProgress 同一套约定）。
     val dimmedAlpha = {
-        1f - 0.45f * primaryDimProgress().coerceIn(0f, 1f)
+        1f - primaryDimStrength.coerceIn(0f, 1f) * primaryDimProgress().coerceIn(0f, 1f)
     }
     Box(modifier = modifier) {
         // 中心大圆：仅圆形形态 + 需要显示时绘制。

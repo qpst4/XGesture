@@ -5386,6 +5386,8 @@
     <string name="quick_wheel_long_press_time_desc">Сколько удерживать контейнер, чтобы сработало длинное действие и раскрылся второй уровень</string>
     <string name="quick_wheel_hide_secondary_dots">Скрыть красные точки второго уровня</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Скрывает красную точку на контейнерах, открывающих второй уровень, для более чистого вида. В режиме редактирования точки остаются.</string>
+    <string name="quick_wheel_primary_dim">Затемнение первого уровня</string>
+    <string name="quick_wheel_primary_dim_desc">Насколько тускнеют контейнеры первого уровня при открытии второго; 0 = без затемнения, 100 = полностью скрыты. Родительский контейнер остаётся ярким.</string>
     <string name="quick_wheel_backdrop_blur">Размытие фона</string>
     <string name="quick_wheel_backdrop_blur_desc">Сила размытия; при отключённом межоконном размытии остаётся только оттенок</string>
     <string name="quick_wheel_backdrop_tint">Тон фона</string>

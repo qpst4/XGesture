@@ -5630,6 +5630,8 @@ adb 模式应返回 uid=2000。
     <string name="quick_wheel_long_press_time_desc">长按容器触发长按展开二级容器的时间</string>
     <string name="quick_wheel_hide_secondary_dots">隐藏二级红点</string>
     <string name="quick_wheel_hide_secondary_dots_desc">隐藏可展开二级轮盘的容器右上角红点，图标更简洁；编辑层仍显示红点。</string>
+    <string name="quick_wheel_primary_dim">二级展开时一级压暗</string>
+    <string name="quick_wheel_primary_dim_desc">展开二级轮盘时一级容器的淡化程度；0 = 不压暗，100 = 完全不显示。被展开的父容器保持全亮。</string>
     <string name="quick_wheel_backdrop_blur">背景模糊</string>
     <string name="quick_wheel_backdrop_blur_desc">模糊强度；系统未开启跨窗模糊时自动退回纯色调</string>
     <string name="quick_wheel_backdrop_tint">背景色调</string>
