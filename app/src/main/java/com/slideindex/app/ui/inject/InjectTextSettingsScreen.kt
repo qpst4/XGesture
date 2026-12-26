@@ -3,7 +3,6 @@ package com.slideindex.app.ui.inject
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +17,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -62,27 +58,38 @@ import com.slideindex.app.inject.InjectTextEntryTile
 import com.slideindex.app.inject.injectTextChildTags
 import com.slideindex.app.inject.injectTextEntriesForTag
 import com.slideindex.app.inject.injectTextTopLevelTags
+import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
 import com.slideindex.app.ui.miuix.MiuixDialogAction
+import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSliderRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
+import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.roundToInt
 
 /**
  * 「注入文本」管理页（扩展 → 工具 → 注入文本；库里的动作详情也有同一个入口）。
@@ -194,10 +201,12 @@ fun InjectTextSettingsScreen(
                             value = panel.topMarginPercent,
                             range = InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT..
                                 InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
-                            label = stringResource(
-                                R.string.inject_text_percent_value,
-                                (panel.topMarginPercent * 100).toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(topMarginPercent = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -212,10 +221,12 @@ fun InjectTextSettingsScreen(
                             value = panel.widthPercent,
                             range = InjectTextPanelLimits.MIN_WIDTH_PERCENT..
                                 InjectTextPanelLimits.MAX_WIDTH_PERCENT,
-                            label = stringResource(
-                                R.string.inject_text_percent_value,
-                                (panel.widthPercent * 100).toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(widthPercent = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -230,14 +241,15 @@ fun InjectTextSettingsScreen(
                             value = panel.maxHeightPercent,
                             range = InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT..
                                 InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
-                            label = stringResource(
-                                R.string.inject_text_percent_value,
-                                (panel.maxHeightPercent * 100).toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
+                            steps = 14,
                             onValueChange = { value ->
-                                // 以 5% 为一档，避免出现 61% 这种怪值。
-                                val snapped = (value * 20f).toInt() / 20f
-                                panel = panel.copy(maxHeightPercent = snapped)
+                                panel = panel.copy(maxHeightPercent = value)
                                 InjectTextStore.savePanelSettings(context, panel)
                             },
                         )
@@ -269,10 +281,12 @@ fun InjectTextSettingsScreen(
                             value = panel.opacity,
                             range = InjectTextPanelLimits.MIN_OPACITY..
                                 InjectTextPanelLimits.MAX_OPACITY,
-                            label = stringResource(
-                                R.string.inject_text_percent_value,
-                                (panel.opacity * 100).toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(opacity = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -287,10 +301,12 @@ fun InjectTextSettingsScreen(
                             value = panel.blurRadiusDp,
                             range = InjectTextPanelLimits.MIN_BLUR_DP..
                                 InjectTextPanelLimits.MAX_BLUR_DP,
-                            label = stringResource(
-                                R.string.inject_text_blur_value,
-                                panel.blurRadiusDp.toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_blur_value,
+                                    v.roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(blurRadiusDp = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -305,10 +321,12 @@ fun InjectTextSettingsScreen(
                             value = panel.groupRows.toFloat(),
                             range = InjectTextPanelLimits.MIN_GROUP_ROWS.toFloat()..
                                 InjectTextPanelLimits.MAX_GROUP_ROWS.toFloat(),
-                            label = stringResource(
-                                R.string.inject_text_group_rows_value,
-                                panel.groupRows,
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_group_rows_value,
+                                    v.roundToInt(),
+                                )
+                            },
                             steps = InjectTextPanelLimits.MAX_GROUP_ROWS -
                                 InjectTextPanelLimits.MIN_GROUP_ROWS - 1,
                             onValueChange = { value ->
@@ -325,10 +343,12 @@ fun InjectTextSettingsScreen(
                             value = panel.gridColumns.toFloat(),
                             range = InjectTextPanelLimits.MIN_GRID_COLUMNS.toFloat()..
                                 InjectTextPanelLimits.MAX_GRID_COLUMNS.toFloat(),
-                            label = stringResource(
-                                R.string.inject_text_columns_value,
-                                panel.gridColumns,
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_columns_value,
+                                    v.roundToInt(),
+                                )
+                            },
                             steps = InjectTextPanelLimits.MAX_GRID_COLUMNS -
                                 InjectTextPanelLimits.MIN_GRID_COLUMNS - 1,
                             onValueChange = { value ->
@@ -345,10 +365,12 @@ fun InjectTextSettingsScreen(
                             value = panel.entryHeightDp,
                             range = InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP..
                                 InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
-                            label = stringResource(
-                                R.string.inject_text_blur_value,
-                                panel.entryHeightDp.toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_blur_value,
+                                    v.roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(entryHeightDp = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -363,10 +385,12 @@ fun InjectTextSettingsScreen(
                             value = panel.entryNameSizeSp,
                             range = InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP..
                                 InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
-                            label = stringResource(
-                                R.string.inject_text_sp_value,
-                                panel.entryNameSizeSp.toInt(),
-                            ),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_sp_value,
+                                    v.roundToInt(),
+                                )
+                            },
                             onValueChange = { value ->
                                 panel = panel.copy(entryNameSizeSp = value)
                                 InjectTextStore.savePanelSettings(context, panel)
@@ -383,128 +407,74 @@ fun InjectTextSettingsScreen(
             keyPrefix = "inject-text-methods",
             items = buildList {
                 add(settingsCardScopeItem("method-a11y") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_method_accessibility),
-                        summary = stringResource(R.string.inject_text_method_accessibility_desc),
-                        onClick = {
-                            val next = !panel.injectMethodAccessibility
-                            panel = panel.copy(injectMethodAccessibility = next)
+                        subtitle = stringResource(R.string.inject_text_method_accessibility_desc),
+                        checked = panel.injectMethodAccessibility,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodAccessibility = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.injectMethodAccessibility,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(injectMethodAccessibility = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
                 add(settingsCardScopeItem("method-shell-input") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_method_shell_input),
-                        summary = stringResource(R.string.inject_text_method_shell_input_desc),
-                        onClick = {
-                            val next = !panel.injectMethodShellInput
-                            panel = panel.copy(injectMethodShellInput = next)
+                        subtitle = stringResource(R.string.inject_text_method_shell_input_desc),
+                        checked = panel.injectMethodShellInput,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodShellInput = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.injectMethodShellInput,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(injectMethodShellInput = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
                 add(settingsCardScopeItem("method-key-events") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_method_key_events),
-                        summary = stringResource(R.string.inject_text_method_key_events_desc),
-                        onClick = {
-                            val next = !panel.injectMethodKeyEvents
-                            panel = panel.copy(injectMethodKeyEvents = next)
+                        subtitle = stringResource(R.string.inject_text_method_key_events_desc),
+                        checked = panel.injectMethodKeyEvents,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodKeyEvents = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.injectMethodKeyEvents,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(injectMethodKeyEvents = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
                 add(settingsCardScopeItem("method-clipboard") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_method_clipboard),
-                        summary = stringResource(R.string.inject_text_method_clipboard_desc),
-                        onClick = {
-                            val next = !panel.injectMethodClipboard
-                            panel = panel.copy(injectMethodClipboard = next)
+                        subtitle = stringResource(R.string.inject_text_method_clipboard_desc),
+                        checked = panel.injectMethodClipboard,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodClipboard = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.injectMethodClipboard,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(injectMethodClipboard = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
                 add(settingsCardScopeItem("inject-fallback") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_fallback_copy),
-                        summary = stringResource(R.string.inject_text_fallback_copy_summary),
-                        onClick = {
-                            val next = !panel.fallbackToClipboard
-                            panel = panel.copy(fallbackToClipboard = next)
+                        subtitle = stringResource(R.string.inject_text_fallback_copy_summary),
+                        checked = panel.fallbackToClipboard,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(fallbackToClipboard = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.fallbackToClipboard,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(fallbackToClipboard = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
                 add(settingsCardScopeItem("inject-keep-open") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_keep_open),
-                        summary = stringResource(R.string.inject_text_keep_open_summary),
-                        onClick = {
-                            val next = !panel.keepOpenAfterInject
-                            panel = panel.copy(keepOpenAfterInject = next)
+                        subtitle = stringResource(R.string.inject_text_keep_open_summary),
+                        checked = panel.keepOpenAfterInject,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(keepOpenAfterInject = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.keepOpenAfterInject,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(keepOpenAfterInject = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                },
-                            )
                         },
                     )
                 })
@@ -514,10 +484,12 @@ fun InjectTextSettingsScreen(
                         value = panel.injectTimeoutSeconds.toFloat(),
                         range = InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS.toFloat()..
                             InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS.toFloat(),
-                        label = stringResource(
-                            R.string.inject_text_timeout_value,
-                            panel.injectTimeoutSeconds,
-                        ),
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_timeout_value,
+                                v.roundToInt(),
+                            )
+                        },
                         steps = InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS -
                             InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS - 1,
                         onValueChange = { value ->
@@ -535,29 +507,17 @@ fun InjectTextSettingsScreen(
             keyPrefix = "inject-text-quick",
             items = buildList {
                 add(settingsCardScopeItem("quick-enabled") {
-                    BasicComponent(
-                        modifier = Modifier.fillMaxWidth(),
+                    SettingSwitchRow(
                         title = stringResource(R.string.inject_text_quick_enabled),
-                        summary = stringResource(R.string.inject_text_quick_enabled_summary),
-                        onClick = {
-                            val next = !panel.quickInputEnabled
-                            panel = panel.copy(quickInputEnabled = next)
+                        subtitle = stringResource(R.string.inject_text_quick_enabled_summary),
+                        checked = panel.quickInputEnabled,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(quickInputEnabled = checked)
                             InjectTextStore.savePanelSettings(context, panel)
-                            if (!next) {
+                            if (!checked) {
                                 com.slideindex.app.inject.InjectTextQuickInputWindow.dismiss()
                             }
-                        },
-                        endActions = {
-                            Switch(
-                                checked = panel.quickInputEnabled,
-                                onCheckedChange = { checked ->
-                                    panel = panel.copy(quickInputEnabled = checked)
-                                    InjectTextStore.savePanelSettings(context, panel)
-                                    if (!checked) {
-                                        com.slideindex.app.inject.InjectTextQuickInputWindow.dismiss()
-                                    }
-                                },
-                            )
                         },
                     )
                 })
@@ -566,10 +526,12 @@ fun InjectTextSettingsScreen(
                         title = stringResource(R.string.inject_text_quick_name_size),
                         value = panel.quickNameSizeSp,
                         range = 6f..30f,
-                        label = stringResource(
-                            R.string.inject_text_sp_value,
-                            panel.quickNameSizeSp.toInt(),
-                        ),
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_sp_value,
+                                v.roundToInt(),
+                            )
+                        },
                         steps = 23,
                         onValueChange = { value ->
                             panel = panel.copy(quickNameSizeSp = value)
@@ -582,10 +544,12 @@ fun InjectTextSettingsScreen(
                         title = stringResource(R.string.inject_text_quick_content_size),
                         value = panel.quickContentSizeSp,
                         range = 6f..26f,
-                        label = stringResource(
-                            R.string.inject_text_sp_value,
-                            panel.quickContentSizeSp.toInt(),
-                        ),
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_sp_value,
+                                v.roundToInt(),
+                            )
+                        },
                         steps = 19,
                         onValueChange = { value ->
                             panel = panel.copy(quickContentSizeSp = value)
@@ -598,10 +562,12 @@ fun InjectTextSettingsScreen(
                         title = stringResource(R.string.inject_text_quick_entry_height),
                         value = panel.quickEntryHeightDp,
                         range = 28f..100f,
-                        label = stringResource(
-                            R.string.inject_text_panel_height_value,
-                            panel.quickEntryHeightDp.toInt(),
-                        ),
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_panel_height_value,
+                                v.roundToInt(),
+                            )
+                        },
                         steps = 71,
                         onValueChange = { value ->
                             panel = panel.copy(quickEntryHeightDp = value)
@@ -643,8 +609,8 @@ fun InjectTextSettingsScreen(
                                         InjectTextPanelLimits.MIN_GROUP_ROWS,
                                         InjectTextPanelLimits.MAX_GROUP_ROWS,
                                     ),
-                                    contentColor = MaterialTheme.colorScheme.onSurface,
-                                    mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    contentColor = MiuixTheme.colorScheme.onSurface,
+                                    mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     interactive = true,
                                     editLabel = tagEditLabel,
                                     onSelectGroup = { groupId ->
@@ -684,8 +650,8 @@ fun InjectTextSettingsScreen(
                                         selectedTag = activeTag1,
                                         allLabel = tagAllLabel,
                                         editLabel = tagEditLabel,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentColor = MiuixTheme.colorScheme.onSurface,
+                                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         interactive = true,
                                         canAdd = true,
                                         onSelect = { id ->
@@ -721,8 +687,8 @@ fun InjectTextSettingsScreen(
                                         selectedTag = secondTags.firstOrNull { it.id == selectedTag2Id },
                                         allLabel = tagAllLabel,
                                         editLabel = tagEditLabel,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentColor = MiuixTheme.colorScheme.onSurface,
+                                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         interactive = true,
                                         canAdd = activeTag1 != null,
                                         onSelect = { id -> selectedTag2Id = id },
@@ -793,7 +759,7 @@ fun InjectTextSettingsScreen(
                                             Box(modifier = Modifier.weight(1f)) {
                                                 if (entryOrNull == null) {
                                                     InjectTextAddTile(
-                                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                                        contentColor = MiuixTheme.colorScheme.onSurface,
                                                         heightDp = panel.entryHeightDp,
                                                         onClick = {
                                                             val gid = selectedGroupId
@@ -826,8 +792,8 @@ fun InjectTextSettingsScreen(
                                                     }
                                                     InjectTextEntryTile(
                                                         entry = entry,
-                                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        contentColor = MiuixTheme.colorScheme.onSurface,
+                                                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                                         heightDp = panel.entryHeightDp,
                                                         nameSizeSp = panel.entryNameSizeSp,
                                                         onClick = openEditor,
@@ -844,8 +810,8 @@ fun InjectTextSettingsScreen(
                                 if (visibleEntries.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.inject_text_empty_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         modifier = Modifier.padding(horizontal = 8.dp),
                                     )
                                 }
@@ -1104,8 +1070,8 @@ fun InjectTextGroupEntriesScreen(
             item(key = "inject-text-entries-empty") {
                 Text(
                     text = stringResource(R.string.inject_text_empty_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
                 )
             }
@@ -1184,17 +1150,11 @@ private fun TagPromptDialog(
         ),
         content = {
             prompt?.let { current ->
-                var nameField by remember(current.tag?.id ?: "new-tag-${current.parentId}") {
-                    mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(current.name))
-                }
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = nameField,
-                        onValueChange = { value ->
-                            nameField = value
-                            onNameChange(value.text)
-                        },
-                        label = { Text(stringResource(R.string.inject_text_tag_name)) },
+                    MiuixLabeledTextField(
+                        value = current.name,
+                        onValueChange = onNameChange,
+                        label = stringResource(R.string.inject_text_tag_name),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1237,34 +1197,18 @@ private fun InjectSliderRow(
     title: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    label: String,
+    formatLabel: (Float) -> String,
     steps: Int = 0,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
-            valueRange = range,
-            steps = steps,
-        )
-    }
+    MiuixSliderRow(
+        title = title,
+        value = value,
+        valueRange = range,
+        steps = steps,
+        formatLabel = formatLabel,
+        onValueChange = onValueChange,
+    )
 }
 
 /**
@@ -1286,7 +1230,7 @@ private fun TintRow(
     ) {
         Text(
             text = stringResource(R.string.inject_text_panel_tint),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MiuixTheme.textStyles.body1,
         )
         val options: List<Long?> = listOf(null) + InjectTextPanelLimits.TINTS
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1321,8 +1265,8 @@ private fun TintRow(
             } else {
                 stringResource(R.string.inject_text_panel_tint_custom_desc)
             },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -1333,14 +1277,14 @@ private fun EditorPlaceholderChip(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+            .background(MiuixTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSecondaryContainer,
             maxLines = 1,
         )
     }
@@ -1363,9 +1307,9 @@ private fun TintSwatch(
             .border(
                 width = if (selected) 2.5.dp else 1.dp,
                 color = if (selected) {
-                    MaterialTheme.colorScheme.primary
+                    MiuixTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    MiuixTheme.colorScheme.outline.copy(alpha = 0.35f)
                 },
                 shape = shape,
             )
@@ -1375,8 +1319,8 @@ private fun TintSwatch(
         if (selected) {
             val luminance = 0.299f * swatch.red + 0.587f * swatch.green + 0.114f * swatch.blue
             val checkColor = if (luminance > 0.55f) Color(0xFF1B1B1F) else Color.White
-            androidx.compose.material3.Icon(
-                imageVector = Icons.Default.Check,
+            MiuixSymbolIcon(
+                icon = MiuixIcons.Symbol.Ok.at(430f),
                 contentDescription = null,
                 tint = checkColor,
                 modifier = Modifier.size(20.dp),
@@ -1403,63 +1347,24 @@ private fun AutoTintSwatch(
             .border(
                 width = if (selected) 2.5.dp else 1.dp,
                 color = if (selected) {
-                    MaterialTheme.colorScheme.primary
+                    MiuixTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    MiuixTheme.colorScheme.outline.copy(alpha = 0.35f)
                 },
                 shape = shape,
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
-            imageVector = if (selected) {
-                Icons.Default.Check
+        MiuixSymbolIcon(
+            icon = if (selected) {
+                MiuixIcons.Symbol.Ok.at(430f)
             } else {
-                Icons.Filled.BrightnessAuto
+                MiuixIcons.Symbol.Theme.at(430f)
             },
             contentDescription = stringResource(R.string.inject_text_panel_tint_auto),
-            tint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
-            modifier = Modifier
-                .size(22.dp)
-                .then(
-                    if (!selected) {
-                        // 半透明背景上的图标：垫一层深色圆底，保证在浅色一端也看得清。
-                        Modifier
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
-    }
-}
-
-@Composable
-private fun GroupChip(name: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                },
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            tint = if (selected) MiuixTheme.colorScheme.primary else Color.White,
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -1487,21 +1392,11 @@ private fun GroupPromptDialog(
         ),
         content = {
             prompt?.let { current ->
-                // 光标位置必须由输入框自己持有：父层的 prompt 每次输入都会被 copy 成新对象，
-                // 直接用 String 回填会把 selection 重置（表现为"光标跳到前面"）。
-                var nameField by remember(current.group?.id ?: "new-group") {
-                    mutableStateOf(
-                        androidx.compose.ui.text.input.TextFieldValue(current.name),
-                    )
-                }
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = nameField,
-                        onValueChange = { value ->
-                            nameField = value
-                            onNameChange(value.text)
-                        },
-                        label = { Text(stringResource(R.string.inject_text_group_name)) },
+                    MiuixLabeledTextField(
+                        value = current.name,
+                        onValueChange = onNameChange,
+                        label = stringResource(R.string.inject_text_group_name),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1546,49 +1441,45 @@ private fun EntryEditorDialog(
         ),
         content = {
             state?.let { current ->
-                // 同上：名称与内容各自持有 TextFieldValue，输入时光标不被父层重建打断。
-                var triggerField by remember(current.entry?.id ?: "new-entry") {
-                    mutableStateOf(
-                        androidx.compose.ui.text.input.TextFieldValue(current.triggerWords),
-                    )
+                // 文本与选区都由 TextFieldState 持有，输入时不会被父层的重建打断。
+                val fieldKey = current.entry?.id ?: "new-entry"
+                val triggerState = key(fieldKey) {
+                    rememberTextFieldState(initialText = current.triggerWords)
                 }
-                var nameField by remember(current.entry?.id ?: "new-entry") {
-                    mutableStateOf(
-                        androidx.compose.ui.text.input.TextFieldValue(current.name),
-                    )
+                val nameState = key(fieldKey) {
+                    rememberTextFieldState(initialText = current.name)
                 }
-                var contentField by remember(current.entry?.id ?: "new-entry") {
-                    mutableStateOf(
-                        androidx.compose.ui.text.input.TextFieldValue(current.content),
-                    )
+                val contentState = key(fieldKey) {
+                    rememberTextFieldState(initialText = current.content)
                 }
                 // 占位符插到"当前有光标的那个框"：名称还是内容。
-                var focusedField by remember(current.entry?.id ?: "new-entry") {
+                var focusedField by remember(fieldKey) {
                     mutableStateOf(EditorField.CONTENT)
                 }
+                SyncTextFieldState(triggerState) { text ->
+                    if (text != current.triggerWords) onChange(current.copy(triggerWords = text))
+                }
+                SyncTextFieldState(nameState) { text ->
+                    if (text != current.name) onChange(current.copy(name = text))
+                }
+                SyncTextFieldState(contentState) { text ->
+                    if (text != current.content) onChange(current.copy(content = text))
+                }
                 val insertToken: (String) -> Unit = { token ->
-                    fun insertInto(
-                        value: androidx.compose.ui.text.input.TextFieldValue,
-                    ): androidx.compose.ui.text.input.TextFieldValue {
-                        val start = value.selection.start.coerceIn(0, value.text.length)
-                        val end = value.selection.end.coerceIn(0, value.text.length)
-                        val from = minOf(start, end)
-                        val to = maxOf(start, end)
-                        val text = value.text.replaceRange(from, to, token)
-                        return androidx.compose.ui.text.input.TextFieldValue(
-                            text = text,
-                            selection = androidx.compose.ui.text.TextRange(from + token.length),
-                        )
+                    val target = when (focusedField) {
+                        EditorField.NAME -> nameState
+                        EditorField.CONTENT -> contentState
+                    }
+                    target.edit {
+                        val start = selection.min
+                        val end = selection.max
+                        replace(start, end, token)
+                        selection = TextRange(start + token.length)
                     }
                     when (focusedField) {
-                        EditorField.NAME -> {
-                            nameField = insertInto(nameField)
-                            onChange(current.copy(name = nameField.text))
-                        }
-                        EditorField.CONTENT -> {
-                            contentField = insertInto(contentField)
-                            onChange(current.copy(content = contentField.text))
-                        }
+                        EditorField.NAME -> onChange(current.copy(name = target.text.toString()))
+                        EditorField.CONTENT ->
+                            onChange(current.copy(content = target.text.toString()))
                     }
                 }
                 Column(
@@ -1605,44 +1496,31 @@ private fun EntryEditorDialog(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                    OutlinedTextField(
-                        value = triggerField,
-                        onValueChange = { value ->
-                            triggerField = value
-                            onChange(current.copy(triggerWords = value.text))
-                        },
-                        label = { Text(stringResource(R.string.inject_text_trigger_words)) },
+                    MiuixLabeledTextField(
+                        state = triggerState,
+                        label = stringResource(R.string.inject_text_trigger_words),
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = false,
                         maxLines = 3,
                     )
-                    OutlinedTextField(
-                        value = nameField,
-                        onValueChange = { value ->
-                            nameField = value
-                            onChange(current.copy(name = value.text))
-                        },
+                    MiuixLabeledTextField(
+                        state = nameState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { state ->
                                 if (state.isFocused) focusedField = EditorField.NAME
                             },
-                        label = { Text(stringResource(R.string.inject_text_name)) },
-                        singleLine = true,
+                        label = stringResource(R.string.inject_text_name),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TypeChip(
-                            text = stringResource(R.string.inject_text_type_text),
-                            selected = current.type == InjectTextEntryType.TEXT,
-                            onClick = { onChange(current.copy(type = InjectTextEntryType.TEXT)) },
-                        )
-                        TypeChip(
-                            text = stringResource(R.string.inject_text_type_shell),
-                            selected = current.type == InjectTextEntryType.SHELL,
-                            onClick = {
-                                onChange(current.copy(type = InjectTextEntryType.SHELL))
-                            },
-                        )
-                    }
+                    SegmentedControl(
+                        items = listOf(InjectTextEntryType.TEXT, InjectTextEntryType.SHELL),
+                        selected = current.type,
+                        labels = listOf(
+                            stringResource(R.string.inject_text_type_text),
+                            stringResource(R.string.inject_text_type_shell),
+                        ),
+                        onSelect = { onChange(current.copy(type = it)) },
+                    )
                     // 所属分组：与设置页一致的分组芯片行（只用来选，不在这里增删）。
                     val allGroups = remember(current.groupId) {
                         InjectTextStore.loadGroups(context)
@@ -1660,14 +1538,14 @@ private fun EntryEditorDialog(
                     val selectedL2 = l2Tags.firstOrNull { it.id == current.tagId }
                     Text(
                         text = stringResource(R.string.inject_text_section_groups),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     InjectTextGroupChipsRow(
                         groups = allGroups,
                         selectedGroupId = current.groupId,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         interactive = true,
                         onSelectGroup = { gid ->
                             onChange(current.copy(groupId = gid, tagId = null))
@@ -1675,16 +1553,16 @@ private fun EntryEditorDialog(
                     )
                     Text(
                         text = stringResource(R.string.inject_text_tag_section_l1),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     InjectTextTagRow(
                         tags = l1Tags,
                         selectedTag = selectedL1,
                         allLabel = stringResource(R.string.inject_text_tag_all),
                         editLabel = stringResource(R.string.inject_text_tag_edit_action),
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         interactive = true,
                         canAdd = false,
                         onSelect = { id -> onChange(current.copy(tagId = id)) },
@@ -1697,16 +1575,16 @@ private fun EntryEditorDialog(
                     )
                     Text(
                         text = stringResource(R.string.inject_text_tag_section_l2),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                     InjectTextTagRow(
                         tags = l2Tags,
                         selectedTag = selectedL2,
                         allLabel = stringResource(R.string.inject_text_tag_all),
                         editLabel = stringResource(R.string.inject_text_tag_edit_action),
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        mutedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         interactive = true,
                         canAdd = false,
                         onSelect = { id ->
@@ -1719,28 +1597,21 @@ private fun EntryEditorDialog(
                         showAdd = false,
                         showEdit = false,
                     )
-                    OutlinedTextField(
-                        value = contentField,
-                        onValueChange = { value ->
-                            contentField = value
-                            onChange(current.copy(content = value.text))
-                        },
+                    MiuixLabeledTextField(
+                        state = contentState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .onFocusChanged { state ->
                                 if (state.isFocused) focusedField = EditorField.CONTENT
                             },
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (current.type == InjectTextEntryType.SHELL) {
-                                        R.string.inject_text_content_shell
-                                    } else {
-                                        R.string.inject_text_content_text
-                                    },
-                                ),
-                            )
-                        },
+                        label = stringResource(
+                            if (current.type == InjectTextEntryType.SHELL) {
+                                R.string.inject_text_content_shell
+                            } else {
+                                R.string.inject_text_content_text
+                            },
+                        ),
+                        singleLine = false,
                         minLines = 12,
                         maxLines = 24,
                     )
@@ -1768,7 +1639,7 @@ private fun EntryEditorDialog(
                                 R.string.inject_text_timeout_value,
                                 current.timeoutSeconds,
                             ),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MiuixTheme.textStyles.body2,
                         )
                         Slider(
                             value = current.timeoutSeconds.toFloat(),
@@ -1798,30 +1669,15 @@ private fun EntryEditorDialog(
 }
 
 @Composable
-private fun TypeChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                },
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        )
+private fun SyncTextFieldState(
+    state: TextFieldState,
+    onTextChange: (String) -> Unit,
+) {
+    val latestOnTextChange by rememberUpdatedState(onTextChange)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .distinctUntilChanged()
+            .collect { latestOnTextChange(it) }
     }
 }
 
@@ -1876,14 +1732,14 @@ private fun PanelPreview(panel: InjectTextPanelSettings) {
     ) {
         Text(
             text = stringResource(R.string.inject_text_preview_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                 .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -1898,8 +1754,12 @@ private fun PanelPreview(panel: InjectTextPanelSettings) {
         Button(
             onClick = { InjectTextOverlayWindow.show(context) },
             modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
-            Text(stringResource(R.string.inject_text_run_now))
+            Text(
+                text = stringResource(R.string.inject_text_run_now),
+                style = MiuixTheme.textStyles.button,
+            )
         }
     }
 }
