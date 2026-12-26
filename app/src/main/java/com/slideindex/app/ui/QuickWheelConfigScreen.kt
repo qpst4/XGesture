@@ -1327,25 +1327,31 @@ private fun QuickWheelSliderRow(
 /** 模糊强度滑条的行程上限（dp）；真实可设范围仍是引擎那套 0–72。 */
 private const val BLUR_SLIDER_MAX_DP = 72f
 
-/** 「一级压暗」滑条行程上限（位置 0..100）；真实可设范围仍是 0–100%。 */
-private const val PRIMARY_DIM_SLIDER_MAX = 100f
+/** 「一级压暗」滑条位置轴上限（0..1000 的整数位置）；真实可设范围仍是 0–100%。 */
+private const val PRIMARY_DIM_SLIDER_POSITIONS = 1000f
+
+/** 「一级压暗」的百分比上限。 */
+private const val PRIMARY_DIM_PERCENT_MAX = 100f
 
 /**
- * 滑条位置（0..100）→ 压暗百分比：k=2 的凸映射，**拉伸高段行程**。
+ * 滑条位置（0..1000）→ 压暗百分比：k=2 的凸映射，**拉伸高段行程**。
  *
  * 线性时 80–100 那 20% 的视觉变化最显眼却只占 20% 行程，拖起来过灵敏；
  * 映射后 80% 落在约 55.3% 位置，80–100 占约 44.7% 行程，低段则被压缩不会"拖半天没反应"。
  * 端点不变（0→0、100→100），存的值仍是 0–100 的百分比，渲染与 codec 完全不受影响。
+ *
+ * 位置轴必须细于 0..100：MiuixSliderRow 的连续路径也会把位置取整后再回调。
+ * 粗轴在低段会跳着取整（46% 等值不可达），高段会多个位置回写同一个整数而跳位。
  */
 internal fun primaryDimPercentFromPos(pos: Float): Float {
-    val t = (pos / PRIMARY_DIM_SLIDER_MAX).coerceIn(0f, 1f)
-    return PRIMARY_DIM_SLIDER_MAX * (1f - (1f - t) * (1f - t))
+    val t = (pos / PRIMARY_DIM_SLIDER_POSITIONS).coerceIn(0f, 1f)
+    return PRIMARY_DIM_PERCENT_MAX * (1f - (1f - t) * (1f - t))
 }
 
 /** 压暗百分比 → 滑条位置：[primaryDimPercentFromPos] 的逆运算。 */
 internal fun primaryDimPosFromPercent(percent: Float): Float {
-    val p = (percent / PRIMARY_DIM_SLIDER_MAX).coerceIn(0f, 1f)
-    return PRIMARY_DIM_SLIDER_MAX * (1f - kotlin.math.sqrt(1f - p))
+    val p = (percent / PRIMARY_DIM_PERCENT_MAX).coerceIn(0f, 1f)
+    return PRIMARY_DIM_SLIDER_POSITIONS * (1f - kotlin.math.sqrt(1f - p))
 }
 
 /** 带非线性行程的「一级压暗」滑条：显示与回写都换算成真实百分比。 */
@@ -1360,8 +1366,10 @@ private fun QuickWheelPrimaryDimSliderRow(
         title = title,
         summary = description,
         value = primaryDimPosFromPercent(percent.toFloat()),
-        valueRange = 0f..PRIMARY_DIM_SLIDER_MAX,
-        steps = PRIMARY_DIM_SLIDER_MAX.toInt() - 1,
+        valueRange = 0f..PRIMARY_DIM_SLIDER_POSITIONS,
+        // 非线性行程必须走连续滑条：离散档位会先在位置轴上吸附，
+        // 再把位置换算成百分比取整，导致低段漏值、高段多档同值。
+        steps = 0,
         formatLabel = { "${primaryDimPercentFromPos(it).roundToInt()} %" },
         onValueChange = { pos -> onValueChange(primaryDimPercentFromPos(pos).roundToInt().toFloat()) },
     )
