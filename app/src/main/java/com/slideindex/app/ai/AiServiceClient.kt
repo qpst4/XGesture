@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,6 +27,7 @@ sealed interface AiServiceResult<out T> {
 /** 新「AI 服务」使用的 OpenAI 兼容接口客户端（连接、模型列表、识别测试）。 */
 object AiServiceClient {
     private val http = OkHttpClient.Builder()
+        .followSslRedirects(false)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
@@ -42,6 +45,26 @@ object AiServiceClient {
         } else {
             "https://$trimmed"
         }
+    }
+
+    private fun okhttp3.HttpUrl.isLoopback() =
+        host == "localhost" || host == "127.0.0.1" || host == "::1"
+
+    fun allowsKeylessConnection(baseUrl: String): Boolean {
+        val url = normalize(baseUrl).toHttpUrlOrNull() ?: return false
+        return !url.isHttps && url.isLoopback()
+    }
+
+    private fun requestBuilder(endpoint: String, apiKey: String): Request.Builder {
+        val url = endpoint.toHttpUrl()
+        val request = Request.Builder().url(url)
+        if (url.isHttps) {
+            require(apiKey.isNotBlank()) { "缺少 API Key" } // i18n-ignore
+            return request.addHeader("Authorization", "Bearer ${apiKey.trim()}")
+        }
+        require(url.isLoopback()) { "远程模型服务请使用 HTTPS" } // i18n-ignore
+        require(apiKey.isBlank()) { "本机 HTTP 服务请留空 API Key" } // i18n-ignore
+        return request
     }
 
     private fun modelsEndpoint(baseUrl: String): String {
@@ -64,11 +87,8 @@ object AiServiceClient {
 
     fun fetchModels(baseUrl: String, apiKey: String): AiServiceResult<List<String>> {
         if (baseUrl.isBlank()) return AiServiceResult.Failure("缺少接口地址") // i18n-ignore
-        if (apiKey.isBlank()) return AiServiceResult.Failure("缺少 API Key") // i18n-ignore
         return runCatching {
-            val request = Request.Builder()
-                .url(modelsEndpoint(baseUrl))
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            val request = requestBuilder(modelsEndpoint(baseUrl), apiKey)
                 .get()
                 .build()
             http.newCall(request).execute().use { response ->
@@ -220,7 +240,6 @@ object AiServiceClient {
         audioContentType: String,
     ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
-        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
         if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
         if (scenes.isEmpty()) return@withContext AiServiceResult.Failure("没有启用的识别场景") // i18n-ignore
         val systemPrompt = buildCombinedPrompt(scenes)
@@ -271,9 +290,7 @@ object AiServiceClient {
             .put("temperature", 0.1)
             .put("stream", true)
         try {
-            val request = Request.Builder()
-                .url(chatEndpoint(baseUrl))
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            val request = requestBuilder(chatEndpoint(baseUrl), apiKey)
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
             http.newCall(request).execute().use { response ->
@@ -343,7 +360,6 @@ object AiServiceClient {
         prompt: String,
     ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
-        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
         if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
         val payload = JSONObject()
             .put("model", model)
@@ -352,9 +368,7 @@ object AiServiceClient {
                 JSONArray().put(JSONObject().put("role", "user").put("content", prompt)),
             )
         try {
-            val request = Request.Builder()
-                .url(chatEndpoint(baseUrl))
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            val request = requestBuilder(chatEndpoint(baseUrl), apiKey)
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
             http.newCall(request).execute().use { response ->
@@ -387,7 +401,6 @@ object AiServiceClient {
         onDelta: suspend (String) -> Unit,
     ): AiServiceResult<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext AiServiceResult.Failure("缺少接口地址") // i18n-ignore
-        if (apiKey.isBlank()) return@withContext AiServiceResult.Failure("缺少 API Key") // i18n-ignore
         if (model.isBlank()) return@withContext AiServiceResult.Failure("请选择模型") // i18n-ignore
         val payload = JSONObject()
             .put("model", model)
@@ -397,9 +410,7 @@ object AiServiceClient {
             )
             .put("stream", true)
         try {
-            val request = Request.Builder()
-                .url(chatEndpoint(baseUrl))
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            val request = requestBuilder(chatEndpoint(baseUrl), apiKey)
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
             http.newCall(request).execute().use { response ->
@@ -467,7 +478,6 @@ object AiServiceClient {
         imageDataUrl: String?,
     ): AiServiceResult<String> {
         if (baseUrl.isBlank()) return AiServiceResult.Failure("缺少接口地址") // i18n-ignore
-        if (apiKey.isBlank()) return AiServiceResult.Failure("缺少 API Key") // i18n-ignore
         if (model.isBlank()) return AiServiceResult.Failure("请选择模型") // i18n-ignore
         val systemPrompt = buildString {
             append(scene.promptFragment.trim())
@@ -500,9 +510,7 @@ object AiServiceClient {
             )
             .put("temperature", 0.1)
         return runCatching {
-            val request = Request.Builder()
-                .url(chatEndpoint(baseUrl))
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            val request = requestBuilder(chatEndpoint(baseUrl), apiKey)
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
             http.newCall(request).execute().use { response ->

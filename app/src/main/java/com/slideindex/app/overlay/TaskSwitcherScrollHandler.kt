@@ -24,6 +24,9 @@ internal class TaskSwitcherScrollHandler(
     private var flingStartOffset = 0f
     private var flingPeakTopAxisVelocity = 0f
     private var flingPeakBottomAxisVelocity = 0f
+    private var cursorEdgeScrollRunnable: Runnable? = null
+    private var cursorEdgeScrollX = 0f
+    private var cursorEdgeScrollY = 0f
 
     private val flingFrameCallback = Choreographer.FrameCallback { onFlingFrame() }
     private val minFlingEdgeBounceVelocity: Float
@@ -38,6 +41,7 @@ internal class TaskSwitcherScrollHandler(
         get() = ctrl.taskSwitcherScrollDragging || flingActive || overscrollMotion.isRunning
 
     fun beginScrollDrag(localY: Float) {
+        cancelCursorEdgeAutoScroll()
         cancelFling()
         recycleVelocityTracker()
         velocityTracker = VelocityTracker.obtain()
@@ -145,29 +149,66 @@ internal class TaskSwitcherScrollHandler(
     }
 
     fun applyEdgeAutoScroll(layout: TaskSwitcherPanelLayout, localY: Float): Boolean {
-        val edge = host.dp(20f)
-        val step = host.dp(10f)
-        when {
-            localY < layout.listRect.top + edge && ctrl.taskSwitcherScrollOffset > 0f -> {
-                val next = (ctrl.taskSwitcherScrollOffset - step).coerceAtLeast(0f)
-                if (next == ctrl.taskSwitcherScrollOffset) return false
-                ctrl.taskSwitcherScrollOffset = next
-                ctrl.taskSwitcherLayout = null
-                host.invalidate()
-                return true
-            }
-            localY > layout.listRect.bottom - edge &&
-                ctrl.taskSwitcherScrollOffset < layout.maxScrollOffset -> {
-                val next = (ctrl.taskSwitcherScrollOffset + step).coerceAtMost(layout.maxScrollOffset)
-                if (next == ctrl.taskSwitcherScrollOffset) return false
-                ctrl.taskSwitcherScrollOffset = next
-                ctrl.taskSwitcherLayout = null
-                host.invalidate()
-                return true
-            }
-            else -> return false
-        }
+        val next = edgeAutoScrollOffset(layout, localY) ?: return false
+        ctrl.taskSwitcherScrollOffset = next
+        ctrl.taskSwitcherLayout = null
+        host.invalidate()
+        return true
     }
+
+    /** 光标停在列表边缘时按固定节拍推进，与 MOVE 上报频率无关。 */
+    fun updateCursorEdgeAutoScroll(action: Int, layout: TaskSwitcherPanelLayout, localX: Float, localY: Float) {
+        cursorEdgeScrollX = localX
+        cursorEdgeScrollY = localY
+        if (action != MotionEvent.ACTION_MOVE || !canCursorEdgeAutoScroll(layout)) {
+            cancelCursorEdgeAutoScroll()
+            return
+        }
+        if (cursorEdgeScrollRunnable != null) return
+        val runnable = object : Runnable {
+            override fun run() {
+                if (cursorEdgeScrollRunnable !== this) return
+                val current = ctrl.taskSwitcherLayout
+                    ?: ctrl.computeTaskSwitcherLayout().also { ctrl.taskSwitcherLayout = it }
+                if (!canCursorEdgeAutoScroll(current) || !applyEdgeAutoScroll(current, cursorEdgeScrollY)) {
+                    cancelCursorEdgeAutoScroll()
+                    return
+                }
+                touch.onTaskSwitcherCursorAutoScrolled(cursorEdgeScrollX, cursorEdgeScrollY)
+                host.postDelayed(this, CURSOR_EDGE_SCROLL_INTERVAL_MS)
+            }
+        }
+        cursorEdgeScrollRunnable = runnable
+        runnable.run()
+    }
+
+    fun cancelCursorEdgeAutoScroll() {
+        cursorEdgeScrollRunnable?.let { host.removeCallbacks(it) }
+        cursorEdgeScrollRunnable = null
+    }
+
+    private fun canCursorEdgeAutoScroll(layout: TaskSwitcherPanelLayout): Boolean {
+        val session = host.gestureSession()
+        return host.settings().taskSwitcherCursorEnabled &&
+            ctrl.taskSwitcherCursorVisible && !ctrl.taskSwitcherCursorHidden && !ctrl.taskSwitcherExiting &&
+            session.panelMode() == OverlayPanelMode.TASK_SWITCHER &&
+            !session.isMoveTimeActionLocked() &&
+            (!session.taskSwitcherContinuousPickActive() || touch.continuousPickReady()) &&
+            !ctrl.taskSwitcherContextMenuActive() &&
+            layout.listRect.contains(host.panelEnterAdjustedX(cursorEdgeScrollX, layout.panelRect), cursorEdgeScrollY) &&
+            edgeAutoScrollOffset(layout, cursorEdgeScrollY) != null
+    }
+
+    private fun edgeAutoScrollOffset(layout: TaskSwitcherPanelLayout, localY: Float): Float? =
+        resolveEdgeAutoScrollOffset(
+            currentOffset = ctrl.taskSwitcherScrollOffset,
+            maxOffset = layout.maxScrollOffset,
+            pointerY = localY,
+            listTop = layout.listRect.top,
+            listBottom = layout.listRect.bottom,
+            edgePx = host.dp(20f),
+            stepPx = host.dp(10f)
+        )
 
     fun scrollToFollowFinger(localY: Float) {
         if (ctrl.recentApps.isEmpty()) return
@@ -192,8 +233,10 @@ internal class TaskSwitcherScrollHandler(
     }
 
     fun cancelScrollMotion() {
+        cancelCursorEdgeAutoScroll()
         cancelFling()
         cancelOverscrollAnimation()
+        recycleVelocityTracker()
     }
 
     fun cancelOverscrollAnimation() {
@@ -388,6 +431,7 @@ internal class TaskSwitcherScrollHandler(
     }
 
     companion object {
+        private const val CURSOR_EDGE_SCROLL_INTERVAL_MS = 50L
         private const val FLING_EDGE_OVERSCROLL_VELOCITY_FACTOR = 0.018f
         private const val FLING_EDGE_BOUNCE_VELOCITY_FRACTION = 0.35f
         private const val FLING_EDGE_APPROACH_DP = 56f
@@ -396,6 +440,30 @@ internal class TaskSwitcherScrollHandler(
 
         internal fun mapTrackerVelocityToFling(velocityY: Float): Int =
             (-velocityY).roundToInt()
+
+        /**
+         * 边缘自动滚动：指针进入可见列表上/下边缘 [edgePx] 区域时按 [stepPx] 步进。
+         * 返回 null 表示本次不滚动（在中间区域、已到边界或无需滚动）。
+         */
+        internal fun resolveEdgeAutoScrollOffset(
+            currentOffset: Float,
+            maxOffset: Float,
+            pointerY: Float,
+            listTop: Float,
+            listBottom: Float,
+            edgePx: Float,
+            stepPx: Float
+        ): Float? {
+            if (maxOffset <= 0f) return null
+            val next = when {
+                pointerY < listTop + edgePx && currentOffset > 0f ->
+                    (currentOffset - stepPx).coerceAtLeast(0f)
+                pointerY > listBottom - edgePx && currentOffset < maxOffset ->
+                    (currentOffset + stepPx).coerceAtMost(maxOffset)
+                else -> return null
+            }
+            return next.takeIf { it != currentOffset }
+        }
 
         internal fun resolveFlingEdgeBounceVelocity(
             offset: Float,

@@ -127,7 +127,7 @@ fun AiServiceConnectionsScreen(
                                 )
                             },
                             title = connection.name,
-                            subtitle = if (connection.hasApiKey) configured else missingKey,
+                            subtitle = if (connection.hasRequiredCredentials) configured else missingKey,
                             onClick = { onOpenConnection(connection.id) },
                         )
                     }

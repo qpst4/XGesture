@@ -28,8 +28,7 @@
     <string name="todo_import_json">Import JSON</string>
     <string name="todo_new">New to-do</string>
     <string name="todo_edit">Edit to-do</string>
-    <string name="todo_placeholder">What needs to be done?
-New line for notes...</string>
+    <string name="todo_placeholder">What needs to be done?\nNew line for notes...</string>
     <string name="todo_add_tag">Add tag</string>
     <string name="todo_tag_name">Tag name</string>
     <string name="todo_add_subtask">Add subtask (Enter to keep adding)</string>
@@ -101,6 +100,8 @@ New line for notes...</string>
     <string name="todo_new_tag">New tag</string>
     <string name="todo_section_tags">Tags</string>
     <string name="todo_calendar_month">Month</string>
+    <string name="todo_calendar_tag">Calendario</string>
+    <string name="todo_calendar_location">Ubicación: %1$s</string>
     <string name="todo_calendar_week">Week</string>
     <string name="todo_weekday_mon">Mon</string>
     <string name="todo_weekday_tue">Tue</string>
@@ -279,33 +280,98 @@ New line for notes...</string>
     <string name="todo_calendar_tomorrow_prefix">Mañana</string>
     <string name="todo_calendar_lunar_label">Lunar</string>
     <string name="todo_calendar_empty_hint">Toca + en la esquina inferior derecha para añadir una tarea a este día</string>
-    <string name="todo_sidebar_width_title">Ancho de la barra</string>
-    <string name="todo_sidebar_width_summary">Ajustar como porcentaje del ancho de pantalla</string>
-    <string name="todo_sidebar_background_title">Color de fondo</string>
-    <string name="todo_sidebar_transparency_title">Opacidad del fondo</string>
-    <string name="todo_sidebar_transparency_summary">0% transparente, 100% opaco</string>
-    <string name="todo_sidebar_position_title">Posición de etiquetas y búsqueda</string>
-    <string name="todo_sidebar_position_summary">Desactivado: arriba; Activado: abajo</string>
-    <string name="todo_sidebar_settings_title">Ajustes de la barra de tareas</string>
-    <string name="todo_sidebar_settings_layout_section">Diseño</string>
-    <string name="todo_sidebar_settings_appearance_section">Apariencia</string>
-    <string name="todo_sidebar_top_distance_title">Distancia desde la parte superior</string>
-    <string name="todo_sidebar_bottom_distance_title">Distancia desde la parte inferior</string>
-    <string name="todo_sidebar_distance_summary">En dp, solo afecta a la ventana lateral</string>
-    <string name="todo_sidebar_blur_title">Desenfoque esmerilado del fondo</string>
-    <string name="todo_sidebar_blur_summary">Desenfocar el contenido detrás de la barra</string>
-    <string name="todo_sidebar_blur_scope_title">Área de desenfoque</string>
-    <string name="todo_sidebar_blur_scope_screen">Fondo de toda la pantalla</string>
-    <string name="todo_sidebar_blur_scope_screen_summary">Desenfocar todo el fondo de la pantalla</string>
-    <string name="todo_sidebar_blur_scope_sidebar">Solo área de la barra lateral</string>
-    <string name="todo_sidebar_blur_scope_sidebar_summary">Desenfocar solo el área detrás de la barra lateral</string>
-    <string name="todo_sidebar_blur_radius_title">Intensidad del desenfoque</string>
-    <string name="todo_sidebar_blur_radius_summary">Un valor mayor desenfoca más, en dp</string>
-    <string name="todo_sidebar_bottom_bg_alpha_title">Opacidad del área de etiquetas y búsqueda</string>
-    <string name="todo_sidebar_bottom_bg_alpha_summary">0% transparente, 100% opaco</string>
-    <string name="todo_sidebar_bottom_blur_title">Intensidad de desenfoque del área de etiquetas y búsqueda</string>
-    <string name="todo_sidebar_bottom_blur_summary">Controla el desenfoque detrás de esta área inferior fija; 0 lo desactiva</string>
-    <string name="todo_sidebar_background_follow_system_title">Seguir tema del sistema</string>
-    <string name="todo_sidebar_background_follow_system_summary">Tema oscuro usa negro y tema claro usa blanco para el fondo</string>
-    <string name="todo_sidebar_background_follow_system_active">Siguiendo el tema del sistema (oscuro negro / claro blanco)</string>
+    <string name="todo_lunar_leap">"Intercalar "</string>
+    <string-array name="todo_lunar_month_names">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+    </string-array>
+    <string-array name="todo_lunar_day_names">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>23</item>
+        <item>24</item>
+        <item>25</item>
+        <item>26</item>
+        <item>27</item>
+        <item>28</item>
+        <item>29</item>
+        <item>30</item>
+    </string-array>
+    <string name="todo_calendar_expand">Mes expandido</string>
+    <string name="todo_calendar_year">%1$d</string>
+    <string name="todo_calendar_rest">Descanso</string>
+    <string name="todo_calendar_work">Laborable</string>
+    <string name="todo_calendar_short">Calendario</string>
+    <string name="todo_list_short">Lista</string>
+    <string name="todo_timeline_short">Cronología</string>
+    <string name="todo_quick_reminder">Nuevo recordatorio rápido</string>
+    <string name="todo_preset_add">Nuevo preajuste</string>
+    <string name="todo_preset_save">Guardar</string>
+    <string name="todo_preset_after">En %1$d h %2$d min</string>
+    <string name="todo_preset_minutes">En %1$d min</string>
+    <string name="todo_preset_hours">En %1$d h</string>
+    <string name="todo_preset_after_day">Pasado mañana %1$s</string>
+    <string name="todo_more">Más</string>
+    <string name="todo_reminder_date">Fecha y hora</string>
+    <string name="todo_quick_duration">Tras un tiempo</string>
+    <string name="todo_date_summary">%1$s · %2$s</string>
+<string name="todo_sidebar_width_title">Ancho de la barra</string>
+<string name="todo_sidebar_width_summary">Ajustar como porcentaje del ancho de pantalla</string>
+<string name="todo_sidebar_background_title">Color de fondo</string>
+<string name="todo_sidebar_transparency_title">Opacidad del fondo</string>
+<string name="todo_sidebar_transparency_summary">0% transparente, 100% opaco</string>
+<string name="todo_sidebar_position_title">Posición de etiquetas y búsqueda</string>
+<string name="todo_sidebar_position_summary">Desactivado: arriba; Activado: abajo</string>
+<string name="todo_sidebar_settings_title">Ajustes de la barra de tareas</string>
+<string name="todo_sidebar_settings_layout_section">Diseño</string>
+<string name="todo_sidebar_settings_appearance_section">Apariencia</string>
+<string name="todo_sidebar_top_distance_title">Distancia desde la parte superior</string>
+<string name="todo_sidebar_bottom_distance_title">Distancia desde la parte inferior</string>
+<string name="todo_sidebar_distance_summary">En dp, solo afecta a la ventana lateral</string>
+<string name="todo_sidebar_blur_title">Desenfoque esmerilado del fondo</string>
+<string name="todo_sidebar_blur_summary">Desenfocar el contenido detrás de la barra</string>
+<string name="todo_sidebar_blur_scope_title">Área de desenfoque</string>
+<string name="todo_sidebar_blur_scope_screen">Fondo de toda la pantalla</string>
+<string name="todo_sidebar_blur_scope_screen_summary">Desenfocar todo el fondo de la pantalla</string>
+<string name="todo_sidebar_blur_scope_sidebar">Solo área de la barra lateral</string>
+<string name="todo_sidebar_blur_scope_sidebar_summary">Desenfocar solo el área detrás de la barra lateral</string>
+<string name="todo_sidebar_blur_radius_title">Intensidad del desenfoque</string>
+<string name="todo_sidebar_blur_radius_summary">Un valor mayor desenfoca más, en dp</string>
+<string name="todo_sidebar_bottom_bg_alpha_title">Opacidad del área de etiquetas y búsqueda</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary">0% transparente, 100% opaco</string>
+<string name="todo_sidebar_bottom_blur_title">Intensidad de desenfoque del área de etiquetas y búsqueda</string>
+<string name="todo_sidebar_bottom_blur_summary">Controla el desenfoque detrás de esta área inferior fija; 0 lo desactiva</string>
+<string name="todo_sidebar_background_follow_system_title">Seguir tema del sistema</string>
+<string name="todo_sidebar_background_follow_system_summary">Tema oscuro usa negro y tema claro usa blanco para el fondo</string>
+<string name="todo_sidebar_background_follow_system_active">Siguiendo el tema del sistema (oscuro negro / claro blanco)</string>
 </resources>

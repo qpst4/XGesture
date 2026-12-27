@@ -727,6 +727,13 @@
     <string name="task_switcher_panel_width_desc">默认 226dp 与旧版固定宽度一致</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">关闭按钮模式</string>
+    <string name="task_switcher_offset_x_title">固定水平位置</string>
+    <string name="task_switcher_offset_y_title">固定垂直位置</string>
+    <string name="task_switcher_cursor_title">触控光标</string>
+    <string name="task_switcher_cursor_desc">开启后，切换器内会显示一个虚拟光标，手指滑动时光标会以放大比例移动，让你用短距离的滑动即可精准选中更远的选项。</string>
+    <string name="task_switcher_cursor_scale_title">光标放大比例</string>
+    <string name="task_switcher_cursor_dismiss_title">光标停在触发侧面板外收起面板</string>
+    <string name="task_switcher_cursor_cancel_title">光标停在面板其他三侧隐藏光标</string>
     <string name="task_switcher_close_mode_desc">点击任务卡片上“X”按钮时的结束行为</string>
     <string name="task_switcher_close_mode_dismiss_recents">划掉后台卡片</string>
     <string name="task_switcher_close_mode_force_stop">仅强行停止应用</string>
@@ -1273,6 +1280,7 @@
     <string name="screen_off_style_mosaic">马赛克</string>
     <string name="screen_off_style_fire">火焰燃烧</string>
     <string name="screen_off_style_glass">玻璃碎裂</string>
+    <string name="screen_off_style_fireworks">烟花</string>
     <string name="screen_off_style_random">随机</string>
     <string name="screen_off_duration_title">动画时长</string>
     <string name="screen_off_duration_summary">%1$.1f 秒</string>
@@ -2496,6 +2504,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">开启：点击「复制选中」收起面板，长按复制保留面板；关闭：点击复制保留面板，长按复制收起面板</string>
     <string name="float_ball_pick_clear_selection_on_copy">复制后清除选择</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">复制后面板保留时，清掉当前选中的文字，方便直接选择下一段</string>
+    <string name="float_ball_pick_barcode_first">文本区优先扫码</string>
+    <string name="float_ball_pick_barcode_first_desc">识别到二维码或条码时，优先显示扫码结果</string>
     <string name="float_ball_pick_copy_button_position">复制按钮位置</string>
     <string name="float_ball_pick_copy_button_position_left">左侧</string>
     <string name="float_ball_pick_copy_button_position_right">右侧</string>
@@ -3623,6 +3633,9 @@
     <string name="app_picker_show_system_apps">显示系统应用</string>
     <string name="app_picker_hide_system_apps">隐藏系统应用</string>
     <string name="activity_shortcut_change_icon">更换图标</string>
+    <string name="activity_shortcut_add_to_desktop">添加到桌面</string>
+    <string name="activity_shortcut_add_to_desktop_exists">桌面已有该快捷方式</string>
+    <string name="activity_shortcut_add_to_desktop_failed">无法添加到桌面，当前桌面可能不支持</string>
     <string name="activity_shortcut_reset_icon">恢复默认图标</string>
     <string name="activity_shortcut_icon_from_gallery">相册</string>
     <string name="activity_shortcut_icon_from_app">从应用</string>
@@ -4161,6 +4174,25 @@
     <string name="cloud_storage_delete_confirm_title">删除这个存储配置？</string>
     <string name="cloud_storage_delete_confirm_message">已经上传到服务端的备份不会被删除。</string>
     <string name="cloud_storage_invalid_form">请先填写全部必填项。</string>
+    <string name="cloud_storage_root_dir_blocked">存储路径不能为根路径（/），请选择或输入一个子目录。</string>
+    <string name="cloud_storage_browse_dir">选择目录</string>
+    <string name="cloud_storage_qr_show">分享二维码</string>
+    <string name="cloud_storage_qr_import">从图片导入二维码</string>
+    <string name="cloud_storage_qr_import_failed">图片中没有可识别的云存储配置二维码。</string>
+    <string name="cloud_storage_qr_import_done">已导入配置，请检查后保存。</string>
+    <string name="cloud_storage_qr_title">存储配置二维码</string>
+    <string name="cloud_storage_qr_generate_failed">配置内容过长，无法生成二维码。</string>
+    <string name="cloud_storage_qr_credential_warning">二维码包含明文凭据，请勿公开分享。</string>
+    <string name="cloud_storage_dir_picker_title">选择存储目录</string>
+    <string name="cloud_storage_dir_picker_pick_current">选择当前目录</string>
+    <string name="cloud_storage_dir_picker_up">上一级</string>
+    <string name="cloud_storage_dir_picker_loading">正在读取目录…</string>
+    <string name="cloud_storage_dir_picker_empty">这里没有子目录。</string>
+    <string name="cloud_storage_dir_picker_new_folder">新建文件夹</string>
+    <string name="cloud_storage_dir_picker_invalid_name">文件夹名称不能为空，也不能包含 / 或 \。</string>
+    <string name="cloud_storage_dir_picker_folder_name">文件夹名称</string>
+    <string name="cloud_storage_dir_picker_retry">重试</string>
+    <string name="cloud_backup_remote_not_loaded">尚未读取云端备份，点上方「刷新列表」加载。</string>
     <string name="cloud_backup_title">云端备份</string>
     <string name="cloud_backup_target_section">备份目标</string>
     <string name="cloud_backup_target_subtitle">%1$s · %2$s</string>
@@ -5600,6 +5632,8 @@ adb 模式应返回 uid=2000。
     <string name="quick_wheel_long_press_time_desc">长按容器触发长按展开二级容器的时间</string>
     <string name="quick_wheel_hide_secondary_dots">隐藏二级红点</string>
     <string name="quick_wheel_hide_secondary_dots_desc">隐藏可展开二级轮盘的容器右上角红点，图标更简洁；编辑层仍显示红点。</string>
+    <string name="quick_wheel_primary_dim">二级展开时一级压暗</string>
+    <string name="quick_wheel_primary_dim_desc">展开二级轮盘时一级容器的淡化程度；0 = 不压暗，100 = 完全不显示。被展开的父容器保持全亮。</string>
     <string name="quick_wheel_backdrop_blur">背景模糊</string>
     <string name="quick_wheel_backdrop_blur_desc">模糊强度；系统未开启跨窗模糊时自动退回纯色调</string>
     <string name="quick_wheel_backdrop_tint">背景色调</string>
@@ -5774,6 +5808,8 @@ adb 模式应返回 uid=2000。
     <string name="quick_wheel_action_anchor_follow_desc">圆心 = 触发瞬间的手指位置，滑得越远越靠内</string>
     <string name="quick_wheel_action_anchor_edge">按下的位置（推荐）</string>
     <string name="quick_wheel_action_anchor_edge_desc">圆心 = 按下点，位置稳定；贴边时自动收窄扇区</string>
+    <string name="quick_wheel_action_anchor_trigger_center">触钮中心</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">圆心 = 命中触钮的中心；与按下点、滑动距离无关，位置绝对固定</string>
     <string name="quick_wheel_secondary_hint">正在编辑一级容器 %1$d 的二级轮盘</string>
     <string name="quick_wheel_slot_save">保存</string>
     <string name="smart_screenshot_saved">截图已保存到相册</string>
@@ -7340,8 +7376,6 @@ RAM</string>
     <string name="custom_widget_remove_item">移除此项</string>
     <string name="gesture_action_quick_todo">快速记待办</string>
     <string name="gesture_action_quick_todo_desc">打开新建待办悬浮窗</string>
-    <string name="gesture_action_todo_sidebar">待办侧边栏</string>
-    <string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
     <string name="gesture_action_todo_recognize">待办识别</string>
     <string name="gesture_action_todo_recognize_desc">识别屏幕中的日程与待办并新建待办</string>
     <string name="float_ball_pick_bar_todo">待办</string>
@@ -7373,4 +7407,6 @@ RAM</string>
     <string name="todo_voice_action_finish">结束录音</string>
     <string name="todo_voice_action_failed">语音转待办失败</string>
     <string name="native_engine_pack_stt">离线语音识别引擎</string>
+<string name="gesture_action_todo_sidebar">待办侧边栏</string>
+<string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
 </resources>

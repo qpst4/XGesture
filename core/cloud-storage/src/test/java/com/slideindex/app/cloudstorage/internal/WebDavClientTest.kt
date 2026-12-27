@@ -88,6 +88,30 @@ class WebDavClientTest {
     }
 
     @Test
+    fun list_surfaces409InsteadOfHidingFailedDirectorySetup() = runBlocking {
+        // 409 不是“空目录”的替代品：列目录前应由 CloudBackupCatalog.ensureReady() 建好目录；
+        // 这里仍收到 409 表示目录准备失败，必须如实让上层报错。
+        server.enqueue(MockResponse().setResponseCode(409).setBody("Conflict"))
+
+        val error = runCatching { client().list("backup") }.exceptionOrNull()
+
+        assertNotNull(error)
+        assertTrue("实际类型：${error!!::class}", error is CloudStorageException)
+        assertEquals(409, (error as CloudStorageException).httpStatus)
+    }
+
+    @Test
+    fun list_stillFailsOnUnauthorized() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("Unauthorized"))
+
+        val error = runCatching { client().list("backup") }.exceptionOrNull()
+
+        assertNotNull(error)
+        assertTrue("实际类型：${error!!::class}", error is CloudStorageException)
+        assertEquals(401, (error as CloudStorageException).httpStatus)
+    }
+
+    @Test
     fun ensureDirectory_treatsMethodNotAllowedAsAlreadyExisting() = runBlocking {
         // MKCOL 在目录已存在时返回 405，这不算失败
         server.enqueue(MockResponse().setResponseCode(405))

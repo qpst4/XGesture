@@ -6,6 +6,7 @@ import com.slideindex.app.R
 import com.slideindex.app.cloudbackup.CloudBackupCoordinator
 import com.slideindex.app.cloudstorage.CloudStorageConfig
 import com.slideindex.app.cloudstorage.CloudStorageSettings
+import com.slideindex.app.diagnostic.CloudStorageTrace
 import com.slideindex.app.settings.CloudStorageConfigRepository
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.ui.feedback.UserMessageBus
@@ -70,6 +71,17 @@ class CloudStorageSettingsViewModel @Inject constructor(
         _connectionTest.value = CloudConnectionTestState()
     }
 
+    /** 目录选择器用；调用方在 IO 里跑，失败通过 Result 带回界面。 */
+    suspend fun listDirectories(
+        config: CloudStorageConfig,
+        path: String,
+    ): Result<List<String>> = runCatching { coordinator.listDirectories(config, path) }
+
+    suspend fun createDirectory(
+        config: CloudStorageConfig,
+        path: String,
+    ): Result<Unit> = runCatching { coordinator.createDirectory(config, path) }
+
     /** 保存（并在需要时切换当前）成功后才回调，避免写入未完成就返回上一页。 */
     fun saveConfig(
         config: CloudStorageConfig,
@@ -77,9 +89,20 @@ class CloudStorageSettingsViewModel @Inject constructor(
         onSuccess: () -> Unit,
     ) {
         viewModelScope.launch {
+            CloudStorageTrace.record(
+                appContext,
+                "ui saveConfig id=${config.id} type=${config.javaClass.simpleName} makeActive=$makeActive",
+            )
             configRepository.saveAndSetActive(config, makeActive)
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    CloudStorageTrace.record(appContext, "ui saveConfig id=${config.id} OK")
+                    onSuccess()
+                }
                 .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "ui saveConfig id=${config.id} FAILED ${CloudStorageTrace.brief(error)}",
+                    )
                     if (error !is kotlinx.coroutines.CancellationException) {
                         userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
                     }
@@ -89,9 +112,17 @@ class CloudStorageSettingsViewModel @Inject constructor(
 
     fun removeConfig(configId: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
+            CloudStorageTrace.record(appContext, "ui removeConfig id=$configId requested")
             configRepository.remove(configId)
-                .onSuccess { onSuccess() }
+                .onSuccess {
+                    CloudStorageTrace.record(appContext, "ui removeConfig id=$configId OK")
+                    onSuccess()
+                }
                 .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "ui removeConfig id=$configId FAILED ${CloudStorageTrace.brief(error)}",
+                    )
                     if (error !is kotlinx.coroutines.CancellationException) {
                         userMessageBus.showError(appContext.getString(R.string.settings_save_failed))
                     }

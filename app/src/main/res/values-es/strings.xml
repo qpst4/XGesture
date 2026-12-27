@@ -1232,6 +1232,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">Activado: copiar con un toque cierra el panel; con pulsación larga lo mantiene abierto. Desactivado: el toque lo mantiene y la pulsación larga lo cierra</string>
     <string name="float_ball_pick_clear_selection_on_copy">Borrar selección tras copiar</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">Si la copia mantiene el panel abierto, borra la selección actual para elegir el siguiente texto enseguida</string>
+    <string name="float_ball_pick_barcode_first">Priorizar escaneo en el área de texto</string>
+    <string name="float_ball_pick_barcode_first_desc">Mostrar primero el resultado del escaneo al detectar un código QR o de barras</string>
     <string name="float_ball_pick_copy_button_position">Copie la posición del botón</string>
     <string name="float_ball_pick_copy_button_position_left">Izquierda</string>
     <string name="float_ball_pick_copy_button_position_right">Derecha</string>
@@ -3523,6 +3525,9 @@
     <string name="activity_shortcut_app_list_title">Lista de apps</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Elija atajo</string>
     <string name="activity_shortcut_change_icon">Cambiar icono</string>
+    <string name="activity_shortcut_add_to_desktop">Añadir a la pantalla de inicio</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Ya está en la pantalla de inicio</string>
+    <string name="activity_shortcut_add_to_desktop_failed">No se pudo añadir el acceso directo; puede que el launcher no lo admita</string>
     <string name="app_picker_more_menu">Más</string>
     <string name="app_picker_show_system_apps">Mostrar aplicaciones del sistema</string>
     <string name="app_picker_hide_system_apps">Ocultar aplicaciones de sistema</string>
@@ -3842,6 +3847,25 @@
     <string name="cloud_storage_delete_confirm_title">Eliminar este almacenamiento?</string>
     <string name="cloud_storage_delete_confirm_message">Las copias de seguridad ya subidas no se eliminan del servidor.</string>
     <string name="cloud_storage_invalid_form">Llenar en cada campo requerido primero.</string>
+    <string name="cloud_storage_root_dir_blocked">La ruta de almacenamiento no puede ser la raíz (/). Elige o introduce una subcarpeta.</string>
+    <string name="cloud_storage_browse_dir">Elegir carpeta</string>
+    <string name="cloud_storage_qr_show">Mostrar código QR</string>
+    <string name="cloud_storage_qr_import">Importar código QR desde imagen</string>
+    <string name="cloud_storage_qr_import_failed">No se encontró un código QR válido de configuración de almacenamiento en esta imagen.</string>
+    <string name="cloud_storage_qr_import_done">Configuración importada. Revísala antes de guardar.</string>
+    <string name="cloud_storage_qr_title">Código QR de configuración de almacenamiento</string>
+    <string name="cloud_storage_qr_generate_failed">La configuración es demasiado larga para un código QR.</string>
+    <string name="cloud_storage_qr_credential_warning">Este código QR contiene credenciales en texto plano. No lo compartas públicamente.</string>
+    <string name="cloud_storage_dir_picker_title">Elegir carpeta de almacenamiento</string>
+    <string name="cloud_storage_dir_picker_pick_current">Elegir esta carpeta</string>
+    <string name="cloud_storage_dir_picker_up">Carpeta superior</string>
+    <string name="cloud_storage_dir_picker_loading">Cargando carpetas…</string>
+    <string name="cloud_storage_dir_picker_empty">No hay subcarpetas aquí.</string>
+    <string name="cloud_storage_dir_picker_new_folder">Nueva carpeta</string>
+    <string name="cloud_storage_dir_picker_invalid_name">El nombre de la carpeta no puede estar vacío ni contener / ni \.</string>
+    <string name="cloud_storage_dir_picker_folder_name">Nombre de la carpeta</string>
+    <string name="cloud_storage_dir_picker_retry">Reintentar</string>
+    <string name="cloud_backup_remote_not_loaded">Aún no se han cargado las copias de seguridad en la nube. Pulsa «Actualizar lista» arriba para cargarlas.</string>
     <string name="cloud_backup_title">Copia de seguridad en la nube</string>
     <string name="cloud_backup_target_section">Objetivo de apoyo</string>
     <string name="cloud_backup_target_subtitle">%1$s·%2$s</string>
@@ -5244,6 +5268,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_long_press_time_desc">Tiempo que hay que mantener un contenedor para su acción larga y abrir el segundo nivel</string>
     <string name="quick_wheel_hide_secondary_dots">Ocultar puntos del segundo nivel</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Oculta el punto rojo de los contenedores que abren un segundo nivel para un aspecto más limpio. En la vista de edición se mantienen.</string>
+    <string name="quick_wheel_primary_dim">Atenuar primer nivel al abrir el segundo</string>
+    <string name="quick_wheel_primary_dim_desc">Cuánto se desvanecen los contenedores del primer nivel al abrir el segundo; 0 = sin atenuación, 100 = totalmente ocultos. El contenedor padre permanece visible.</string>
     <string name="quick_wheel_backdrop_blur">Borde de fondo</string>
     <string name="quick_wheel_backdrop_blur_desc">Intensidad del desenfoque; si el sistema lo desactiva queda solo el tinte</string>
     <string name="quick_wheel_backdrop_tint">Tono de fondo</string>
@@ -5415,6 +5441,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_action_anchor_follow_desc">Centro = posición del dedo al dispararse; cuanto más deslices, más al interior</string>
     <string name="quick_wheel_action_anchor_edge">Posición del toque inicial (recomendado)</string>
     <string name="quick_wheel_action_anchor_edge_desc">Centro = punto de pulsación, estable; cerca del borde el sector se estrecha solo</string>
+    <string name="quick_wheel_action_anchor_trigger_center">Centro del disparador</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">Centro = centro de la franja disparadora que tocaste; fijo sin importar dónde pulses o cuánto deslices</string>
     <string name="quick_wheel_secondary_hint">Edición de sub-ring de contenedor %1$d</string>
     <string name="quick_wheel_slot_save">Guardar</string>
     <string name="smart_screenshot_saved">Captura de pantallaguardado en la galería</string>
@@ -5637,6 +5665,13 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="task_switcher_panel_width_desc">El valor predeterminado 226dp coincide con el ancho fijo anterior</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">Modo del botón cerrar</string>
+    <string name="task_switcher_offset_x_title">Posición horizontal fija</string>
+    <string name="task_switcher_offset_y_title">Posición vertical fija</string>
+    <string name="task_switcher_cursor_title">Cursor táctil</string>
+    <string name="task_switcher_cursor_desc">Al activarlo, aparece un cursor virtual en el conmutador. Al deslizar el dedo, el cursor se mueve con una proporción ampliada, de modo que un deslizamiento corto permite seleccionar con precisión opciones más lejanas.</string>
+    <string name="task_switcher_cursor_scale_title">Ampliación del cursor</string>
+    <string name="task_switcher_cursor_dismiss_title">Cerrar el panel si el cursor permanece fuera del panel en el lado de activación</string>
+    <string name="task_switcher_cursor_cancel_title">Ocultar el cursor si permanece fuera del panel en los otros tres lados</string>
     <string name="task_switcher_close_mode_desc">Comportamiento al tocar el botón «X» de la tarjeta de tareas</string>
     <string name="task_switcher_close_mode_dismiss_recents">Descartar la tarjeta de recientes</string>
     <string name="task_switcher_close_mode_force_stop">Solo forzar la detención</string>
@@ -5907,6 +5942,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="screen_off_style_mosaic">Mosaico</string>
     <string name="screen_off_style_fire">Fuego ardiente</string>
     <string name="screen_off_style_glass">Cristal roto</string>
+    <string name="screen_off_style_fireworks">Fuegos artificiales</string>
     <string name="screen_off_style_random">Aleatorio</string>
     <string name="screen_off_style_radial">Oscurecer desde los bordes</string>
     <string name="screen_off_style_scan">Barrido descendente</string>
@@ -7327,8 +7363,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_capsule_view_all">Ver todo</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
-    <string name="gesture_action_todo_sidebar">Barra lateral de tareas</string>
-    <string name="gesture_action_todo_sidebar_desc">Abrir la lista de tareas en un panel lateral</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
@@ -7360,4 +7394,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">Barra lateral de tareas</string>
+<string name="gesture_action_todo_sidebar_desc">Abrir la lista de tareas en un panel lateral</string>
 </resources>

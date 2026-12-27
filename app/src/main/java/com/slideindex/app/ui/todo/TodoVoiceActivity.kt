@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.icon.symbol.Mic
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -218,8 +220,8 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                                 .background(Color(0xFFE86B7A), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Mic,
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Mic.at(SymbolWeights.Medium),
                                 contentDescription = stringResource(R.string.todo_voice_action_recording),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp),
@@ -229,16 +231,12 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                 }
                 Text(
                     text = message,
-                    style = androidx.compose.ui.text.TextStyle(
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-                    ),
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                 )
                 if (recording) {
                     Text(
                         text = String.format("%02d:%02d", elapsedSeconds / 60, elapsedSeconds % 60),
-                        style = androidx.compose.ui.text.TextStyle(
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Button(
                         onClick = stopAndProcess,

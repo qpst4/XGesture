@@ -2210,6 +2210,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">オン：タップでコピーするとパネルを閉じ、長押しコピーでは残します。オフ：タップでコピーすると残し、長押しコピーで閉じます</string>
     <string name="float_ball_pick_clear_selection_on_copy">コピー後に選択を解除</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">コピー後にパネルが残るとき、現在の選択を解除して次のテキストをすぐ選べるようにします</string>
+    <string name="float_ball_pick_barcode_first">テキスト領域でスキャンを優先</string>
+    <string name="float_ball_pick_barcode_first_desc">QR コードやバーコードを検出したときは、スキャン結果を先に表示します</string>
     <string name="float_ball_pick_panel_enter_animation">選択パネル表示アニメーション</string>
     <string name="float_ball_pick_panel_exit_animation">選択パネル非表示アニメーション</string>
     <string name="float_ball_pick_panel_animation_ms_value">%1$d ミリ秒</string>
@@ -3220,6 +3222,9 @@
     <string name="activity_shortcut_app_list_title">アプリ一覧</string>
     <string name="activity_shortcut_pick_app_shortcut_title">ショートカットを選択</string>
     <string name="activity_shortcut_change_icon">アイコンを変更</string>
+    <string name="activity_shortcut_add_to_desktop">ホーム画面に追加</string>
+    <string name="activity_shortcut_add_to_desktop_exists">すでにホーム画面にあります</string>
+    <string name="activity_shortcut_add_to_desktop_failed">ホーム画面にショートカットを追加できませんでした。ランチャーが対応していない可能性があります</string>
     <string name="activity_shortcut_reset_icon">アイコンをリセット</string>
     <string name="activity_shortcut_icon_from_gallery">ギャラリー</string>
     <string name="activity_shortcut_icon_from_app">アプリから</string>
@@ -3755,6 +3760,25 @@
     <string name="cloud_storage_delete_confirm_title">このストレージ設定を削除しますか？</string>
     <string name="cloud_storage_delete_confirm_message">すでにアップロード済みのバックアップはサーバーから削除されません。</string>
     <string name="cloud_storage_invalid_form">必須項目をすべて入力してください。</string>
+    <string name="cloud_storage_root_dir_blocked">ストレージのルートにはルートパス（/）を使用できません。サブフォルダを選択または入力してください。</string>
+    <string name="cloud_storage_browse_dir">フォルダを選択</string>
+    <string name="cloud_storage_qr_show">QR コードを表示</string>
+    <string name="cloud_storage_qr_import">画像から QR コードを読み込む</string>
+    <string name="cloud_storage_qr_import_failed">画像から有効なストレージ設定の QR コードを認識できませんでした。</string>
+    <string name="cloud_storage_qr_import_done">設定を読み込みました。保存前に確認してください。</string>
+    <string name="cloud_storage_qr_title">ストレージ設定の QR コード</string>
+    <string name="cloud_storage_qr_generate_failed">設定内容が長すぎて QR コードを生成できません。</string>
+    <string name="cloud_storage_qr_credential_warning">この QR コードには認証情報が平文で含まれています。公開しないでください。</string>
+    <string name="cloud_storage_dir_picker_title">ストレージフォルダを選択</string>
+    <string name="cloud_storage_dir_picker_pick_current">このフォルダを選択</string>
+    <string name="cloud_storage_dir_picker_up">上の階層</string>
+    <string name="cloud_storage_dir_picker_loading">フォルダを読み込み中…</string>
+    <string name="cloud_storage_dir_picker_empty">ここにはサブフォルダがありません。</string>
+    <string name="cloud_storage_dir_picker_new_folder">新しいフォルダ</string>
+    <string name="cloud_storage_dir_picker_invalid_name">フォルダ名は空にできず、/ や \ も含められません。</string>
+    <string name="cloud_storage_dir_picker_folder_name">フォルダ名</string>
+    <string name="cloud_storage_dir_picker_retry">再試行</string>
+    <string name="cloud_backup_remote_not_loaded">クラウドバックアップをまだ読み込んでいません。上の「リストを更新」をタップして読み込んでください。</string>
     <string name="cloud_backup_title">クラウドバックアップ</string>
     <string name="cloud_backup_target_section">バックアップ先</string>
     <string name="cloud_backup_target_subtitle">%1$s · %2$s</string>
@@ -5224,6 +5248,8 @@
     <string name="quick_wheel_long_press_time_desc">コンテナを長押しして長押しアクションと二級の展開を起こすまでの時間</string>
     <string name="quick_wheel_hide_secondary_dots">二級の赤ドットを非表示</string>
     <string name="quick_wheel_hide_secondary_dots_desc">二級ホイールを開くコンテナ右上の赤ドットを非表示にし、見た目をすっきりさせます。編集画面では表示されます。</string>
+    <string name="quick_wheel_primary_dim">二級展開時の一級の暗さ</string>
+    <string name="quick_wheel_primary_dim_desc">二級を開いたときに一級コンテナが薄くなる程度。0 = 暗くしない、100 = 完全に非表示。展開元の親は明るいままです。</string>
     <string name="quick_wheel_backdrop_blur">背景のぼかし</string>
     <string name="quick_wheel_backdrop_blur_desc">ぼかしの強さ。システムでウィンドウ間のぼかしが無効なら色のみになります</string>
     <string name="quick_wheel_backdrop_tint">背景の色味</string>
@@ -5395,6 +5421,8 @@
     <string name="quick_wheel_action_anchor_follow_desc">円心 = 発動した瞬間の指の位置。遠くへスライドするほど内側になります</string>
     <string name="quick_wheel_action_anchor_edge">押し始めた位置（推奨）</string>
     <string name="quick_wheel_action_anchor_edge_desc">円心 = 押した位置。位置は安定。端ではセクターが自動的に狭くなります</string>
+    <string name="quick_wheel_action_anchor_trigger_center">トリガー中央</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">円心 = 触れたトリガー帯の中央。押した場所やスライド距離に関係なく固定されます</string>
     <string name="quick_wheel_secondary_hint">コンテナ %1$d のサブリングを編集しています</string>
     <string name="quick_wheel_slot_save">保存</string>
     <string name="gesture_action_screen_control">タッチパッド</string>
@@ -5625,6 +5653,13 @@
     <string name="task_switcher_panel_width_desc">既定の 226dp は従来の固定幅と同じです</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">閉じるボタンのモード</string>
+    <string name="task_switcher_offset_x_title">固定の水平位置</string>
+    <string name="task_switcher_offset_y_title">固定の垂直位置</string>
+    <string name="task_switcher_cursor_title">タッチカーソル</string>
+    <string name="task_switcher_cursor_desc">有効にすると、スイッチャー内に仮想カーソルが表示されます。指をスライドするとカーソルが拡大比率で移動するため、短いスワイプで遠くの項目も正確に選択できます。</string>
+    <string name="task_switcher_cursor_scale_title">カーソルの拡大比率</string>
+    <string name="task_switcher_cursor_dismiss_title">カーソルがトリガー側のパネル外に留まるとパネルを閉じる</string>
+    <string name="task_switcher_cursor_cancel_title">カーソルがパネルの他の三辺の外に留まるとカーソルを隠す</string>
     <string name="task_switcher_close_mode_desc">タスクカードの「X」ボタンをタップしたときの終了動作</string>
     <string name="task_switcher_close_mode_dismiss_recents">履歴カードを閉じる</string>
     <string name="task_switcher_close_mode_force_stop">強制停止のみ</string>
@@ -5895,6 +5930,7 @@
     <string name="screen_off_style_mosaic">モザイク</string>
     <string name="screen_off_style_fire">炎の燃焼</string>
     <string name="screen_off_style_glass">ガラスの破砕</string>
+    <string name="screen_off_style_fireworks">花火</string>
     <string name="screen_off_style_random">ランダム</string>
     <string name="screen_off_style_radial">周辺から暗くなる</string>
     <string name="screen_off_style_scan">上から下へ</string>
@@ -7314,8 +7350,6 @@
     <string name="custom_widget_remove_item">項目を削除</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
-    <string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
-    <string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
@@ -7347,4 +7381,6 @@
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
+<string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
 </resources>

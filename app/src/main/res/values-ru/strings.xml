@@ -1232,6 +1232,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">Вкл.: копирование касанием закрывает панель, долгим нажатием — оставляет открытой. Выкл.: касание оставляет панель, долгое нажатие закрывает</string>
     <string name="float_ball_pick_clear_selection_on_copy">Снимать выделение после копирования</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">Если после копирования панель остаётся открытой, выделение сбрасывается — можно сразу выбирать следующий фрагмент</string>
+    <string name="float_ball_pick_barcode_first">Приоритет сканирования в текстовой области</string>
+    <string name="float_ball_pick_barcode_first_desc">При обнаружении QR-кода или штрихкода сначала показывать результат сканирования</string>
     <string name="float_ball_pick_copy_button_position">Положение кнопки копирования</string>
     <string name="float_ball_pick_copy_button_position_left">Слева</string>
     <string name="float_ball_pick_copy_button_position_right">Справа</string>
@@ -3622,6 +3624,9 @@
     <string name="activity_shortcut_app_list_title">Список приложений</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Выберите ярлык</string>
     <string name="activity_shortcut_change_icon">Изменить значок</string>
+    <string name="activity_shortcut_add_to_desktop">Добавить на главный экран</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Уже есть на главном экране</string>
+    <string name="activity_shortcut_add_to_desktop_failed">Не удалось добавить ярлык; возможно, лаунчер не поддерживает эту функцию</string>
     <string name="app_picker_more_menu">Ещё</string>
     <string name="app_picker_show_system_apps">Показывать системные приложения</string>
     <string name="app_picker_hide_system_apps">Скрывать системные приложения</string>
@@ -3950,6 +3955,25 @@
     <string name="cloud_storage_delete_confirm_title">Удалить это хранилище?</string>
     <string name="cloud_storage_delete_confirm_message">Уже загруженные резервные копии не удаляются с сервера.</string>
     <string name="cloud_storage_invalid_form">Сначала заполните все обязательные поля.</string>
+    <string name="cloud_storage_root_dir_blocked">Корнем хранилища не может быть корневой путь (/). Выберите или введите подпапку.</string>
+    <string name="cloud_storage_browse_dir">Выбрать папку</string>
+    <string name="cloud_storage_qr_show">Показать QR-код</string>
+    <string name="cloud_storage_qr_import">Импорт QR-кода из изображения</string>
+    <string name="cloud_storage_qr_import_failed">На изображении не найден корректный QR-код конфигурации хранилища.</string>
+    <string name="cloud_storage_qr_import_done">Конфигурация импортирована. Проверьте её перед сохранением.</string>
+    <string name="cloud_storage_qr_title">QR-код конфигурации хранилища</string>
+    <string name="cloud_storage_qr_generate_failed">Конфигурация слишком длинная для QR-кода.</string>
+    <string name="cloud_storage_qr_credential_warning">Этот QR-код содержит учётные данные в открытом виде. Не делитесь им публично.</string>
+    <string name="cloud_storage_dir_picker_title">Выберите папку хранилища</string>
+    <string name="cloud_storage_dir_picker_pick_current">Выбрать эту папку</string>
+    <string name="cloud_storage_dir_picker_up">На уровень выше</string>
+    <string name="cloud_storage_dir_picker_loading">Загрузка папок…</string>
+    <string name="cloud_storage_dir_picker_empty">Здесь нет подпапок.</string>
+    <string name="cloud_storage_dir_picker_new_folder">Новая папка</string>
+    <string name="cloud_storage_dir_picker_invalid_name">Имя папки не может быть пустым или содержать / или \.</string>
+    <string name="cloud_storage_dir_picker_folder_name">Имя папки</string>
+    <string name="cloud_storage_dir_picker_retry">Повторить</string>
+    <string name="cloud_backup_remote_not_loaded">Облачные резервные копии ещё не загружены. Нажмите «Обновить список» выше, чтобы загрузить их.</string>
     <string name="cloud_backup_title">Облачная резервная копия</string>
     <string name="cloud_backup_target_section">Цель резервного копирования</string>
     <string name="cloud_backup_target_subtitle">%1$s · %2$s</string>
@@ -5364,6 +5388,8 @@
     <string name="quick_wheel_long_press_time_desc">Сколько удерживать контейнер, чтобы сработало длинное действие и раскрылся второй уровень</string>
     <string name="quick_wheel_hide_secondary_dots">Скрыть красные точки второго уровня</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Скрывает красную точку на контейнерах, открывающих второй уровень, для более чистого вида. В режиме редактирования точки остаются.</string>
+    <string name="quick_wheel_primary_dim">Затемнение первого уровня</string>
+    <string name="quick_wheel_primary_dim_desc">Насколько тускнеют контейнеры первого уровня при открытии второго; 0 = без затемнения, 100 = полностью скрыты. Родительский контейнер остаётся ярким.</string>
     <string name="quick_wheel_backdrop_blur">Размытие фона</string>
     <string name="quick_wheel_backdrop_blur_desc">Сила размытия; при отключённом межоконном размытии остаётся только оттенок</string>
     <string name="quick_wheel_backdrop_tint">Тон фона</string>
@@ -5538,6 +5564,8 @@
     <string name="quick_wheel_action_anchor_follow_desc">Центр = положение пальца в момент срабатывания; чем дальше сдвиг, тем ближе к центру</string>
     <string name="quick_wheel_action_anchor_edge">Место нажатия (рекомендуется)</string>
     <string name="quick_wheel_action_anchor_edge_desc">Центр = точка нажатия, стабильно; у края сектор сужается автоматически</string>
+    <string name="quick_wheel_action_anchor_trigger_center">Центр триггера</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">Центр = середина задетой полосы триггера; не зависит от точки нажатия и длины сдвига</string>
     <string name="quick_wheel_secondary_hint">Редактирование подкольца контейнера %1$d</string>
     <string name="quick_wheel_slot_save">Сохранить</string>
     <string name="smart_screenshot_saved">Скриншот сохранён в галерею</string>
@@ -5657,6 +5685,13 @@
     <string name="task_switcher_panel_width_desc">Значение по умолчанию 226dp совпадает с прежней фиксированной шириной</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">Режим кнопки закрытия</string>
+    <string name="task_switcher_offset_x_title">Фиксированная горизонтальная позиция</string>
+    <string name="task_switcher_offset_y_title">Фиксированная вертикальная позиция</string>
+    <string name="task_switcher_cursor_title">Курсор касания</string>
+    <string name="task_switcher_cursor_desc">После включения в переключателе появляется виртуальный курсор. При скольжении пальца курсор перемещается с увеличенным коэффициентом, поэтому короткое движение позволяет точно выбрать более дальние пункты.</string>
+    <string name="task_switcher_cursor_scale_title">Масштаб курсора</string>
+    <string name="task_switcher_cursor_dismiss_title">Закрыть панель, если курсор остаётся снаружи у стороны запуска</string>
+    <string name="task_switcher_cursor_cancel_title">Скрыть курсор, если он остаётся снаружи с трёх других сторон панели</string>
     <string name="task_switcher_close_mode_desc">Действие при нажатии кнопки «X» на карточке задачи</string>
     <string name="task_switcher_close_mode_dismiss_recents">Убрать карточку из недавних</string>
     <string name="task_switcher_close_mode_force_stop">Только принудительная остановка</string>
@@ -5927,6 +5962,7 @@
     <string name="screen_off_style_mosaic">Мозаика</string>
     <string name="screen_off_style_fire">Огонь</string>
     <string name="screen_off_style_glass">Разбитое стекло</string>
+    <string name="screen_off_style_fireworks">Фейерверк</string>
     <string name="screen_off_style_random">Случайный</string>
     <string name="screen_off_style_radial">Затемнение от краёв</string>
     <string name="screen_off_style_scan">Сверху вниз</string>
@@ -7346,8 +7382,6 @@ RAM</string>
     <string name="custom_widget_remove_item">Удалить элемент</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
-    <string name="gesture_action_todo_sidebar">Боковая панель дел</string>
-    <string name="gesture_action_todo_sidebar_desc">Открыть список дел в боковой панели</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
@@ -7379,4 +7413,6 @@ RAM</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">Боковая панель дел</string>
+<string name="gesture_action_todo_sidebar_desc">Открыть список дел в боковой панели</string>
 </resources>

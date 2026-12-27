@@ -325,6 +325,18 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                 onTaskSwitcherWidthChange = viewModel::setTaskSwitcherPanelWidthDp,
                 taskSwitcherCloseMode = settings.taskSwitcherCloseMode,
                 onTaskSwitcherCloseModeChange = viewModel::setTaskSwitcherCloseMode,
+                taskSwitcherOffsetXDp = settings.taskSwitcherOffsetXDp,
+                onTaskSwitcherOffsetXDpChange = viewModel::setTaskSwitcherOffsetXDp,
+                taskSwitcherOffsetYDp = settings.taskSwitcherOffsetYDp,
+                onTaskSwitcherOffsetYDpChange = viewModel::setTaskSwitcherOffsetYDp,
+                taskSwitcherCursorEnabled = settings.taskSwitcherCursorEnabled,
+                onTaskSwitcherCursorEnabledChange = viewModel::setTaskSwitcherCursorEnabled,
+                taskSwitcherCursorScale = settings.taskSwitcherCursorScale,
+                onTaskSwitcherCursorScaleChange = viewModel::setTaskSwitcherCursorScale,
+                taskSwitcherCursorDismissSec = settings.taskSwitcherCursorDismissSec,
+                onTaskSwitcherCursorDismissSecChange = viewModel::setTaskSwitcherCursorDismissSec,
+                taskSwitcherCursorCancelSec = settings.taskSwitcherCursorCancelSec,
+                onTaskSwitcherCursorCancelSecChange = viewModel::setTaskSwitcherCursorCancelSec,
                 previousAppMode = settings.previousAppMode,
                 onPreviousAppModeChange = viewModel::setPreviousAppMode,
                 screenshotTrimStatusBar = settings.screenshotTrimStatusBar,
@@ -919,19 +931,18 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         val cloudSettings by viewModel.cloudSettings.collectAsStateWithLifecycle()
         val backups by viewModel.backups.collectAsStateWithLifecycle()
         val loadingBackups by viewModel.loadingBackups.collectAsStateWithLifecycle()
+        val backupsLoaded by viewModel.backupsLoaded.collectAsStateWithLifecycle()
         val busy by viewModel.busy.collectAsStateWithLifecycle()
         val progress by viewModel.progress.collectAsStateWithLifecycle()
         val includeSensitiveData by viewModel.includeSensitiveData.collectAsStateWithLifecycle()
         val restorePreview by viewModel.restorePreview.collectAsStateWithLifecycle()
         val pendingDelete by viewModel.pendingDelete.collectAsStateWithLifecycle()
 
-        // 进页面就拉一次远端列表，避免用户看到空列表以为备份丢了
-        LaunchedEffect(Unit) { viewModel.refresh() }
-
         CloudBackupScreen(
             settings = cloudSettings,
             backups = backups,
             loadingBackups = loadingBackups,
+            backupsLoaded = backupsLoaded,
             busy = busy,
             progress = progress,
             includeSensitiveData = includeSensitiveData,
@@ -989,6 +1000,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
                     ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings)
                 }
             },
+            onListDirectories = viewModel::listDirectories,
+            onCreateDirectory = viewModel::createDirectory,
             onBack = { ctx.navigateBackTo(AppNavKey.ExtensionCloudStorageSettings) },
         )
     }

@@ -58,6 +58,7 @@ fun CloudBackupScreen(
     settings: CloudStorageSettings,
     backups: List<CloudBackupEntry>,
     loadingBackups: Boolean,
+    backupsLoaded: Boolean,
     busy: Boolean,
     progress: CloudProgressState?,
     includeSensitiveData: Boolean,
@@ -96,6 +97,7 @@ fun CloudBackupScreen(
     val runSectionTitle = stringResource(R.string.cloud_backup_section_run)
     val remoteSectionTitle = stringResource(R.string.cloud_backup_section_remote, backups.size)
     val remoteEmptyHint = stringResource(R.string.cloud_backup_remote_empty)
+    val remoteNotLoadedHint = stringResource(R.string.cloud_backup_remote_not_loaded)
     val pruneHint = stringResource(R.string.cloud_backup_prune_hint)
 
     SettingsScreenScaffold(
@@ -240,7 +242,14 @@ fun CloudBackupScreen(
             },
         )
         if (backups.isEmpty() && !loadingBackups) {
-            settingsLazyHint(key = "cloud-backup-empty", text = remoteEmptyHint)
+            settingsLazyHint(
+                key = "cloud-backup-empty",
+                text = if (backupsLoaded) {
+                    remoteEmptyHint
+                } else {
+                    remoteNotLoadedHint
+                },
+            )
         }
 
         LazySettingsItem(key = "cloud-backup-prune") {

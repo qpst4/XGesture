@@ -68,6 +68,8 @@ internal class WebDavClient(
         val entries = http.newCall(request).awaitResponse("列出目录") { response -> // i18n-ignore: 无 res/Context，待模块资源化
             when {
                 // 目录尚未创建：这是首次备份前的正常状态，不该当成错误。
+                // 409 不在这里兜底：列目录前 CloudBackupCatalog 会先 ensureReady() 逐级建好目录，
+                // 若仍收到 409，说明目录准备真的失败，应当如实报错。
                 response.code == 404 -> emptyList()
                 !response.isSuccessful -> throw davError(response, "列出目录") // i18n-ignore: 无 res/Context，待模块资源化
                 else -> parseMultiStatus(response.body.bytes())

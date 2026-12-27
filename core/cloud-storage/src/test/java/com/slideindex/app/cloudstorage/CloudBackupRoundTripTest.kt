@@ -58,9 +58,13 @@ class CloudBackupRoundTripTest {
         assertEquals("PUT", uploadRequest.method)
         assertEquals("/mybucket/cebian/backup/${entry.name}", uploadRequest.path)
 
+        server.enqueue(MockResponse().setResponseCode(200)) // 列目录前 ensureReady 的目录标记
         server.enqueue(MockResponse().setResponseCode(200).setBody(listResponse(listOf(entry.name))))
         val listed = catalog.listBackups()
 
+        val listReadyRequest = server.takeRequest()
+        assertEquals("PUT", listReadyRequest.method)
+        assertEquals("/mybucket/cebian/backup/", listReadyRequest.path)
         val listRequest = server.takeRequest()
         assertTrue(
             "列表前缀必须和上传目录一致，实际 path=${listRequest.path}",
@@ -76,11 +80,15 @@ class CloudBackupRoundTripTest {
     @Test
     fun pruneDeletesExactlyTheKeysThatListReturned(): Unit = runBlocking {
         val catalog = catalog()
+        server.enqueue(MockResponse().setResponseCode(200)) // listBackups 先确保目录存在
         server.enqueue(MockResponse().setResponseCode(200).setBody(listResponse(listOf(NEWER, OLDER))))
         server.enqueue(MockResponse().setResponseCode(204)) // 删除被淘汰的那份
 
         val deleted = catalog.prune(retainCount = 1)
 
+        val readyRequest = server.takeRequest()
+        assertEquals("PUT", readyRequest.method)
+        assertEquals("/mybucket/cebian/backup/", readyRequest.path)
         val listRequest = server.takeRequest()
         assertTrue(listRequest.path!!.contains("prefix=cebian%2Fbackup%2F"))
         val deleteRequest = server.takeRequest()
@@ -92,12 +100,16 @@ class CloudBackupRoundTripTest {
     @Test
     fun deleteBackupTargetsTheKeyThatListReturned(): Unit = runBlocking {
         val catalog = catalog()
+        server.enqueue(MockResponse().setResponseCode(200)) // listBackups 先确保目录存在
         server.enqueue(MockResponse().setResponseCode(200).setBody(listResponse(listOf(NEWER))))
         val entry = catalog.listBackups().single()
 
         server.enqueue(MockResponse().setResponseCode(204))
         catalog.deleteBackup(entry.name)
 
+        val readyRequest = server.takeRequest()
+        assertEquals("PUT", readyRequest.method)
+        assertEquals("/mybucket/cebian/backup/", readyRequest.path)
         val listRequest = server.takeRequest()
         assertEquals("GET", listRequest.method)
         assertTrue(listRequest.path!!.contains("prefix=cebian%2Fbackup%2F"))
@@ -120,8 +132,12 @@ class CloudBackupRoundTripTest {
         assertEquals("/mybucket/apps/xgesture/backup/", server.takeRequest().path)
         assertEquals("PUT", server.takeRequest().method)
 
+        server.enqueue(MockResponse().setResponseCode(200)) // listBackups 先确保目录存在
         server.enqueue(MockResponse().setResponseCode(200).setBody(listResponse(emptyList())))
         catalog.listBackups()
+        val listReadyRequest = server.takeRequest()
+        assertEquals("PUT", listReadyRequest.method)
+        assertEquals("/mybucket/apps/xgesture/backup/", listReadyRequest.path)
         assertTrue(server.takeRequest().path!!.contains("prefix=apps%2Fxgesture%2Fbackup%2F"))
 
         file.parentFile?.deleteRecursively()

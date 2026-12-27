@@ -33,6 +33,14 @@ object TaskSwitcherLayoutEngine {
          * 让面板出现在手指高度，而不是被拉回触钮条的纵向范围。
          */
         clampAnchorToTrigger: Boolean = true,
+        /**
+         * 「固定水平 / 垂直位置」偏移（px）：在按触发锚点算出的默认位置上叠加。
+         * 水平偏移对左 / 右侧呼出的面板按触发侧镜像：正数统一表示「向面板内侧（屏幕内）」移动，
+         * 右侧触发时取反；上 / 下呼出时仍保持正数向右。垂直偏移正数向下。
+         * 仍会被夹在屏幕边距内，避免面板跑出屏幕。默认 0 时与原行为一致。
+         */
+        offsetXPx: Float = 0f,
+        offsetYPx: Float = 0f,
     ): Pair<TaskSwitcherPanelLayout, Float> {
         val rowHeight = host.dp(42f)
         val footerHeight = host.dp(36f)
@@ -95,18 +103,30 @@ object TaskSwitcherLayoutEngine {
             }
         }
         val maxLeft = (viewWidth - panelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)
-        val left = if (viewWidth > 0f) {
+        // 偏移叠加在「先夹回屏内」的默认位置上：默认位置本身已贴边（例如底边触发贴着下边距、
+        // 面板较高时锚点本来就被夹到底部）时，直接拿未夹的锚点加偏移会整体溢出、再夹回同一边，
+        // 表现为「怎么调位置都不动」。先把默认位置夹进屏幕，再叠加水平 / 垂直偏移并再夹一次。
+        // 右侧呼出的面板与左侧镜像：同一个正的水平偏移在右侧应向左（向屏幕内）移动。
+        val horizontalOffsetPx = if (host.side() == PanelSide.RIGHT) -offsetXPx else offsetXPx
+        val baseLeft = if (viewWidth > 0f) {
             preferredLeft.coerceSafe(horizontalMargin, maxLeft)
         } else {
             preferredLeft
         }
-        val top = if (host.side() == PanelSide.TOP) {
-            (trigger.bottom + gap).coerceSafe(host.dp(16f), (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(host.dp(16f)))
+        val left = if (viewWidth > 0f) {
+            (baseLeft + horizontalOffsetPx).coerceSafe(horizontalMargin, maxLeft)
+        } else {
+            baseLeft + horizontalOffsetPx
+        }
+        val rawTop = if (host.side() == PanelSide.TOP) {
+            trigger.bottom + gap
         } else {
             anchorY - min(rowHeight, visibleListHeight.coerceAtLeast(rowHeight)) / 2f
-        }.let { value ->
-            value.coerceSafe(host.dp(16f), (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(host.dp(16f)))
         }
+        val minTop = host.dp(16f)
+        val maxTop = (host.viewHeight() - panelHeight - host.dp(16f)).coerceAtLeast(minTop)
+        val baseTop = rawTop.coerceSafe(minTop, maxTop)
+        val top = (baseTop + offsetYPx).coerceSafe(minTop, maxTop)
         val panelRect = RectF(left, top, left + panelWidth, top + panelHeight)
         val listRect = RectF(panelRect.left, panelRect.top, panelRect.right, panelRect.top + visibleListHeight)
         val closeAllRect = RectF(

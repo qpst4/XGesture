@@ -31,7 +31,10 @@ internal data class TaskSwitcherRenderState(
     val contextMenuActive: Boolean,
     val contextMenu: TaskSwitcherContextMenuLayout?,
     val menuHighlight: Int,
-    val menuEnterProgress: Float
+    val menuEnterProgress: Float,
+    val cursorVisible: Boolean = false,
+    val cursorX: Float = 0f,
+    val cursorY: Float = 0f
 )
 
 internal class TaskSwitcherRenderer(
@@ -43,6 +46,9 @@ internal class TaskSwitcherRenderer(
     private val iconBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val highlightPath = Path()
     private val tmpRect = RectF()
+    private val cursorShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cursorFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cursorStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val frostedGlassDrawable = LocalFrostedGlassDrawable { host.overlayView() }
 
     fun drawPanelContent(
@@ -206,6 +212,27 @@ internal class TaskSwitcherRenderer(
             closeAllPaint
         )
         drawContextMenu(canvas, state)
+        drawTouchCursor(canvas, state)
+    }
+
+    /** 「触控光标」开启时的手指虚拟光标：半透明浅色圆点，带细描边与投影，深浅色面板都可见。 */
+    private fun drawTouchCursor(canvas: Canvas, state: TaskSwitcherRenderState) {
+        if (!state.cursorVisible) return
+        val cx = state.cursorX
+        val cy = state.cursorY
+        val radius = host.dp(TASK_SWITCHER_CURSOR_RADIUS_DP)
+        cursorShadowPaint.color = Color.argb(70, 0, 0, 0)
+        canvas.drawCircle(cx, cy + host.dp(1.5f), radius, cursorShadowPaint)
+        cursorStrokePaint.style = Paint.Style.STROKE
+        cursorStrokePaint.strokeWidth = host.dp(1.2f)
+        cursorStrokePaint.color = Color.argb(70, 0, 0, 0)
+        canvas.drawCircle(cx, cy, radius, cursorStrokePaint)
+        cursorFillPaint.color = Color.argb(104, 255, 255, 255)
+        canvas.drawCircle(cx, cy, radius, cursorFillPaint)
+        cursorStrokePaint.color = Color.argb(232, 255, 255, 255)
+        canvas.drawCircle(cx, cy, radius, cursorStrokePaint)
+        cursorFillPaint.color = Color.argb(232, 255, 255, 255)
+        canvas.drawCircle(cx, cy, host.dp(3f), cursorFillPaint)
     }
 
     fun drawContextMenu(canvas: Canvas, state: TaskSwitcherRenderState) {

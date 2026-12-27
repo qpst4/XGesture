@@ -39,8 +39,8 @@ android {
         applicationId = "com.slideindex.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = 37
-        versionCode = 100
-        versionName = "1.99.5"
+        versionCode = 101
+        versionName = "1.99.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 输入法诊断日志（ImeDiagnostics）。默认关：正式包零开销。
@@ -471,6 +471,7 @@ dependencies {
     implementation(libs.dynamicanimation)
     implementation(libs.colorpicker.compose)
     implementation(libs.navigationevent.compose)
+    implementation("cn.6tail:lunar:1.7.9")
     implementation(libs.miuix.nav)
     implementation(libs.haze)
     implementation(libs.miuix.ui)

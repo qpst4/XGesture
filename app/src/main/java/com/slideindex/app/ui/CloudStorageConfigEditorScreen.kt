@@ -1,5 +1,12 @@
 package com.slideindex.app.ui
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,15 +20,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.barcode.ZxingBarcodeScanner
 import com.slideindex.app.cloudstorage.CloudStorageConfig
+import com.slideindex.app.cloudstorage.CloudStoragePath
 import com.slideindex.app.cloudstorage.S3StorageConfig
 import com.slideindex.app.cloudstorage.WebDavStorageConfig
+import com.slideindex.app.settings.CloudStorageConfigQrCodec
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.groupedCardItems
@@ -36,10 +48,14 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.viewmodel.CloudConnectionTestState
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val DEFAULT_BASE_DIR = "/cebian"
@@ -64,6 +80,8 @@ fun CloudStorageConfigEditorScreen(
     onDismissConnectionTest: () -> Unit,
     onSave: (config: CloudStorageConfig, makeActive: Boolean) -> Unit,
     onRemove: (configId: String) -> Unit,
+    onListDirectories: suspend (CloudStorageConfig, String) -> Result<List<String>>,
+    onCreateDirectory: suspend (CloudStorageConfig, String) -> Result<Unit>,
     onBack: () -> Unit,
 ) {
     val isNew = initial == null
@@ -104,6 +122,50 @@ fun CloudStorageConfigEditorScreen(
     var region by remember(seedKey) { mutableStateOf(initialS3?.region.orEmpty()) }
     var pathStyle by remember(seedKey) { mutableStateOf(initialS3?.pathStyle ?: false) }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var showDirPicker by remember { mutableStateOf(false) }
+    var showQrCode by remember { mutableStateOf(false) }
+
+    fun applyImportedConfig(imported: CloudStorageConfig) {
+        displayName = imported.displayName
+        baseDir = imported.baseDir
+        when (imported) {
+            is WebDavStorageConfig -> {
+                typeIndex = TYPE_WEBDAV_INDEX
+                server = imported.server
+                username = imported.username
+                password = imported.password
+                userAgent = imported.userAgent.orEmpty()
+            }
+
+            is S3StorageConfig -> {
+                typeIndex = TYPE_S3_INDEX
+                endpoint = imported.endpoint
+                accessKey = imported.accessKey
+                secretKey = imported.secretKey
+                bucket = imported.bucket
+                region = imported.region.orEmpty()
+                pathStyle = imported.pathStyle
+                userAgent = imported.userAgent.orEmpty()
+            }
+        }
+    }
+
+    val qrImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = withContext(Dispatchers.IO) { decodeQrFromImage(context, uri) }
+            val decoded = raw?.let { CloudStorageConfigQrCodec.decode(it, configId) }
+            if (decoded == null) {
+                Toast.makeText(context, R.string.cloud_storage_qr_import_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                applyImportedConfig(decoded)
+                Toast.makeText(context, R.string.cloud_storage_qr_import_done, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val isWebDav = typeIndex == TYPE_WEBDAV_INDEX
 
     fun buildConfig(): CloudStorageConfig = if (isWebDav) {
@@ -131,11 +193,13 @@ fun CloudStorageConfigEditorScreen(
         )
     }
 
-    val valid = displayName.isNotBlank() && baseDir.isNotBlank() && if (isWebDav) {
+    val baseDirEmpty = CloudStoragePath.normalize(baseDir).isEmpty()
+    val credentialsFilled = if (isWebDav) {
         server.trim().startsWith("http") && username.isNotBlank() && password.isNotBlank()
     } else {
         endpoint.isNotBlank() && accessKey.isNotBlank() && secretKey.isNotBlank() && bucket.isNotBlank()
     }
+    val valid = displayName.isNotBlank() && baseDir.isNotBlank() && !baseDirEmpty && credentialsFilled
 
     // settingsLazyXxx 是 LazyListScope 扩展、不是 @Composable 上下文，文案要提前取好
     val typeSectionTitle = stringResource(R.string.cloud_storage_editor_type_section)
@@ -252,6 +316,23 @@ fun CloudStorageConfigEditorScreen(
                         onValueChange = { baseDir = it },
                         label = stringResource(R.string.cloud_storage_field_base_dir),
                     )
+                    if (baseDirEmpty) {
+                        Text(
+                            text = stringResource(R.string.cloud_storage_root_dir_blocked),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.error,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(
+                            text = stringResource(R.string.cloud_storage_browse_dir),
+                            onClick = { showDirPicker = true },
+                            enabled = credentialsFilled,
+                        )
+                    }
                     MiuixLabeledTextField(
                         value = userAgent,
                         onValueChange = { userAgent = it },
@@ -303,6 +384,21 @@ fun CloudStorageConfigEditorScreen(
                         }
                         Text(stringResource(R.string.cloud_storage_test_connection))
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(R.string.cloud_storage_qr_show),
+                        onClick = { showQrCode = true },
+                        enabled = valid,
+                    )
+                    TextButton(
+                        text = stringResource(R.string.cloud_storage_qr_import),
+                        onClick = { qrImagePicker.launch("image/*") },
+                    )
                 }
                 Button(
                     onClick = { onSave(buildConfig(), makeActive) },
@@ -364,4 +460,59 @@ fun CloudStorageConfigEditorScreen(
         confirmText = stringResource(R.string.cloud_storage_delete),
         dismissText = stringResource(android.R.string.cancel),
     )
+
+    CloudStorageQrDialog(
+        show = showQrCode,
+        content = if (showQrCode) CloudStorageConfigQrCodec.encode(buildConfig()) else "",
+        onDismiss = { showQrCode = false },
+    )
+
+    CloudStorageDirectoryPickerDialog(
+        show = showDirPicker,
+        config = buildConfig().withBaseDir(""),
+        onListDirectories = onListDirectories,
+        onCreateDirectory = onCreateDirectory,
+        onPick = { picked -> baseDir = if (picked.isEmpty()) "/" else "/$picked" },
+        onDismiss = { showDirPicker = false },
+    )
+}
+
+private fun CloudStorageConfig.withBaseDir(baseDir: String): CloudStorageConfig = when (this) {
+    is WebDavStorageConfig -> copy(baseDir = baseDir)
+    is S3StorageConfig -> copy(baseDir = baseDir)
+}
+
+/** 从用户选中的图片里识别一个二维码；无码/读图失败返回 null。 */
+private fun decodeQrFromImage(context: android.content.Context, uri: Uri): String? {
+    val bitmap = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+    }.getOrNull() ?: return null
+    try {
+        val direct = runCatching { ZxingBarcodeScanner.scanBitmap(bitmap) }
+            .getOrDefault(emptyList())
+            .firstOrNull { it.text.isNotBlank() }
+        if (direct != null) return direct.text
+        // 相册/相机图片可能带方向；二维码正着扫不出时再尝试 90/180/270 度。
+        for (degrees in listOf(90, 180, 270)) {
+            val rotated = runCatching {
+                Bitmap.createBitmap(
+                    bitmap,
+                    0,
+                    0,
+                    bitmap.width,
+                    bitmap.height,
+                    Matrix().apply { postRotate(degrees.toFloat()) },
+                    true,
+                )
+            }.getOrNull() ?: continue
+            val results = runCatching { ZxingBarcodeScanner.scanBitmap(rotated) }
+                .getOrDefault(emptyList())
+            if (rotated !== bitmap) rotated.recycle()
+            val found = results.firstOrNull { it.text.isNotBlank() }
+            if (found != null) return found.text
+        }
+        return null
+    } finally {
+        runCatching { if (!bitmap.isRecycled) bitmap.recycle() }
+    }
 }

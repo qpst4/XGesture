@@ -1316,6 +1316,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">On: tap copy closes the panel, long-press copy keeps it open. Off: tap copy keeps the panel open, long-press copy closes it</string>
     <string name="float_ball_pick_clear_selection_on_copy">Clear selection after copy</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">When a copy keeps the panel open, clear the current selection so you can pick the next text right away</string>
+    <string name="float_ball_pick_barcode_first">Prefer scan in text area</string>
+    <string name="float_ball_pick_barcode_first_desc">Show scan results first when a QR code or barcode is detected</string>
     <string name="float_ball_pick_copy_button_position">Copy button position</string>
     <string name="float_ball_pick_copy_button_position_left">Left</string>
     <string name="float_ball_pick_copy_button_position_right">Right</string>
@@ -2496,6 +2498,13 @@
     <string name="task_switcher_panel_width_desc">Default 226dp matches the previous fixed width</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">Close button mode</string>
+    <string name="task_switcher_offset_x_title">Fixed horizontal position</string>
+    <string name="task_switcher_offset_y_title">Fixed vertical position</string>
+    <string name="task_switcher_cursor_title">Touch cursor</string>
+    <string name="task_switcher_cursor_desc">When enabled, a virtual cursor appears in the switcher. Sliding your finger moves the cursor at a magnified ratio, so a short swipe lets you precisely select options farther away.</string>
+    <string name="task_switcher_cursor_scale_title">Cursor magnification</string>
+    <string name="task_switcher_cursor_dismiss_title">Dismiss panel while cursor stays outside panel on trigger side</string>
+    <string name="task_switcher_cursor_cancel_title">Hide cursor while it stays outside the panel on other three sides</string>
     <string name="task_switcher_close_mode_desc">Action when tapping the "X" button on task cards</string>
     <string name="task_switcher_close_mode_dismiss_recents">Dismiss recents card</string>
     <string name="task_switcher_close_mode_force_stop">Force stop only</string>
@@ -2952,6 +2961,7 @@
     <string name="screen_off_style_mosaic">Mosaic</string>
     <string name="screen_off_style_fire">Burning fire</string>
     <string name="screen_off_style_glass">Shattered glass</string>
+    <string name="screen_off_style_fireworks">Fireworks</string>
     <string name="screen_off_style_random">Random</string>
     <string name="screen_off_duration_title">Duration</string>
     <string name="screen_off_duration_summary">%1$.1f s</string>
@@ -3803,6 +3813,9 @@
     <string name="activity_shortcut_app_list_title">App list</string>
     <string name="activity_shortcut_pick_app_shortcut_title">Choose shortcut</string>
     <string name="activity_shortcut_change_icon">Change icon</string>
+    <string name="activity_shortcut_add_to_desktop">Add to home screen</string>
+    <string name="activity_shortcut_add_to_desktop_exists">Already on home screen</string>
+    <string name="activity_shortcut_add_to_desktop_failed">Could not add home screen shortcut; your launcher may not support it</string>
     <string name="app_picker_more_menu">More</string>
     <string name="app_picker_show_system_apps">Show system apps</string>
     <string name="app_picker_hide_system_apps">Hide system apps</string>
@@ -4131,6 +4144,25 @@
     <string name="cloud_storage_delete_confirm_title">Delete this storage?</string>
     <string name="cloud_storage_delete_confirm_message">Backups already uploaded are not removed from the server.</string>
     <string name="cloud_storage_invalid_form">Fill in every required field first.</string>
+    <string name="cloud_storage_root_dir_blocked">The storage path cannot be the root path (/). Choose or enter a subfolder.</string>
+    <string name="cloud_storage_browse_dir">Browse folders</string>
+    <string name="cloud_storage_qr_show">Show QR code</string>
+    <string name="cloud_storage_qr_import">Import QR code from image</string>
+    <string name="cloud_storage_qr_import_failed">No valid storage configuration QR code found in this image.</string>
+    <string name="cloud_storage_qr_import_done">Configuration imported. Check it before saving.</string>
+    <string name="cloud_storage_qr_title">Storage configuration QR code</string>
+    <string name="cloud_storage_qr_generate_failed">The configuration is too long to fit in a QR code.</string>
+    <string name="cloud_storage_qr_credential_warning">This QR code contains credentials in plain text. Do not share it publicly.</string>
+    <string name="cloud_storage_dir_picker_title">Choose storage folder</string>
+    <string name="cloud_storage_dir_picker_pick_current">Choose this folder</string>
+    <string name="cloud_storage_dir_picker_up">Parent folder</string>
+    <string name="cloud_storage_dir_picker_loading">Loading folders…</string>
+    <string name="cloud_storage_dir_picker_empty">No subfolders here.</string>
+    <string name="cloud_storage_dir_picker_new_folder">New folder</string>
+    <string name="cloud_storage_dir_picker_invalid_name">Folder name cannot be empty or contain / or \.</string>
+    <string name="cloud_storage_dir_picker_folder_name">Folder name</string>
+    <string name="cloud_storage_dir_picker_retry">Retry</string>
+    <string name="cloud_backup_remote_not_loaded">Cloud backups have not been loaded yet. Tap “Refresh list” above to load them.</string>
     <string name="cloud_backup_title">Cloud backup</string>
     <string name="cloud_backup_target_section">Backup target</string>
     <string name="cloud_backup_target_subtitle">%1$s · %2$s</string>
@@ -5575,6 +5607,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_long_press_time_desc">How long to press a container to trigger its long-press action and open the second level</string>
     <string name="quick_wheel_hide_secondary_dots">Hide secondary-wheel dots</string>
     <string name="quick_wheel_hide_secondary_dots_desc">Hide the red dot on containers that open a second level, for a cleaner look. The editing view keeps the dots.</string>
+    <string name="quick_wheel_primary_dim">Dim first level on second level</string>
+    <string name="quick_wheel_primary_dim_desc">How much the first-level containers fade when a second level opens; 0 = no dimming, 100 = fully hidden. The expanded parent stays bright.</string>
     <string name="quick_wheel_backdrop_blur">Background blur</string>
     <string name="quick_wheel_backdrop_blur_desc">Blur strength; falls back to tint only when the system blocks cross-window blur</string>
     <string name="quick_wheel_backdrop_tint">Background tint</string>
@@ -5749,6 +5783,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_action_anchor_follow_desc">Center = the finger position at trigger time; the farther you swipe, the more inward it sits</string>
     <string name="quick_wheel_action_anchor_edge">Where you pressed (recommended)</string>
     <string name="quick_wheel_action_anchor_edge_desc">Center = where you pressed, stable and predictable; near the edge the sector narrows automatically</string>
+    <string name="quick_wheel_action_anchor_trigger_center">Trigger centre</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">Center = centre of the trigger strip you hit; fixed regardless of where you press or how far you swipe</string>
     <string name="quick_wheel_secondary_hint">Editing sub-ring of container %1$d</string>
     <string name="quick_wheel_slot_save">Save</string>
     <string name="smart_screenshot_saved">Screenshot saved to gallery</string>
@@ -7328,8 +7364,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="custom_widget_remove_item">Remove item</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
-    <string name="gesture_action_todo_sidebar">To-do sidebar</string>
-    <string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
@@ -7361,4 +7395,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">To-do sidebar</string>
+<string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
 </resources>

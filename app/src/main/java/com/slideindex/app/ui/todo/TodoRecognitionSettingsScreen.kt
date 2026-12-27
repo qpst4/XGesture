@@ -27,6 +27,8 @@ import com.slideindex.app.todo.TodoRecognitionMode
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.CardItem
+import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
@@ -147,59 +149,21 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
             }
         }
         settingsLazySmallTitle(key = "todo-recognition-settings", title = settingsSection)
-        item(key = "todo-recognition-settings-card") {
-            CardSegment(
-                isFirst = true,
-                isLast = true,
-                insidePadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = modeTitle,
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = if (mode == TodoRecognitionMode.OCR) ocrSub else aiSub,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Button(
-                            onClick = {
-                                mode = TodoRecognitionMode.OCR
-                                TodoStore.saveRecognitionMode(context, mode)
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = if (mode == TodoRecognitionMode.OCR) {
-                                ButtonDefaults.buttonColorsPrimary()
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            Text(ocrLabel)
-                        }
-                        Button(
-                            onClick = {
-                                mode = TodoRecognitionMode.AI
-                                TodoStore.saveRecognitionMode(context, mode)
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = if (mode == TodoRecognitionMode.AI) {
-                                ButtonDefaults.buttonColorsPrimary()
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            Text(aiLabel)
-                        }
-                    }
-                }
-            }
-        }
+        MiuixGroupedTabSettingsCard(
+            keyPrefix = "todo-recognition-settings-card",
+            tabs = listOf(ocrLabel, aiLabel),
+            selectedTabIndex = if (mode == TodoRecognitionMode.OCR) 0 else 1,
+            onTabSelected = {
+                mode = if (it == 0) TodoRecognitionMode.OCR else TodoRecognitionMode.AI
+                TodoStore.saveRecognitionMode(context, mode)
+            },
+            items = listOf(CardItem("mode") {
+                top.yukonga.miuix.kmp.basic.BasicComponent(
+                    title = modeTitle,
+                    summary = if (mode == TodoRecognitionMode.OCR) ocrSub else aiSub,
+                )
+            }),
+        )
     }
 }
 

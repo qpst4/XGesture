@@ -52,7 +52,9 @@ import com.slideindex.app.overlay.pickresult.PickResultQrOverlayWindow
 import com.slideindex.app.overlay.pickresult.PickResultSourceLockPrefs
 import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.pickresult.PickResultTextModeStore
+import com.slideindex.app.overlay.pickresult.PickResultTextSourcePolicy
 import com.slideindex.app.overlay.pickresult.areAllPickResultSearchEngineIconsCached
+import com.slideindex.app.overlay.pickresult.pickResultPanelInputFlags
 import com.slideindex.app.overlay.pickresult.preloadPickResultSearchEngineIcons
 import com.slideindex.app.overlay.pickresult.resolvePickResultEnterTextMode
 import com.slideindex.app.overlay.pickresult.translateErrorMessage
@@ -126,16 +128,18 @@ object FloatBallPickResultPanel {
         set(value) {
             composeViewRef = java.lang.ref.WeakReference(value)
         }
-    private var backHandlerRef = java.lang.ref.WeakReference<OverlayViewBackHandler>(null)
-    private var backHandler: OverlayViewBackHandler?
-        get() = backHandlerRef.get()
-        set(value) {
-            backHandlerRef = java.lang.ref.WeakReference(value)
-        }
+    /**
+     * 返回处理器必须由这里强引用。
+     *
+     * 只放 WeakReference 时，一旦 GC 回收，`requestBackIfShowing()` 就拿不到 handler，
+     * 连 App 自己的返回动作也只能走 `dismiss()` 兜底（OnePlus / Android 16 日志已复现）。
+     * 生命周期由 [activatePanelBackHandling] / [deactivatePanelBackHandling] 与 [destroy] 管理。
+     */
+    private var backHandler: OverlayViewBackHandler? = null
     private var appContext: android.app.Application? = null
 
     /** 因「搜图」把面板临时藏起来（搜索面板窗口层级比取词面板低，见 hideForSearchPanel 注释）。 */
-    /** hide 之前的窗口 flags，恢复时按原样还原（点词/图片模式本来就是 NOT_FOCUSABLE）。 */
+    /** hide 之前的窗口 flags，恢复时按原样还原（含浏览态的可获焦 + ALT_FOCUSABLE_IM）。 */
     /** 图片全屏查看器是否展开：返回键要先关它，再关面板。 */
 
     /**
@@ -438,7 +442,7 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
-        // 按 hide 之前的 flags 还原：点词/图片模式本来就是 NOT_FOCUSABLE，不能借恢复把焦点抢回来。
+        // 按 hide 之前的 flags 还原：浏览态现在也是可获焦的，恢复后要重新申请视图焦点。
         params.flags = restoreFlags
         view.visibility = View.VISIBLE
         window.updateLayout(wm, view, params)
@@ -453,12 +457,13 @@ object FloatBallPickResultPanel {
     }
 
     private fun updateWindowFocusableForMode(mode: PickResultTextMode) {
-        // 只有「编辑文字」模式需要本窗拉起输入法 → 才抢焦点。
-        // 点词/选择模式保持 FLAG_NOT_FOCUSABLE：否则面板一露头就把焦点从目标 App 抢走，
-        // 系统随即收起输入法（先开键盘再取词时，表现为"键盘先收起来，面板再弹出来"）。
-        // 不抢焦点后键盘高度仍由 rememberOverlayImeBottomHeight() 真实读到，
-        // 面板据此上浮；键盘收起时它回 0，面板自动回落。
-        updateWindowFocusable(focusable = mode == PickResultTextMode.EDIT)
+        // 非编辑态也必须让窗口可获焦：FLAG_NOT_FOCUSABLE 的浮窗收不到系统返回，
+        // 点词/选择时从屏幕边缘返回会把下层 App 退掉、面板还在（Android 16 真机实测）。
+        // 用「可获焦 + FLAG_ALT_FOCUSABLE_IM」：收得到系统返回，但不与输入法交互，
+        // 避免先开键盘再取词时把目标 App 的焦点/键盘抢走（同 OverlaySidePanelHost.ensurePanelBrowsingInput）。
+        // 只有「编辑文字」模式需要本窗拉起输入法，才清掉 ALT_FOCUSABLE_IM。
+        // 键盘高度仍由 rememberOverlayImeBottomHeight() 真实读到，面板据此上浮；键盘收起时它回 0。
+        updateWindowFocusable(editMode = mode == PickResultTextMode.EDIT)
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
@@ -557,7 +562,7 @@ object FloatBallPickResultPanel {
         if (consumed) return true
 
         // 走到这里有两种可能：
-        //   ① handler 缺失（还没建好 / 被 WeakReference 回收 / 被动外壳已 deactivate）；
+        //   ① handler 缺失（还没建好 / 被动外壳已 deactivate / 已 destroy）；
         //   ② handler 在但自己的返回链没认领（例如子层判定异常）。
         // 两种情况原来都直接 `return false` → 调用方落到 `GLOBAL_ACTION_BACK`，
         // 而这个面板在部分 ROM 上**收不到系统返回**（见方法 KDoc），于是"手势返回点了没反应、
@@ -708,16 +713,32 @@ object FloatBallPickResultPanel {
         composeView?.requestFocus()
         // 来源锁跨面板持久化：保留上一步的锁定状态（未锁时照旧自动选择）。
         val lockPrefs = PickResultSourceLockPrefs.read(context)
-        session.textSourceLockedState?.value = lockPrefs.first
+        val lockedSource = lockPrefs.second.takeIf { lockPrefs.first }
+        session.textSourceLockedState?.value = lockedSource != null
         session.ocrAutoSwitchPending = false
+        // 「文本区优先扫码」：结果里已经带扫码文本时，直接以扫码来源打开文本区。
+        val barcodeText = result.textFor(PickResultTextSource.BARCODE)
+        val barcodeFirstEnabled = session.settingsState?.value?.floatBallPickBarcodeFirst == true
+        val preferBarcode = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        val initialSource = lockedSource ?: PickResultTextSourcePolicy.initialSource(
+            settingEnabled = barcodeFirstEnabled,
+            barcodeText = barcodeText,
+            fallback = result.activeSource,
+        )
+        val initialText = when {
+            lockedSource != null -> result.textFor(lockedSource)
+            preferBarcode -> barcodeText
+            else -> result.text
+        }
+        session.textSourceChosenByUser = false
         session.a11yTextState?.value = result.a11yText
         session.ocrTextState?.value = result.ocrText
-        session.textSourceState?.value = result.activeSource
+        session.textSourceState?.value = initialSource
         session.ocrAvailableState?.value = result.ocrAvailable
         session.ocrLoadingState?.value = result.ocrPending
         session.a11ySourceEnabledState?.value = result.a11ySourceEnabled
         session.isShareImageOcrState?.value = result.isShareImageOcr
-        session.ocrSwitchOnComplete = result.ocrPreferSwitchOnComplete
+        session.ocrSwitchOnComplete = !preferBarcode && result.ocrPreferSwitchOnComplete
         val safeImageIndex = result.initialImageIndex.coerceIn(0, (resolvedImages.size - 1).coerceAtLeast(0))
         session.panelImagesState?.value = resolvedImages
         session.currentImageIndexState?.value = safeImageIndex
@@ -728,30 +749,15 @@ object FloatBallPickResultPanel {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { mapOf(safeImageIndex to it) }
             ?: emptyMap()
-        session.textState?.value = result.text
-        session.activeTextState?.value = result.text.orEmpty()
-        // 已锁定来源：无条件固定用锁定的来源（覆盖面板打开时的自动选择）。
-        // 不再按"这一轮有没有无障碍文本/OCR 是否可用"回退到自动规则：
-        // 屏幕取词/指针框选截图没有无障碍文本时，锁定的「无障碍」此前会被自动切回 OCR。
-        val lockedSource = lockPrefs.second
-        if (lockPrefs.first && lockedSource != null) {
-            val fixed = textForSource(
-                source = lockedSource,
-                a11yText = result.a11yText,
-                ocrText = result.ocrText,
-                barcodeResults = result.barcodeResults,
-            )
-            session.textSourceState?.value = lockedSource
-            session.textState?.value = fixed
-            session.activeTextState?.value = fixed
-        }
+        session.textState?.value = initialText
+        session.activeTextState?.value = initialText.orEmpty()
         session.screenshotState?.value?.takeIf { it !in resolvedImages }?.recycle()
         session.screenshotState?.value = resolvedImages.getOrNull(safeImageIndex) ?: result.screenshot
         session.screenRectState?.value = result.screenRect?.let { Rect(it) }
         session.layoutMetaState?.value = result.layoutMeta
         session.barcodeResultsState?.value = result.barcodeResults
         clearTranslateState()
-        val enterTextMode = initialTextMode ?: defaultTextModeFor(result.text)
+        val enterTextMode = initialTextMode ?: defaultTextModeFor(initialText)
         session.textModeState?.value = enterTextMode
         updateWindowFocusableForMode(enterTextMode)
         when {
@@ -776,11 +782,11 @@ object FloatBallPickResultPanel {
                 revealPanelAnimated(hostContext)
             }
         }
-        if (result.text.isNullOrBlank() && resolvedImages.isEmpty()) {
+        if (initialText.isNullOrBlank() && resolvedImages.isEmpty()) {
             Toast.makeText(hostContext, R.string.float_ball_text_not_found, Toast.LENGTH_SHORT).show()
             dismiss()
         }
-        PickPerf.mark("panel_showResult_done", "source=${result.activeSource}")
+        PickPerf.mark("panel_showResult_done", "source=$initialSource")
     }
 
     fun capturePickReturnContextForEditor(): ImageEditorPickReturnContext? {
@@ -884,6 +890,7 @@ object FloatBallPickResultPanel {
             } else {
                 loadingSource
             }
+        session.textSourceChosenByUser = false
         session.isShareImageOcrState?.value = false
         session.textState?.value = null
         session.activeTextState?.value = ""
@@ -948,10 +955,18 @@ object FloatBallPickResultPanel {
         session.ocrTextState?.value = ocrText
         session.ocrAvailableState?.value = true
         val sourceLocked = session.textSourceLockedState?.value == true
-        if ((!sourceLocked && switchToOcr) ||
-            session.textSourceState?.value == PickResultTextSource.OCR
-        ) {
-            // 已经选中的就是 OCR 时，锁不锁都要刷新 OCR 文本；只有"自动从别的来源切到 OCR"受锁限制。
+        val settings = session.settingsState?.value
+        val barcodeFirstEnabled = settings?.floatBallPickBarcodeFirst == true
+        val barcodeText = session.barcodeResultsState?.value.orEmpty().joinDisplayText()
+        val adoptOcr = PickResultTextSourcePolicy.shouldAdoptOcrResult(
+            ocrText = ocrText,
+            currentSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
+            sourceChosenByUser = session.textSourceChosenByUser || sourceLocked,
+            barcodeFirstEnabled = barcodeFirstEnabled,
+            barcodeText = barcodeText,
+            switchToOcrOnComplete = switchToOcr,
+        )
+        if (adoptOcr) {
             clearTranslateState()
             session.textSourceState?.value = PickResultTextSource.OCR
             session.textState?.value = ocrText
@@ -960,9 +975,11 @@ object FloatBallPickResultPanel {
             // 锁定了来源：先记下这次自动切换请求，解锁后补上。
             session.ocrAutoSwitchPending = true
         }
-        initialTextMode?.let { mode ->
-            session.textModeState?.value = mode
-            updateWindowFocusableForMode(mode)
+        // 只有真正采用 OCR 结果且不处于扫码优先时，才应用 OCR 附带的模式。
+        val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        if (adoptOcr && !barcodeFirst && initialTextMode != null) {
+            session.textModeState?.value = initialTextMode
+            updateWindowFocusableForMode(initialTextMode)
         }
         PickPerf.mark("panel_ocr_updated", "len=${ocrText.length}")
     }
@@ -980,6 +997,26 @@ object FloatBallPickResultPanel {
         if (panelShowToken != null && !isStillShowing(panelShowToken)) return
         session.barcodeResultsState?.value = barcodeResults
         PickPerf.mark("panel_barcode_updated", "count=${barcodeResults.size}")
+        val barcodeFirstEnabled =
+            session.settingsState?.value?.floatBallPickBarcodeFirst == true
+        val barcodeText = barcodeResults.joinDisplayText()
+        val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
+        // 「文本区优先扫码」：只拦截自动选择；用户手动切到其它来源后不能再抢回来。
+        if (barcodeFirst && session.textSourceLockedState?.value != true) {
+            session.ocrSwitchOnComplete = false
+            val adoptBarcode = PickResultTextSourcePolicy.shouldAdoptBarcodeResult(
+                prefersBarcode = barcodeFirst,
+                currentSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
+                sourceChosenByUser = session.textSourceChosenByUser,
+            )
+            if (adoptBarcode) {
+                clearTranslateState()
+                session.textSourceState?.value = PickResultTextSource.BARCODE
+            }
+        }
+        if (session.textSourceState?.value == PickResultTextSource.BARCODE) {
+            applyTextForCurrentSource()
+        }
     }
 
     fun isShowingTranslation(): Boolean = session.showingTranslationState?.value == true
@@ -1337,10 +1374,11 @@ object FloatBallPickResultPanel {
         }
     }
 
-    private fun updateWindowFocusable(focusable: Boolean) {
-        // 注意：不可获焦 ≠ 不可见。非编辑态要"看得见、点得到、手势返回能收"，只是不抢焦点。
+    private fun updateWindowFocusable(editMode: Boolean) {
+        // 注意：不可获焦 ≠ 不可见。编辑态要"看得见、点得到、能与输入法交互"；非编辑态也要
+        // 可获焦才能收系统返回，但用 ALT_FOCUSABLE_IM 保持不与输入法交互。
         // 走 applyPanelShellPassive() 是"隐藏壳"（NOT_TOUCHABLE + GONE），会把面板直接藏掉。
-        applyPanelShellActive(focusable = focusable)
+        applyPanelShellActive(editMode = editMode)
     }
 
     /** Invisible prefetch shell: must not intercept touches beneath float-ball chrome. */
@@ -1357,28 +1395,23 @@ object FloatBallPickResultPanel {
         window.updateLayout(wm, view, params)
     }
 
-    private fun applyPanelShellActive(focusable: Boolean = true) {
+    private fun applyPanelShellActive(editMode: Boolean) {
         val wm = session.windowManager ?: return
         val view = composeView ?: return
         val params = session.layoutParams ?: return
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-        params.flags = if (focusable) {
-            params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-        } else {
-            params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-        }
+        params.flags = pickResultPanelInputFlags(params.flags, editMode)
         window.updateLayout(wm, view, params)
-        if (focusable) {
-            view.isFocusable = true
-            view.isFocusableInTouchMode = true
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+        if (editMode) {
             view.requestFocus()
         } else {
-            view.isFocusable = false
-            view.isFocusableInTouchMode = false
+            // 浏览态的窗口可获焦以接收系统返回，但不把视图焦点抢给输入法。
             view.clearFocus()
         }
-        // 返回处理两种情况都要装：手势返回由 injector 路由到 requestBackIfShowing()，
-        // 依赖这里的 backHandler 存在；非获焦分支若拆掉它，就变成"返回关不掉面板"。
+        // 返回处理两种情况都要装：系统返回经 OnBackInvoked 进 dispatchBack，
+        // 手势返回由 injector 路由到 requestBackIfShowing()；拆掉它就会"返回关不掉面板"。
         activatePanelBackHandling()
     }
 
@@ -1403,11 +1436,12 @@ object FloatBallPickResultPanel {
     }
 
     /**
-     * 日志包：把与"系统返回能不能落到本窗"直接相关的两个 flag 翻成人话。
+     * 日志包：把与"系统返回能不能落到本窗、会不会和输入法交互"直接相关的 flag 翻成人话。
      * `NOT_FOCUSABLE` 在就是**收不到系统返回**（见 `OverlaySidePanelHost.ensurePanelBrowsingInput` 的注释）。
      */
     private fun flagsLabel(flags: Int): String = buildString {
         append(if (flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0) "NOT_FOCUSABLE" else "focusable")
+        append(if (flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM != 0) "+ALT_FOCUSABLE_IM" else "")
         append(if (flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0) "+NOT_TOUCHABLE" else "+touchable")
         append("(0x").append(flags.toString(16)).append(")")
     }
@@ -1629,7 +1663,7 @@ object FloatBallPickResultPanel {
                     textSource = textSource,
                     sourceLocked = textSourceLocked,
                     onSourceLockToggle = {
-                        val locked = !textSourceLockedHolder.value
+                        val locked = !textSourceLockedHolder.value && textSourceHolder.value != PickResultTextSource.BARCODE
                         textSourceLockedHolder.value = locked
                         PickResultSourceLockPrefs.write(
                             overlayContext,
@@ -1642,7 +1676,17 @@ object FloatBallPickResultPanel {
                             // 解锁：恢复自动选择；若锁定期间 OCR 完成自动切换被拦下，现在补切到 OCR。
                             val pending = session.ocrAutoSwitchPending
                             session.ocrAutoSwitchPending = false
-                            if (pending &&
+                            val barcodeText = barcodeResultsHolder.value.joinDisplayText()
+                            val preferBarcode = PickResultTextSourcePolicy.preferBarcode(
+                                settings.floatBallPickBarcodeFirst,
+                                barcodeText,
+                            )
+                            if (preferBarcode) {
+                                clearTranslateState()
+                                textSourceHolder.value = PickResultTextSource.BARCODE
+                                textHolder.value = barcodeText
+                                activeTextHolder.value = barcodeText
+                            } else if (pending &&
                                 ocrAvailableHolder.value &&
                                 textSourceHolder.value != PickResultTextSource.OCR
                             ) {
@@ -1742,6 +1786,7 @@ object FloatBallPickResultPanel {
                         if (source == PickResultTextSource.BARCODE && barcodeResultsHolder.value.isEmpty()) {
                             return@FloatBallPickResultContent
                         }
+                        session.textSourceChosenByUser = true
                         clearTranslateState()
                         session.ocrAutoSwitchPending = false
                         textSourceHolder.value = source

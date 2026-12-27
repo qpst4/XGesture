@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
+import com.slideindex.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -22,7 +23,6 @@ import java.time.ZoneOffset
 object TodoCalendarSync {
     const val PERMISSION = Manifest.permission.READ_CALENDAR
     const val CALENDAR_TAG_ID = "calendar"
-    private const val CALENDAR_TAG_NAME = "日历"
     private const val CALENDAR_TAG_COLOR = 0xFF3F6DF6
 
     data class Result(
@@ -114,7 +114,7 @@ object TodoCalendarSync {
                         sortMonth = startAt,
                     )
                 }
-            }
+            } ?: error("Calendar provider returned no cursor")
 
             // 部分厂商日历（小米/OPPO 等本地待办日历）的 Instances 表会漏掉没有 DTEND
             // 的条目或不可见日历，补查一次 Events 表；带 RRULE 的事件仍以 Instances 展开结果为准。
@@ -171,7 +171,7 @@ object TodoCalendarSync {
                             }
                             if (locationCol >= 0) {
                                 cursor.getString(locationCol).orEmpty().trim()
-                                    .takeIf { it.isNotEmpty() }?.let { add("地点：$it") }
+                                    .takeIf { it.isNotEmpty() }?.let { add(context.getString(R.string.todo_calendar_location, it)) }
                             }
                         }.joinToString("\n")
                         allEvents += CalendarEvent(
@@ -211,7 +211,7 @@ object TodoCalendarSync {
             if (tags.none { it.id == CALENDAR_TAG_ID }) {
                 tags += TodoTag(
                     id = CALENDAR_TAG_ID,
-                    name = CALENDAR_TAG_NAME,
+                    name = context.getString(R.string.todo_calendar_tag),
                     colorArgb = CALENDAR_TAG_COLOR,
                 )
                 TodoStore.saveTags(context, tags)
@@ -247,14 +247,13 @@ object TodoCalendarSync {
                         calendarEventId = sourceKey,
                         calendarEventEndEpochMs = event.endAtEpochMs,
                         tagIds = (old.tagIds + CALENDAR_TAG_ID).distinct(),
-                        updatedAtEpochMs = now,
                     )
                     if (next != old) {
-                        nextItems[index] = next
+                        nextItems[index] = next.copy(updatedAtEpochMs = now)
                         updated++
                     }
                 } else {
-                    nextItems += TodoItem(
+                    val item = TodoItem(
                         id = stableId,
                         title = event.title,
                         notes = event.notes,
@@ -266,11 +265,18 @@ object TodoCalendarSync {
                         calendarEventEndEpochMs = event.endAtEpochMs,
                         tagIds = listOf(CALENDAR_TAG_ID),
                     )
+                    nextItems += item
                     imported++
                 }
             }
             if (removed > 0 || imported > 0 || updated > 0) {
                 TodoStore.saveItems(context, nextItems)
+            }
+            // 旧版本已保存的日历条目也可能缺少闹钟。相同 ID 的 PendingIntent 会替换旧计划。
+            nextItems.forEach { item ->
+                if (item.calendarEventId != null) {
+                    TodoReminderScheduler.schedule(context, item)
+                }
             }
             Result(
                 imported = imported,

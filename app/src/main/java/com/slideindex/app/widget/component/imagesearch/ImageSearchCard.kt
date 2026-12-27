@@ -92,6 +92,7 @@ import com.slideindex.app.widget.component.ComponentFloatOverlayWindow
 import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollProbe
+import com.slideindex.app.widget.component.componentFloatCardShape
 import kotlinx.coroutines.launch
 
 private val BrandBlue = Color(0xFF2F6BFF)
@@ -120,7 +121,7 @@ fun ImageSearchCard(
 
     val isDark = isSystemInDarkTheme()
     val isFloatBlurred = LocalComponentFloatWindowBlur.current
-    val outerShape = RoundedCornerShape(20.dp)
+    val outerShape = componentFloatCardShape(20.dp)
     // 模糊不可用时走不透明实色：窗口层只剩一层 tint，半透明底会透出后面的应用。
     val outerFill = when {
         isFloatBlurred -> Color.Transparent

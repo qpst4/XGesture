@@ -14,6 +14,7 @@ object TodoStore {
     private const val KEY_ITEMS = "items"
     private const val KEY_TAGS = "tags"
     private const val KEY_SLOTS = "slots"
+    private const val KEY_IME_TRAY_HEIGHT_DP = "ime_tray_height_dp"
     private const val KEY_SIDEBAR_DEFAULTS_APPLIED = "pref_sidebar_defaults_v2"
 
     private const val DEFAULT_SIDEBAR_WIDTH = 69f
@@ -47,6 +48,13 @@ object TodoStore {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun newId(): String = UUID.randomUUID().toString()
+
+    fun loadImeTrayHeightDp(context: Context): Float =
+        prefs(context).getFloat(KEY_IME_TRAY_HEIGHT_DP, 310f).coerceIn(220f, 480f)
+
+    fun saveImeTrayHeightDp(context: Context, value: Float) {
+        prefs(context).edit().putFloat(KEY_IME_TRAY_HEIGHT_DP, value.coerceIn(220f, 480f)).apply()
+    }
 
     fun loadItems(context: Context): List<TodoItem> {
         val raw = prefs(context).getString(KEY_ITEMS, null) ?: return emptyList()
@@ -127,20 +135,17 @@ object TodoStore {
             }.getOrNull()
             if (parsed != null) {
                 // 旧数据可能包含重复档位；按实际时间语义去重，保留第一次出现。
-                return parsed.distinctBy {
+                // Only retire the old generated presets. User-created slots have
+                // independent IDs, even if they use one of the same durations.
+                return parsed.filterNot {
+                    it.kind == TodoSlotKind.RELATIVE && it.id == "slot_${it.minutes}" &&
+                        it.minutes in setOf(30, 120, 180, 360, 720)
+                }.distinctBy {
                     listOf(it.kind, it.minutes, it.dayOffset, it.hour, it.minute).joinToString(":")
                 }
             }
         }
-        val defaults = listOf(
-            TodoTimeSlot("slot_30", minutes = 30),
-            TodoTimeSlot("slot_120", minutes = 120),
-            TodoTimeSlot("slot_180", minutes = 180),
-            TodoTimeSlot("slot_360", minutes = 360),
-            TodoTimeSlot("slot_720", minutes = 720),
-        )
-        saveSlots(context, defaults)
-        return defaults
+        return emptyList()
     }
 
     fun saveSlots(context: Context, slots: List<TodoTimeSlot>) {

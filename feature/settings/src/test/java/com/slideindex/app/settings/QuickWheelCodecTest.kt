@@ -211,6 +211,47 @@ class QuickWheelCodecTest {
     }
 
     @Test
+    fun roundTrip_preservesPrimaryDimPercent() {
+        // 两端都要能表达：完全不压暗 / 完全淡出；默认与历史观感一致（45）。
+        assertEquals(0, roundTrip(listOf(sampleWheel().copy(primaryDimPercent = 0))).single().primaryDimPercent)
+        assertEquals(
+            100,
+            roundTrip(listOf(sampleWheel().copy(primaryDimPercent = 100))).single().primaryDimPercent,
+        )
+        assertEquals(
+            QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT,
+            roundTrip(listOf(sampleWheel())).single().primaryDimPercent,
+        )
+        assertEquals(45, QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT)
+    }
+
+    @Test
+    fun normalized_clampsPrimaryDimPercent() {
+        assertEquals(0, sampleWheel().copy(primaryDimPercent = -20).normalized().primaryDimPercent)
+        assertEquals(100, sampleWheel().copy(primaryDimPercent = 300).normalized().primaryDimPercent)
+    }
+
+    @Test
+    fun decode_legacy18SegmentFallsBackToDefaultPrimaryDim() {
+        // 旧 18 段记录（含 hiddenSecondaryDots、名称在最后）没有压暗段：
+        // 去掉当前 19 段记录里的第 17 段（primaryDimPercent），名称顺延到 17。
+        val prefs = mutablePreferencesOf()
+        QuickWheelCodec.writeToPreferences(
+            listOf(sampleWheel().copy(hideSecondaryDots = true, primaryDimPercent = 80)),
+            prefs,
+        )
+        val entry = prefs[SettingsPreferenceKeys.QUICK_WHEEL_ENTRIES]!!.first()
+        val fieldSep = "\u001D"
+        val parts = entry.split(fieldSep)
+        val legacy = (parts.take(17) + parts.drop(18)).joinToString(fieldSep)
+        val decoded = QuickWheelCodec.decodeEntry(legacy)!!
+        assertEquals(QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT, decoded.primaryDimPercent)
+        assertTrue(decoded.hideSecondaryDots)
+        // 名称仍留在最后，不能被错位读成压暗参数。
+        assertEquals("主力轮盘", decoded.name)
+    }
+
+    @Test
     fun decode_legacy17SegmentShowsDots() {
         // 17 段旧记录没有「隐藏红点」段：默认显示，名称仍留在最后。
         val prefs = mutablePreferencesOf()
@@ -218,7 +259,8 @@ class QuickWheelCodecTest {
         val entry = prefs[SettingsPreferenceKeys.QUICK_WHEEL_ENTRIES]!!.first()
         val fieldSep = "\u001D"
         val parts = entry.split(fieldSep)
-        val legacy = (parts.take(16) + parts.drop(17)).joinToString(fieldSep)
+        // 去掉 primaryDimPercent(17) 与 hideSecondaryDots(16)，名称顺延到 16 → 17 段旧记录。
+        val legacy = (parts.take(16) + parts.drop(18)).joinToString(fieldSep)
         val decoded = QuickWheelCodec.decodeEntry(legacy)!!
         assertFalse(decoded.hideSecondaryDots)
         assertEquals("主力轮盘", decoded.name)
@@ -266,7 +308,7 @@ class QuickWheelCodecTest {
         val entry = prefs[SettingsPreferenceKeys.QUICK_WHEEL_ENTRIES]!!.first()
         val fieldSep = "\u001D"
         val parts = entry.split(fieldSep)
-        val legacy = (parts.take(8) + parts.drop(17)).joinToString(fieldSep)
+        val legacy = (parts.take(8) + parts.drop(18)).joinToString(fieldSep)
         val decoded = QuickWheelCodec.decodeEntry(legacy)!!
         assertEquals(0, decoded.backdropBlurDp)
         assertEquals(0, decoded.backdropDimPercent)
@@ -277,6 +319,10 @@ class QuickWheelCodecTest {
         assertEquals(QuickWheelBackdropScope.FULL_SCREEN, decoded.backdropBlurScope)
         assertEquals(QuickWheelBackdropScope.WHEEL_ONLY, decoded.backdropDimScope)
         assertEquals(QuickWheelLayoutEngine.DEFAULT_BACKDROP_FEATHER_DP, decoded.backdropFeatherDp)
+        assertEquals(
+            QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT,
+            decoded.primaryDimPercent,
+        )
     }
 
     @Test
@@ -311,8 +357,8 @@ class QuickWheelCodecTest {
         val entry = prefs[SettingsPreferenceKeys.QUICK_WHEEL_ENTRIES]!!.first()
         val fieldSep = "\u001D"
         val parts = entry.split(fieldSep)
-        // 去掉 dimScope / feather / 隐藏红点 三段，保留单一 scope（index 13）。
-        val legacy = (parts.take(14) + parts.drop(17)).joinToString(fieldSep)
+        // 去掉 dimScope / feather / 隐藏红点 / primaryDimPercent 四段，保留单一 scope（index 13）。
+        val legacy = (parts.take(14) + parts.drop(18)).joinToString(fieldSep)
         val decoded = QuickWheelCodec.decodeEntry(legacy)!!
         assertEquals(QuickWheelBackdropScope.WHEEL_ONLY, decoded.backdropBlurScope)
         assertEquals(QuickWheelBackdropScope.WHEEL_ONLY, decoded.backdropDimScope)
@@ -329,7 +375,7 @@ class QuickWheelCodecTest {
         val entry = prefs[SettingsPreferenceKeys.QUICK_WHEEL_ENTRIES]!!.first()
         val fieldSep = "\u001D"
         val parts = entry.split(fieldSep)
-        val legacy = (parts.take(7) + parts.drop(17)).joinToString(fieldSep)
+        val legacy = (parts.take(7) + parts.drop(18)).joinToString(fieldSep)
         val decoded = QuickWheelCodec.decodeEntry(legacy)!!
         assertEquals(QuickWheelLayoutEngine.DEFAULT_LONG_PRESS_MS, decoded.longPressMs)
         assertEquals(QuickWheelLayoutEngine.DEFAULT_BACKDROP_BLUR_DP, decoded.backdropBlurDp)

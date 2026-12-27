@@ -44,6 +44,9 @@ class PickResultPanelSession {
     /** OCR 切换完成后自动收起键盘的标志。 */
     var ocrSwitchOnComplete: Boolean = false
 
+    /** 本轮展示中用户手动选过文本来源；异步结果只能补内容，不能再改来源。 */
+    var textSourceChosenByUser: Boolean = false
+
     /** 截图前临时抑制（隐藏窗口但保留会话）。 */
     var captureSuppressed: Boolean = false
 

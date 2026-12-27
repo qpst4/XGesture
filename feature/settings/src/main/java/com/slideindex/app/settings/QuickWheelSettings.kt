@@ -375,6 +375,13 @@ data class QuickWheel(
      */
     val hideSecondaryDots: Boolean = false,
     /**
+     * 二级展开时**一级容器（含中心大圆）的压暗程度**（%，0 = 不压暗、100 = 完全淡出）。
+     *
+     * 只影响绘制（图层 alpha），命中判定不变；被展开的那个一级容器始终不压暗。
+     * 默认 [QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT] = 历史观感。
+     */
+    val primaryDimPercent: Int = QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT,
+    /**
      * 呼出时的展开动画效果。
      *
      * 只影响视觉：命中判定、长按计时都不受它影响。
@@ -444,6 +451,7 @@ data class QuickWheel(
             // 色调恒为不透明色：透明度只由浓度决定，避免两处叠加导致"越调越浅/深"。
             backdropDimColorArgb = backdropDimColorArgb or 0xFF000000.toInt(),
             backdropFeatherDp = QuickWheelLayoutEngine.clampBackdropFeatherDp(backdropFeatherDp),
+            primaryDimPercent = QuickWheelLayoutEngine.clampPrimaryDimPercent(primaryDimPercent),
             animationSpeedPercent =
                 QuickWheelLayoutEngine.clampAnimationSpeedPercent(animationSpeedPercent),
             slots = slots.take(MAX_SLOTS).map { it.normalized() },
@@ -647,16 +655,20 @@ object QuickWheelCodec {
         // 隐藏二级红点（1 = 隐藏）：只影响绘制，不影响命中与二级展开。
         append(if (wheel.hideSecondaryDots) 1 else 0)
         append(FIELD_SEP)
+        // 二级展开时一级容器的压暗程度（%）：旧记录没有这段 → 默认 45（历史观感）。
+        append(QuickWheelLayoutEngine.clampPrimaryDimPercent(wheel.primaryDimPercent))
+        append(FIELD_SEP)
         // 名称放最后：允许用户名称里出现分隔符
         append(wheel.name)
     }
 
     fun decodeEntry(raw: String): QuickWheel? {
-        val parts = raw.split(FIELD_SEP, limit = 18)
+        val parts = raw.split(FIELD_SEP, limit = 19)
         if (parts.size < 7) return null
         val id = parts[0].takeIf { it.isNotBlank() } ?: return null
         // 兼容旧记录（按段数判有无；名称恒为最后一段）：
-        // 18 段 = 含 hideSecondaryDots（当前）；
+        // 19 段 = 含 primaryDimPercent（当前）；
+        // 18 段 = 含 hideSecondaryDots；
         // 17 段 = 含 backdropFeatherDp；
         // 16 段 = 含 backdropDimScope（模糊 / 色调两个范围分开）；
         // 15 段 = 含单一 backdropScope（旧的"整屏 / 仅轮盘"，读作两者同值）；
@@ -673,6 +685,7 @@ object QuickWheelCodec {
         val hasDimScope = parts.size >= 16
         val hasFeather = parts.size >= 17
         val hasHideDots = parts.size >= 18
+        val hasPrimaryDim = parts.size >= 19
         val primaryShape = QuickWheelShape.fromName(parts[1])
         val secondaryShape = QuickWheelShape.fromName(parts[2])
         val (primaryStyle, primaryAltStyle) = decodeStylePair(parts[3])
@@ -680,6 +693,7 @@ object QuickWheelCodec {
         return QuickWheel(
             id = id,
             name = when {
+                hasPrimaryDim -> parts[18]
                 hasHideDots -> parts[17]
                 hasFeather -> parts[16]
                 hasDimScope -> parts[15]
@@ -769,6 +783,15 @@ object QuickWheelCodec {
             },
             // 旧记录没有这段 → 显示红点（历史行为）。
             hideSecondaryDots = hasHideDots && parts[16].trim() == "1",
+            // 旧记录没有这段 → 默认 45%（= 历史 alpha 降到 0.55 的观感）。
+            primaryDimPercent = if (hasPrimaryDim) {
+                QuickWheelLayoutEngine.clampPrimaryDimPercent(
+                    parts[17].toIntOrNull()
+                        ?: QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT,
+                )
+            } else {
+                QuickWheelLayoutEngine.DEFAULT_PRIMARY_DIM_PERCENT
+            },
             openAnimation = if (hasAnimation) {
                 QuickWheelOpenAnimation.fromName(parts[10])
             } else {

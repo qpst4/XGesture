@@ -119,6 +119,8 @@ data class OverlaySettings(
     val floatBallPickCopyDismissPanel: Boolean = false,
     /** 复制且保留面板时清掉当前选区（与收起开关正交）。 */
     val floatBallPickClearSelectionOnCopy: Boolean = false,
+    /** 有扫码结果时，文本区优先显示扫码结果（默认关）。 */
+    val floatBallPickBarcodeFirst: Boolean = false,
     val floatBallPickCopyButtonPosition: PickResultCopyButtonPosition = PickResultCopyButtonPosition.LEFT,
     val floatBallPickImageToolbarPosition: PickResultImageToolbarPosition = PickResultImageToolbarPosition.LEFT,
     /** 底栏纯图标模式：文本区与图片区一起切换；开启后两项「位置」设置不再生效。 */
@@ -457,6 +459,7 @@ data class OverlaySettings(
             floatBallPickAutoSelectAll = settings.floatBallPickAutoSelectAll,
             floatBallPickCopyDismissPanel = settings.floatBallPickCopyDismissPanel,
             floatBallPickClearSelectionOnCopy = settings.floatBallPickClearSelectionOnCopy,
+            floatBallPickBarcodeFirst = settings.floatBallPickBarcodeFirst,
             floatBallPickCopyButtonPosition = settings.floatBallPickCopyButtonPosition,
             floatBallPickImageToolbarPosition = settings.floatBallPickImageToolbarPosition,
             floatBallPickIconBarEnabled = settings.floatBallPickIconBarEnabled,

@@ -825,7 +825,7 @@ object InjectTextOverlayWindow {
         val app = context.applicationContext
         val recognition = AiServiceStore.loadRecognitionSettings(app)
         val connection = recognition.connectionId?.let { AiServiceStore.connectionById(app, it) }
-        if (connection == null || connection.apiKey.isBlank() || recognition.model.isBlank()) {
+        if (connection == null || !connection.hasRequiredCredentials || recognition.model.isBlank()) {
             toast(app, R.string.inject_text_ai_not_configured)
             return
         }

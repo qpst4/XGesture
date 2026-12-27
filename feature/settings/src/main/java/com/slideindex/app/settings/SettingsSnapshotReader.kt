@@ -271,6 +271,28 @@ internal object SettingsSnapshotReader {
                 ?.coerceIn(180, 340) ?: 226,
             taskSwitcherCloseMode = prefs[SettingsPreferenceKeys.TASK_SWITCHER_CLOSE_MODE]
                 ?.let { TaskSwitcherCloseMode.fromId(it) } ?: TaskSwitcherCloseMode.DISMISS_RECENTS,
+            taskSwitcherOffsetXDp = TaskSwitcherSettingsLimits.coerceOffsetDp(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_OFFSET_X_DP]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+            ),
+            taskSwitcherOffsetYDp = TaskSwitcherSettingsLimits.coerceOffsetDp(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_OFFSET_Y_DP]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_OFFSET_DP,
+            ),
+            taskSwitcherCursorEnabled =
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_ENABLED] ?: false,
+            taskSwitcherCursorScale = TaskSwitcherSettingsLimits.coerceCursorScale(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_SCALE]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_SCALE,
+            ),
+            taskSwitcherCursorDismissSec = TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_DISMISS_SEC]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+            ),
+            taskSwitcherCursorCancelSec = TaskSwitcherSettingsLimits.coerceCursorTimeoutSec(
+                prefs[SettingsPreferenceKeys.TASK_SWITCHER_CURSOR_CANCEL_SEC]
+                    ?: TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
+            ),
             previousAppMode = prefs[SettingsPreferenceKeys.PREVIOUS_APP_MODE]
                 ?.let { PreviousAppMode.fromId(it) } ?: PreviousAppMode.AUTO,
             screenshotTrimStatusBar = prefs[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] ?: false,
@@ -708,6 +730,8 @@ internal object SettingsSnapshotReader {
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_COPY_DISMISS_PANEL] ?: false,
             floatBallPickClearSelectionOnCopy =
                 prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_CLEAR_SELECTION_ON_COPY] ?: false,
+            floatBallPickBarcodeFirst =
+                prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_BARCODE_FIRST] ?: false,
             floatBallPickCopyButtonPosition =
                 PickResultCopyButtonPosition.fromStorageKey(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_COPY_BUTTON_POSITION],

@@ -60,6 +60,7 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
     onPickAutoSelectAllChange: (Boolean) -> Unit,
     onPickCopyDismissPanelChange: (Boolean) -> Unit,
     onPickClearSelectionOnCopyChange: (Boolean) -> Unit,
+    onPickBarcodeFirstChange: (Boolean) -> Unit,
     onPickCopyButtonPositionChange: (com.slideindex.app.settings.PickResultCopyButtonPosition) -> Unit,
     onPickImageToolbarPositionChange: (com.slideindex.app.settings.PickResultImageToolbarPosition) -> Unit,
     onPickIconBarEnabledChange: (Boolean) -> Unit,
@@ -570,6 +571,17 @@ fun FloatBallPickPanelLayoutBehaviorSettingsScreen(
                             checked = settings.floatBallPickClearSelectionOnCopy,
                             enabled = true,
                             onCheckedChange = onPickClearSelectionOnCopyChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("barcode-first") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.float_ball_pick_barcode_first),
+                            subtitle = stringResource(R.string.float_ball_pick_barcode_first_desc),
+                            checked = settings.floatBallPickBarcodeFirst,
+                            enabled = true,
+                            onCheckedChange = onPickBarcodeFirstChange,
                         )
                     },
                 )

@@ -28,8 +28,7 @@
     <string name="todo_import_json">Import JSON</string>
     <string name="todo_new">New to-do</string>
     <string name="todo_edit">Edit to-do</string>
-    <string name="todo_placeholder">What needs to be done?
-New line for notes...</string>
+    <string name="todo_placeholder">What needs to be done?\nNew line for notes...</string>
     <string name="todo_add_tag">Add tag</string>
     <string name="todo_tag_name">Tag name</string>
     <string name="todo_add_subtask">Add subtask (Enter to keep adding)</string>
@@ -101,6 +100,8 @@ New line for notes...</string>
     <string name="todo_new_tag">New tag</string>
     <string name="todo_section_tags">Tags</string>
     <string name="todo_calendar_month">Month</string>
+    <string name="todo_calendar_tag">التقويم</string>
+    <string name="todo_calendar_location">الموقع: %1$s</string>
     <string name="todo_calendar_week">Week</string>
     <string name="todo_weekday_mon">Mon</string>
     <string name="todo_weekday_tue">Tue</string>
@@ -279,33 +280,98 @@ New line for notes...</string>
     <string name="todo_calendar_tomorrow_prefix">غدًا</string>
     <string name="todo_calendar_lunar_label">القمري</string>
     <string name="todo_calendar_empty_hint">اضغط على + في الزاوية اليمنى السفلية لإضافة مهمة لهذا اليوم</string>
-    <string name="todo_sidebar_width_title">عرض الشريط الجانبي</string>
-    <string name="todo_sidebar_width_summary">اضبط كنسبة مئوية من عرض الشاشة</string>
-    <string name="todo_sidebar_background_title">لون الخلفية</string>
-    <string name="todo_sidebar_transparency_title">شفافية الخلفية</string>
-    <string name="todo_sidebar_transparency_summary">0% شفاف، 100% معتم</string>
-    <string name="todo_sidebar_position_title">موضع الوسوم والبحث</string>
-    <string name="todo_sidebar_position_summary">إيقاف: أعلى؛ تشغيل: أسفل</string>
-    <string name="todo_sidebar_settings_title">إعدادات شريط المهام الجانبي</string>
-    <string name="todo_sidebar_settings_layout_section">التخطيط</string>
-    <string name="todo_sidebar_settings_appearance_section">المظهر</string>
-    <string name="todo_sidebar_top_distance_title">المسافة من أعلى الشاشة</string>
-    <string name="todo_sidebar_bottom_distance_title">المسافة من أسفل الشاشة</string>
-    <string name="todo_sidebar_distance_summary">بوحدة dp، تؤثر على نافذة الشريط الجانبي فقط</string>
-    <string name="todo_sidebar_blur_title">تمويه زجاجي لخلفية الشريط</string>
-    <string name="todo_sidebar_blur_summary">تمويه المحتوى خلف الشريط الجانبي</string>
-    <string name="todo_sidebar_blur_scope_title">منطقة التمويه</string>
-    <string name="todo_sidebar_blur_scope_screen">خلفية الشاشة بالكامل</string>
-    <string name="todo_sidebar_blur_scope_screen_summary">تمويه خلفية الشاشة بالكامل</string>
-    <string name="todo_sidebar_blur_scope_sidebar">منطقة الشريط الجانبي فقط</string>
-    <string name="todo_sidebar_blur_scope_sidebar_summary">تمويه المنطقة خلف الشريط الجانبي فقط</string>
-    <string name="todo_sidebar_blur_radius_title">قوة التمويه</string>
-    <string name="todo_sidebar_blur_radius_summary">كلما زاد الرقم زاد التمويه، بوحدة dp</string>
-    <string name="todo_sidebar_bottom_bg_alpha_title">شفافية خلفية منطقة الوسوم والبحث</string>
-    <string name="todo_sidebar_bottom_bg_alpha_summary">0% شفاف، 100% معتم</string>
-    <string name="todo_sidebar_bottom_blur_title">قوة تمويه منطقة الوسوم والبحث</string>
-    <string name="todo_sidebar_bottom_blur_summary">تتحكم في التمويه خلف المنطقة السفلية الثابتة؛ 0 يعطله</string>
-    <string name="todo_sidebar_background_follow_system_title">متابعة سمة النظام</string>
-    <string name="todo_sidebar_background_follow_system_summary">في السمة الداكنة خلفية سوداء، وفي الفاتحة بيضاء</string>
-    <string name="todo_sidebar_background_follow_system_active">متابعة سمة النظام (داكن أسود / فاتح أبيض)</string>
+    <string name="todo_lunar_leap">"كبيس "</string>
+    <string-array name="todo_lunar_month_names">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+    </string-array>
+    <string-array name="todo_lunar_day_names">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+        <item>14</item>
+        <item>15</item>
+        <item>16</item>
+        <item>17</item>
+        <item>18</item>
+        <item>19</item>
+        <item>20</item>
+        <item>21</item>
+        <item>22</item>
+        <item>23</item>
+        <item>24</item>
+        <item>25</item>
+        <item>26</item>
+        <item>27</item>
+        <item>28</item>
+        <item>29</item>
+        <item>30</item>
+    </string-array>
+    <string name="todo_calendar_expand">عرض الشهر</string>
+    <string name="todo_calendar_year">%1$d</string>
+    <string name="todo_calendar_rest">عطلة</string>
+    <string name="todo_calendar_work">عمل</string>
+    <string name="todo_calendar_short">التقويم</string>
+    <string name="todo_list_short">القائمة</string>
+    <string name="todo_timeline_short">المخطط الزمني</string>
+    <string name="todo_quick_reminder">تذكير سريع جديد</string>
+    <string name="todo_preset_add">إعداد مسبق جديد</string>
+    <string name="todo_preset_save">حفظ</string>
+    <string name="todo_preset_after">بعد %1$d س %2$d د</string>
+    <string name="todo_preset_minutes">بعد %1$d د</string>
+    <string name="todo_preset_hours">بعد %1$d س</string>
+    <string name="todo_preset_after_day">بعد غد %1$s</string>
+    <string name="todo_more">المزيد</string>
+    <string name="todo_reminder_date">التاريخ والوقت</string>
+    <string name="todo_quick_duration">بعد فترة</string>
+    <string name="todo_date_summary">%1$s · %2$s</string>
+<string name="todo_sidebar_width_title">عرض الشريط الجانبي</string>
+<string name="todo_sidebar_width_summary">اضبط كنسبة مئوية من عرض الشاشة</string>
+<string name="todo_sidebar_background_title">لون الخلفية</string>
+<string name="todo_sidebar_transparency_title">شفافية الخلفية</string>
+<string name="todo_sidebar_transparency_summary">0% شفاف، 100% معتم</string>
+<string name="todo_sidebar_position_title">موضع الوسوم والبحث</string>
+<string name="todo_sidebar_position_summary">إيقاف: أعلى؛ تشغيل: أسفل</string>
+<string name="todo_sidebar_settings_title">إعدادات شريط المهام الجانبي</string>
+<string name="todo_sidebar_settings_layout_section">التخطيط</string>
+<string name="todo_sidebar_settings_appearance_section">المظهر</string>
+<string name="todo_sidebar_top_distance_title">المسافة من أعلى الشاشة</string>
+<string name="todo_sidebar_bottom_distance_title">المسافة من أسفل الشاشة</string>
+<string name="todo_sidebar_distance_summary">بوحدة dp، تؤثر على نافذة الشريط الجانبي فقط</string>
+<string name="todo_sidebar_blur_title">تمويه زجاجي لخلفية الشريط</string>
+<string name="todo_sidebar_blur_summary">تمويه المحتوى خلف الشريط الجانبي</string>
+<string name="todo_sidebar_blur_scope_title">منطقة التمويه</string>
+<string name="todo_sidebar_blur_scope_screen">خلفية الشاشة بالكامل</string>
+<string name="todo_sidebar_blur_scope_screen_summary">تمويه خلفية الشاشة بالكامل</string>
+<string name="todo_sidebar_blur_scope_sidebar">منطقة الشريط الجانبي فقط</string>
+<string name="todo_sidebar_blur_scope_sidebar_summary">تمويه المنطقة خلف الشريط الجانبي فقط</string>
+<string name="todo_sidebar_blur_radius_title">قوة التمويه</string>
+<string name="todo_sidebar_blur_radius_summary">كلما زاد الرقم زاد التمويه، بوحدة dp</string>
+<string name="todo_sidebar_bottom_bg_alpha_title">شفافية خلفية منطقة الوسوم والبحث</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary">0% شفاف، 100% معتم</string>
+<string name="todo_sidebar_bottom_blur_title">قوة تمويه منطقة الوسوم والبحث</string>
+<string name="todo_sidebar_bottom_blur_summary">تتحكم في التمويه خلف المنطقة السفلية الثابتة؛ 0 يعطله</string>
+<string name="todo_sidebar_background_follow_system_title">متابعة سمة النظام</string>
+<string name="todo_sidebar_background_follow_system_summary">في السمة الداكنة خلفية سوداء، وفي الفاتحة بيضاء</string>
+<string name="todo_sidebar_background_follow_system_active">متابعة سمة النظام (داكن أسود / فاتح أبيض)</string>
 </resources>

@@ -21,6 +21,7 @@ class PickResultPanelSessionTest {
         assertFalse(session.pickPanelVisible)
         assertFalse(session.panelDismissing)
         assertFalse(session.ocrSwitchOnComplete)
+        assertFalse(session.textSourceChosenByUser)
         assertFalse(session.captureSuppressed)
         assertFalse(session.captureDetached)
         assertFalse(session.hiddenBySearchPanel)

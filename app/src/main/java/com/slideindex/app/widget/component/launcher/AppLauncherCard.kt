@@ -80,6 +80,7 @@ import com.slideindex.app.R
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.RegionScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollArea
+import com.slideindex.app.widget.component.componentFloatCardShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -129,6 +130,7 @@ fun AppLauncherCard(
     val secondaryTextColor = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280)
     val dividerColor = if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)
     val accentColor = Color(0xFF2B6CF6)
+    val cardShape = componentFloatCardShape(20.dp)
 
     var config by remember { mutableStateOf(AppLauncherPrefs.readConfig(context)) }
     DisposableEffect(context) {
@@ -410,9 +412,9 @@ fun AppLauncherCard(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(cardShape)
             .background(surfaceColor)
-            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
+            .border(1.dp, borderColor, cardShape)
             .onGloballyPositioned { coords ->
                 cardSize = coords.size
                 cardRootOrigin = coords.positionInRoot()

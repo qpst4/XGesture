@@ -8,6 +8,7 @@ import com.slideindex.app.cloudbackup.CloudBackupCoordinator
 import com.slideindex.app.cloudbackup.CloudBackupStage
 import com.slideindex.app.cloudstorage.CloudBackupEntry
 import com.slideindex.app.cloudstorage.CloudStorageSettings
+import com.slideindex.app.diagnostic.CloudStorageTrace
 import com.slideindex.app.settings.CloudStorageConfigRepository
 import com.slideindex.app.settings.SettingsBackupPreview
 import com.slideindex.app.settings.SettingsRepository
@@ -65,6 +66,10 @@ class CloudBackupViewModel @Inject constructor(
     private val _loadingBackups = MutableStateFlow(false)
     val loadingBackups: StateFlow<Boolean> = _loadingBackups.asStateFlow()
 
+    /** 是否已为当前 active 配置成功读取过一次列表；仅用于页面提示，不触发加载。 */
+    private val _backupsLoaded = MutableStateFlow(false)
+    val backupsLoaded: StateFlow<Boolean> = _backupsLoaded.asStateFlow()
+
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
@@ -81,18 +86,26 @@ class CloudBackupViewModel @Inject constructor(
     val pendingDelete: StateFlow<CloudBackupEntry?> = _pendingDelete.asStateFlow()
 
     private var runningJob: Job? = null
+    private var refreshGeneration = 0
+    private var loadedConfigId: String? = null
 
     init {
-        // 当前后端发生变化时自动重拉远端列表。
-        //
-        // 否则会出现这个体验缺口：用户第一次配好云存储后端、退回本页时，
-        // 页面还是"没有备份"的空列表（本页 VM 跟着返回栈存活，进页时那次 refresh 早就跑过了），
-        // 看起来像备份丢了。恢复备份换掉当前后端后同理。
+        // 和 ClipShare 保持一致：只在用户主动点“刷新列表”或主动操作成功后列目录。
+        // 这里不再因 activeConfigId 变化自动发网络请求，只做失效清理：
+        // 换后端后旧列表不能继续冒充新后端的备份；列表等用户下次主动刷新。
         viewModelScope.launch {
             cloudSettings
                 .map { it.activeConfigId }
                 .distinctUntilChanged()
-                .collect { configId -> if (configId != null) refresh() }
+                .collect { configId ->
+                    if (configId != loadedConfigId) {
+                        refreshGeneration++
+                        loadedConfigId = null
+                        _backups.value = emptyList()
+                        _backupsLoaded.value = false
+                        _loadingBackups.value = false
+                    }
+                }
         }
     }
 
@@ -103,15 +116,36 @@ class CloudBackupViewModel @Inject constructor(
     /** 拉取远端备份列表；没有配置后端时只清空列表。 */
     fun refresh() {
         val config = cloudSettings.value.active
+        val generation = ++refreshGeneration
         if (config == null) {
+            loadedConfigId = null
             _backups.value = emptyList()
+            _backupsLoaded.value = false
+            _loadingBackups.value = false
             return
         }
         viewModelScope.launch {
             _loadingBackups.value = true
-            runCatching { coordinator.listBackups(config) }
-                .onSuccess { _backups.value = it }
-                .onFailure { error -> showFailure(R.string.cloud_backup_list_failed, error) }
+            val result = runCatching { coordinator.listBackups(config) }
+            if (generation != refreshGeneration) return@launch
+            result
+                .onSuccess {
+                    CloudStorageTrace.record(
+                        appContext,
+                        "listBackups OK active=${config.id} type=${config.javaClass.simpleName} count=${it.size}",
+                    )
+                    loadedConfigId = config.id
+                    _backupsLoaded.value = true
+                    _backups.value = it
+                }
+                .onFailure { error ->
+                    CloudStorageTrace.record(
+                        appContext,
+                        "listBackups FAILED active=${config.id} type=${config.javaClass.simpleName} " +
+                            CloudStorageTrace.brief(error),
+                    )
+                    showFailure(R.string.cloud_backup_list_failed, error)
+                }
             _loadingBackups.value = false
         }
     }

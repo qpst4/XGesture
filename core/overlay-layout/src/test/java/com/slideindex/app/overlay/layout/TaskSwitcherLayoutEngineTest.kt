@@ -339,6 +339,166 @@ class TaskSwitcherLayoutEngineTest {
         assertEquals(1056f - host.dp(10f) - free.panelRect.width(), free.panelRect.left, 0.01f)
     }
 
+    /** 「固定水平 / 垂直位置」：偏移叠加在默认位置上，且仍被夹在屏幕边距内。 */
+    @Test
+    fun compute_appliesOffsetAndClampsToMargins() {
+        val host = fakeHost(side = LEFT, trigger = RectF(0f, 400f, 24f, 800f))
+        val rows = listOf(
+            TaskSwitcherRowEntry("com.example.a", 1),
+            TaskSwitcherRowEntry("com.example.b", 2),
+        )
+        val (base, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        val (shifted, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+            offsetYPx = -40f,
+        )
+        assertEquals(base.panelRect.left + 50f, shifted.panelRect.left, 0.01f)
+        assertEquals(base.panelRect.top - 40f, shifted.panelRect.top, 0.01f)
+
+        val (rightClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 10_000f,
+        )
+        assertEquals(1080f - 16f, rightClamped.panelRect.right, 0.01f)
+
+        val (bottomClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetYPx = 10_000f,
+        )
+        assertEquals(1920f - 16f, bottomClamped.panelRect.bottom, 0.01f)
+
+        val (leftTopClamped, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = -10_000f,
+            offsetYPx = -10_000f,
+        )
+        assertEquals(16f, leftTopClamped.panelRect.left, 0.01f)
+        assertEquals(16f, leftTopClamped.panelRect.top, 0.01f)
+    }
+
+    /** 右侧呼出的面板与左侧镜像：同一正的水平偏移在右侧应向左（向屏幕内）移动。 */
+    @Test
+    fun compute_rightSideMirrorsHorizontalOffset() {
+        val rows = listOf(
+            TaskSwitcherRowEntry("com.example.a", 1),
+            TaskSwitcherRowEntry("com.example.b", 2),
+        )
+        val leftHost = fakeHost(side = LEFT, trigger = RectF(0f, 400f, 24f, 800f))
+        val rightHost = fakeHost(side = RIGHT, trigger = RectF(1056f, 400f, 1080f, 800f))
+
+        val (leftBase, _) = TaskSwitcherLayoutEngine.compute(
+            host = leftHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        val (rightBase, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+        )
+        assertEquals(1080f - leftBase.panelRect.left, rightBase.panelRect.right, 0.01f)
+        assertEquals(1080f - leftBase.panelRect.right, rightBase.panelRect.left, 0.01f)
+
+        val (leftShift, _) = TaskSwitcherLayoutEngine.compute(
+            host = leftHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+        )
+        val (rightShift, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = 50f,
+        )
+        assertEquals(leftBase.panelRect.left + 50f, leftShift.panelRect.left, 0.01f)
+        assertEquals(rightBase.panelRect.left - 50f, rightShift.panelRect.left, 0.01f)
+        // 左右两侧同一偏移量应互为镜像。
+        assertEquals(1080f - leftShift.panelRect.right, rightShift.panelRect.left, 0.01f)
+
+        val (rightOut, _) = TaskSwitcherLayoutEngine.compute(
+            host = rightHost,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 600f,
+            offsetXPx = -50f,
+        )
+        assertEquals(1080f - 16f, rightOut.panelRect.right, 0.01f)
+    }
+
+    /**
+     * 默认位置本身被夹到屏幕边距（底边触发 + 较高面板）时，偏移仍要从「可见默认位置」生效，
+     * 不能被未夹的锚点溢出吃掉（表现为滑条怎么调面板都不动）。
+     */
+    @Test
+    fun compute_offsetMovesFromClampedDefaultPosition() {
+        val host = fakeHost(
+            side = PanelSide.BOTTOM,
+            trigger = RectF(0f, 1880f, 1080f, 1920f),
+        )
+        val rows = (1..6).map { TaskSwitcherRowEntry("com.example.$it", it) }
+        val rowHeight = host.dp(42f)
+        val panelHeight = 6 * rowHeight + host.dp(36f)
+        val expectedDefaultTop = 1920f - panelHeight - host.dp(16f)
+        val expectedDefaultLeft = 1080f - 226f - host.dp(16f)
+
+        val (base, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+        )
+        assertEquals(expectedDefaultTop, base.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft, base.panelRect.left, 0.01f)
+
+        val (shiftedUp, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+            offsetXPx = -50f,
+            offsetYPx = -50f,
+        )
+        assertEquals(expectedDefaultTop - 50f, shiftedUp.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft - 50f, shiftedUp.panelRect.left, 0.01f)
+
+        val (shiftedDownOut, _) = TaskSwitcherLayoutEngine.compute(
+            host = host,
+            rows = rows,
+            scrollOffset = 0f,
+            anchorLocalY = 1900f,
+            anchorLocalX = 1060f,
+            offsetXPx = 50f,
+            offsetYPx = 50f,
+        )
+        assertEquals(expectedDefaultTop, shiftedDownOut.panelRect.top, 0.01f)
+        assertEquals(expectedDefaultLeft, shiftedDownOut.panelRect.left, 0.01f)
+    }
+
     private fun fakeHost(
         side: PanelSide,
         viewWidth: Int = 1080,

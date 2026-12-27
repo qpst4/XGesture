@@ -66,6 +66,21 @@ class CloudBackupCoordinator @Inject constructor(
         CloudStorageClientFactory.create(config).use { CloudBackupCatalog(it).listBackups() }
     }
 
+    /** 目录选择器：列 [config] 当前 baseDir 下 [path] 的子目录（只返回目录名）。 */
+    suspend fun listDirectories(config: CloudStorageConfig, path: String): List<String> =
+        withContext(Dispatchers.IO) {
+            CloudStorageClientFactory.create(config).use { client ->
+                client.list(path).filter { it.isDirectory }.map { it.name }
+            }
+        }
+
+    /** 目录选择器：在当前 baseDir 下新建目录（逐级补齐）。 */
+    suspend fun createDirectory(config: CloudStorageConfig, path: String) {
+        withContext(Dispatchers.IO) {
+            CloudStorageClientFactory.create(config).use { it.ensureDirectory(path) }
+        }
+    }
+
     /**
      * 打包 → 上传 →（按保留策略）清理。
      *

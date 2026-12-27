@@ -8,6 +8,33 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.99.7] - 2026-12-25
+
+### Added
+- Added an "Add to home screen" entry for in-app shortcuts; pinned shortcuts follow name and icon updates and show a message when the shortcut is no longer valid
+- Added fixed horizontal and vertical position offsets to the task switcher; the overlay position mirrors on the left and right sides and stays within the screen (thanks @BrookFeng)
+- Added a touch cursor mode to the task switcher that amplifies finger movement and auto-scrolls at the visible list edges, with cursor scale and dwell timeout options, dismissing the panel when releasing outside the trigger side, or hiding the cursor on the other three sides while keeping the panel open (thanks @BrookFeng)
+- Added custom icon options for image search and image sharing engines, including images, app icons and text icons
+- Added folder browsing and creation to cloud storage settings, letting users choose the backup folder directly while preventing use of the root path
+- Added QR code sharing and image import for cloud storage configurations, so an imported configuration can be reviewed before saving
+- Added a fireworks lock screen animation style that can be selected or picked in random mode (thanks @4Cwanzi)
+- Added instant favorite toggling, current-page select-all, and simultaneous search and multi-select to the floating clipboard (thanks @looper-w)
+- Added a "Prefer scan in text area" option that shows scan results first when a QR code or barcode is detected; delayed OCR only fills in content, never overrides the chosen source, and preserves the edit mode when scan-first is active (thanks @4Cwanzi)
+- Added a "Trigger centre" anchor for the Quick Wheel that fixes the center at the hit trigger's center regardless of press point or swipe distance, in both edge gestures and composite actions (thanks @looper-w)
+
+### Changed
+- Changed cloud backup lists to load on demand: removed automatic refresh and background toasts, keeping only manual and post-action refreshes while ignoring stale responses
+
+### Fixed
+- Fixed the Dock folder menu disappearing or switching to another icon when swiping up from a bottom-row icon
+- Fixed search engines failing to launch a frozen or suspended target app; the target is now restored before launch
+- Fixed per-app gesture profiles not applying keyboard trigger behavior and narrowing percentages, and touch triggers remaining visible on a disabled side while the keyboard is open
+- Fixed action cells in widget panels ignoring taps and restored compatibility with previously saved action data
+- Fixed the first WebDAV backup listing failing when the remote folder does not exist; the backup folder hierarchy is now created before listing
+- Fixed the pick result panel failing to receive system Back in browse mode, occasionally losing Back handling, exiting the underlying app, or interrupting the keyboard while browsing
+- Fixed floating clipboard bulk actions affecting hidden entries after switching sources, searches or categories, and partial delete failures still being reported as full success
+- Fixed uneven random selection of lock screen animations after excluding the previous style
+
 ## [1.99.5] - 2026-12-24
 
 ### Added

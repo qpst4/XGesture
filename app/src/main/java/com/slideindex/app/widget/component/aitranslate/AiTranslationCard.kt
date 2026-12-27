@@ -91,6 +91,7 @@ import com.slideindex.app.widget.component.LocalComponentFloatWindowBlur
 import com.slideindex.app.widget.component.RegisterWidgetScrollProbe
 import com.slideindex.app.widget.component.RegionScrollProbe
 import com.slideindex.app.widget.component.WidgetScrollArea
+import com.slideindex.app.widget.component.componentFloatCardShape
 import kotlinx.coroutines.launch
 
 private enum class LanguageMenuTarget {
@@ -141,7 +142,7 @@ fun AiTranslationCard(
     var loading by remember { mutableStateOf(false) }
     var menuTarget by remember { mutableStateOf<LanguageMenuTarget?>(null) }
 
-    val outerShape = RoundedCornerShape(18.dp)
+    val outerShape = componentFloatCardShape(18.dp)
     val outerBorder = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
     // 模糊不可用时走不透明实色：窗口层只剩一层 tint，半透明底会透出后面的应用。
     val containerBg = when {

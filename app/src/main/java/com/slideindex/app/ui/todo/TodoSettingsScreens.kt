@@ -16,19 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,10 +46,14 @@ import com.slideindex.app.todo.TodoNotificationStyle
 import com.slideindex.app.todo.TodoPreferences
 import com.slideindex.app.todo.TodoShareMode
 import com.slideindex.app.todo.TodoStore
+import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
+import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
+import com.slideindex.app.ui.miuix.MiuixSliderRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -110,19 +108,17 @@ fun TodoPreferencesScreen(onBack: () -> Unit) {
                                 TodoCalendarSyncRange.MONTH_1 to R.string.todo_calendar_range_month_1,
                                 TodoCalendarSyncRange.MONTH_3 to R.string.todo_calendar_range_month_3,
                             )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 ranges.forEach { (range, label) ->
-                                    FilterChip(
+                                    TodoChip(
                                         selected = prefs.calendarSyncRange == range,
                                         onClick = {
                                             update(prefs.copy(calendarSyncRange = range))
                                         },
-                                        label = { Text(stringResource(label)) },
+                                        label = { Text(stringResource(label), color = MiuixTheme.colorScheme.onSurface) },
                                     )
                                 }
                             }
@@ -156,6 +152,7 @@ fun TodoPreferencesScreen(onBack: () -> Unit) {
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
+                        color = MiuixTheme.colorScheme.onSurface,
                         text = stringResource(R.string.todo_share_after),
                         style = MiuixTheme.textStyles.body2,
                     )
@@ -169,17 +166,12 @@ fun TodoPreferencesScreen(onBack: () -> Unit) {
                         TodoShareMode.CAPSULE to R.string.todo_share_capsule,
                         TodoShareMode.EDIT to R.string.todo_share_edit,
                     )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        options.forEachIndexed { index, (mode, label) ->
-                            SegmentedButton(
-                                selected = prefs.shareMode == mode,
-                                onClick = { update(prefs.copy(shareMode = mode)) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                            ) {
-                                Text(stringResource(label), maxLines = 1)
-                            }
-                        }
-                    }
+
+                    MiuixGlassGroupTabRow(
+                        labels = options.map { stringResource(it.second) },
+                        selectedIndex = options.indexOfFirst { it.first == prefs.shareMode },
+                        onSelect = { update(prefs.copy(shareMode = options[it].first)) },
+                    )
                 }
             }
         }
@@ -259,6 +251,7 @@ private fun TodoPriorityColorRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
+            color = MiuixTheme.colorScheme.onSurface,
             text = label,
             style = MiuixTheme.textStyles.body2,
             modifier = Modifier.padding(end = 10.dp),
@@ -300,6 +293,13 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
     val pinnedTitle = stringResource(R.string.todo_notify_pinned_section)
     val linkTitle = stringResource(R.string.todo_notify_link_section)
     val styleTitle = stringResource(R.string.todo_notify_style_section)
+
+    val options = listOf(
+        TodoNotificationStyle.STANDARD to R.string.todo_notify_style_standard,
+        TodoNotificationStyle.LIVE to R.string.todo_notify_style_live,
+        TodoNotificationStyle.SUPER_ISLAND to R.string.todo_notify_style_super_island,
+    )
+    val labels = options.map { stringResource(it.second) }
     SettingsScreenScaffold(
         title = stringResource(R.string.todo_notification_settings_title),
         onBack = onBack,
@@ -358,31 +358,29 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
             key = "todo-notify-style",
             title = styleTitle,
         )
-        item(key = "todo-notify-style-card") {
-            CardSegment(
-                isFirst = true,
-                isLast = true,
-                insidePadding = PaddingValues(0.dp),
-                outerHorizontalPadding = 12.dp,
-            ) {
-                Column {
-                    StyleSelector(
-                        style = settings.style,
-                        onSelect = { update(settings.copy(style = it)) },
-                    )
-                    if (settings.style == TodoNotificationStyle.SUPER_ISLAND) {
+
+        MiuixGroupedTabSettingsCard(
+            keyPrefix = "todo-notify-style-card", tabs = labels,
+            selectedTabIndex = options.indexOfFirst { it.first == settings.style },
+            onTabSelected = { update(settings.copy(style = options[it].first)) },
+            items = if (settings.style != TodoNotificationStyle.SUPER_ISLAND) emptyList() else listOf(
+                CardItem("hint") {
                     Text(
                         text = stringResource(R.string.todo_notify_style_hint),
                         style = MiuixTheme.textStyles.footnote2,
                         color = MiuixTheme.colorScheme.onSurfaceSecondary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
+                },
+                CardItem("bypass") {
                     SwitchPreference(
                         title = stringResource(R.string.todo_notify_bypass),
                         summary = stringResource(R.string.todo_notify_bypass_sub),
                         checked = settings.bypassSuperIslandLimit,
                         onCheckedChange = { update(settings.copy(bypassSuperIslandLimit = it)) },
                     )
+                },
+                CardItem("delay") {
                     TodoSettingSlider(
                         title = stringResource(R.string.todo_notify_xmsf),
                         subtitle = stringResource(R.string.todo_notify_xmsf_sub),
@@ -393,24 +391,32 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
                             update(settings.copy(xmsfBlindMs = it.toInt().coerceIn(0, 500)))
                         },
                     )
+                },
+                CardItem("expand") {
                     SwitchPreference(
                         title = stringResource(R.string.todo_notify_auto_expand),
                         summary = stringResource(R.string.todo_notify_auto_expand_sub),
                         checked = settings.autoExpand,
                         onCheckedChange = { update(settings.copy(autoExpand = it)) },
                     )
+                },
+                CardItem("glow") {
                     SwitchPreference(
                         title = stringResource(R.string.todo_notify_glow),
                         summary = stringResource(R.string.todo_notify_glow_sub),
                         checked = settings.glow,
                         onCheckedChange = { update(settings.copy(glow = it)) },
                     )
+                },
+                CardItem("share") {
                     SwitchPreference(
                         title = stringResource(R.string.todo_notify_drag_share),
                         summary = stringResource(R.string.todo_notify_drag_share_sub),
                         checked = settings.dragShare,
                         onCheckedChange = { update(settings.copy(dragShare = it)) },
                     )
+                },
+                CardItem("test") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -419,6 +425,7 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
+                                color = MiuixTheme.colorScheme.onSurface,
                                 text = stringResource(R.string.todo_notify_test),
                                 style = MiuixTheme.textStyles.body2,
                             )
@@ -429,44 +436,21 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
                             )
                         }
                         Button(onClick = { sendTestTodoNotification(context) }) {
-                            Text(stringResource(R.string.todo_notify_test_button))
+                            Text(stringResource(R.string.todo_notify_test_button), color = MiuixTheme.colorScheme.onSurface)
                         }
                     }
+                },
+                CardItem("log") {
                     SwitchPreference(
                         title = stringResource(R.string.todo_notify_diag),
                         summary = stringResource(R.string.todo_notify_diag_sub),
                         checked = settings.diagnosticLog,
                         onCheckedChange = { update(settings.copy(diagnosticLog = it)) },
                     )
-                    }
-                }
-            }
-        }
-    }
-}
+                },
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun StyleSelector(style: TodoNotificationStyle, onSelect: (TodoNotificationStyle) -> Unit) {
-    val options = listOf(
-        TodoNotificationStyle.STANDARD to R.string.todo_notify_style_standard,
-        TodoNotificationStyle.LIVE to R.string.todo_notify_style_live,
-        TodoNotificationStyle.SUPER_ISLAND to R.string.todo_notify_style_super_island,
-    )
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        options.forEachIndexed { index, (value, label) ->
-            SegmentedButton(
-                selected = style == value,
-                onClick = { onSelect(value) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-            ) {
-                Text(stringResource(label), maxLines = 1)
-            }
-        }
+            ),
+        )
     }
 }
 
@@ -479,44 +463,11 @@ private fun TodoSettingSlider(
     valueLabel: String,
     onValueChange: (Float) -> Unit,
 ) {
-    var draft by remember(value) { mutableStateOf(value) }
-    var dragging by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MiuixTheme.textStyles.body2)
-                Text(
-                    text = subtitle,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                )
-            }
-            Text(
-                text = valueLabel,
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.primary,
-            )
-        }
-        Slider(
-            value = draft,
-            onValueChange = {
-                dragging = true
-                draft = it
-            },
-            onValueChangeFinished = {
-                dragging = false
-                onValueChange(draft)
-            },
-            valueRange = range,
-        )
-    }
+
+    MiuixSliderRow(
+        title = title, summary = subtitle, value = value, valueRange = range,
+        label = valueLabel, commitOnFinish = true, onValueChange = onValueChange,
+    )
 }
 
 private fun sendTestTodoNotification(context: Context) {

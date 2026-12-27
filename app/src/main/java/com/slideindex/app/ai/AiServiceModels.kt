@@ -12,7 +12,8 @@ data class AiConnection(
     /** 手动补充、模型列表接口没返回的模型。 */
     val extraModels: List<String> = emptyList(),
 ) {
-    val hasApiKey: Boolean get() = apiKey.isNotBlank()
+    val hasRequiredCredentials: Boolean
+        get() = if (AiServiceClient.allowsKeylessConnection(baseUrl)) apiKey.isBlank() else apiKey.isNotBlank()
     val allModels: List<String> get() = (selectedModels + extraModels).distinct()
 }
 

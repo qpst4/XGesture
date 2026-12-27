@@ -166,6 +166,18 @@ class GestureSession(
         private set
     internal var sessionTouchDownRawY = 0f
         private set
+
+    /**
+     * 本次命中的**触钮 capture 条带几何中心**（raw 坐标），轮盘「触钮中心」锚点用。
+     *
+     * 与 [sessionTouchDownRawX] / [sessionTouchDownRawY] 同源、同会话生命周期；
+     * `null` = 取不到条带（屏幕尺寸为 0 / 找不到 handle），窗口层会退回按下点或触发点。
+     * 取的是**不含光晕**的可触摸条带，不是 `TriggerHandleDesign` 的视觉外观中心。
+     */
+    internal var sessionTriggerCenterRawX: Float? = null
+        private set
+    internal var sessionTriggerCenterRawY: Float? = null
+        private set
     private var lastLocalX = 0f
     private var lastLocalY = 0f
 
@@ -305,6 +317,13 @@ class GestureSession(
 
     fun taskSwitcherContinuousPickActive(): Boolean = sessionContinuousPick.taskSwitcherActive()
 
+    /** 取消任务切换器的本次光标选择，保留面板并结束手指跟踪。 */
+    fun finishTaskSwitcherFingerTracking() {
+        if (sessionPanelMode != OverlayPanelMode.TASK_SWITCHER) return
+        sessionContinuousPick.taskSwitcher = false
+        finishLeaveOpenFingerTracking()
+    }
+
     fun quickLauncherPanelId(): String = sessionQuickLauncherPanelId
 
     /** 当前快速启动器面板是否处于「钉住」模式（松手后由它自己常驻）。 */
@@ -443,6 +462,9 @@ class GestureSession(
         lastLocalY = localY
         OverlayService.captureGestureForegroundPackage()
         val stripBounds = zoneLayout.screenTriggerStripBounds(sessionActiveHandleId)
+        // 顺手记下条带中心：路径识别本来就要算这份矩形，避免为「触钮中心」锚点再求一次几何。
+        sessionTriggerCenterRawX = stripBounds.takeIf { it.width() > 0f && it.height() > 0f }?.centerX()
+        sessionTriggerCenterRawY = stripBounds.takeIf { it.width() > 0f && it.height() > 0f }?.centerY()
         pathRecognizer.onTouchDown(rawX, rawY, stripBounds)
         pathRecognizer.applyCompoundGestureGate(classifyOptions())
         callbacks.scheduleDelayed(longPressCheckRunnable, pathRecognizer.longPressMs())
@@ -837,9 +859,7 @@ class GestureSession(
                     shape = action.shape,
                     manualSectorMask = action.manualSectorMask,
                     anchorMode = action.anchorMode,
-                    // 「按下的位置」锚点：用本次手势的 DOWN 点，而不是处理动作时的当前位置。
-                    touchDownRawX = sessionTouchDownRawX,
-                    touchDownRawY = sessionTouchDownRawY,
+                    // 外部面板入口只提供本次触发点，不能复用上次边缘手势的坐标。
                 )
             }
             GestureAction.HolographicLauncher -> {
@@ -908,6 +928,8 @@ class GestureSession(
         callbacks.onFloatNavCanceled()
         thresholdTracker.reset()
         sessionActiveHandleId = TriggerHandle.DEFAULT_ID
+        sessionTriggerCenterRawX = null
+        sessionTriggerCenterRawY = null
         sessionQuickLauncherPanelId = ""
         sessionQuickLauncherPinned = false
         sessionQuickLauncherPinCurrentApp = false

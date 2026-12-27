@@ -480,6 +480,15 @@
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
         <activity
+            android:name=".activity.ActivityShortcutPinTrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex.Transparent" />
+
+        <activity
             android:name=".service.CornerGestureSlotPickTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"
@@ -1220,9 +1229,9 @@
         <activity
             android:name=".ui.todo.TodoQuickAddActivity"
             android:exported="false"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.SlideIndex.Transparent"
-            android:windowSoftInputMode="adjustResize" />
+        android:launchMode="singleTop"
+        android:theme="@style/Theme.SlideIndex.Transparent"
+        android:windowSoftInputMode="adjustNothing" />
         <activity
             android:name=".ui.todo.TodoVoiceActivity"
             android:exported="false"

@@ -28,8 +28,7 @@
     <string name="todo_import_json">导入 JSON</string>
     <string name="todo_new">新建待办</string>
     <string name="todo_edit">编辑待办</string>
-    <string name="todo_placeholder">需要做什么？
-换行可添加备注描述...</string>
+    <string name="todo_placeholder">需要做什么？\n换行可添加备注描述...</string>
     <string name="todo_add_tag">添加标签</string>
     <string name="todo_tag_name">标签名称</string>
     <string name="todo_add_subtask">添加子步骤（回车继续添加）</string>
@@ -101,6 +100,8 @@
     <string name="todo_new_tag">新建标签</string>
     <string name="todo_section_tags">标签</string>
     <string name="todo_calendar_month">月</string>
+    <string name="todo_calendar_tag">日历</string>
+    <string name="todo_calendar_location">地点：%1$s</string>
     <string name="todo_calendar_week">周</string>
     <string name="todo_weekday_mon">一</string>
     <string name="todo_weekday_tue">二</string>
@@ -279,33 +280,98 @@
     <string name="todo_calendar_tomorrow_prefix">明天</string>
     <string name="todo_calendar_lunar_label">农历</string>
     <string name="todo_calendar_empty_hint">点击右下角 + 为当天安排待办</string>
-    <string name="todo_sidebar_width_title">侧边栏宽度</string>
-    <string name="todo_sidebar_width_summary">按屏幕宽度百分比调节</string>
-    <string name="todo_sidebar_background_title">背景底色</string>
-    <string name="todo_sidebar_transparency_title">背景透明度</string>
-    <string name="todo_sidebar_transparency_summary">0% 完全透明，100% 不透明</string>
-    <string name="todo_sidebar_position_title">标签、搜索框位置</string>
-    <string name="todo_sidebar_position_summary">关闭时在顶部，开启时移到底部</string>
-    <string name="todo_sidebar_settings_title">待办侧边栏设置</string>
-    <string name="todo_sidebar_settings_layout_section">布局</string>
-    <string name="todo_sidebar_settings_appearance_section">外观</string>
-    <string name="todo_sidebar_top_distance_title">距屏幕顶部距离</string>
-    <string name="todo_sidebar_bottom_distance_title">距屏幕底部距离</string>
-    <string name="todo_sidebar_distance_summary">以 dp 为单位，仅作用于侧边栏窗口</string>
-    <string name="todo_sidebar_blur_title">背景毛玻璃模糊</string>
-    <string name="todo_sidebar_blur_summary">开启后模糊侧边栏背后的内容</string>
-    <string name="todo_sidebar_blur_scope_title">模糊范围</string>
-    <string name="todo_sidebar_blur_scope_screen">屏幕背景</string>
-    <string name="todo_sidebar_blur_scope_screen_summary">模糊整个屏幕背景</string>
-    <string name="todo_sidebar_blur_scope_sidebar">仅侧边栏区域</string>
-    <string name="todo_sidebar_blur_scope_sidebar_summary">只模糊侧边栏背后的区域</string>
-    <string name="todo_sidebar_blur_radius_title">模糊强度</string>
-    <string name="todo_sidebar_blur_radius_summary">数值越大越模糊，单位 dp</string>
-    <string name="todo_sidebar_bottom_bg_alpha_title">标签、搜索框区域背景透明度</string>
-    <string name="todo_sidebar_bottom_bg_alpha_summary">0% 完全透明，100% 不透明</string>
-    <string name="todo_sidebar_bottom_blur_title">标签、搜索框区域毛玻璃模糊强度</string>
-    <string name="todo_sidebar_bottom_blur_summary">控制底部固定区域背后的毛玻璃模糊，0 表示关闭</string>
-    <string name="todo_sidebar_background_follow_system_title">自适应系统主题</string>
-    <string name="todo_sidebar_background_follow_system_summary">深色主题使用黑色，亮色主题使用白色</string>
-    <string name="todo_sidebar_background_follow_system_active">跟随系统主题（深色黑色 / 亮色白色）</string>
+    <string name="todo_lunar_leap">闰</string>
+    <string-array name="todo_lunar_month_names">
+        <item>正月</item>
+        <item>二月</item>
+        <item>三月</item>
+        <item>四月</item>
+        <item>五月</item>
+        <item>六月</item>
+        <item>七月</item>
+        <item>八月</item>
+        <item>九月</item>
+        <item>十月</item>
+        <item>冬月</item>
+        <item>腊月</item>
+    </string-array>
+    <string-array name="todo_lunar_day_names">
+        <item>初一</item>
+        <item>初二</item>
+        <item>初三</item>
+        <item>初四</item>
+        <item>初五</item>
+        <item>初六</item>
+        <item>初七</item>
+        <item>初八</item>
+        <item>初九</item>
+        <item>初十</item>
+        <item>十一</item>
+        <item>十二</item>
+        <item>十三</item>
+        <item>十四</item>
+        <item>十五</item>
+        <item>十六</item>
+        <item>十七</item>
+        <item>十八</item>
+        <item>十九</item>
+        <item>二十</item>
+        <item>廿一</item>
+        <item>廿二</item>
+        <item>廿三</item>
+        <item>廿四</item>
+        <item>廿五</item>
+        <item>廿六</item>
+        <item>廿七</item>
+        <item>廿八</item>
+        <item>廿九</item>
+        <item>三十</item>
+    </string-array>
+    <string name="todo_calendar_expand">展开月历</string>
+    <string name="todo_calendar_year">%1$d年</string>
+    <string name="todo_calendar_rest">休</string>
+    <string name="todo_calendar_work">班</string>
+    <string name="todo_calendar_short">日历</string>
+    <string name="todo_list_short">列表</string>
+    <string name="todo_timeline_short">时间轴</string>
+    <string name="todo_quick_reminder">新建快捷提醒</string>
+    <string name="todo_preset_add">新建快捷提醒</string>
+    <string name="todo_preset_save">保存</string>
+    <string name="todo_preset_after">%1$d 小时 %2$d 分钟后</string>
+    <string name="todo_preset_minutes">%1$d 分钟后</string>
+    <string name="todo_preset_hours">%1$d 小时后</string>
+    <string name="todo_preset_after_day">后天 %1$s</string>
+    <string name="todo_more">更多</string>
+    <string name="todo_reminder_date">日期和时间</string>
+    <string name="todo_quick_duration">相对时间</string>
+    <string name="todo_date_summary">%1$s · 周%2$s</string>
+<string name="todo_sidebar_width_title">侧边栏宽度</string>
+<string name="todo_sidebar_width_summary">按屏幕宽度百分比调节</string>
+<string name="todo_sidebar_background_title">背景底色</string>
+<string name="todo_sidebar_transparency_title">背景透明度</string>
+<string name="todo_sidebar_transparency_summary">0% 完全透明，100% 不透明</string>
+<string name="todo_sidebar_position_title">标签、搜索框位置</string>
+<string name="todo_sidebar_position_summary">关闭时在顶部，开启时移到底部</string>
+<string name="todo_sidebar_settings_title">待办侧边栏设置</string>
+<string name="todo_sidebar_settings_layout_section">布局</string>
+<string name="todo_sidebar_settings_appearance_section">外观</string>
+<string name="todo_sidebar_top_distance_title">距屏幕顶部距离</string>
+<string name="todo_sidebar_bottom_distance_title">距屏幕底部距离</string>
+<string name="todo_sidebar_distance_summary">以 dp 为单位，仅作用于侧边栏窗口</string>
+<string name="todo_sidebar_blur_title">背景毛玻璃模糊</string>
+<string name="todo_sidebar_blur_summary">开启后模糊侧边栏背后的内容</string>
+<string name="todo_sidebar_blur_scope_title">模糊范围</string>
+<string name="todo_sidebar_blur_scope_screen">屏幕背景</string>
+<string name="todo_sidebar_blur_scope_screen_summary">模糊整个屏幕背景</string>
+<string name="todo_sidebar_blur_scope_sidebar">仅侧边栏区域</string>
+<string name="todo_sidebar_blur_scope_sidebar_summary">只模糊侧边栏背后的区域</string>
+<string name="todo_sidebar_blur_radius_title">模糊强度</string>
+<string name="todo_sidebar_blur_radius_summary">数值越大越模糊，单位 dp</string>
+<string name="todo_sidebar_bottom_bg_alpha_title">标签、搜索框区域背景透明度</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary">0% 完全透明，100% 不透明</string>
+<string name="todo_sidebar_bottom_blur_title">标签、搜索框区域毛玻璃模糊强度</string>
+<string name="todo_sidebar_bottom_blur_summary">控制底部固定区域背后的毛玻璃模糊，0 表示关闭</string>
+<string name="todo_sidebar_background_follow_system_title">自适应系统主题</string>
+<string name="todo_sidebar_background_follow_system_summary">深色主题使用黑色，亮色主题使用白色</string>
+<string name="todo_sidebar_background_follow_system_active">跟随系统主题（深色黑色 / 亮色白色）</string>
 </resources>

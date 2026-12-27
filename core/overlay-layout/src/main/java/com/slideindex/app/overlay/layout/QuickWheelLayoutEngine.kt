@@ -343,6 +343,19 @@ object QuickWheelLayoutEngine {
         value.coerceIn(MIN_BACKDROP_DIM_PERCENT, MAX_BACKDROP_DIM_PERCENT)
 
     /**
+     * 二级展开时**一级容器（含中心大圆）的压暗程度**（%）。
+     *
+     * 用图层 alpha 淡出而不是叠黑纱：0 = 完全不压暗、100 = 一级完全透明（视觉上不显示），
+     * 默认 45 = 历史观感（alpha 从 1 线性降到 0.55）。只影响绘制，命中判定不变。
+     */
+    const val MIN_PRIMARY_DIM_PERCENT = 0
+    const val MAX_PRIMARY_DIM_PERCENT = 100
+    const val DEFAULT_PRIMARY_DIM_PERCENT = 45
+
+    fun clampPrimaryDimPercent(value: Int): Int =
+        value.coerceIn(MIN_PRIMARY_DIM_PERCENT, MAX_PRIMARY_DIM_PERCENT)
+
+    /**
      * 背景色调在「仅轮盘区域」时的**边缘羽化宽度**（dp，0 = 硬边）。
      *
      * 系统的 `BackgroundBlurDrawable` 只能画硬边圆角矩形（没有遮罩接口），模糊的

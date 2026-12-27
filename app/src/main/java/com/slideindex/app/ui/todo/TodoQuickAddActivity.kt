@@ -1,6 +1,5 @@
 package com.slideindex.app.ui.todo
 
-import android.content.Intent
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
@@ -12,8 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.slideindex.app.MainActivity
 import com.slideindex.app.R
 import com.slideindex.app.todo.TodoItem
 import com.slideindex.app.todo.TodoPriority
@@ -34,45 +30,118 @@ import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import com.slideindex.app.ui.miuix.LocalMiuixBlurBackdropEnabled
+import com.slideindex.app.ui.miuix.LocalMiuixPageBackdrop
+import com.slideindex.app.ui.miuix.LocalMiuixSquircleEnabled
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import com.slideindex.app.overlay.canBlurInOverlay
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import androidx.compose.ui.res.stringResource
 
 /**
- * 只承载“新建待办”悬浮窗的透明 Activity，供“快速记待办”动作直接拉起。
+ * 待办编辑浮窗的透明 Activity 入口：普通新建/编辑、快速新建都走这里。
  * 不创建待办主页面；点击悬浮窗里的“历史”才跳转到待办列表页。
  */
 class TodoQuickAddActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_EDIT_ID = "todo_edit_id"
+        const val EXTRA_PRIORITY = "todo_initial_priority"
+        const val EXTRA_REMINDER = "todo_initial_reminder"
+        const val EXTRA_TAG_ID = "todo_initial_tag"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 真正跟随输入法的是 Compose Dialog；透明 Activity 窗口不要同时 adjustResize，
-        // 否则键盘弹出时背景窗口和 Dialog 各动一次，会在底部闪一下。
-        window.setSoftInputMode(
-            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED,
-        )
+        // The editor owns its IME geometry; the activity window must not resize.
+        val editId = intent.getStringExtra(EXTRA_EDIT_ID)
+        val keyboardState = if (editId == null) {
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+        } else {
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED
+        }
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or keyboardState)
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            OverlayAwareModuleTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    TodoQuickAddEditor(onFinish = { finish() })
-                }
+            TodoEditorHost {
+                var exiting by remember { mutableStateOf(false) }
+                TodoQuickAddEditor(
+                    editId = editId,
+                    initialPriority = intent.getStringExtra(EXTRA_PRIORITY)
+                        ?.let { name -> runCatching { TodoPriority.valueOf(name) }.getOrNull() }
+                        ?: TodoPriority.LATER,
+                    initialReminder = intent.getLongExtra(EXTRA_REMINDER, Long.MIN_VALUE)
+                        .takeIf { it != Long.MIN_VALUE },
+                    initialTagId = intent.getStringExtra(EXTRA_TAG_ID),
+                    exiting = exiting,
+                    onExitComplete = { finish() },
+                    onFinish = { exiting = true },
+                )
+            }
+        }
+    }
+}
+
+// This is a hardware Activity, unlike the service overlays that share the theme.
+// The outer host draws confirmation dialogs above the editor's own popup host.
+@Composable
+private fun TodoEditorHost(content: @Composable () -> Unit) {
+    OverlayAwareModuleTheme {
+        val view = LocalView.current
+        val hardware = view.isHardwareAccelerated
+        val glass = hardware && canBlurInOverlay()
+        val priorities = remember(view) { todoPriorityColors(TodoStore.loadPreferences(view.context)) }
+        CompositionLocalProvider(
+            LocalSquircleEnabled provides hardware,
+            LocalMiuixSquircleEnabled provides hardware,
+            LocalMiuixBlurBackdropEnabled provides glass,
+            LocalTodoPriorityColors provides priorities,
+        ) {
+            // A filled page backdrop would cover the Activity underneath the sheet.
+            val backdrop = if (glass && isRuntimeShaderSupported()) rememberLayerBackdrop() else null
+            CompositionLocalProvider(LocalMiuixPageBackdrop provides backdrop) {
+                Scaffold(containerColor = Color.Transparent) { content() }
             }
         }
     }
 }
 
 @Composable
-private fun TodoQuickAddEditor(onFinish: () -> Unit) {
+private fun TodoQuickAddEditor(
+    editId: String?,
+    initialPriority: TodoPriority,
+    initialReminder: Long?,
+    initialTagId: String?,
+    exiting: Boolean,
+    onExitComplete: () -> Unit,
+    onFinish: () -> Unit,
+) {
     val context = LocalContext.current
+    val existing = remember(editId) {
+        editId?.let { id -> TodoStore.loadItems(context).firstOrNull { it.id == id } }
+    }
     var draft by remember {
         mutableStateOf(
-            TodoItem(
+            existing ?: TodoItem(
                 id = TodoStore.newId(),
                 title = "",
-                priority = TodoPriority.IMPORTANT_NOT_URGENT,
+                priority = initialPriority,
+                remindAtEpochMs = initialReminder,
+                tagIds = listOfNotNull(initialTagId),
             ),
         )
     }
-    var draftText by remember { mutableStateOf("") }
+    var draftText by remember {
+        mutableStateOf(
+            existing?.let { item ->
+                listOfNotNull(item.title, item.notes.takeIf { it.isNotBlank() }).joinToString("\n")
+            }.orEmpty(),
+        )
+    }
     var subtaskInput by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf(TodoStore.loadTags(context)) }
     var slots by remember { mutableStateOf(TodoStore.loadSlots(context)) }
@@ -131,8 +200,9 @@ private fun TodoQuickAddEditor(onFinish: () -> Unit) {
 
     TodoEditorSheet(
         show = true,
-        quickAddMode = true,
-        useInlineHost = true,
+        useOverlayHost = true,
+        exiting = exiting,
+        onExitComplete = onExitComplete,
         voiceRecording = voiceRecording,
         draft = draft,
         draftText = draftText,
@@ -213,14 +283,6 @@ private fun TodoQuickAddEditor(onFinish: () -> Unit) {
         onDelete = {
             TodoReminderScheduler.cancel(context, draft.id)
             TodoStore.delete(context, draft.id)
-            onFinish()
-        },
-        onOpenHistory = {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(MainActivity.EXTRA_NAV_ROUTE, MainActivity.NAV_ROUTE_TODO)
-            }
-            context.startActivity(intent)
             onFinish()
         },
         onDismiss = onFinish,

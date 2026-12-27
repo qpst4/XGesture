@@ -132,6 +132,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -191,6 +192,7 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -203,9 +205,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-/** 卡片外壳圆角：与热点资讯 / 通知聚合两张内置卡片保持一致。 */
-private val ClipboardCardShape = RoundedCornerShape(20.dp)
 
 /** 日期分组卡的圆角（对齐一墨的 16dp）。 */
 internal val ClipboardGroupShape = RoundedCornerShape(16.dp)
@@ -564,6 +563,17 @@ internal class ClipboardActionBarState {
         moved = false
     }
 
+    /**
+     * 同一条记录的收藏 / 置顶状态在工具条仍可见时就变了（写库成功后的本地即时同步）：
+     * 换掉条目快照与动作集，保留展开态与当前高亮，避免工具条闪一下或高亮跳回第 0 项。
+     */
+    fun updateEntryActions(target: ClipboardEntry, list: List<ClipboardAction>) {
+        if (entry?.id != target.id || list.isEmpty()) return
+        entry = target
+        actions = list
+        highlight = highlight.coerceIn(0, list.lastIndex)
+    }
+
     /** x 相对工具条左边缘的比例 → 动作序号；工具条还没量出来时先落在第 0 项。 */
     private fun indexAt(windowX: Float): Int {
         val lastIndex = actions.lastIndex.coerceAtLeast(0)
@@ -623,12 +633,15 @@ private fun ClipboardCardContent(
     val isFloatBlurred = LocalComponentFloatWindowBlur.current
     val palette = remember(isDark, isFloatBlurred) { clipboardCardPalette(isDark, isFloatBlurred) }
     val scheme = MiuixTheme.colorScheme
+    val cardShape = componentFloatCardShape(20.dp)
 
     // 历史数据走 ClipboardFloatHistoryAccess 端口：没注入（仓库为空 / 极早期启动）时按「未启用」降级。
     val source = remember { ClipboardFloatHistoryAccess.source?.invoke(context) }
-    var entries by remember { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
-    var loading by remember { mutableStateOf(source != null) }
-    var loadingMore by remember { mutableStateOf(false) }
+    // 切换来源时立即丢弃旧页，避免新查询完成前还能全选旧来源的记录。
+    var sourceFilter by remember { mutableStateOf<String?>(null) }
+    var entries by remember(sourceFilter) { mutableStateOf<List<ClipboardEntry>>(emptyList()) }
+    var loading by remember(sourceFilter) { mutableStateOf(source != null) }
+    var loadingMore by remember(sourceFilter) { mutableStateOf(false) }
     // 仓库版本号每变一次就 ++：删除 / 外部复制 / 置顶都按当前已加载条数重拉，不重置分页。
     var refreshTick by remember { mutableIntStateOf(0) }
 
@@ -682,7 +695,6 @@ private fun ClipboardCardContent(
     var hasMore by remember(source, maxLoaded) { mutableStateOf(true) }
     // 「按来源筛选」（仅详细卡片样式显示入口）：null = 全部来源。
     // 筛选走 SQL（`source_package` 列），切换时重置分页并从第一页重新拉。
-    var sourceFilter by remember { mutableStateOf<String?>(null) }
     var availableSources by remember { mutableStateOf<List<String>>(emptyList()) }
     // 来源胶囊行默认收起：卡头那颗筛选按钮点一下才展开，再点收起。
     var showSourceFilter by remember { mutableStateOf(false) }
@@ -721,7 +733,7 @@ private fun ClipboardCardContent(
 
     // 「收藏」页单独走 SQL 分页（`starred = 1`）：收藏是记录属性，不能只过滤已加载的几页
     //（容量可以是"无限"，收藏一多就会"翻不到"）。
-    var favoriteEntries by remember(source) { mutableStateOf(emptyList<ClipboardEntry>()) }
+    var favoriteEntries by remember(source, sourceFilter) { mutableStateOf(emptyList<ClipboardEntry>()) }
     var favoriteLimit by remember(source, maxLoaded) {
         mutableIntStateOf(minOf(ClipboardCardPageSize, maxLoaded))
     }
@@ -751,9 +763,7 @@ private fun ClipboardCardContent(
     val categories = remember { ClipboardCategory.entries.toList() }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    // 多选：只在卡片内生效；退出 / 切 tab / 搜索都会清空选择。
     var selecting by remember { mutableStateOf(false) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     // 批量清理面板：长按卡头「多选」进入；打开时覆盖整张卡片。
     // 注意：浮窗宿主是裸 ComposeView，没有 OnBackPressedDispatcherOwner，不能用 BackHandler。
     var cleanupOpen by remember { mutableStateOf(false) }
@@ -840,6 +850,16 @@ private fun ClipboardCardContent(
     // 浮窗（[resetCategoryOnEnter]）不参与记忆，读和写都跳过。
     val pagerState = rememberPagerState(initialPage = initialCategoryIndex) { categories.size }
 
+    // 筛选条件或分类变化时同步重置选择。仓库刷新可能挤出已选记录，批量操作只取当前页交集。
+    val currentPage = pagerState.currentPage
+    var checkedIds by remember(sourceFilter, searchQuery, currentPage) { mutableStateOf<Set<String>>(emptySet()) }
+    val currentPageIds = remember(entriesByCategory, currentPage, selecting) {
+        if (!selecting) return@remember emptySet()
+        entriesByCategory[currentPage].mapTo(mutableSetOf()) { it.id }
+    }
+    val selection = remember(currentPageIds, checkedIds) { ClipboardPageSelection(currentPageIds, checkedIds) }
+    val selectedIds = selection.selectedIds
+
     // ── 与外层面板协商滑动权（契约见 WidgetScrollProbe）──────────────────────────
     // 横向：Tab 条 / pager 各自滚到头才把翻页交还面板；纵向：当前页的瀑布流或单行列表。
     // 没有这张 probe 时面板会把整段手势永久让给卡片，表现为「卡片上怎么滑都不翻页」。
@@ -919,7 +939,7 @@ private fun ClipboardCardContent(
             actionBar.dismiss()
             // 切 tab 后原来选中的条目可能已经不在当前页，清空多选，避免“看不见却仍被删”。
             selecting = false
-            selectedIds = emptySet()
+            checkedIds = emptySet()
             ClipboardItemMenuOverlayWindow.dismiss()
         }
     }
@@ -1026,7 +1046,27 @@ private fun ClipboardCardContent(
                 val failed = runCatching {
                     repo.setStarred(setOf(entry.id), !entry.starred)
                 }.isFailure
-                if (failed) toast(R.string.clipboard_card_save_failed)
+                if (failed) {
+                    toast(R.string.clipboard_card_save_failed)
+                } else {
+                    // 写成功立刻同步当前帧：不等 revision 重拉，重开工具条就能拿到「取消收藏」。
+                    val updated = ClipboardCardEntryFlags.applyStarred(
+                        snapshot = ClipboardCardEntrySnapshot(entries, favoriteEntries),
+                        id = entry.id,
+                        starred = !entry.starred,
+                        favoriteLimit = favoriteLimit,
+                    )
+                    entries = updated.entries
+                    favoriteEntries = updated.favoriteEntries
+                    // 工具条还开着时（预览浮窗等并发路径）也把动作集换成新状态。
+                    if (actionBar.entry?.id == entry.id) {
+                        val target = entry.copy(starred = !entry.starred)
+                        actionBar.updateEntryActions(
+                            target,
+                            clipboardEntryActions(target, favorited = target.starred, pinned = target.pinned),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1044,7 +1084,24 @@ private fun ClipboardCardContent(
         } else {
             scope.launch {
                 val failed = runCatching { repo.setPinned(entry.id, !entry.pinned) }.isFailure
-                if (failed) toast(R.string.clipboard_card_save_failed)
+                if (failed) {
+                    toast(R.string.clipboard_card_save_failed)
+                } else {
+                    val updated = ClipboardCardEntryFlags.applyPinned(
+                        snapshot = ClipboardCardEntrySnapshot(entries, favoriteEntries),
+                        id = entry.id,
+                        pinned = !entry.pinned,
+                    )
+                    entries = updated.entries
+                    favoriteEntries = updated.favoriteEntries
+                    if (actionBar.entry?.id == entry.id) {
+                        val target = entry.copy(pinned = !entry.pinned)
+                        actionBar.updateEntryActions(
+                            target,
+                            clipboardEntryActions(target, favorited = target.starred, pinned = target.pinned),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1210,25 +1267,27 @@ private fun ClipboardCardContent(
         }
     }
 
-    /** 批量删除：直接逐条落库（收藏列随行删除）；删除后退出多选，避免选中已不存在的条目。 */
+    /** 批量删除：逐条落库，按实际成功数反馈。 */
     val batchDelete: () -> Unit = {
         val ids = selectedIds
         if (ids.isNotEmpty()) {
             val repo = source
             selecting = false
-            selectedIds = emptySet()
+            checkedIds = emptySet()
             if (repo == null) {
                 toast(R.string.clipboard_card_save_failed)
             } else {
                 scope.launch {
-                    ids.forEach { id -> runCatching { repo.delete(id) } }
-                    Toast.makeText(
-                        context,
-                        resources.getQuantityString(
-                            R.plurals.clipboard_card_deleted_group, ids.size, ids.size,
-                        ),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    val deleted = deleteClipboardSelection(ids, repo::delete)
+                    val message = buildList {
+                        if (deleted > 0) {
+                            add(resources.getQuantityString(R.plurals.clipboard_card_deleted_group, deleted, deleted))
+                        }
+                        if (deleted < ids.size) {
+                            add(resources.getString(R.string.clipboard_preview_delete_failed))
+                        }
+                    }.joinToString("\n")
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1240,9 +1299,9 @@ private fun ClipboardCardContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(ClipboardCardShape)
+                .clip(cardShape)
                 .background(palette.container)
-                .border(1.dp, palette.border, ClipboardCardShape)
+                .border(1.dp, palette.border, cardShape)
                 .padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
         ) {
             // ── 顶部一行：图标 + 标题 + 状态胶囊 + 搜索 ──────────────────────────
@@ -1288,8 +1347,9 @@ private fun ClipboardCardContent(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // 多选：进入后卡头出现勾选框、底部出现批量操作条。搜索与多选互斥，
-                // 进入多选先退出搜索（否则键盘 + 勾选同时抢焦点）。
+                // 多选：进入后卡头出现勾选框、底部出现批量操作条。
+                // 搜索与多选可以共存：搜索框要输入时键盘由 setSearchFocus 管理，
+                // 用户搜完收起键盘即可操作底部批量条，不需要清空搜索词。
                 Text(
                     text = stringResource(
                         if (selecting) R.string.clipboard_card_action_cancel else R.string.clipboard_card_action_multi_select,
@@ -1302,14 +1362,13 @@ private fun ClipboardCardContent(
                         .combinedClickable(
                             onClick = {
                                 selecting = !selecting
-                                selectedIds = emptySet()
+                                checkedIds = emptySet()
                                 actionBar.dismiss()
                                 ClipboardItemMenuOverlayWindow.dismiss()
-                                if (selecting) searchOpen = false
                             },
                             onLongClick = {
                                 selecting = false
-                                selectedIds = emptySet()
+                                checkedIds = emptySet()
                                 actionBar.dismiss()
                                 ClipboardItemMenuOverlayWindow.dismiss()
                                 searchOpen = false
@@ -1341,18 +1400,19 @@ private fun ClipboardCardContent(
                             )
                         }
                     }
-                    IconButton(
-                        onClick = { searchOpen = !searchOpen },
-                        modifier = Modifier.size(24.dp),
-                    ) {
-                        MiuixSymbolIcon(
-                            icon = (if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search)
-                                .at(ClipboardIconWeight),
-                            contentDescription = stringResource(R.string.clipboard_card_action_search),
-                            tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariantSummary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+                }
+                // 搜索入口在多选态也保留：搜完收起键盘即可用底部批量条操作搜索结果。
+                IconButton(
+                    onClick = { searchOpen = !searchOpen },
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    MiuixSymbolIcon(
+                        icon = (if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search)
+                            .at(ClipboardIconWeight),
+                        contentDescription = stringResource(R.string.clipboard_card_action_search),
+                        tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
 
@@ -1515,13 +1575,7 @@ private fun ClipboardCardContent(
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
-                                        onToggleSelected = {
-                                            selectedIds = if (entry.id in selectedIds) {
-                                                selectedIds - entry.id
-                                            } else {
-                                                selectedIds + entry.id
-                                            }
-                                        },
+                                        onToggleSelected = { checkedIds = selection.toggle(entry.id) },
                                         onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
@@ -1559,13 +1613,7 @@ private fun ClipboardCardContent(
                                 actionBar = actionBar,
                                 selectionMode = selecting,
                                 selectedIds = selectedIds,
-                                onToggleSelected = { entry ->
-                                    selectedIds = if (entry.id in selectedIds) {
-                                        selectedIds - entry.id
-                                    } else {
-                                        selectedIds + entry.id
-                                    }
-                                },
+                                onToggleSelected = { entry -> checkedIds = selection.toggle(entry.id) },
                                 onOpen = openEntry,
                                 onPreview = { target, imageIndex ->
                                     actionBar.dismiss()
@@ -1620,13 +1668,7 @@ private fun ClipboardCardContent(
                                         actionBar = actionBar,
                                         selectionMode = selecting,
                                         selected = entry.id in selectedIds,
-                                        onToggleSelected = {
-                                            selectedIds = if (entry.id in selectedIds) {
-                                                selectedIds - entry.id
-                                            } else {
-                                                selectedIds + entry.id
-                                            }
-                                        },
+                                        onToggleSelected = { checkedIds = selection.toggle(entry.id) },
                                         onOpen = openEntry,
                                         onPreview = { target ->
                                             actionBar.dismiss()
@@ -1741,7 +1783,7 @@ private fun ClipboardCardContent(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(ClipboardCardShape)
+                    .clip(cardShape)
                     .background(Color.Black.copy(alpha = 0.35f))
                     .pointerInput(actionBar) {
                         awaitPointerEventScope {
@@ -1815,6 +1857,23 @@ private fun ClipboardCardContent(
                 )
                 Spacer(Modifier.weight(1f))
                 BatchActionButton(
+                    iconRes = if (selection.allSelected) {
+                        R.drawable.ic_iconoir_check_square
+                    } else {
+                        R.drawable.ic_iconoir_square
+                    },
+                    label = stringResource(R.string.clipboard_float_select_all),
+                    tint = scheme.primary,
+                    enabled = currentPageIds.isNotEmpty(),
+                    onClick = { checkedIds = selection.toggleAll() },
+                    stateDescription = if (selection.allSelected) {
+                        stringResource(R.string.clipboard_card_unselect)
+                    } else {
+                        null
+                    },
+                )
+                Spacer(Modifier.width(4.dp))
+                BatchActionButton(
                     iconRes = R.drawable.ic_iconoir_star,
                     label = stringResource(R.string.clipboard_card_action_favorite),
                     tint = ClipboardFavoriteWarmColor,
@@ -1837,7 +1896,7 @@ private fun ClipboardCardContent(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(ClipboardCardShape)
+                    .clip(cardShape)
                     .background(Color.Black.copy(alpha = 0.45f))
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
@@ -2725,6 +2784,9 @@ internal fun ClipboardMoreMenuButton(
     val currentShowToolbar by rememberUpdatedState(onShowToolbar)
     val currentBeginToolbarDrag by rememberUpdatedState(onBeginToolbarDrag)
     val currentToolbarAction by rememberUpdatedState(onToolbarAction)
+    // pointerInput 以 entry.id 为 key：同一条记录的收藏/置顶状态变化时不会重启手势协程，
+    // 直接捕获 entry 会让「取消收藏」写库成功后仍读到旧快照。用 UpdatedState 取最新条目。
+    val currentEntry by rememberUpdatedState(entry)
 
     Box(
         modifier = Modifier
@@ -2744,7 +2806,7 @@ internal fun ClipboardMoreMenuButton(
                         }
                         val pointer = activePointer ?: continue
                         val change = event.changes.firstOrNull { it.id == pointer } ?: continue
-                        if (actionBar.drag && actionBar.entry?.id == entry.id) {
+                        if (actionBar.drag && actionBar.entry?.id == currentEntry.id) {
                             change.consume()
                             val previousHighlight = actionBar.highlight
                             val wasCancel = actionBar.cancel
@@ -2762,7 +2824,7 @@ internal fun ClipboardMoreMenuButton(
                                 val action = actionBar.finish()
                                 haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                 activePointer = null
-                                if (action != null) currentToolbarAction(entry, action)
+                                if (action != null) currentToolbarAction(currentEntry, action)
                             }
                         } else if (!change.pressed) {
                             activePointer = null
@@ -2773,11 +2835,11 @@ internal fun ClipboardMoreMenuButton(
             .pointerInput(entry.id) {
                 detectTapGestures(
                     onTap = {
-                        currentShowToolbar(entry, dotBounds.value.center.x)
+                        currentShowToolbar(currentEntry, dotBounds.value.center.x)
                     },
                     onLongPress = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentBeginToolbarDrag(entry, dotBounds.value.center.x)
+                        currentBeginToolbarDrag(currentEntry, dotBounds.value.center.x)
                     },
                 )
             }
@@ -2836,12 +2898,20 @@ private fun BatchActionButton(
     tint: Color,
     enabled: Boolean,
     onClick: () -> Unit,
+    stateDescription: String? = null,
 ) {
     val scheme = MiuixTheme.colorScheme
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(enabled = enabled, onClick = onClick)
+            .then(
+                if (stateDescription != null) {
+                    Modifier.semantics { this.stateDescription = stateDescription }
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -4007,3 +4077,32 @@ private fun searchClipboardText(context: Context, text: String) {
 /** 「即时翻译」以外的回退路径要一个目标语言：跟随应用语言即可（与翻译协调器的兜底一致）。 */
 private fun followAppTranslateTarget(): String =
     TranslateTargetResolver.resolve(TranslateTargetLanguages.FOLLOW_APP, null)
+
+/** 当前分类下已加载且符合筛选条件的记录，供勾选、计数和批量操作共用。 */
+internal class ClipboardPageSelection(
+    private val pageIds: Set<String>,
+    checkedIds: Set<String>,
+) {
+    val selectedIds = checkedIds.intersect(pageIds)
+    val allSelected = pageIds.isNotEmpty() && selectedIds.size == pageIds.size
+
+    fun toggle(id: String): Set<String> =
+        if (id in selectedIds) selectedIds - id else selectedIds + id
+
+    fun toggleAll(): Set<String> = if (allSelected) emptySet() else pageIds
+}
+
+internal suspend fun deleteClipboardSelection(ids: Set<String>, delete: suspend (String) -> Unit): Int {
+    var deleted = 0
+    for (id in ids) {
+        try {
+            delete(id)
+            deleted++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 单条失败后继续处理其余记录，调用方按成功数提示失败。
+        }
+    }
+    return deleted
+}

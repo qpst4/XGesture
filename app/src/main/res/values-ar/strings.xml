@@ -2197,6 +2197,8 @@
     <string name="float_ball_pick_copy_dismiss_panel_desc">عند التفعيل: النسخ بلمسة يغلق اللوحة، والنسخ بضغطة طويلة يُبقيها مفتوحة. عند التعطيل: اللمسة تُبقي اللوحة والضغطة الطويلة تغلقها</string>
     <string name="float_ball_pick_clear_selection_on_copy">مسح التحديد بعد النسخ</string>
     <string name="float_ball_pick_clear_selection_on_copy_desc">عندما يُبقي النسخُ اللوحةَ مفتوحة، يُمسح التحديد الحالي لتختار النص التالي فورًا</string>
+    <string name="float_ball_pick_barcode_first">تفضيل المسح في منطقة النص</string>
+    <string name="float_ball_pick_barcode_first_desc">اعرض نتائج المسح أولاً عند اكتشاف رمز QR أو رمز شريطي</string>
     <string name="float_ball_pick_haptic_enabled">اهتزاز اللوحة</string>
     <string name="float_ball_pick_haptic_enabled_desc">اهتزاز خفيف عند النسخ الناجح وعند تحديد الكلمات في وضع النقر على الكلمات</string>
     <string name="float_ball_drag_pick_enabled">التقاط النص عند سحب الكرة</string>
@@ -3227,6 +3229,9 @@
     <string name="app_picker_show_system_apps">إظهار تطبيقات النظام</string>
     <string name="app_picker_hide_system_apps">إخفاء تطبيقات النظام</string>
     <string name="activity_shortcut_change_icon">تغيير الأيقونة</string>
+    <string name="activity_shortcut_add_to_desktop">إضافة إلى الشاشة الرئيسية</string>
+    <string name="activity_shortcut_add_to_desktop_exists">الاختصار موجود بالفعل على الشاشة الرئيسية</string>
+    <string name="activity_shortcut_add_to_desktop_failed">تعذّرت إضافة الاختصار؛ قد لا يدعمه التطبيق الرئيسي</string>
     <string name="activity_shortcut_reset_icon">استعادة الأيقونة الافتراضية</string>
     <string name="activity_shortcut_icon_from_gallery">المعرض</string>
     <string name="activity_shortcut_icon_from_app">من التطبيق</string>
@@ -3732,6 +3737,25 @@
     <string name="cloud_storage_delete_confirm_title">حذف إعداد التخزين هذا؟</string>
     <string name="cloud_storage_delete_confirm_message">لن تُحذف النسخ المرفوعة مسبقًا من الخادم.</string>
     <string name="cloud_storage_invalid_form">املأ جميع الحقول المطلوبة أولًا.</string>
+    <string name="cloud_storage_root_dir_blocked">لا يمكن استخدام مسار الجذر (/) كمجلد تخزين. اختر مجلدًا فرعيًا أو أدخله.</string>
+    <string name="cloud_storage_browse_dir">اختيار مجلد</string>
+    <string name="cloud_storage_qr_show">عرض رمز QR</string>
+    <string name="cloud_storage_qr_import">استيراد رمز QR من صورة</string>
+    <string name="cloud_storage_qr_import_failed">لم يتم العثور على رمز QR صالح لإعدادات التخزين في هذه الصورة.</string>
+    <string name="cloud_storage_qr_import_done">تم استيراد الإعدادات. تحقق منها قبل الحفظ.</string>
+    <string name="cloud_storage_qr_title">رمز QR لإعدادات التخزين</string>
+    <string name="cloud_storage_qr_generate_failed">الإعدادات طويلة جدًا لإنشاء رمز QR.</string>
+    <string name="cloud_storage_qr_credential_warning">يحتوي رمز QR هذا على بيانات اعتماد بنص صريح. لا تشاركه علنًا.</string>
+    <string name="cloud_storage_dir_picker_title">اختيار مجلد التخزين</string>
+    <string name="cloud_storage_dir_picker_pick_current">اختيار هذا المجلد</string>
+    <string name="cloud_storage_dir_picker_up">المجلد الأب</string>
+    <string name="cloud_storage_dir_picker_loading">جارٍ تحميل المجلدات…</string>
+    <string name="cloud_storage_dir_picker_empty">لا توجد مجلدات فرعية هنا.</string>
+    <string name="cloud_storage_dir_picker_new_folder">مجلد جديد</string>
+    <string name="cloud_storage_dir_picker_invalid_name">لا يمكن أن يكون اسم المجلد فارغًا أو يحتوي على / أو \.</string>
+    <string name="cloud_storage_dir_picker_folder_name">اسم المجلد</string>
+    <string name="cloud_storage_dir_picker_retry">إعادة المحاولة</string>
+    <string name="cloud_backup_remote_not_loaded">لم يتم تحميل النسخ الاحتياطية السحابية بعد. اضغط على «تحديث القائمة» أعلاه للتحميل.</string>
     <string name="cloud_backup_title">النسخ الاحتياطي السحابي</string>
     <string name="cloud_backup_target_section">هدف النسخ الاحتياطي</string>
     <string name="cloud_backup_target_subtitle">%1$s · %2$s</string>
@@ -5228,6 +5252,8 @@
     <string name="quick_wheel_long_press_time_desc">مدة الضغط على الحاوية لتنفيذ الضغطة الطويلة وفتح المستوى الثاني</string>
     <string name="quick_wheel_hide_secondary_dots">إخفاء نقاط المستوى الثاني</string>
     <string name="quick_wheel_hide_secondary_dots_desc">إخفاء النقطة الحمراء على الحاويات التي تفتح مستوى ثانيًا لمظهر أكثر بساطة. تبقى النقاط ظاهرة في وضع التحرير.</string>
+    <string name="quick_wheel_primary_dim">تعتيم المستوى الأول عند فتح الثاني</string>
+    <string name="quick_wheel_primary_dim_desc">مقدار تلاشي حاويات المستوى الأول عند فتح المستوى الثاني؛ 0 = بلا تعتيم، 100 = إخفاء كامل. تبقى الحاوية الأصلية ظاهرة.</string>
     <string name="quick_wheel_backdrop_blur">تمويه الخلفية</string>
     <string name="quick_wheel_backdrop_blur_desc">شدة التضبيب؛ يُستبدل بالتلوين فقط عند تعطيل تضبيب النوافذ من النظام</string>
     <string name="quick_wheel_backdrop_tint">لون الخلفية</string>
@@ -5399,6 +5425,8 @@
     <string name="quick_wheel_action_anchor_follow_desc">المركز = موضع الإصبع لحظة التشغيل؛ وكلما ابتعدت بالسحب اقترب من الداخل</string>
     <string name="quick_wheel_action_anchor_edge">موضع الضغط (موصى به)</string>
     <string name="quick_wheel_action_anchor_edge_desc">المركز = نقطة الضغط، ثابت ويمكن توقعه؛ وعند الحافة يضيق القطاع تلقائياً</string>
+    <string name="quick_wheel_action_anchor_trigger_center">مركز شريط التشغيل</string>
+    <string name="quick_wheel_action_anchor_trigger_center_desc">المركز = منتصف شريط التشغيل الذي لمسته؛ ثابت بغض النظر عن موضع الضغط أو مسافة السحب</string>
     <string name="quick_wheel_secondary_hint">تحرير الحلقة الفرعية للحاوية %1$d</string>
     <string name="quick_wheel_slot_save">حفظ</string>
     <string name="gesture_action_screen_control">لوحة اللمس</string>
@@ -5629,6 +5657,13 @@
     <string name="task_switcher_panel_width_desc">القيمة الافتراضية 226dp تطابق العرض الثابت السابق</string>
     <string name="task_switcher_panel_width_value">%1$d dp</string>
     <string name="task_switcher_close_mode_title">وضع زر الإغلاق</string>
+    <string name="task_switcher_offset_x_title">الموضع الأفقي الثابت</string>
+    <string name="task_switcher_offset_y_title">الموضع العمودي الثابت</string>
+    <string name="task_switcher_cursor_title">مؤشر اللمس</string>
+    <string name="task_switcher_cursor_desc">عند التفعيل، يظهر مؤشر افتراضي داخل المبدّل. وعند تمرير إصبعك يتحرك المؤشر بنسبة تكبير، ما يتيح لك تحديد الخيارات الأبعد بدقة بحركة تمرير قصيرة.</string>
+    <string name="task_switcher_cursor_scale_title">نسبة تكبير المؤشر</string>
+    <string name="task_switcher_cursor_dismiss_title">إغلاق اللوحة إذا بقي المؤشر خارج اللوحة في جهة التمرير</string>
+    <string name="task_switcher_cursor_cancel_title">إخفاء المؤشر إذا بقي خارج اللوحة في الجوانب الثلاثة الأخرى</string>
     <string name="task_switcher_close_mode_desc">سلوك الإنهاء عند النقر على زر «X» في بطاقة المهمة</string>
     <string name="task_switcher_close_mode_dismiss_recents">إغلاق بطاقة التطبيقات الأخيرة</string>
     <string name="task_switcher_close_mode_force_stop">الإيقاف القسري فقط</string>
@@ -5899,6 +5934,7 @@
     <string name="screen_off_style_mosaic">فسيفساء</string>
     <string name="screen_off_style_fire">احتراق بنيران</string>
     <string name="screen_off_style_glass">تكسّر الزجاج</string>
+    <string name="screen_off_style_fireworks">ألعاب نارية</string>
     <string name="screen_off_style_random">عشوائي</string>
     <string name="screen_off_style_radial">تعتيم من الحواف</string>
     <string name="screen_off_style_scan">مسح من الأعلى إلى الأسفل</string>
@@ -7319,8 +7355,6 @@ RAM</string>
     <string name="custom_widget_remove_item">إزالة العنصر</string>
     <string name="gesture_action_quick_todo">Quick todo</string>
     <string name="gesture_action_quick_todo_desc">Open the new to-do floating editor</string>
-    <string name="gesture_action_todo_sidebar">شريط المهام الجانبي</string>
-    <string name="gesture_action_todo_sidebar_desc">فتح قائمة المهام في لوحة جانبية</string>
     <string name="gesture_action_todo_recognize">To-do recognition</string>
     <string name="gesture_action_todo_recognize_desc">Recognize schedule and to-do text on screen and create to-dos</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
@@ -7352,4 +7386,6 @@ RAM</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">شريط المهام الجانبي</string>
+<string name="gesture_action_todo_sidebar_desc">فتح قائمة المهام في لوحة جانبية</string>
 </resources>
