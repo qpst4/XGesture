@@ -290,6 +290,16 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## Tally（柏芸记账，设计/交互参考）
+
+- **Copyright:** cypressincloud / 柏芸
+- **License:** [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)
+- **Source:** https://github.com/cypressincloud/Tally
+- **Used in:** 待办日历视图（`TodoCalendarView.kt`）参考了其三态手势日历折叠与共享元素转场实现思路
+- **Modifications:** 仅参考交互与动效思路，按本项目架构独立实现
+
+---
+
 ## 许可证全文
 
 - [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)
