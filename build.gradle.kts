@@ -30,6 +30,12 @@ subprojects {
             "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
             "--add-opens=java.base/java.io=ALL-UNNAMED",
         )
+        // Maven Central 会对 GitHub 托管 runner 间歇返回 429；Robolectric 运行时下载
+        // android-all-instrumented 改走 Google 的 Maven Central 镜像，避免整个单测任务被限流打断。
+        systemProperty(
+            "robolectric.dependency.repo.url",
+            "https://maven-central.storage-download.googleapis.com/maven2",
+        )
     }
 }
 
