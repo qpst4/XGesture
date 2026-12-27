@@ -7397,4 +7397,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
 <string name="gesture_action_todo_sidebar">To-do sidebar</string>
 <string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
+    <string name="volume_sync_algorithm_title">Direct volume level control</string>
+    <string name="volume_sync_algorithm_desc">On: writes the exact system volume level and reads it back for display — no queue, no step snapping, no animation. Off: revert to the original behavior.</string>
 </resources>

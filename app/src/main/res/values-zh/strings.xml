@@ -7409,4 +7409,6 @@ RAM</string>
     <string name="native_engine_pack_stt">离线语音识别引擎</string>
 <string name="gesture_action_todo_sidebar">待办侧边栏</string>
 <string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
+    <string name="volume_sync_algorithm_title">音量直连系统档位</string>
+    <string name="volume_sync_algorithm_desc">开启：滑动直接写入系统音量档位并回读校准，显示与系统实时一致、逐 1 级可调；关闭：还原原版调节方式</string>
 </resources>
