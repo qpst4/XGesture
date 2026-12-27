@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.slideindex.app.download.DownloadProgressChannel
 import com.slideindex.app.download.OcrModelDownloadChannel
-import com.slideindex.app.nativeengine.NativeEnginePackCatalogProvider
 import com.slideindex.app.nativeengine.NativeEnginePackCoordinator
 import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.nativeengine.NativeEnginePackVersionState
@@ -37,7 +36,6 @@ class OcrModelSettingsViewModel @Inject constructor(
     private val downloader: OcrModelDownloader,
     private val inferenceService: OcrInferenceService,
     private val nativeEnginePackCoordinator: NativeEnginePackCoordinator,
-    private val nativeEnginePackCatalogProvider: NativeEnginePackCatalogProvider,
     val vlmConfigManager: com.slideindex.app.ocr.vlm.VlmOcrConfigManager,
 ) : SettingsViewModel(settingsRepository, userMessageBus, context) {
     val catalogModels: List<OcrModelEntry> = catalogProvider.allModels()
@@ -94,7 +92,7 @@ class OcrModelSettingsViewModel @Inject constructor(
         get() = nativeEnginePackCoordinator.isPackInstalled(NativeEnginePackIds.OCR)
 
     val ocrEngineSizeBytes: Long
-        get() = nativeEnginePackCatalogProvider.findPack(NativeEnginePackIds.OCR)?.sizeBytes ?: 0L
+        get() = nativeEnginePackCoordinator.packSizeBytes(NativeEnginePackIds.OCR)
 
     val ocrEngineVersionState: NativeEnginePackVersionState?
         get() = nativeEnginePackCoordinator.packVersionState(NativeEnginePackIds.OCR)

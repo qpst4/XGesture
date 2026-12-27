@@ -11,6 +11,7 @@ import com.slideindex.app.nativeengine.NativeEnginePackDownloadPhase
 import com.slideindex.app.nativeengine.NativeEnginePackDownloadState
 import com.slideindex.app.nativeengine.NativeEnginePackDownloader
 import com.slideindex.app.nativeengine.NativeEnginePackEntry
+import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.service.NativeEnginePackDownloadService
 import com.slideindex.app.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,9 +45,11 @@ class NativeEnginePackSettingsViewModel @Inject constructor(
     val downloadState: StateFlow<NativeEnginePackDownloadState?> = _downloadState.asStateFlow()
 
     init {
+        // 启动迁移发生在主进程，不经过前台下载服务的跨进程进度通道。
         viewModelScope.launch {
-            var previousPhase: NativeEnginePackDownloadPhase? = null
-            var firstEmission = true
+            downloader.migrationGeneration.collect { refreshInstalled() }
+        }
+        viewModelScope.launch {
             // 下载服务在 :engine，进度必须走跨进程通道；进程内单例在主进程恒为空。
             DownloadProgressChannel.observe(context, NativeEnginePackDownloadChannel.ID).collect { bundle ->
                 val decoded = bundle?.let(NativeEnginePackDownloadChannel::decode)
@@ -57,22 +60,7 @@ class NativeEnginePackSettingsViewModel @Inject constructor(
                     decoded
                 }
                 _downloadState.value = state
-                val phase = state?.phase
-                if (!firstEmission) {
-                    if (phase == NativeEnginePackDownloadPhase.READY &&
-                        previousPhase != NativeEnginePackDownloadPhase.READY
-                    ) {
-                        refreshInstalled()
-                    } else if (
-                        (phase == NativeEnginePackDownloadPhase.FAILED ||
-                            phase == NativeEnginePackDownloadPhase.CANCELLED) &&
-                        phase != previousPhase
-                    ) {
-                        refreshInstalled()
-                    }
-                }
-                firstEmission = false
-                previousPhase = phase
+                if (state == null || !isInProgress(state.phase)) refreshInstalled()
             }
         }
     }
@@ -106,21 +94,58 @@ class NativeEnginePackSettingsViewModel @Inject constructor(
 
     fun deletePack(packId: String) = viewModelScope.launch {
         coordinator.deletePack(packId)
+        if (isSttModelPack(packId) && settings.value.sttModelPackId == packId) {
+            val fallback = otherSttModelPack(packId).takeIf { coordinator.isPackInstalled(it) }.orEmpty()
+            settingsRepository.setSttModelPackId(fallback)
+        }
         refreshInstalled()
+    }
+
+    fun selectSttModel(packId: String) = viewModelScope.launch {
+        if (!isSttModelPack(packId) || !coordinator.isPackInstalled(packId)) return@launch
+        settingsRepository.setSttModelPackId(packId)
+        _packRows.value = loadPackRows(preferredSttPackId = packId)
     }
 
     fun setDownloadWifiOnly(enabled: Boolean) = viewModelScope.launch {
         settingsRepository.setOcrDownloadWifiOnly(enabled)
     }
 
-    private fun loadPackRows(): List<NativeEnginePackRowState> =
-        packs.map { entry ->
+    private fun isSttModelPack(packId: String): Boolean =
+        packId == NativeEnginePackIds.STT_MODEL || packId == NativeEnginePackIds.STT_MODEL_SENSEVOICE
+
+    private fun otherSttModelPack(packId: String): String =
+        if (packId == NativeEnginePackIds.STT_MODEL_SENSEVOICE) {
+            NativeEnginePackIds.STT_MODEL
+        } else {
+            NativeEnginePackIds.STT_MODEL_SENSEVOICE
+        }
+
+    private fun resolveActiveSttModelId(preferredPackId: String): String? {
+        val candidates = if (preferredPackId == NativeEnginePackIds.STT_MODEL_SENSEVOICE) {
+            listOf(NativeEnginePackIds.STT_MODEL_SENSEVOICE, NativeEnginePackIds.STT_MODEL)
+        } else {
+            listOf(NativeEnginePackIds.STT_MODEL, NativeEnginePackIds.STT_MODEL_SENSEVOICE)
+        }
+        return candidates.firstOrNull { coordinator.isPackInstalled(it) }
+    }
+
+    private fun loadPackRows(
+        preferredSttPackId: String = settings.value.sttModelPackId,
+    ): List<NativeEnginePackRowState> {
+        val activeSttId = resolveActiveSttModelId(preferredSttPackId)
+        return packs.map { entry ->
+            val isSttModel = isSttModelPack(entry.id)
             NativeEnginePackRowState(
                 entry = entry,
+                downloadBytes = coordinator.requiredDownloadBytes(entry.id),
                 installed = coordinator.isPackInstalled(entry.id),
                 installedRevision = coordinator.installedPackRevision(entry.id),
                 installedDisplayVersion = coordinator.installedDisplayVersion(entry.id),
                 updateAvailable = coordinator.isPackUpdateAvailable(entry.id),
+                isSttModel = isSttModel,
+                isActiveSttModel = isSttModel && entry.id == activeSttId,
             )
         }
+    }
 }

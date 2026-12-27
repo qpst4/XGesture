@@ -26,7 +26,9 @@ import com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.MiuixProgressCard
 import com.slideindex.app.ui.miuix.groupedCardItems
-import com.slideindex.app.ui.miuix.miuixGroupedRowInsets
+import com.slideindex.app.ui.miuix.miuixGroupedCardItem
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.slideindex.app.ui.settings.components.LazySettingsItem
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
@@ -47,9 +49,11 @@ fun NativeEnginePackSettingsScreen(
     settings: AppSettings,
     packRows: List<NativeEnginePackRowState>,
     downloadState: NativeEnginePackDownloadState?,
+    onRefresh: () -> Unit,
     onBack: () -> Unit,
     onDownloadPack: (String) -> Unit,
     onDeletePack: (String) -> Unit,
+    onSelectSttModel: (String) -> Unit,
     onWifiOnlyChange: (Boolean) -> Unit,
 ) {
     val packsSectionTitle = stringResource(R.string.native_engine_packs_section)
@@ -58,6 +62,7 @@ fun NativeEnginePackSettingsScreen(
     val scope = rememberCoroutineScope()
     val handwritingModelState by RingHandwritingRecognizer.modelState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
+        onRefresh()
         scope.launch { RingHandwritingRecognizer.refreshModelState() }
         onPauseOrDispose { }
     }
@@ -95,16 +100,19 @@ fun NativeEnginePackSettingsScreen(
 
         groupedCardItems(
             keyPrefix = "native-engine-packs",
-            items = packRows.map { row ->
+            items = packRows.mapIndexed { index, row ->
                 com.slideindex.app.ui.miuix.CardItem("pack-${row.entry.id}") {
                     NativeEnginePackRow(
                         row = row,
-                        downloading = downloadState?.packId == row.entry.id &&
+                        index = index,
+                        count = packRows.size,
+                        downloading = downloadState != null &&
                             downloadState.phase != NativeEnginePackDownloadPhase.READY &&
                             downloadState.phase != NativeEnginePackDownloadPhase.FAILED &&
                             downloadState.phase != NativeEnginePackDownloadPhase.CANCELLED,
                         onDownload = { onDownloadPack(row.entry.id) },
                         onDelete = { onDeletePack(row.entry.id) },
+                        onSelectSttModel = { onSelectSttModel(row.entry.id) },
                     )
                 }
             },
@@ -137,66 +145,67 @@ fun NativeEnginePackSettingsScreen(
 @Composable
 private fun NativeEnginePackRow(
     row: NativeEnginePackRowState,
+    index: Int,
+    count: Int,
     downloading: Boolean,
     onDownload: () -> Unit,
     onDelete: () -> Unit,
+    onSelectSttModel: () -> Unit,
 ) {
     val pack = row.entry
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .miuixGroupedRowInsets(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = packTitle(pack.id),
-                style = MiuixTheme.textStyles.title4,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(
-                    R.string.native_engine_pack_size,
-                    formatMegabytes(pack.sizeBytes),
-                ),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-            )
-            Text(
-                text = nativeEnginePackVersionStatusText(
-                    installed = row.installed,
-                    installedRevision = row.installedRevision,
-                    installedDisplayVersion = row.installedDisplayVersion,
-                    latestRevision = pack.packRevision,
-                    latestDisplayVersion = pack.displayVersion,
-                    updateAvailable = row.updateAvailable,
-                ),
-                style = MiuixTheme.textStyles.body2,
-                color = when {
-                    row.updateAvailable -> MiuixTheme.colorScheme.primary
-                    row.installed -> MiuixTheme.colorScheme.primary
-                    else -> MiuixTheme.colorScheme.onSurfaceSecondary
-                },
-            )
-        }
-        if (!row.installed) {
-            Button(
-                onClick = onDownload,
-                enabled = !downloading,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(stringResource(R.string.native_engine_pack_download))
-            }
-        } else {
-            Button(
-                onClick = onDelete,
-                enabled = !downloading,
-            ) {
-                Text(stringResource(R.string.native_engine_pack_delete))
-            }
-        }
+    val version = nativeEnginePackVersionStatusText(
+        installed = row.installed,
+        installedRevision = row.installedRevision,
+        installedDisplayVersion = row.installedDisplayVersion,
+        latestRevision = pack.packRevision,
+        latestDisplayVersion = pack.displayVersion,
+        updateAvailable = row.updateAvailable,
+    )
+    val localInstall = !row.installed && row.downloadBytes == 0L
+    val canSwitchSttModel = row.isSttModel && row.installed && !row.isActiveSttModel
+    val summary = when {
+        row.installed && row.isSttModel && row.isActiveSttModel ->
+            stringResource(R.string.native_engine_pack_stt_active) + "\n" + version
+        canSwitchSttModel ->
+            stringResource(R.string.native_engine_pack_stt_inactive) + "\n" + version
+        row.installed -> version
+        localInstall -> stringResource(R.string.native_engine_pack_bundled)
+        else -> stringResource(R.string.native_engine_pack_required, formatMegabytes(row.downloadBytes)) + "\n" + version
     }
+    BasicComponent(
+        // 分组已提供页面的 12dp，行只负责内部边距。
+        modifier = Modifier.miuixGroupedCardItem(index, count, outerHorizontalPadding = 0.dp),
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        title = packTitle(pack.id),
+        summary = summary,
+        onClick = if (canSwitchSttModel && !downloading) onSelectSttModel else null,
+        endActions = {
+            if (row.installed) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canSwitchSttModel) {
+                        Button(
+                            onClick = onSelectSttModel,
+                            enabled = !downloading,
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                        ) {
+                            Text(stringResource(R.string.native_engine_pack_use))
+                        }
+                    }
+                    Button(onClick = onDelete, enabled = !downloading) {
+                        Text(stringResource(R.string.native_engine_pack_delete))
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onDownload,
+                    enabled = !downloading,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(stringResource(if (localInstall) R.string.native_engine_pack_install else R.string.native_engine_pack_download))
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -235,11 +244,13 @@ private fun NativeEnginePackDownloadProgressCard(state: NativeEnginePackDownload
 private fun packTitle(packId: String): String = when (packId) {
     NativeEnginePackIds.OCR -> stringResource(R.string.native_engine_pack_ocr)
     NativeEnginePackIds.TRANSLATE -> stringResource(R.string.native_engine_pack_translate)
-    NativeEnginePackIds.STT -> stringResource(R.string.native_engine_pack_stt)
+    NativeEnginePackIds.SHERPA -> stringResource(R.string.native_engine_pack_stt)
+    NativeEnginePackIds.STT_MODEL -> stringResource(R.string.native_engine_pack_stt_model)
+    NativeEnginePackIds.STT_MODEL_SENSEVOICE -> stringResource(R.string.native_engine_pack_stt_model_sensevoice)
     else -> packId
 }
 
 private fun formatMegabytes(bytes: Long): String {
-    val mb = bytes.toDouble() / (1024.0 * 1024.0)
-    return String.format(Locale.getDefault(), "%.1f MB", mb)
+    val mb = bytes.toDouble() / 1_000_000.0
+    return String.format(Locale.getDefault(), "%.2f MB", mb)
 }

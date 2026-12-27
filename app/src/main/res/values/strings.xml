@@ -1449,9 +1449,9 @@
     <string name="diagnostic_report_share_subject">XGesture diagnostic log</string>
     <string name="diagnostic_report_truncation_suffix">\n\n…(truncated)…</string>
     <string name="native_engine_packs_title">Runtime engines</string>
-    <string name="native_engine_packs_subtitle">Native libraries for OCR and offline translate</string>
-    <string name="native_engine_packs_section">Engine packs</string>
-    <string name="native_engine_packs_hint">OCR and offline translate engines are bundled in the APK. The handwriting model is downloaded on demand. This page manages local engine packs and downloaded models; it does not remove bundled libraries.</string>
+    <string name="native_engine_packs_subtitle">Manage OCR, translation and speech recognition</string>
+    <string name="native_engine_packs_section">Engines and models</string>
+    <string name="native_engine_packs_hint">Offline speech recognition needs both the engine and the model. Files shared with OCR are downloaded once. Sizes show what you still need to download.</string>
     <string name="native_engine_pack_ocr">OCR engine</string>
     <string name="native_engine_pack_translate">Offline translate engine</string>
     <string name="native_engine_pack_size">About %1$s</string>
@@ -1470,7 +1470,7 @@
     <string name="native_engine_download_failed">Download failed</string>
     <string name="native_engine_download_cancelled">Cancelled</string>
     <string name="extension_native_engine_packs_entry_title">Runtime engines</string>
-    <string name="extension_native_engine_packs_entry_desc">OCR / offline translate natives</string>
+    <string name="extension_native_engine_packs_entry_desc">Manage OCR, translation and speech recognition</string>
     <string name="ocr_engine_migration_success_title">OCR engine updated</string>
     <string name="ocr_engine_migration_success_message">The app upgraded your OCR runtime engine to %1$s to match this version. If recognition fails, reinstall it from Runtime engines.</string>
     <string name="ocr_engine_migration_download_title">OCR engine update required</string>
@@ -7386,7 +7386,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="ai_recognition_voice_stt_failed">Speech-to-text failed</string>
     <string name="ai_recognition_voice_stt_network">Speech-to-text needs a network connection</string>
     <string name="ai_recognition_voice_transcribe">Transcribe to text</string>
-    <string name="ai_recognition_voice_engine_missing">Download the speech recognition engine first (Extensions → Runtime engines)</string>
+    <string name="ai_recognition_voice_engine_missing">Install the speech engine and model in Runtime engines.</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
@@ -7396,6 +7396,14 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+    <string name="native_engine_pack_stt_model">Offline speech model (Light, ZH)</string>
+    <string name="native_engine_pack_stt_model_sensevoice">Offline speech model (Multilingual)</string>
+    <string name="native_engine_pack_stt_active">Active</string>
+    <string name="native_engine_pack_stt_inactive">Installed · Tap to use</string>
+    <string name="native_engine_pack_use">Use</string>
+    <string name="native_engine_pack_required">Download size: %1$s</string>
+    <string name="native_engine_pack_bundled">Included in the app. No download needed.</string>
+    <string name="native_engine_pack_install">Install</string>
 <string name="gesture_action_todo_sidebar">To-do sidebar</string>
 <string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
     <string name="volume_sync_algorithm_title">Direct volume level control</string>

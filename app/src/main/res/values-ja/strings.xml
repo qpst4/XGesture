@@ -2282,9 +2282,9 @@
     <string name="diagnostic_report_share_subject">XGesture 診断ログ</string>
     <string name="diagnostic_report_truncation_suffix">\n\n…(内容が長いため省略)…</string>
     <string name="native_engine_packs_title">ランタイムエンジン</string>
-    <string name="native_engine_packs_subtitle">OCR・オフライン翻訳用ネイティブライブラリ</string>
-    <string name="native_engine_packs_section">エンジンパック</string>
-    <string name="native_engine_packs_hint">OCR とオフライン翻訳エンジンは APK に同梱されています。手書きモデルは必要に応じてダウンロードされます。このページではローカルのエンジンパックとダウンロード済みモデルを管理します（同梱ライブラリは削除されません）。</string>
+    <string name="native_engine_packs_subtitle">OCR、翻訳、音声認識を管理</string>
+    <string name="native_engine_packs_section">エンジンとモデル</string>
+    <string name="native_engine_packs_hint">オフライン音声認識にはエンジンとモデルが必要です。OCR との共有ファイルは一度だけダウンロードされます。表示は今回必要な容量です。</string>
     <string name="native_engine_pack_ocr">OCR エンジン</string>
     <string name="native_engine_pack_translate">オフライン翻訳エンジン</string>
     <string name="native_engine_pack_size">約 %1$s</string>
@@ -2303,7 +2303,7 @@
     <string name="native_engine_download_failed">ダウンロード失敗</string>
     <string name="native_engine_download_cancelled">キャンセルしました</string>
     <string name="extension_native_engine_packs_entry_title">ランタイムエンジン</string>
-    <string name="extension_native_engine_packs_entry_desc">OCR / オフライン翻訳ネイティブ</string>
+    <string name="extension_native_engine_packs_entry_desc">OCR、翻訳、音声認識を管理</string>
     <string name="ocr_engine_migration_success_title">OCR エンジンを更新しました</string>
     <string name="ocr_engine_migration_success_message">このバージョンに合わせて OCR ランタイムエンジンを %1$s にアップグレードしました。認識に失敗した場合は、ランタイムエンジンから再インストールしてください。</string>
     <string name="ocr_engine_migration_download_title">OCR エンジンの更新が必要です</string>
@@ -7372,7 +7372,7 @@
     <string name="ai_recognition_voice_stt_failed">Speech-to-text failed</string>
     <string name="ai_recognition_voice_stt_network">Speech-to-text needs a network connection</string>
     <string name="ai_recognition_voice_transcribe">Transcribe to text</string>
-    <string name="ai_recognition_voice_engine_missing">Download the speech recognition engine first (Extensions → Runtime engines)</string>
+    <string name="ai_recognition_voice_engine_missing">ランタイムエンジンで音声認識エンジンとモデルをインストールしてください。</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
@@ -7381,7 +7381,15 @@
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
-    <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+    <string name="native_engine_pack_stt">オフライン音声認識エンジン</string>
+    <string name="native_engine_pack_stt_model">オフライン音声認識モデル</string>
+    <string name="native_engine_pack_stt_model_sensevoice">オフライン音声モデル（多言語）</string>
+    <string name="native_engine_pack_stt_active">使用中</string>
+    <string name="native_engine_pack_stt_inactive">インストール済み · タップして使用</string>
+    <string name="native_engine_pack_use">使用</string>
+    <string name="native_engine_pack_required">ダウンロード容量：%1$s</string>
+    <string name="native_engine_pack_bundled">アプリに同梱済み</string>
+    <string name="native_engine_pack_install">インストール</string>
 <string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
 <string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
     <string name="volume_sync_algorithm_title">音量レベル直接制御</string>

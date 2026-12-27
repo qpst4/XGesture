@@ -457,6 +457,7 @@ data class AppSettings(
     val floatBallOcrFallbackEnabled get() = floatBall.floatBallOcrFallbackEnabled
     val floatBallOcrModelId get() = floatBall.floatBallOcrModelId
     val ocrDownloadWifiOnly get() = floatBall.ocrDownloadWifiOnly
+    val sttModelPackId get() = floatBall.sttModelPackId
     val floatBallPointerSpeedFraction get() = floatBall.floatBallPointerSpeedFraction
     val floatBallPointerSpeedVerticalFraction get() = floatBall.floatBallPointerSpeedVerticalFraction
     val floatBallPickAccelZoneFraction get() = floatBall.floatBallPickAccelZoneFraction

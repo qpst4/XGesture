@@ -25,9 +25,15 @@ sealed interface OcrEnginePackMigrationNotice {
 class NativeEnginePackMigrationRunner @Inject constructor(
     private val coordinator: NativeEnginePackCoordinator,
     private val catalogProvider: NativeEnginePackCatalogProvider,
+    private val downloader: NativeEnginePackDownloader,
     private val noticeStore: NativeEnginePackMigrationNoticeStore,
 ) {
-    suspend fun runOcrStartupMigration(): OcrEnginePackMigrationNotice? = withContext(Dispatchers.IO) {
+    suspend fun runOcrStartupMigration(wifiOnly: Boolean): OcrEnginePackMigrationNotice? = withContext(Dispatchers.IO) {
+        // 只更新用户已安装的项目，模型与引擎独立升级。
+        downloader.upgradeInstalled(NativeEnginePackIds.OCR, wifiOnly)
+        downloader.upgradeInstalled(NativeEnginePackIds.SHERPA, wifiOnly)
+        downloader.upgradeInstalled(NativeEnginePackIds.STT_MODEL, wifiOnly)
+        downloader.upgradeInstalled(NativeEnginePackIds.STT_MODEL_SENSEVOICE, wifiOnly)
         val packId = NativeEnginePackIds.OCR
         val entry = catalogProvider.findPack(packId) ?: return@withContext null
 

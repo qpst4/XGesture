@@ -6,39 +6,22 @@ import java.io.File
 internal object NativeEnginePackLoader {
     private const val TAG = "NativeEnginePack"
 
-    private val loadedLibraries = LinkedHashSet<String>()
-    private var loadedOcrPackRevision: Int? = null
-
-    fun loadedOcrPackRevision(): Int? = loadedOcrPackRevision
-
-    fun requiresProcessRestartForRevision(packRevision: Int): Boolean {
-        val loadedRevision = loadedOcrPackRevision ?: return false
-        return loadedLibraries.isNotEmpty() && loadedRevision != packRevision
-    }
+    // 不同物理包的 revision 独立递增。已加载的同名库不能在本进程原地换版。
+    private val loadedLibraries = mutableMapOf<String, Int>()
 
     @Synchronized
-    fun loadLibraries(libDir: File, libraryNames: List<String>, packRevision: Int? = null) {
-        if (packRevision != null && requiresProcessRestartForRevision(packRevision)) {
-            throw IllegalStateException(
-                "native_engine_stale: loadedRevision=$loadedOcrPackRevision requestedRevision=$packRevision",
-            )
-        }
+    fun loadLibraries(libDir: File, libraryNames: List<String>, packRevision: Int) {
         check(libDir.isDirectory) { "native_lib_dir_missing" }
         for (name in libraryNames) {
-            if (name in loadedLibraries) continue
+            val loaded = loadedLibraries[name]
+            check(loaded == null || loaded == packRevision) { "native_engine_stale:$name:$loaded->$packRevision" }
+            if (loaded != null) continue
             val file = File(libDir, name)
-            check(file.isFile) { "native_library_missing:$name" }
-            sealReadOnly(file)
+            check(sealReadOnly(file)) { "native_library_not_ready:$name" }
             System.load(file.absolutePath)
-            loadedLibraries.add(name)
-        }
-        if (packRevision != null) {
-            loadedOcrPackRevision = packRevision
+            loadedLibraries[name] = packRevision
         }
     }
-
-    @Synchronized
-    fun isLibraryLoaded(libraryName: String): Boolean = libraryName in loadedLibraries
 
     /**
      * 把已解压的 native 库置为只读。

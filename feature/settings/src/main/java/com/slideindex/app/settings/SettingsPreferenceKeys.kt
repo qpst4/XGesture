@@ -808,6 +808,7 @@ internal object SettingsPreferenceKeys {
     val FLOAT_BALL_OCR_FALLBACK_ENABLED = booleanPreferencesKey("float_ball_ocr_fallback_enabled")
     val FLOAT_BALL_OCR_MODEL_ID = stringPreferencesKey("float_ball_ocr_model_id")
     val OCR_DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("ocr_download_wifi_only")
+    val STT_MODEL_PACK_ID = stringPreferencesKey("stt_model_pack_id")
     val FLOAT_BALL_POINTER_SPEED_FRACTION = floatPreferencesKey("float_ball_pointer_speed_fraction")
     val FLOAT_BALL_POINTER_SPEED_VERTICAL_FRACTION =
         floatPreferencesKey("float_ball_pointer_speed_vertical_fraction")

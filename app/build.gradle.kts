@@ -157,8 +157,9 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += "**/libonnxruntime.so"
             excludes += setOf(
+                "**/libonnxruntime.so",
+                "**/libsherpa-onnx-*.so",
                 "**/libopencv_java5.so",
                 "**/libtesseract.so",
                 "**/libleptonica.so",
@@ -193,10 +194,14 @@ private data class NativeEnginePackSpec(
 
 private val nativeEnginePackSpecs = listOf(
     NativeEnginePackSpec(
+        taskName = "packageOnnxRuntimePack",
+        zipName = "onnx-runtime-arm64-v1.zip",
+        libraries = listOf("libonnxruntime.so"),
+    ),
+    NativeEnginePackSpec(
         taskName = "packageOcrEnginePack",
-        zipName = "ocr-engine-arm64-v6.zip",
+        zipName = "ocr-engine-arm64-v7.zip",
         libraries = listOf(
-            "libonnxruntime.so",
             "libopencv_java5.so",
             "libleptonica.so",
             "libtesseract.so",
@@ -221,7 +226,7 @@ val nativeEnginePackArtifacts = configurations.create("nativeEnginePackArtifacts
 }
 
 val nativeEnginePackArtifactFiles = nativeEnginePackArtifacts.incoming.artifactView {
-    lenient(true)
+    lenient(false)
 }.files
 
 abstract class CleanupStaleNativeEnginePacksTask : DefaultTask() {
@@ -319,9 +324,10 @@ tasks.register("copyBundledNativeEnginePacks") {
     dependsOn("packageNativeEnginePacks")
     val packsDirProvider = nativeEnginePacksDir
     val outputDirProvider = bundledNativeEngineGeneratedAssets
+    inputs.files(packTasks)
     outputs.dir(outputDirProvider)
     doLast {
-        val expectedPackIds = listOf("ocr-engine", "translate-engine")
+        val expectedPackIds = listOf("onnx-runtime", "ocr-engine", "translate-engine")
         val zipPattern = Regex("""^(.+)-arm64-v(\d+)\.zip$""")
         val packsDir = packsDirProvider.get().asFile
         val zips = if (!packsDir.isDirectory) {
@@ -333,6 +339,7 @@ tasks.register("copyBundledNativeEnginePacks") {
                 .filter { it.isFile }
                 .mapNotNull { file ->
                     val match = zipPattern.matchEntire(file.name) ?: return@mapNotNull null
+                    if (match.groupValues[1] !in expectedPackIds) return@mapNotNull null
                     Triple(match.groupValues[1], match.groupValues[2].toInt(), file)
                 }
                 .groupBy { it.first }
@@ -423,7 +430,8 @@ dependencies {
     nativeEnginePackArtifacts(libs.mlkit.translate)
     nativeEnginePackArtifacts(libs.mlkit.language.id)
 
-    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
+    // 官方 CI 的 classes.jar 与下载包中的 JNI 固定到同一提交，避免 JitPack 回退到旧版 ORT。
+    implementation(files(rootProject.file("vendor/sherpa-onnx/sherpa-onnx-372085d359.jar")))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 

@@ -17,9 +17,11 @@ fun NavEntryBuilder.nativeEnginePackNavEntry(ctx: MainNavContext) {
             settings = settings,
             packRows = packRows,
             downloadState = downloadState,
+            onRefresh = viewModel::refreshInstalled,
             onBack = { ctx.backStack.removeLastOrNull() },
             onDownloadPack = viewModel::downloadPack,
             onDeletePack = viewModel::deletePack,
+            onSelectSttModel = viewModel::selectSttModel,
             onWifiOnlyChange = viewModel::setDownloadWifiOnly,
         )
     }

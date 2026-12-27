@@ -1365,9 +1365,9 @@
     <string name="diagnostic_report_share_subject">Диагностический журнал XGesture</string>
     <string name="diagnostic_report_truncation_suffix">\n\n…(усечено)…</string>
     <string name="native_engine_packs_title">Движки времени выполнения</string>
-    <string name="native_engine_packs_subtitle">Нативные библиотеки для OCR и офлайн-перевода</string>
-    <string name="native_engine_packs_section">Пакеты движков</string>
-    <string name="native_engine_packs_hint">Движки OCR и офлайн-перевода включены в APK. Модель рукописного ввода загружается по запросу. На этой странице управляются локальные пакеты движков и загруженные модели; встроенные библиотеки не удаляются.</string>
+    <string name="native_engine_packs_subtitle">OCR, перевод и распознавание речи</string>
+    <string name="native_engine_packs_section">Движки и модели</string>
+    <string name="native_engine_packs_hint">Для распознавания речи офлайн нужны движок и модель. Общие с OCR файлы загружаются один раз. Указан оставшийся объём загрузки.</string>
     <string name="native_engine_pack_ocr">Движок OCR</string>
     <string name="native_engine_pack_translate">Офлайн-движок перевода</string>
     <string name="native_engine_pack_size">Около %1$s</string>
@@ -1386,7 +1386,7 @@
     <string name="native_engine_download_failed">Загрузка не удалась</string>
     <string name="native_engine_download_cancelled">Отменено</string>
     <string name="extension_native_engine_packs_entry_title">Движки времени выполнения</string>
-    <string name="extension_native_engine_packs_entry_desc">Нативные движки OCR / офлайн-перевода</string>
+    <string name="extension_native_engine_packs_entry_desc">OCR, перевод и распознавание речи</string>
     <string name="ocr_engine_migration_success_title">Движок OCR обновлён</string>
     <string name="ocr_engine_migration_success_message">Приложение обновило ваш движок OCR до %1$s в соответствии с этой версией. Если распознавание не работает, переустановите его из «Движков времени выполнения».</string>
     <string name="ocr_engine_migration_download_title">Требуется обновление движка OCR</string>
@@ -7404,7 +7404,7 @@ RAM</string>
     <string name="ai_recognition_voice_stt_failed">Speech-to-text failed</string>
     <string name="ai_recognition_voice_stt_network">Speech-to-text needs a network connection</string>
     <string name="ai_recognition_voice_transcribe">Transcribe to text</string>
-    <string name="ai_recognition_voice_engine_missing">Download the speech recognition engine first (Extensions → Runtime engines)</string>
+    <string name="ai_recognition_voice_engine_missing">Установите движок и модель распознавания речи в разделе движков.</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
@@ -7413,7 +7413,15 @@ RAM</string>
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
-    <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+    <string name="native_engine_pack_stt">Движок распознавания речи офлайн</string>
+    <string name="native_engine_pack_stt_model">Модель распознавания речи офлайн</string>
+    <string name="native_engine_pack_stt_model_sensevoice">Офлайн-модель речи (мультиязычная)</string>
+    <string name="native_engine_pack_stt_active">Используется</string>
+    <string name="native_engine_pack_stt_inactive">Установлено · Нажмите для выбора</string>
+    <string name="native_engine_pack_use">Выбрать</string>
+    <string name="native_engine_pack_required">Скачать: %1$s</string>
+    <string name="native_engine_pack_bundled">Входит в приложение</string>
+    <string name="native_engine_pack_install">Установить</string>
 <string name="gesture_action_todo_sidebar">Боковая панель дел</string>
 <string name="gesture_action_todo_sidebar_desc">Открыть список дел в боковой панели</string>
     <string name="volume_sync_algorithm_title">Прямое управление уровнем громкости</string>

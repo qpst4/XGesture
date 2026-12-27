@@ -8,17 +8,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
 @Singleton
 class NativeEnginePackDownloader @Inject constructor(
     @ApplicationContext private val context: Context,
     private val catalogProvider: NativeEnginePackCatalogProvider,
-    private val repository: NativeEnginePackRepository,
     private val coordinator: NativeEnginePackCoordinator,
     private val migrationNoticeStore: NativeEnginePackMigrationNoticeStore,
 ) {
     private val httpDownloader = NativeEnginePackHttpDownloader()
+    private val _migrationGeneration = MutableStateFlow(0L)
+    val migrationGeneration = _migrationGeneration.asStateFlow()
 
     fun isDownloading(packId: String): Boolean =
         NativeEnginePackDownloadController.activePackId == packId
@@ -72,8 +75,19 @@ class NativeEnginePackDownloader @Inject constructor(
         }
     }
 
-    suspend fun deletePack(packId: String) = withContext(Dispatchers.IO) {
-        repository.deletePack(packId)
+    suspend fun deletePack(packId: String) = coordinator.deletePack(packId)
+
+    /** 只修补已有安装，遵循用户的网络设置。失败时保留原包，允许手动重试。 */
+    internal suspend fun upgradeInstalled(packId: String, wifiOnly: Boolean) = withContext(Dispatchers.IO) {
+        if (!coordinator.isPackUpdateAvailable(packId)) return@withContext
+        try {
+            runDownload(packId, wifiOnly, {}, automatic = true)
+            _migrationGeneration.value++
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            android.util.Log.w("NativeEnginePack", "Upgrade deferred: $packId", error)
+        }
     }
 
     private sealed interface DownloadRunResult {
@@ -85,115 +99,29 @@ class NativeEnginePackDownloader @Inject constructor(
         packId: String,
         wifiOnly: Boolean,
         onState: (NativeEnginePackDownloadState) -> Unit,
+        automatic: Boolean = false,
     ): DownloadRunResult {
-        val entry = catalogProvider.findPack(packId)
-            ?: return DownloadRunResult.Failed("pack_not_found")
-
-        if (wifiOnly && !isOnWifi()) {
-            return DownloadRunResult.Failed("wifi_required")
-        }
-
-        val zipFile = repository.downloadZipFile(packId)
-        if (zipFile.exists()) zipFile.delete()
-
-        // 主源（GitHub 直链）优先：海外用户不必绕第三方加速站；国内失败后再走镜像。
-        // 主源被黑洞（握手后不发首帧）时，由 NativeEnginePackHttpDownloader 的短超时
-        // 探测先判死，不会把 60s connectTimeout / 15min readTimeout 吃满。
-        val urls = buildList {
-            add(entry.url)
-            addAll(entry.mirrorUrls)
-        }.distinct()
-
-        onState(
-            NativeEnginePackDownloadState(
-                packId = packId,
-                phase = NativeEnginePackDownloadPhase.DOWNLOADING,
-                totalBytes = entry.sizeBytes.takeIf { it > 0L },
-            ),
+        if (catalogProvider.allPacks().none { it.id == packId }) return DownloadRunResult.Failed("pack_not_found")
+        fun state(phase: NativeEnginePackDownloadPhase, done: Long, total: Long) =
+            NativeEnginePackDownloadState(packId, phase, done, total.takeIf { it > 0 })
+        val bytes = coordinator.installer.installMissing(
+            packId, automatic,
+            fetch = { part, file, offset, total ->
+                check(!wifiOnly || isOnWifi()) { "wifi_required" }
+                onState(state(NativeEnginePackDownloadPhase.DOWNLOADING, offset, total))
+                httpDownloader.downloadFileWithFallback(
+                    (listOf(part.url) + part.mirrorUrls).distinct(), file,
+                ) { downloaded ->
+                    onState(state(NativeEnginePackDownloadPhase.DOWNLOADING, offset + downloaded, total))
+                }
+                onState(state(NativeEnginePackDownloadPhase.VERIFYING, offset + file.length(), total))
+            },
+            extracting = { total -> onState(state(NativeEnginePackDownloadPhase.EXTRACTING, total, total)) },
         )
-
-        httpDownloader.downloadFileWithFallback(
-            urls = urls,
-            output = zipFile,
-        ) { bytesDownloaded ->
-            onState(
-                NativeEnginePackDownloadState(
-                    packId = packId,
-                    phase = NativeEnginePackDownloadPhase.DOWNLOADING,
-                    bytesDownloaded = bytesDownloaded,
-                    totalBytes = entry.sizeBytes.takeIf { it > 0L },
-                ),
-            )
-        }
-
-        onState(
-            NativeEnginePackDownloadState(
-                packId = packId,
-                phase = NativeEnginePackDownloadPhase.VERIFYING,
-                bytesDownloaded = zipFile.length(),
-                totalBytes = entry.sizeBytes.takeIf { it > 0L },
-            ),
-        )
-
-        if (!NativeEnginePackChecksum.matches(zipFile, entry.sha256)) {
-            zipFile.delete()
-            return DownloadRunResult.Failed("checksum_mismatch")
-        }
-
-        onState(
-            NativeEnginePackDownloadState(
-                packId = packId,
-                phase = NativeEnginePackDownloadPhase.EXTRACTING,
-                bytesDownloaded = zipFile.length(),
-                totalBytes = entry.sizeBytes.takeIf { it > 0L },
-            ),
-        )
-
-        // 仅清理已安装目录；勿调用 deletePack()，否则会删掉刚下载的 zipFile。
-        repository.packRoot(packId).deleteRecursively()
-        NativeEnginePackExtractor.extractZip(zipFile, packId, repository)
-        zipFile.delete()
-
-        val libDir = repository.nativeLibDir(packId)
-        val missingLibrary = entry.libraries.firstOrNull { name ->
-            !java.io.File(libDir, name).isFile
-        }
-        if (missingLibrary != null) {
-            repository.deletePack(packId)
-            return DownloadRunResult.Failed("native_library_missing:$missingLibrary")
-        }
-
-        for (assetPath in entry.assetPaths) {
-            if (!repository.assetFile(packId, assetPath).isFile) {
-                repository.deletePack(packId)
-                return DownloadRunResult.Failed("asset_missing:$assetPath")
-            }
-        }
-
-        repository.writeManifest(
-            NativeEnginePackInstallManifest(
-                packId = packId,
-                catalogVersion = catalogProvider.catalog.version,
-                packRevision = entry.packRevision,
-                displayVersion = entry.displayVersion,
-                installedAtEpochMs = System.currentTimeMillis(),
-                sizeBytes = entry.sizeBytes,
-            ),
-        )
-        if (packId == NativeEnginePackIds.OCR) {
+        if (packId == NativeEnginePackIds.OCR && coordinator.isPackInstalled(packId)) {
             migrationNoticeStore.clearMigrationState(packId)
         }
-        // 用户显式安装成功 -> 清掉"已删除"标记，之后允许自动 provision。
-        repository.clearUserRemoved(packId)
-
-        return DownloadRunResult.Success(
-            NativeEnginePackDownloadState(
-                packId = packId,
-                phase = NativeEnginePackDownloadPhase.READY,
-                bytesDownloaded = entry.sizeBytes,
-                totalBytes = entry.sizeBytes,
-            ),
-        )
+        return DownloadRunResult.Success(state(NativeEnginePackDownloadPhase.READY, bytes, bytes))
     }
 
     private fun emitState(state: NativeEnginePackDownloadState) {

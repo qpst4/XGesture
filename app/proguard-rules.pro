@@ -102,6 +102,7 @@
 # Paddle OCR / ONNX Runtime
 -keep class com.paddle.ocr.** { *; }
 -keep class ai.onnxruntime.** { *; }
+-keep class com.k2fsa.sherpa.onnx.** { *; }
 -dontwarn ai.onnxruntime.**
 -keep class org.opencv.** { *; }
 -dontwarn org.opencv.**

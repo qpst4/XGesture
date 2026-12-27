@@ -1229,6 +1229,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.OCR_DOWNLOAD_WIFI_ONLY] = enabled
     }
 
+    suspend fun setSttModelPackId(packId: String) = editor.edit {
+        it[SettingsPreferenceKeys.STT_MODEL_PACK_ID] = packId
+    }
+
     suspend fun setFloatBallPointerSpeedFraction(value: Float) = editor.edit {
         it[SettingsPreferenceKeys.FLOAT_BALL_POINTER_SPEED_FRACTION] =
             value.coerceIn(0f, 0.75f)

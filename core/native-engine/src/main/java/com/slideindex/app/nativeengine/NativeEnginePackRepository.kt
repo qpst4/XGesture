@@ -3,6 +3,11 @@ package com.slideindex.app.nativeengine
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.RandomAccessFile
+import java.nio.channels.OverlappingFileLockException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.Serializable
@@ -19,12 +24,48 @@ data class NativeEnginePackInstallManifest(
 )
 
 @Singleton
-class NativeEnginePackRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+class NativeEnginePackRepository internal constructor(private val root: File) {
+    @Inject constructor(@ApplicationContext context: Context) : this(File(context.filesDir, "native-engine-packs"))
+
+    private val storageMutex = Mutex()
+    private val downloadMutex = Mutex()
+
+    // 下载服务与 UI/推理不在同一个进程。下载串行去重，传输期间不持有安装锁。
+    internal suspend fun <T> withStorageLock(block: () -> T): T =
+        storageMutex.withLock {
+            withFileLock(".install.lock") {
+                // 上一次若在两次重命名之间退出，先取回旧安装，再决定是否升级。
+                root.listFiles { file -> file.isDirectory && file.name.endsWith(".previous") }?.forEach { old ->
+                    val id = old.name.removeSuffix(".previous")
+                    val dest = packRoot(id)
+                    if (dest.exists() || isUserRemoved(id)) removeDirectory(old)
+                    else check(old.renameTo(dest)) { "pack_recovery_failed:$id" }
+                }
+                block()
+            }
+        }
+
+    internal suspend fun <T> withDownloadLock(block: suspend () -> T): T =
+        downloadMutex.withLock { withFileLock(".download.lock", block) }
+
+    private suspend fun <T> withFileLock(name: String, block: suspend () -> T): T {
+        root.mkdirs()
+        RandomAccessFile(File(root, name), "rw").use { file ->
+            while (true) {
+                val lock = try {
+                    file.channel.tryLock()
+                } catch (_: OverlappingFileLockException) {
+                    null
+                }
+                if (lock != null) return lock.use { block() }
+                delay(40)
+            }
+        }
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun packsRoot(): File = File(context.filesDir, "native-engine-packs")
+    fun packsRoot(): File = root
 
     fun packRoot(packId: String): File = File(packsRoot(), packId)
 
@@ -69,20 +110,6 @@ class NativeEnginePackRepository @Inject constructor(
         return (hasLibrary || hasAssetFiles) && manifest.packId == packId
     }
 
-    fun installedCatalogVersion(packId: String): Int? = readManifest(packId)?.catalogVersion
-
-    fun needsCatalogUpgrade(packId: String, catalogVersion: Int): Boolean {
-        if (!isInstalled(packId)) return false
-        val installedVersion = installedCatalogVersion(packId) ?: return true
-        return installedVersion < catalogVersion
-    }
-
-    fun needsPackRevisionUpgrade(packId: String, requiredRevision: Int): Boolean {
-        if (!isInstalled(packId)) return false
-        val installedRevision = readManifest(packId)?.packRevision ?: return true
-        return installedRevision < requiredRevision
-    }
-
     fun readManifest(packId: String): NativeEnginePackInstallManifest? {
         val file = manifestFile(packId)
         if (!file.isFile) return null
@@ -91,18 +118,24 @@ class NativeEnginePackRepository @Inject constructor(
         }.getOrNull()
     }
 
-    fun writeManifest(manifest: NativeEnginePackInstallManifest) {
-        val file = manifestFile(manifest.packId)
+    fun writeManifest(manifest: NativeEnginePackInstallManifest, file: File = manifestFile(manifest.packId)) {
         file.parentFile?.mkdirs()
         file.writeText(json.encodeToString(NativeEnginePackInstallManifest.serializer(), manifest))
     }
 
     fun deletePack(packId: String) {
-        packRoot(packId).deleteRecursively()
+        removeDirectory(packRoot(packId))
+        removeDirectory(packRoot("$packId.previous"))
+        removeDirectory(packRoot("$packId.installing"))
         downloadZipFile(packId).delete()
     }
 
-    fun ensurePackDirectory(packId: String): File = packRoot(packId).also { it.mkdirs() }
+    // Windows 单测环境下只读文件须先解除只读；Android 不修改已加载库的权限。
+    internal fun removeDirectory(dir: File) {
+        if (!dir.exists()) return
+        if (File.separatorChar == '\\') dir.walkBottomUp().filter { it.isFile }.forEach { it.setWritable(true) }
+        check(dir.deleteRecursively()) { "pack_cleanup_failed:" + dir.name }
+    }
 
     private companion object {
         private const val ABI = "arm64-v8a"

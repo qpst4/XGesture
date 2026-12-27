@@ -310,6 +310,8 @@ data class FloatBallSettings(
     val floatBallOcrModelId: String = "",
     /** Download OCR models on Wi-Fi only. */
     val ocrDownloadWifiOnly: Boolean = true,
+    /** Selected offline STT model pack id; empty uses the default lightweight pack. */
+    val sttModelPackId: String = "",
     /**
      * Float-ball pick pointer horizontal speed (0–0.75, higher = faster).
      * Independent from [FloatingPointerSettings.floatingPointerSensitivityFraction].

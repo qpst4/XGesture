@@ -10,8 +10,6 @@ import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 @Singleton
@@ -25,16 +23,21 @@ class NativeEnginePackCoordinator @Inject constructor(
         private const val TAG = "NativeEnginePack"
     }
 
-    private val loadMutex = Mutex()
-    private val provisionMutex = Mutex()
+    internal val installer by lazy {
+        val assets = NativeEngineBundledAssetProvisioner(context)
+        NativeEnginePackInstaller(catalogProvider.catalog, repository, assets::contains, assets::copyTo)
+    }
 
-    fun isPackInstalled(packId: String): Boolean {
-        if (!repository.isInstalled(packId)) return false
-        val entry = catalogProvider.findPack(packId) ?: return false
-        val libDir = repository.nativeLibDir(packId)
-        val librariesReady = entry.libraries.all { name -> File(libDir, name).isFile }
-        if (!librariesReady) return false
-        return entry.assetPaths.all { path -> repository.assetFile(packId, path).isFile }
+    fun isPackInstalled(packId: String): Boolean =
+        catalogProvider.findPack(packId) != null && installer.ready(packId)
+
+    fun requiredDownloadBytes(packId: String): Long = installer.downloadBytes(packId)
+
+    /** 已安装展示整组压缩大小，待安装只计算仍需联网的部分。 */
+    fun packSizeBytes(packId: String): Long = if (isPackInstalled(packId)) {
+        installer.parts(packId).sumOf { it.sizeBytes }
+    } else {
+        installer.downloadBytes(packId)
     }
 
     fun assetFile(packId: String, relativePath: String): File? {
@@ -50,38 +53,36 @@ class NativeEnginePackCoordinator @Inject constructor(
     }
 
     suspend fun ensurePackReady(packId: String): Boolean = withContext(Dispatchers.IO) {
-        ensurePackProvisioned(packId)
-        if (!repository.isInstalled(packId)) return@withContext false
-        val entry = catalogProvider.findPack(packId) ?: return@withContext false
-        loadMutex.withLock {
+        if (catalogProvider.findPack(packId) == null) return@withContext false
+        repository.withStorageLock {
             runCatching {
-                val revision = repository.readManifest(packId)?.packRevision
-                NativeEnginePackLoader.loadLibraries(
-                    repository.nativeLibDir(packId),
-                    entry.libraries,
-                    packRevision = if (packId == NativeEnginePackIds.OCR) revision else null,
-                )
+                installer.provision(packId, explicit = false)
+                if (!installer.ready(packId)) return@withStorageLock false
+                for (part in installer.parts(packId)) {
+                    if (part.libraries.isEmpty()) continue
+                    NativeEnginePackLoader.loadLibraries(
+                        repository.nativeLibDir(part.id), part.libraries, part.packRevision,
+                    )
+                }
                 true
             }.onFailure { error ->
-                // 不要静默吞：Android 17 起「从可写路径加载 .so」会抛 UnsatisfiedLinkError，
-                // 吞掉之后上层只剩一句「OCR 运行库未就绪」，无从定位。
-                Log.e(
-                    TAG,
-                    "loadLibraries failed packId=$packId dir=${repository.nativeLibDir(packId)}",
-                    error,
-                )
+                Log.e(TAG, "loadLibraries failed packId=$packId", error)
             }.getOrDefault(false)
         }
     }
 
     suspend fun deletePack(packId: String) = withContext(Dispatchers.IO) {
-        // 用户显式删除：留标记，之后不再从内置资产自动装回来（尊重删除）。
-        repository.markUserRemoved(packId)
-        repository.deletePack(packId)
+        repository.withDownloadLock {
+            repository.withStorageLock { installer.delete(packId) }
+            migrationNoticeStore.clearMigrationState(packId)
+        }
+        if (packId == NativeEnginePackIds.OCR) NativeEngineRuntime.onOcrEnginePackInvalidated?.invoke()
     }
 
     /** 用户是否主动删过这个包；为 true 时自动 provision 会跳过。 */
     fun isUserRemoved(packId: String): Boolean = repository.isUserRemoved(packId)
+
+    fun installedAt(packId: String): Long? = repository.readManifest(packId)?.installedAtEpochMs
 
     fun installedPackRevision(packId: String): Int? =
         repository.readManifest(packId)?.packRevision
@@ -89,13 +90,8 @@ class NativeEnginePackCoordinator @Inject constructor(
     fun installedDisplayVersion(packId: String): String? =
         repository.readManifest(packId)?.displayVersion
 
-    fun isPackUpdateAvailable(packId: String): Boolean {
-        val entry = catalogProvider.findPack(packId) ?: return false
-        if (!repository.isInstalled(packId)) return false
-        val manifest = repository.readManifest(packId) ?: return true
-        if (manifest.catalogVersion < catalogProvider.catalog.version) return true
-        return manifest.packRevision < entry.packRevision
-    }
+    fun isPackUpdateAvailable(packId: String): Boolean =
+        repository.isInstalled(packId) && !isUserRemoved(packId) && !isPackInstalled(packId)
 
     fun packVersionState(packId: String): NativeEnginePackVersionState? {
         val entry = catalogProvider.findPack(packId) ?: return null
@@ -108,85 +104,30 @@ class NativeEnginePackCoordinator @Inject constructor(
         )
     }
 
-    /**
-     * 若本地引擎包 revision/catalog 落后，则删除旧包并尝试从 APK 内置资源重装。
-     * 用于应用升级后与 Java 层 ORT 版本对齐。
-     */
+    /** Full 优先从 APK 补齐依赖。Lite 保留原包直到新包校验通过。 */
     suspend fun upgradePackIfOutdated(packId: String): NativeEnginePackUpgradeResult =
         withContext(Dispatchers.IO) {
             val entry = catalogProvider.findPack(packId) ?: return@withContext NativeEnginePackUpgradeResult.UpToDate
-            val catalogVersion = catalogProvider.catalog.version
-            val manifest = repository.readManifest(packId)
-            val hadInstalled = repository.isInstalled(packId)
-            val hadOutdatedInstall = hadInstalled && (
-                repository.needsCatalogUpgrade(packId, catalogVersion) ||
-                    repository.needsPackRevisionUpgrade(packId, entry.packRevision)
-                )
-            val previousRevision = manifest?.packRevision
-            val hadPendingUpgrade = migrationNoticeStore.hasPendingUpgrade(packId, entry.packRevision)
-
-            ensurePackProvisioned(packId)
-
-            if (isPackInstalled(packId)) {
-                migrationNoticeStore.clearPendingUpgrade(packId)
-            }
-
+            if (isUserRemoved(packId)) return@withContext NativeEnginePackUpgradeResult.UpToDate
+            val previous = installedPackRevision(packId)
+            val outdated = isPackUpdateAvailable(packId)
+            val pending = migrationNoticeStore.hasPendingUpgrade(packId, entry.packRevision)
+            if (outdated) migrationNoticeStore.setPendingUpgrade(packId, entry.packRevision)
+            repository.withStorageLock { installer.provision(packId, explicit = false) }
+            val ready = isPackInstalled(packId)
+            if (ready) migrationNoticeStore.clearPendingUpgrade(packId)
             when {
-                hadOutdatedInstall && isPackInstalled(packId) ->
-                    NativeEnginePackUpgradeResult.Upgraded(entry.displayVersion, previousRevision)
-                (hadOutdatedInstall || hadPendingUpgrade) && !isPackInstalled(packId) ->
+                ready && (outdated || pending) ->
+                    NativeEnginePackUpgradeResult.Upgraded(entry.displayVersion, previous)
+                !ready && (outdated || pending) ->
                     NativeEnginePackUpgradeResult.UpgradeFailed(entry.displayVersion, entry.packRevision)
-                !hadInstalled && isPackInstalled(packId) ->
-                    NativeEnginePackUpgradeResult.FreshlyProvisioned
+                ready && previous == null -> NativeEnginePackUpgradeResult.FreshlyProvisioned
                 else -> NativeEnginePackUpgradeResult.UpToDate
             }
         }
-
-    private suspend fun ensurePackProvisioned(packId: String) {
-        // 用户删过的包不再自动从 APK 内置资产解压装回；要装由用户在设置里显式安装。
-        if (repository.isUserRemoved(packId)) return
-        val entry = catalogProvider.findPack(packId) ?: return
-        val catalogVersion = catalogProvider.catalog.version
-        provisionMutex.withLock {
-            val needsCatalogUpgrade = repository.needsCatalogUpgrade(packId, catalogVersion)
-            val needsRevisionUpgrade = repository.needsPackRevisionUpgrade(packId, entry.packRevision)
-            val isOcrPack = packId == NativeEnginePackIds.OCR
-            if (needsCatalogUpgrade) {
-                if (isOcrPack) {
-                    migrationNoticeStore.setPendingUpgrade(packId, entry.packRevision)
-                    NativeEngineRuntime.onOcrEnginePackInvalidated?.invoke()
-                }
-                repository.deletePack(packId)
-            } else if (needsRevisionUpgrade) {
-                if (isOcrPack) {
-                    migrationNoticeStore.setPendingUpgrade(packId, entry.packRevision)
-                    NativeEngineRuntime.onOcrEnginePackInvalidated?.invoke()
-                }
-                repository.deletePack(packId)
-            }
-            if (isPackInstalled(packId)) return
-            NativeEngineBundledAssetProvisioner.provisionFromAssetsIfNeeded(
-                context = context,
-                packId = packId,
-                entry = entry,
-                repository = repository,
-                catalogVersion = catalogVersion,
-            )
-        }
-    }
 }
 
 internal object NativeEnginePackExtractor {
-    fun extractZip(zipFile: File, packId: String, repository: NativeEnginePackRepository) {
-        repository.ensurePackDirectory(packId)
-        extractZip(
-            zipFile = zipFile,
-            libTarget = repository.nativeLibDir(packId),
-            assetsTarget = repository.assetsRoot(packId),
-            packId = packId,
-        )
-    }
-
     /** 纯文件实现（便于单测）：按 ABI 分流解压，最后把 native 库置为只读。 */
     internal fun extractZip(
         zipFile: File,
@@ -257,14 +198,18 @@ internal object NativeEnginePackExtractor {
                     if (entry.isDirectory) continue
                     val normalized = entry.name.replace('\\', '/').trimStart('/')
                     val baseName = normalized.substringAfterLast('/')
-                    val target: File? = if (packId == NativeEnginePackIds.STT) {
-                        when (baseName) {
+                    val target: File? = when (packId) {
+                        NativeEnginePackIds.STT_MODEL -> when (baseName) {
                             "model.int8.onnx" -> File(assetsTarget, "stt/model.int8.onnx")
                             "tokens.txt" -> File(assetsTarget, "stt/tokens.txt")
                             else -> null
                         }
-                    } else {
-                        when {
+                        NativeEnginePackIds.STT_MODEL_SENSEVOICE -> when (baseName) {
+                            "model.int8.onnx" -> File(assetsTarget, "stt-sensevoice/model.int8.onnx")
+                            "tokens.txt" -> File(assetsTarget, "stt-sensevoice/tokens.txt")
+                            else -> null
+                        }
+                        else -> when {
                             normalized.startsWith("lib/$ABI/") ->
                                 File(libTarget, normalized.removePrefix("lib/$ABI/"))
                             normalized.startsWith("$ABI/") ->
@@ -279,7 +224,7 @@ internal object NativeEnginePackExtractor {
                     if (target == null) continue
                     target.parentFile?.mkdirs()
                     if (target.isFile && !target.canWrite()) target.setWritable(true)
-                    tar.copyTo(target.outputStream())
+                    target.outputStream().use { output -> tar.copyTo(output) }
                 }
             }
         }

@@ -1,83 +1,47 @@
-# 可选：单独发布引擎 zip 到 GitHub Release 时使用。
-# Release APK 内置引擎已由 Gradle 任务 packageNativeEnginePacks 自动完成（见 app/build.gradle.kts）。
+# 生成待发布的引擎包。公开 URL 指向的旧版本文件不能覆盖。
 param(
-    [string]$ProjectRoot = (Resolve-Path "$PSScriptRoot\..").Path
+    [string]$ProjectRoot = (Resolve-Path "$PSScriptRoot\..").Path,
+    [string]$SherpaAar
 )
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $ProjectRoot
+& .\gradlew.bat :app:packageNativeEnginePacks --offline
+if ($LASTEXITCODE) { throw "Gradle packageNativeEnginePacks failed" }
 
-Set-Location $ProjectRoot
-
-function Find-GradleNativeLib {
-    param([string]$LibraryName)
-    $match = Get-ChildItem "$env:USERPROFILE\.gradle\caches" -Recurse -Filter $LibraryName -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match "arm64-v8a" } |
-        Select-Object -First 1
-    if ($null -eq $match) {
-        throw "Missing library in Gradle cache: $LibraryName"
+$outputDir = Join-Path $ProjectRoot 'build/native-engine-release'
+New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+$names = @('onnx-runtime-arm64-v1', 'ocr-engine-arm64-v7', 'translate-engine-arm64-v1')
+foreach ($name in $names) {
+    Copy-Item -LiteralPath "build/native-engine-packs/$name.zip" -Destination $outputDir
+}
+if ($SherpaAar) {
+    # 同名正式版使用不同的 ORT。校验官方 CI 产物后只打包 JNI。
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $SherpaAar).Hash -ne '5f52167e965994ce6f2ee5e1c5c252e116b6d77b8d5295c0b7033507c5d11211') {
+        throw 'Unexpected Sherpa AAR. See vendor/sherpa-onnx/README.md'
     }
-    return $match.FullName
+    $names += 'sherpa-jni-arm64-v1'
+    @"
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import sys
+with ZipFile(sys.argv[1]) as aar:
+    if aar.read("classes.jar") != Path("vendor/sherpa-onnx/sherpa-onnx-372085d359.jar").read_bytes():
+        raise ValueError("Sherpa classes.jar mismatch")
+    with ZipFile(sys.argv[2], "w") as out:
+        name = "arm64-v8a/libsherpa-onnx-jni.so"
+        out.writestr(ZipInfo("lib/" + name), aar.read("jni/" + name), ZIP_DEFLATED)
+"@ | python - $SherpaAar "$outputDir/sherpa-jni-arm64-v1.zip"
+    if ($LASTEXITCODE) { throw "Failed to package Sherpa" }
 }
 
-$outputDir = Join-Path $ProjectRoot "build\native-engine-packs"
-New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
-
-function New-EngineZip {
-    param(
-        [string]$Name,
-        [string[]]$Libraries
-    )
-
-    $staging = Join-Path $env:TEMP "xgesture-pack-$Name"
-    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
-    $libTarget = Join-Path $staging "lib\arm64-v8a"
-    New-Item -ItemType Directory -Force -Path $libTarget | Out-Null
-
-    foreach ($library in $Libraries) {
-        $source = Find-GradleNativeLib $library
-        Copy-Item $source (Join-Path $libTarget $library)
-    }
-
-    $zipPath = Join-Path $outputDir "$Name.zip"
-    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-    Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath -Force
-    Remove-Item $staging -Recurse -Force
-
-    return [PSCustomObject]@{
-        Name = $Name
-        Path = $zipPath
-        Sha256 = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
-        SizeBytes = (Get-Item $zipPath).Length
+$packs = foreach ($name in $names) {
+    $file = Get-Item -LiteralPath "$outputDir/$name.zip"
+    [ordered]@{
+        id = $name -replace '-arm64-v\d+$', ''
+        file = $file.Name
+        sizeBytes = $file.Length
+        sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
     }
 }
-
-$ocr = New-EngineZip -Name "ocr-engine-arm64-v6" -Libraries @(
-    "libonnxruntime.so",
-    "libopencv_java5.so",
-    "libleptonica.so",
-    "libtesseract.so"
-)
-
-$translate = New-EngineZip -Name "translate-engine-arm64-v1" -Libraries @(
-    "libtranslate_jni.so",
-    "liblanguage_id_l2c_jni.so"
-)
-
-Write-Host ""
-Write-Host "=== Native engine packs ==="
-foreach ($pack in @($ocr, $translate)) {
-    Write-Host "$($pack.Name): $([math]::Round($pack.SizeBytes/1MB, 2)) MB"
-    Write-Host "  sha256: $($pack.Sha256)"
-    Write-Host "  path: $($pack.Path)"
-}
-
-$manifestPath = Join-Path $outputDir "pack-manifest.json"
-@{
-    version = 1
-    packs = @(
-        @{ id = "ocr-engine"; file = "ocr-engine-arm64-v6.zip"; sha256 = $ocr.Sha256; sizeBytes = $ocr.SizeBytes },
-        @{ id = "translate-engine"; file = "translate-engine-arm64-v1.zip"; sha256 = $translate.Sha256; sizeBytes = $translate.SizeBytes }
-    )
-} | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $manifestPath
-
-Write-Host ""
-Write-Host "Manifest: $manifestPath"
-Write-Host "Update core/native-engine/src/main/assets/native_engine_packs.json with sha256 and sizeBytes."
+@{ version = 1; packs = $packs } | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 "$outputDir/pack-manifest.json"
+Write-Host "Check sizes and SHA-256 against native_engine_packs.json before release: $outputDir"

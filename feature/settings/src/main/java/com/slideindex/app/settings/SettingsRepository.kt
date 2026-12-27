@@ -755,6 +755,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setOcrDownloadWifiOnly(enabled: Boolean) =
         overlay.setOcrDownloadWifiOnly(enabled)
 
+    suspend fun setSttModelPackId(packId: String) =
+        overlay.setSttModelPackId(packId)
+
     suspend fun setFloatBallPointerSpeedFraction(value: Float) =
         overlay.setFloatBallPointerSpeedFraction(value)
 

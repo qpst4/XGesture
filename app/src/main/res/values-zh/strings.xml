@@ -2639,9 +2639,9 @@
     <string name="diagnostic_report_share_subject">X手势诊断日志</string>
     <string name="diagnostic_report_truncation_suffix">\n\n…(内容过长已截断)…</string>
     <string name="native_engine_packs_title">运行时引擎</string>
-    <string name="native_engine_packs_subtitle">OCR 与离线翻译的原生库，按需下载</string>
-    <string name="native_engine_packs_section">引擎包</string>
-    <string name="native_engine_packs_hint">OCR 与离线翻译引擎随安装包内置；手写识别模型按需下载。此页管理本地引擎包与已下载的模型，不删除 APK 内置库。</string>
+    <string name="native_engine_packs_subtitle">管理 OCR、翻译和语音识别资源</string>
+    <string name="native_engine_packs_section">引擎与模型</string>
+    <string name="native_engine_packs_hint">离线语音识别需要引擎和模型。OCR 与语音共用的文件只下载一次，下面显示本次需下载的大小。</string>
     <string name="native_engine_pack_ocr">OCR 引擎</string>
     <string name="native_engine_pack_translate">离线翻译引擎</string>
     <string name="native_engine_pack_size">约 %1$s</string>
@@ -2660,7 +2660,7 @@
     <string name="native_engine_download_failed">下载失败</string>
     <string name="native_engine_download_cancelled">已取消</string>
     <string name="extension_native_engine_packs_entry_title">运行时引擎</string>
-    <string name="extension_native_engine_packs_entry_desc">OCR / 离线翻译原生库</string>
+    <string name="extension_native_engine_packs_entry_desc">管理 OCR、翻译和语音识别资源</string>
     <string name="ocr_engine_migration_success_title">OCR 引擎已更新</string>
     <string name="ocr_engine_migration_success_message">应用已自动将 OCR 运行时引擎升级至 %1$s，与当前版本匹配。若识别异常，可在「运行时引擎」中重新安装。</string>
     <string name="ocr_engine_migration_download_title">需要更新 OCR 引擎</string>
@@ -7398,7 +7398,7 @@ RAM</string>
     <string name="ai_recognition_voice_stt_failed">语音转文字失败</string>
     <string name="ai_recognition_voice_stt_network">语音转文字需要网络连接</string>
     <string name="ai_recognition_voice_transcribe">转文字</string>
-    <string name="ai_recognition_voice_engine_missing">请先到 扩展 → 运行时引擎 下载语音识别引擎</string>
+    <string name="ai_recognition_voice_engine_missing">请在「运行时引擎」中安装语音识别引擎和模型</string>
     <string name="gesture_action_voice_todo">语音转待办</string>
     <string name="gesture_action_voice_todo_desc">录音后离线转文字，再由 AI 生成待办</string>
     <string name="todo_voice_action_starting">正在准备麦克风…</string>
@@ -7408,6 +7408,14 @@ RAM</string>
     <string name="todo_voice_action_finish">结束录音</string>
     <string name="todo_voice_action_failed">语音转待办失败</string>
     <string name="native_engine_pack_stt">离线语音识别引擎</string>
+    <string name="native_engine_pack_stt_model">离线语音识别模型（轻量中文）</string>
+    <string name="native_engine_pack_stt_model_sensevoice">离线语音识别模型（多语种·标点）</string>
+    <string name="native_engine_pack_stt_active">当前使用中</string>
+    <string name="native_engine_pack_stt_inactive">已安装 · 点击设为默认</string>
+    <string name="native_engine_pack_use">使用</string>
+    <string name="native_engine_pack_required">需下载 %1$s</string>
+    <string name="native_engine_pack_bundled">已内置，无需下载</string>
+    <string name="native_engine_pack_install">安装</string>
 <string name="gesture_action_todo_sidebar">待办侧边栏</string>
 <string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
     <string name="volume_sync_algorithm_title">音量直连系统档位</string>
