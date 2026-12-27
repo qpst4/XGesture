@@ -77,20 +77,20 @@ object AiServiceStore {
         AiScene(
             id = "memo",
             name = "备忘清单", // i18n-ignore
-            version = 1,
+            version = 2,
             builtin = true,
             icon = "l:check-circle",
-            promptFragment = "只提取需要用户去执行的生活 / 工作任务。\n\ntitle 写任务动作本身，简短明确。\ntype 只能是「备忘」。\ninfo 写补充说明，保持一行；无补充说明时填 \"\"。\nstatus 只能是「待办」「已完成」之一。\neventAt 与 remindAt 一律填 null。\n忽略广告、营销、纯信息类内容。", // i18n-ignore
+            promptFragment = "只提取需要用户去执行的生活 / 工作任务。\n\ntitle 写任务动作本身，简短明确。\ntype 只能是「备忘」。\ninfo 写补充说明，保持一行；无补充说明时填 \"\"。\nstatus 只能是「待办」「已完成」之一。\neventAt 写任务明确提到的时间，ISO 8601 格式；相对时间按当前时间换算；没有明确时间就填 null。\nremindAt 与 eventAt 保持一致；无法确定时间就填 null。\n忽略广告、营销、纯信息类内容。", // i18n-ignore
             types = listOf(AiSceneType("备忘")), // i18n-ignore
-            timeRule = AiTimeRule.NONE,
+            timeRule = AiTimeRule.DIRECT,
             itemMode = AiItemMode.SINGLE,
             leadMinutes = 10,
             pinned = true,
             enabled = true,
             examples = listOf(
                 AiSceneExample(
-                    input = "下班记得去超市买牛奶、鸡蛋和吐司面包，晚上记得把垃圾拿出去扔掉。", // i18n-ignore
-                    output = "[{\"title\":\"下班去超市买牛奶、鸡蛋和吐司面包\",\"type\":\"备忘\",\"info\":\"\",\"status\":\"待办\"},{\"title\":\"晚上把垃圾拿出去扔掉\",\"type\":\"备忘\",\"info\":\"\",\"status\":\"待办\"}]", // i18n-ignore
+                    input = "明天早上八点买早餐，另外下班记得去超市买牛奶。", // i18n-ignore
+                    output = "[{\"title\":\"买早餐\",\"type\":\"备忘\",\"info\":\"\",\"status\":\"待办\",\"eventAt\":\"2026-10-25T08:00:00\",\"remindAt\":\"2026-10-25T08:00:00\"},{\"title\":\"下班去超市买牛奶\",\"type\":\"备忘\",\"info\":\"\",\"status\":\"待办\",\"eventAt\":null,\"remindAt\":null}]", // i18n-ignore
                 ),
             ),
             updatedAt = 1798041314344L,
@@ -200,6 +200,15 @@ object AiServiceStore {
                         if (builtin != null) {
                             // 内置场景的基础信息与图标固定，迁移旧数据时强制使用内置定义；
                             // 运行参数、示例等其它设置继续沿用用户保存的值。
+                            val migratedTimeRule = if (
+                                builtin.id == "memo" &&
+                                parsed.version < builtin.version &&
+                                parsed.timeRule == AiTimeRule.NONE
+                            ) {
+                                builtin.timeRule
+                            } else {
+                                parsed.timeRule
+                            }
                             parsed.copy(
                                 version = builtin.version,
                                 builtin = true,
@@ -207,6 +216,7 @@ object AiServiceStore {
                                 icon = builtin.icon,
                                 promptFragment = builtin.promptFragment,
                                 types = builtin.types,
+                                timeRule = migratedTimeRule,
                             )
                         } else {
                             parsed
