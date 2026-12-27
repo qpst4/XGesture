@@ -98,6 +98,7 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.QUICK_TODO -> ThinActionIcons.Inventory
+    GestureActionType.TODO_SIDEBAR -> ThinActionIcons.Inventory
     GestureActionType.TODO_RECOGNIZE -> ThinActionIcons.Inventory
     GestureActionType.VOICE_TODO -> ThinActionIcons.VoiceAssistant
     GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste
@@ -269,6 +270,7 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.CLIPBOARD_PICK -> TextEditingIcons.ClipboardType
     GestureActionType.CLIPBOARD_PASTE -> MiuixPasteIcon
     GestureActionType.QUICK_TODO -> ThinActionIcons.Inventory
+    GestureActionType.TODO_SIDEBAR -> ThinActionIcons.Inventory
     GestureActionType.TODO_RECOGNIZE -> ThinActionIcons.Inventory
     GestureActionType.VOICE_TODO -> ThinActionIcons.VoiceAssistant
     GestureActionType.OPEN_CLIPBOARD_PANEL -> ThinActionIcons.ContentPaste

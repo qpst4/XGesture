@@ -124,6 +124,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
@@ -152,6 +153,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -236,8 +242,17 @@ fun TodoScreen(
     onBack: () -> Unit,
     onOpenNotificationSettings: () -> Unit = {},
     onOpenTodoPreferences: () -> Unit = {},
+    sidebarMode: Boolean = false,
+    sidebarBackgroundArgb: Int? = null,
+    sidebarTagsSearchAtBottom: Boolean = false,
+    sidebarWidthPercent: Float = 92f,
+    sidebarBlurActive: Boolean = false,
+    sidebarImeInset: Dp = 0.dp,
+    sidebarBottomBackgroundAlpha: Float = 0.97f,
+    sidebarBottomBlurRadiusDp: Float = 0f,
 ) {
     val context = LocalContext.current
+    val bottomHazeState = remember { HazeState() }
     var items by remember { mutableStateOf(TodoStore.loadItems(context)) }
     var tags by remember { mutableStateOf(TodoStore.loadTags(context)) }
     var selectedTagId by remember { mutableStateOf<String?>(null) }
@@ -532,7 +547,7 @@ fun TodoScreen(
             isSyncingCalendar = false
             result.fold(
                 onSuccess = { synced ->
-                    if (synced.total > 0) {
+                    if (!sidebarMode && synced.total > 0) {
                         Toast.makeText(
                             context,
                             context.getString(
@@ -614,20 +629,37 @@ fun TodoScreen(
             add(stringResource(R.string.todo_setting_sort_prefix) + sortLabel)
         }
     }.joinToString(" · ")
+    val sidebarControlsAtBottom = sidebarMode && sidebarTagsSearchAtBottom
 
     CompositionLocalProvider(
         LocalTodoPriorityColors provides priorityColorScheme,
         LocalTodoShowItemDateTime provides todoPrefs.showItemDateTime,
+    ) {
+    Box(Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (sidebarMode) Modifier.hazeSource(bottomHazeState) else Modifier),
     ) {
     TodoCalendarScaffold(
         calendar = view == TodoView.CALENDAR && !searchMounted,
         searching = searchMounted,
         selectedDate = selectedDate, today = today, byDate = byDate,
         showLunar = todoPrefs.calendarShowLunar, onSelectDate = { selectedDay = it.toEpochDay() },
+        weekMode = todoPrefs.calendarWeekMode,
+        onWeekModeChange = { value ->
+            val next = todoPrefs.copy(calendarWeekMode = value)
+            todoPrefs = next
+            TodoStore.savePreferences(context, next)
+        },
+        sidebarMode = sidebarMode,
+        sidebarBackgroundArgb = sidebarBackgroundArgb,
+        sidebarBlurActive = sidebarBlurActive,
         listState = listState,
         title = stringResource(R.string.todo_title),
         onBack = if (searchMounted) closeSearch else onBack,
         actions = {
+            if (!sidebarMode) {
             // Standard Miuix top-bar actions: each control is its own 44dp glass
             // button (AdaptiveTopAppBar already supplies the 8dp row spacing).
             TodoViewSwitcher(view, updateView)
@@ -684,9 +716,10 @@ fun TodoScreen(
                     add(DropdownItem(text = stringResource(R.string.todo_preferences_title), onClick = onOpenTodoPreferences))
                 })),
             )
+            }
         },
         floatingActionButton = {
-            if (!selectionMode) {
+            if (!selectionMode && !sidebarMode) {
                 GlassFloatingActionButton(
                     onClick = openNew,
                     backdrop = LocalMiuixScreenBackdrop.current,
@@ -774,6 +807,29 @@ fun TodoScreen(
                 }
             }
         }
+        if (sidebarMode && !sidebarTagsSearchAtBottom) {
+            if (view != TodoView.QUADRANT) {
+                item(key = "todo-sidebar-tags") {
+                    TodoTagsRow(
+                        items = items,
+                        tags = visibleTags,
+                        selectedTagId = selectedTagId,
+                        onSelectTag = { selectedTagId = it },
+                        onManageTags = { showTagManager = true },
+                    )
+                }
+            }
+            item(key = "todo-sidebar-search") {
+                TodoSidebarSearchRow(
+                    searchField = searchField,
+                    onAdd = openNew,
+                    onFilterClick = {
+                        focusManager.clearFocus()
+                        showManage = true
+                    },
+                )
+            }
+        }
         if (selectedTagId == TodoCalendarSync.CALENDAR_TAG_ID && !todoPrefs.calendarSync) {
             item(key = "todo-calendar-sync-off") {
                 CardSegment(
@@ -832,7 +888,8 @@ fun TodoScreen(
                 }
             }
         }
-        if (view != TodoView.QUADRANT && (view != TodoView.CALENDAR || searchMounted || selectedTagId != null)) {
+        if (!sidebarMode && view != TodoView.QUADRANT &&
+            (view != TodoView.CALENDAR || searchMounted || selectedTagId != null)) {
             item(key = "todo-tags") {
                 TodoTagsRow(
                     items = items,
@@ -843,7 +900,7 @@ fun TodoScreen(
                 )
             }
         }
-        if (searchMounted) item(key = "todo-search") {
+        if (!sidebarMode && searchMounted) item(key = "todo-search") {
             val focus = remember { FocusRequester() }
             LaunchedEffect(requestSearchFocus) {
                 if (requestSearchFocus) {
@@ -1125,6 +1182,7 @@ fun TodoScreen(
                     },
                     onFocus = { quadrantFilter = it },
                     modifier = Modifier.padding(horizontal = 12.dp),
+                    vertical = sidebarMode,
                 )
             }
         }
@@ -1195,7 +1253,56 @@ fun TodoScreen(
             }
         }
 
-        item(key = "todo-bottom") { Spacer(Modifier.height(if (selectionMode) 12.dp else MiuixSettingsFabInset + 12.dp)) }
+        item(key = "todo-bottom") {
+            Spacer(
+                Modifier.height(
+                    when {
+                        sidebarControlsAtBottom && !selectionMode -> 280.dp
+                        selectionMode -> 12.dp
+                        else -> MiuixSettingsFabInset + 12.dp
+                    },
+                ),
+            )
+        }
+    }
+    }
+    if (sidebarMode) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        ) {
+            TodoViewTabs(
+                view = view,
+                onViewChange = updateView,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .heightIn(min = 48.dp),
+            )
+        }
+    }
+    if (sidebarControlsAtBottom && !selectionMode) {
+        TodoSidebarBottomControls(
+            modifier = Modifier.align(Alignment.BottomCenter),
+            items = items,
+            tags = visibleTags,
+            selectedTagId = selectedTagId,
+            onSelectTag = { selectedTagId = it },
+            onManageTags = { showTagManager = true },
+            searchField = searchField,
+            onAdd = openNew,
+            onFilterClick = {
+                focusManager.clearFocus()
+                showManage = true
+            },
+            bottomBackgroundAlpha = sidebarBottomBackgroundAlpha,
+            bottomBlurRadiusDp = sidebarBottomBlurRadiusDp,
+            imeInset = sidebarImeInset,
+            hazeState = bottomHazeState,
+        )
+    }
     }
     }
     // ---------- 视图与管理弹层 ----------
@@ -1533,6 +1640,7 @@ internal fun TodoCheckbox(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TodoTagsRow(
     items: List<TodoItem>,
@@ -1540,47 +1648,39 @@ private fun TodoTagsRow(
     selectedTagId: String?,
     onSelectTag: (String?) -> Unit,
     onManageTags: () -> Unit,
+    wrap: Boolean = false,
 ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        val counts = remember(items) {
-            items.filterNot { it.completed }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
-        }
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 52.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            item {
-                val allCount = items.count { !it.completed }
-                TodoChip(
-                    selected = selectedTagId == null,
-                    onClick = { onSelectTag(null) },
-                    label = {
-                        Text(
-                            if (allCount > 0) stringResource(R.string.todo_filter_all) + " $allCount"
-                            else stringResource(R.string.todo_filter_all),
-                        )
-                    },
+    val counts = remember(items) {
+        items.filterNot { it.completed }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
+    }
+    val allCount = items.count { !it.completed }
+    val allChip: @Composable () -> Unit = {
+        TodoChip(
+            selected = selectedTagId == null,
+            onClick = { onSelectTag(null) },
+            label = {
+                Text(
+                    if (allCount > 0) stringResource(R.string.todo_filter_all) + " $allCount"
+                    else stringResource(R.string.todo_filter_all),
                 )
-            }
-            items(tags, key = { it.id }) { tag ->
-                val count = counts[tag.id] ?: 0
-                TodoChip(
-                    selected = selectedTagId == tag.id,
-                    onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
-                    label = {
-                        Text(if (count > 0) "${tag.name} $count" else tag.name)
-                    },
-                )
-            }
-        }
+            },
+        )
+    }
+    val tagChip: @Composable (TodoTag) -> Unit = { tag ->
+        val count = counts[tag.id] ?: 0
+        TodoChip(
+            selected = selectedTagId == tag.id,
+            onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
+            label = {
+                Text(if (count > 0) "${tag.name} $count" else tag.name)
+            },
+        )
+    }
+    val manageButton: @Composable () -> Unit = {
         Box(
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 12.dp)
                 .size(40.dp)
+                .clip(CircleShape)
                 .clickable(onClick = onManageTags),
             contentAlignment = Alignment.Center,
         ) {
@@ -1590,6 +1690,39 @@ private fun TodoTagsRow(
                 tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(21.dp),
             )
+        }
+    }
+    if (wrap) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            allChip()
+            tags.forEach { tag -> tagChip(tag) }
+            manageButton()
+        }
+    } else {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 52.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                item { allChip() }
+                items(tags, key = { it.id }) { tag -> tagChip(tag) }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 12.dp),
+            ) {
+                manageButton()
+            }
         }
     }
 }
@@ -1802,13 +1935,14 @@ private fun TodoRow(
                 }
             }
             val remind = item.remindAtEpochMs
-            if (remind != null) {
+            if (remind != null || tagNames.isNotEmpty() || showItemDateTime) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 30.dp, top = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (remind != null) {
                     if (overdue) {
                         Row(
                             modifier = Modifier
@@ -1854,8 +1988,9 @@ private fun TodoRow(
                             )
                         }
                     }
+                    }
                     if (tagNames.isNotEmpty()) {
-                        Spacer(Modifier.width(6.dp))
+                        if (remind != null) Spacer(Modifier.width(6.dp))
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 170.dp)
@@ -1910,38 +2045,6 @@ private fun TodoRow(
                             )
                         }
                     }
-                }
-            }
-            if (remind == null && tagNames.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 30.dp, top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        tagNames.forEach { name -> TodoTagBadge(name) }
-                    }
-                }
-            }
-            if (showItemDateTime && remind == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 30.dp, top = 4.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Text(
-                        text = createdAtText,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
                 }
             }
         }
@@ -2298,6 +2401,191 @@ private fun TodoViewSwitcher(
 }
 
 @Composable
+private fun TodoViewTabs(
+    view: TodoView,
+    onViewChange: (TodoView) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf(
+        TodoView.LIST to R.string.todo_view_list,
+        TodoView.TIMELINE to R.string.todo_view_timeline,
+        TodoView.CALENDAR to R.string.todo_view_calendar,
+        TodoView.QUADRANT to R.string.todo_view_quadrant,
+    )
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, titleRes) ->
+            val selected = view == value
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (selected) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.surfaceContainer,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.55f)
+                        else MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(10.dp),
+                    )
+                    .clickable { onViewChange(value) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = if (selected) MiuixTheme.colorScheme.onPrimary
+                    else MiuixTheme.colorScheme.onSurfaceSecondary,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoSidebarSearchRow(
+    searchField: TextFieldState,
+    onAdd: () -> Unit,
+    onFilterClick: () -> Unit,
+    showAdd: Boolean = true,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (showAdd) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    .clickable(onClick = onAdd),
+                contentAlignment = Alignment.Center,
+            ) {
+                MiuixSymbolIcon(
+                    MiuixIcons.Symbol.Add.at(SymbolWeights.Normal),
+                    contentDescription = stringResource(R.string.todo_new),
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            MiuixLabeledTextField(
+                state = searchField,
+                label = stringResource(R.string.todo_search_hint),
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clickable(onClick = onFilterClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Filter.at(SymbolWeights.Normal),
+                            contentDescription = stringResource(R.string.todo_filter),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodoSidebarBottomControls(
+    modifier: Modifier = Modifier,
+    items: List<TodoItem>,
+    tags: List<TodoTag>,
+    selectedTagId: String?,
+    onSelectTag: (String?) -> Unit,
+    onManageTags: () -> Unit,
+    searchField: TextFieldState,
+    onAdd: () -> Unit,
+    onFilterClick: () -> Unit,
+    bottomBackgroundAlpha: Float,
+    bottomBlurRadiusDp: Float,
+    imeInset: Dp,
+    hazeState: HazeState,
+) {
+    val bottomShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val requestedAlpha = bottomBackgroundAlpha.coerceIn(0f, 1f)
+    // 开启模糊时给底色留出透光率，否则 100% 底色会完全遮住毛玻璃。
+    val effectiveBottomAlpha = if (bottomBlurRadiusDp > 0f) {
+        requestedAlpha.coerceAtMost(0.55f)
+    } else {
+        requestedAlpha
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .zIndex(1f)
+            .clip(bottomShape),
+    ) {
+        if (bottomBlurRadiusDp > 0f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .hazeEffect(
+                        state = hazeState,
+                        style = HazeDefaults.style(
+                            backgroundColor = MiuixTheme.colorScheme.surface,
+                            tint = HazeTint(
+                                MiuixTheme.colorScheme.surfaceContainer.copy(
+                                    alpha = effectiveBottomAlpha,
+                                ),
+                            ),
+                            blurRadius = bottomBlurRadiusDp.dp,
+                            noiseFactor = 0f,
+                        ),
+                    ),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        MiuixTheme.colorScheme.surface.copy(alpha = effectiveBottomAlpha),
+                        bottomShape,
+                    ),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 8.dp + imeInset),
+        ) {
+            TodoTagsRow(
+                items = items,
+                tags = tags,
+                selectedTagId = selectedTagId,
+                onSelectTag = onSelectTag,
+                onManageTags = onManageTags,
+                wrap = true,
+            )
+            TodoSidebarSearchRow(
+                searchField = searchField,
+                onAdd = onAdd,
+                onFilterClick = onFilterClick,
+            )
+        }
+    }
+}
+
+@Composable
 private fun TodoManageSheet(
     show: Boolean,
     sort: TodoSort,
@@ -2488,6 +2776,7 @@ private fun TodoQuadrantView(
     onAdd: (TodoPriority) -> Unit,
     onToggle: (TodoItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
     val labels = mapOf(
         TodoPriority.URGENT_IMPORTANT to stringResource(R.string.todo_quadrant_now),
@@ -2511,17 +2800,23 @@ private fun TodoQuadrantView(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        priorities.chunked(2).forEach { row ->
+        val rows = if (vertical) priorities.chunked(1) else priorities.chunked(2)
+        rows.forEach { row ->
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (vertical) Modifier else Modifier.height(IntrinsicSize.Min)),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row.forEach { priority ->
                     val list = items.filter { it.priority == priority }
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight().heightIn(min = 144.dp)
+                        modifier = (if (vertical) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.weight(1f).fillMaxHeight()
+                        })
+                            .heightIn(min = 144.dp)
                             .background(
                                 if (LocalTodoPriorityColors.current.enabled) {
                                     priorityColor(priority).copy(alpha = 0.07f)

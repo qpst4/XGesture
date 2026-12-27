@@ -15,6 +15,34 @@ object TodoStore {
     private const val KEY_TAGS = "tags"
     private const val KEY_SLOTS = "slots"
     private const val KEY_IME_TRAY_HEIGHT_DP = "ime_tray_height_dp"
+    private const val KEY_SIDEBAR_DEFAULTS_APPLIED = "pref_sidebar_defaults_v2"
+
+    private const val DEFAULT_SIDEBAR_WIDTH = 69f
+    private const val DEFAULT_SIDEBAR_BG_ARGB = 0x1FFFFFFF
+    private const val DEFAULT_SIDEBAR_TOP_DP = 65
+    private const val DEFAULT_SIDEBAR_BOTTOM_DP = 40
+    private const val DEFAULT_SIDEBAR_BLUR_RADIUS = 24f
+    private const val DEFAULT_SIDEBAR_BOTTOM_ALPHA = 0.11f
+    private const val DEFAULT_SIDEBAR_BOTTOM_BLUR = 41f
+
+    /** 一次性把新的侧边栏默认参数写入旧用户偏好；之后仍由用户自由修改。 */
+    private fun ensureSidebarDefaults(p: android.content.SharedPreferences) {
+        if (p.getBoolean(KEY_SIDEBAR_DEFAULTS_APPLIED, false)) return
+        p.edit()
+            .putFloat("pref_sidebar_width_percent", DEFAULT_SIDEBAR_WIDTH)
+            .putInt("pref_sidebar_bg_argb", DEFAULT_SIDEBAR_BG_ARGB)
+            .putBoolean("pref_sidebar_bg_follow_system", true)
+            .putBoolean("pref_sidebar_tags_search_bottom", true)
+            .putInt("pref_sidebar_top_inset_dp", DEFAULT_SIDEBAR_TOP_DP)
+            .putInt("pref_sidebar_bottom_inset_dp", DEFAULT_SIDEBAR_BOTTOM_DP)
+            .putBoolean("pref_sidebar_blur_enabled", true)
+            .putString("pref_sidebar_blur_scope", TodoSidebarBlurScope.SIDEBAR.name)
+            .putFloat("pref_sidebar_blur_radius_dp", DEFAULT_SIDEBAR_BLUR_RADIUS)
+            .putFloat("pref_sidebar_bottom_bg_alpha", DEFAULT_SIDEBAR_BOTTOM_ALPHA)
+            .putFloat("pref_sidebar_bottom_blur_radius_dp", DEFAULT_SIDEBAR_BOTTOM_BLUR)
+            .putBoolean(KEY_SIDEBAR_DEFAULTS_APPLIED, true)
+            .apply()
+    }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -145,6 +173,7 @@ object TodoStore {
 
 
     fun loadPreferences(context: Context): TodoPreferences = prefs(context).let { p ->
+        ensureSidebarDefaults(p)
         val share = runCatching {
             TodoShareMode.valueOf(p.getString("pref_share_mode", TodoShareMode.EDIT.name) ?: TodoShareMode.EDIT.name)
         }.getOrDefault(TodoShareMode.EDIT)
@@ -169,6 +198,30 @@ object TodoStore {
             filter = runCatching { TodoFilter.valueOf(p.getString("pref_filter", TodoFilter.ALL.name) ?: TodoFilter.ALL.name) }
                 .getOrDefault(TodoFilter.ALL),
             calendarShowLunar = p.getBoolean("pref_calendar_show_lunar", false),
+            calendarWeekMode = p.getBoolean("pref_calendar_week_mode", false),
+            sidebarWidthPercent = p.getFloat("pref_sidebar_width_percent", DEFAULT_SIDEBAR_WIDTH)
+                .coerceIn(40f, 96f),
+            sidebarBackgroundArgb = p.getInt("pref_sidebar_bg_argb", DEFAULT_SIDEBAR_BG_ARGB),
+            sidebarBackgroundFollowSystem = p.getBoolean(
+                "pref_sidebar_bg_follow_system",
+                true,
+            ),
+            sidebarTagsSearchAtBottom = p.getBoolean("pref_sidebar_tags_search_bottom", true),
+            sidebarTopInsetDp = p.getInt("pref_sidebar_top_inset_dp", DEFAULT_SIDEBAR_TOP_DP).coerceIn(0, 160),
+            sidebarBottomInsetDp = p.getInt("pref_sidebar_bottom_inset_dp", DEFAULT_SIDEBAR_BOTTOM_DP).coerceIn(0, 160),
+            sidebarBlurEnabled = p.getBoolean("pref_sidebar_blur_enabled", true),
+            sidebarBlurScope = runCatching {
+                TodoSidebarBlurScope.valueOf(
+                    p.getString("pref_sidebar_blur_scope", TodoSidebarBlurScope.SIDEBAR.name)
+                        ?: TodoSidebarBlurScope.SIDEBAR.name,
+                )
+            }.getOrDefault(TodoSidebarBlurScope.SIDEBAR),
+            sidebarBlurRadiusDp = p.getFloat("pref_sidebar_blur_radius_dp", DEFAULT_SIDEBAR_BLUR_RADIUS)
+                .coerceIn(1f, 64f),
+            sidebarBottomBackgroundAlpha = p.getFloat("pref_sidebar_bottom_bg_alpha", DEFAULT_SIDEBAR_BOTTOM_ALPHA)
+                .coerceIn(0f, 1f),
+            sidebarBottomBlurRadiusDp = p.getFloat("pref_sidebar_bottom_blur_radius_dp", DEFAULT_SIDEBAR_BOTTOM_BLUR)
+                .coerceIn(0f, 64f),
         )
     }
 
@@ -189,6 +242,18 @@ object TodoStore {
             .putString("pref_sort", value.sort.name)
             .putString("pref_filter", value.filter.name)
             .putBoolean("pref_calendar_show_lunar", value.calendarShowLunar)
+            .putBoolean("pref_calendar_week_mode", value.calendarWeekMode)
+            .putFloat("pref_sidebar_width_percent", value.sidebarWidthPercent)
+            .putInt("pref_sidebar_bg_argb", value.sidebarBackgroundArgb)
+            .putBoolean("pref_sidebar_bg_follow_system", value.sidebarBackgroundFollowSystem)
+            .putBoolean("pref_sidebar_tags_search_bottom", value.sidebarTagsSearchAtBottom)
+            .putInt("pref_sidebar_top_inset_dp", value.sidebarTopInsetDp)
+            .putInt("pref_sidebar_bottom_inset_dp", value.sidebarBottomInsetDp)
+            .putBoolean("pref_sidebar_blur_enabled", value.sidebarBlurEnabled)
+            .putString("pref_sidebar_blur_scope", value.sidebarBlurScope.name)
+            .putFloat("pref_sidebar_blur_radius_dp", value.sidebarBlurRadiusDp)
+            .putFloat("pref_sidebar_bottom_bg_alpha", value.sidebarBottomBackgroundAlpha)
+            .putFloat("pref_sidebar_bottom_blur_radius_dp", value.sidebarBottomBlurRadiusDp)
             .apply()
     }
 

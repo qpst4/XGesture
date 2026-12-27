@@ -254,6 +254,7 @@ internal object SettingsSearchIndex {
         page(R.string.todo_preferences_title, MainBottomNavDestination.Extension, AppNavKey.TodoPreferences)
         page(R.string.todo_notification_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoNotificationSettings)
         page(R.string.todo_recognition_title, MainBottomNavDestination.Extension, AppNavKey.TodoRecognitionSettings)
+        page(R.string.todo_sidebar_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoSidebarSettings)
 
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)
         page(R.string.external_invocation_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionExternalInvocations)
