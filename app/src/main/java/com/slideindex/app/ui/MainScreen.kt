@@ -296,64 +296,6 @@ fun MainScreen(
             },
         )
 
-        settingsLazySmallTitle(key = "ai_service_section", title = aiServiceSectionTitle)
-        groupedCardItems(
-            keyPrefix = "main_ai_service",
-            items = buildList {
-                add(
-                    settingsCardItem("ai-service-models") {
-                        SettingsCardScopeContent {
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    MiuixSymbolIcon(
-                                        icon = MiuixIcons.Symbol.Settings.at(305f),
-                                        contentDescription = label,
-                                    )
-                                },
-                                title = aiModelsTitle,
-                                subtitle = aiModelsSubtitle,
-                                onClick = onOpenAiServiceModels,
-                            )
-                        }
-                    },
-                )
-                add(
-                    settingsCardItem("ai-service-recognition") {
-                        SettingsCardScopeContent {
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    MiuixSymbolIcon(
-                                        icon = MiuixIcons.Symbol.Image.at(305f),
-                                        contentDescription = label,
-                                    )
-                                },
-                                title = aiRecognitionTitle,
-                                subtitle = aiRecognitionSubtitle,
-                                onClick = onOpenAiRecognition,
-                            )
-                        }
-                    },
-                )
-                add(
-                    settingsCardItem("ai-service-ocr-rules") {
-                        SettingsCardScopeContent {
-                            SettingNavigationRow(
-                                icon = { label ->
-                                    MiuixSymbolIcon(
-                                        icon = MiuixIcons.Symbol.File.at(305f),
-                                        contentDescription = label,
-                                    )
-                                },
-                                title = aiOcrRulesTitle,
-                                subtitle = aiOcrRulesSubtitle,
-                                onClick = onOpenAiOcrRules,
-                            )
-                        }
-                    },
-                )
-            },
-        )
-
         settingsLazySmallTitle(key = "gestures_section", title = gesturesSectionTitle)
         groupedCardItems(
             keyPrefix = "main_gestures",

@@ -299,14 +299,12 @@ fun TodoSidebarSettingsScreen(onBack: () -> Unit) {
         )
     }
 
-    if (showColorPicker) {
-        AnimationStyleColorPickerDialog(
-            show = true,
-            initialColor = prefs.sidebarBackgroundArgb,
-            onDismissRequest = { showColorPicker = false },
-            onColorPicked = { argb ->
-                update(prefs.copy(sidebarBackgroundArgb = argb))
-            },
-        )
-    }
+    AnimationStyleColorPickerDialog(
+        show = showColorPicker,
+        initialColor = prefs.sidebarBackgroundArgb,
+        onDismissRequest = { showColorPicker = false },
+        onColorPicked = { argb ->
+            update(prefs.copy(sidebarBackgroundArgb = argb))
+        },
+    )
 }

@@ -108,6 +108,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
             onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenTodoReminders = { ctx.navigate(AppNavKey.TodoReminders) },
+  onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onOpenDiagnosticLogs = { ctx.navigate(AppNavKey.ExtensionDiagnosticLogs) },

@@ -501,7 +501,8 @@ sealed interface AppNavKey : NavKey {
 @Serializable data object ExtensionCompositePresets : AppNavKey
 
 /** 「AI 服务」模型连接列表。 */
-@Serializable data object AiServiceModels : AppNavKey
+    @Serializable data object AiServiceHub : AppNavKey
+    @Serializable data object AiServiceModels : AppNavKey
 
 /** 「AI 服务」连接编辑；null 表示新建。 */
 @Serializable data class AiServiceConnectionEdit(val connectionId: String? = null) : AppNavKey

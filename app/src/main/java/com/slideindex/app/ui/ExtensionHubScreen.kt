@@ -57,6 +57,7 @@ fun ExtensionHubScreen(
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
     onOpenLinkDispatch: () -> Unit = {},
+    onOpenAiService: () -> Unit = {},
     onOpenAbout: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -121,6 +122,18 @@ fun ExtensionHubScreen(
         groupedCardItems(
             keyPrefix = "extension_tools",
             items = buildList {
+                add(
+                    settingsCardScopeItem("ai-service") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
+                            title = stringResource(R.string.ai_service_section_title),
+                            subtitle = stringResource(R.string.ai_service_models_title) + " · " +
+                                stringResource(R.string.ai_service_recognition_title) + " · " +
+                                stringResource(R.string.ai_service_ocr_rules_title),
+                            onClick = onOpenAiService,
+                        )
+                    },
+                )
                 add(
                     settingsCardScopeItem("drag-drop-flow") {
                         val flowSub = if (settings.dragDropFlowEnabled) {
