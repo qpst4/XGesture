@@ -177,15 +177,32 @@ fun TodoSidebarSettingsScreen(onBack: () -> Unit) {
                     },
                 )
                 add(
+                    settingsCardScopeItem("background-follow-system") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.todo_sidebar_background_follow_system_title),
+                            subtitle = stringResource(R.string.todo_sidebar_background_follow_system_summary),
+                            checked = prefs.sidebarBackgroundFollowSystem,
+                            enabled = true,
+                            onCheckedChange = { value ->
+                                update(prefs.copy(sidebarBackgroundFollowSystem = value))
+                            },
+                        )
+                    },
+                )
+                add(
                     settingsCardScopeItem("background") {
                         SettingLinkRow(
                             title = stringResource(R.string.todo_sidebar_background_title),
-                            subtitle = String.format(
-                                java.util.Locale.US,
-                                "#%08X",
-                                prefs.sidebarBackgroundArgb,
-                            ),
-                            enabled = true,
+                            subtitle = if (prefs.sidebarBackgroundFollowSystem) {
+                                stringResource(R.string.todo_sidebar_background_follow_system_active)
+                            } else {
+                                String.format(
+                                    java.util.Locale.US,
+                                    "#%08X",
+                                    prefs.sidebarBackgroundArgb,
+                                )
+                            },
+                            enabled = !prefs.sidebarBackgroundFollowSystem,
                             onClick = { showColorPicker = true },
                         )
                     },

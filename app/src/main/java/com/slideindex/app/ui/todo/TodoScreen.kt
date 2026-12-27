@@ -85,6 +85,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
@@ -1198,11 +1199,18 @@ fun TodoScreen(
     }
     if (sidebarControlsAtBottom) {
         val bottomShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-        val bottomAlpha = sidebarBottomBackgroundAlpha.coerceIn(0f, 1f)
+        val requestedAlpha = sidebarBottomBackgroundAlpha.coerceIn(0f, 1f)
+        // 开启模糊时给底色留出透光率，否则 100% 底色会完全遮住毛玻璃。
+        val effectiveBottomAlpha = if (sidebarBottomBlurRadiusDp > 0f) {
+            requestedAlpha.coerceAtMost(0.55f)
+        } else {
+            requestedAlpha
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .zIndex(1f)
                 .clip(bottomShape),
         ) {
             if (sidebarBottomBlurRadiusDp > 0f) {
@@ -1212,9 +1220,11 @@ fun TodoScreen(
                         .hazeEffect(
                             state = bottomHazeState,
                             style = HazeDefaults.style(
-                                backgroundColor = Color.Transparent,
+                                backgroundColor = MiuixTheme.colorScheme.surface,
                                 tint = HazeTint(
-                                    MiuixTheme.colorScheme.surface.copy(alpha = bottomAlpha),
+                                    MiuixTheme.colorScheme.surfaceContainer.copy(
+                                        alpha = effectiveBottomAlpha,
+                                    ),
                                 ),
                                 blurRadius = sidebarBottomBlurRadiusDp.dp,
                                 noiseFactor = 0f,
@@ -1226,7 +1236,7 @@ fun TodoScreen(
                     modifier = Modifier
                         .matchParentSize()
                         .background(
-                            MiuixTheme.colorScheme.surface.copy(alpha = bottomAlpha),
+                            MiuixTheme.colorScheme.surface.copy(alpha = effectiveBottomAlpha),
                             bottomShape,
                         ),
                 )

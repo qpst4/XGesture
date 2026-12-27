@@ -305,4 +305,7 @@ New line for notes...</string>
     <string name="todo_sidebar_bottom_bg_alpha_summary">0% شفاف، 100% معتم</string>
     <string name="todo_sidebar_bottom_blur_title">قوة تمويه منطقة الوسوم والبحث</string>
     <string name="todo_sidebar_bottom_blur_summary">تتحكم في التمويه خلف المنطقة السفلية الثابتة؛ 0 يعطله</string>
+    <string name="todo_sidebar_background_follow_system_title">متابعة سمة النظام</string>
+    <string name="todo_sidebar_background_follow_system_summary">في السمة الداكنة خلفية سوداء، وفي الفاتحة بيضاء</string>
+    <string name="todo_sidebar_background_follow_system_active">متابعة سمة النظام (داكن أسود / فاتح أبيض)</string>
 </resources>

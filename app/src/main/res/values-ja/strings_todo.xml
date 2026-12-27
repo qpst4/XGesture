@@ -305,4 +305,7 @@ New line for notes...</string>
     <string name="todo_sidebar_bottom_bg_alpha_summary">0% 透明、100% 不透明</string>
     <string name="todo_sidebar_bottom_blur_title">タグ・検索エリアのすりガラスぼかしの強さ</string>
     <string name="todo_sidebar_bottom_blur_summary">下部固定エリア背後のぼかしを調整します。0 で無効</string>
+    <string name="todo_sidebar_background_follow_system_title">システムテーマに追従</string>
+    <string name="todo_sidebar_background_follow_system_summary">ダークテーマは黒、ライトテーマは白を背景に使用</string>
+    <string name="todo_sidebar_background_follow_system_active">システムテーマに追従中（ダーク黒 / ライト白）</string>
 </resources>

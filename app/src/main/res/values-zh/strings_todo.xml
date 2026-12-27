@@ -305,4 +305,7 @@
     <string name="todo_sidebar_bottom_bg_alpha_summary">0% 完全透明，100% 不透明</string>
     <string name="todo_sidebar_bottom_blur_title">标签、搜索框区域毛玻璃模糊强度</string>
     <string name="todo_sidebar_bottom_blur_summary">控制底部固定区域背后的毛玻璃模糊，0 表示关闭</string>
+    <string name="todo_sidebar_background_follow_system_title">自适应系统主题</string>
+    <string name="todo_sidebar_background_follow_system_summary">深色主题使用黑色，亮色主题使用白色</string>
+    <string name="todo_sidebar_background_follow_system_active">跟随系统主题（深色黑色 / 亮色白色）</string>
 </resources>

@@ -2,6 +2,7 @@ package com.slideindex.app.ui.todo
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -64,6 +65,7 @@ import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.todo.TodoPreferences
 import com.slideindex.app.todo.TodoSidebarBlurScope
 import com.slideindex.app.todo.TodoStore
+import com.slideindex.app.todo.resolveSidebarBackgroundArgb
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import java.io.File
 import java.io.FileOutputStream
@@ -95,7 +97,12 @@ class TodoSidebarActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-        val prefs = TodoStore.loadPreferences(this)
+        val storedPrefs = TodoStore.loadPreferences(this)
+        val systemDark = (resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val prefs = storedPrefs.copy(
+            sidebarBackgroundArgb = storedPrefs.resolveSidebarBackgroundArgb(systemDark),
+        )
         panelOnlyWindow = intent.getBooleanExtra(EXTRA_PANEL_ONLY, false)
         if (panelOnlyWindow) {
             blurBackdrop = loadPanelBackdrop(intent.getStringExtra(EXTRA_BLUR_IMAGE_PATH), prefs)

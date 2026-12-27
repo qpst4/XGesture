@@ -610,6 +610,40 @@ object InjectTextQuickInputWindow {
      * 不清理输入框里其它位置/同名的触发词。
      */
     private fun clearTriggerThenRun(app: Context, entry: InjectTextEntry) {
+        // 纯文本条目：把“删触发词 + 写入注入内容”合并成一次 ACTION_SET_TEXT，
+        // 避免先改一次输入框、再异步注入一次造成的闪动和卡顿。
+        if (entry.type == InjectTextEntryType.TEXT) {
+            val replaced = runCatching {
+                val service = SlideIndexAccessibilityService.accessibilityInstance()
+                    ?: return@runCatching false
+                val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service)
+                    ?: return@runCatching false
+                val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+                    entry = entry,
+                    input = snapshot.text,
+                    cursor = snapshot.selectionStart,
+                ) ?: return@runCatching false
+                val expanded = InjectTextPlaceholders.expand(
+                    app,
+                    entry.content,
+                    match = match.text,
+                )
+                val remaining = snapshot.text.removeRange(match.start, match.end)
+                val combined = remaining.substring(0, match.start) +
+                    expanded + remaining.substring(match.start)
+                ClipboardPasteHelper.replaceFocusedEditableText(
+                    service = service,
+                    text = combined,
+                    cursorPosition = match.start + expanded.length,
+                )
+            }.getOrDefault(false)
+            if (replaced) {
+                val settings = InjectTextStore.loadPanelSettings(app)
+                if (!settings.keepOpenAfterInject) dismiss()
+                return
+            }
+        }
+
         var matchText = ""
         runCatching {
             val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return@runCatching

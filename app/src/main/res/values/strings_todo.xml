@@ -305,4 +305,7 @@ New line for notes...</string>
     <string name="todo_sidebar_bottom_bg_alpha_summary">0% transparent, 100% opaque</string>
     <string name="todo_sidebar_bottom_blur_title">Tag and search area blur strength</string>
     <string name="todo_sidebar_bottom_blur_summary">Controls the frosted-glass blur behind this fixed bottom area; 0 disables</string>
+    <string name="todo_sidebar_background_follow_system_title">Follow system theme</string>
+    <string name="todo_sidebar_background_follow_system_summary">Dark theme uses black, light theme uses white for the sidebar background</string>
+    <string name="todo_sidebar_background_follow_system_active">Following system theme (dark black / light white)</string>
 </resources>
