@@ -164,6 +164,9 @@ enum class SettingsBackupExternalStore(
     /** 「滑动调节音量」是否显示调节面板；`volume_adjust_panel`。 */
     VOLUME_ADJUST_PANEL("volume_adjust_panel", SettingsModule.GENERAL, "volume_adjust_panel"),
 
+    /** 「音量直连系统档位」开关；`volume_sync_algorithm`。 */
+    VOLUME_SYNC_ALGORITHM("volume_sync_algorithm", SettingsModule.GENERAL, "volume_sync_algorithm"),
+
     /** 快捷轮盘「显示上方提示」开关；`quick_wheel_hint`。 */
     QUICK_WHEEL_HINT("quick_wheel_hint", SettingsModule.QUICK_WHEEL, "quick_wheel_hint"),
 

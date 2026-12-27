@@ -49,6 +49,7 @@ import com.slideindex.app.util.BrightnessAdjustPanelStore
 import com.slideindex.app.util.BrightnessCurveStore
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.VolumeAdjustPanelStore
+import com.slideindex.app.util.VolumeSyncAlgorithmStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -118,6 +119,7 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.MOVE_SCREEN -> prefs(MoveScreenPrefs.PREFS_NAME)
         SettingsBackupExternalStore.BRIGHTNESS_ADJUST_PANEL -> prefs(BrightnessAdjustPanelStore.PREFS)
         SettingsBackupExternalStore.VOLUME_ADJUST_PANEL -> prefs(VolumeAdjustPanelStore.PREFS)
+        SettingsBackupExternalStore.VOLUME_SYNC_ALGORITHM -> prefs(VolumeSyncAlgorithmStore.PREFS)
         SettingsBackupExternalStore.QUICK_WHEEL_HINT -> prefs(QuickWheelHintPrefs.PREFS_NAME)
         SettingsBackupExternalStore.HOT_NEWS -> prefs(com.slideindex.app.widget.component.HotNewsPrefs.PREFS_NAME)
         SettingsBackupExternalStore.NOTIFICATION_CENTER ->
@@ -291,6 +293,8 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, BrightnessAdjustPanelStore.PREFS, raw)
             SettingsBackupExternalStore.VOLUME_ADJUST_PANEL ->
                 SharedPreferencesBackupCodec.import(context, VolumeAdjustPanelStore.PREFS, raw)
+            SettingsBackupExternalStore.VOLUME_SYNC_ALGORITHM ->
+                SharedPreferencesBackupCodec.import(context, VolumeSyncAlgorithmStore.PREFS, raw)
             SettingsBackupExternalStore.QUICK_WHEEL_HINT ->
                 SharedPreferencesBackupCodec.import(context, QuickWheelHintPrefs.PREFS_NAME, raw)
 

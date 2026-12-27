@@ -7388,4 +7388,6 @@ RAM</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
 <string name="gesture_action_todo_sidebar">شريط المهام الجانبي</string>
 <string name="gesture_action_todo_sidebar_desc">فتح قائمة المهام في لوحة جانبية</string>
+    <string name="volume_sync_algorithm_title">التحكم المباشر بمستوى الصوت</string>
+    <string name="volume_sync_algorithm_desc">عند التفعيل: يكتب مستوى الصوت الدقيق للنظام مباشرةً ويقرؤه للعرض، دون قائمة انتظار أو محاذاة للخطوات أو حركة. عند الإيقاف: يعود إلى السلوك الأصلي.</string>
 </resources>

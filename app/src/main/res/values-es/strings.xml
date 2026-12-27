@@ -7396,4 +7396,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
 <string name="gesture_action_todo_sidebar">Barra lateral de tareas</string>
 <string name="gesture_action_todo_sidebar_desc">Abrir la lista de tareas en un panel lateral</string>
+    <string name="volume_sync_algorithm_title">Control directo del nivel de volumen</string>
+    <string name="volume_sync_algorithm_desc">Activado: escribe el nivel exacto de volumen del sistema y lo lee para mostrarlo, sin cola, sin ajuste por pasos ni animación. Desactivado: vuelve al comportamiento original.</string>
 </resources>
