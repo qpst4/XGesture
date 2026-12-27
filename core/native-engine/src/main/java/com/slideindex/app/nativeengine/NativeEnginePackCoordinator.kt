@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -181,13 +183,26 @@ internal object NativeEnginePackExtractor {
             zipFile = zipFile,
             libTarget = repository.nativeLibDir(packId),
             assetsTarget = repository.assetsRoot(packId),
+            packId = packId,
         )
     }
 
     /** 纯文件实现（便于单测）：按 ABI 分流解压，最后把 native 库置为只读。 */
-    internal fun extractZip(zipFile: File, libTarget: File, assetsTarget: File) {
+    internal fun extractZip(
+        zipFile: File,
+        libTarget: File,
+        assetsTarget: File,
+        packId: String? = null,
+    ) {
         libTarget.mkdirs()
         assetsTarget.mkdirs()
+        if (isBzip2Tar(zipFile)) {
+            extractTarBzip2(zipFile, libTarget, assetsTarget, packId)
+            libTarget.listFiles()?.forEach { file ->
+                if (file.isFile) NativeEnginePackLoader.sealReadOnly(file)
+            }
+            return
+        }
 
         ZipFile(zipFile).use { zip ->
             zip.entries().asSequence().forEach { entry ->
@@ -218,6 +233,55 @@ internal object NativeEnginePackExtractor {
         // （判据见 NativeEnginePackLoader.sealReadOnly）。
         libTarget.listFiles()?.forEach { file ->
             if (file.isFile) NativeEnginePackLoader.sealReadOnly(file)
+        }
+    }
+
+    private fun isBzip2Tar(file: File): Boolean = runCatching {
+        file.inputStream().use { input ->
+            val magic = ByteArray(3)
+            input.read(magic) == 3 && magic[0] == 'B'.code.toByte() &&
+                magic[1] == 'Z'.code.toByte() && magic[2] == 'h'.code.toByte()
+        }
+    }.getOrDefault(false)
+
+    private fun extractTarBzip2(
+        archive: File,
+        libTarget: File,
+        assetsTarget: File,
+        packId: String?,
+    ) {
+        BZip2CompressorInputStream(archive.inputStream().buffered()).use { bz ->
+            TarArchiveInputStream(bz).use { tar ->
+                while (true) {
+                    val entry = tar.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    val normalized = entry.name.replace('\\', '/').trimStart('/')
+                    val baseName = normalized.substringAfterLast('/')
+                    val target: File? = if (packId == NativeEnginePackIds.STT) {
+                        when (baseName) {
+                            "model.int8.onnx" -> File(assetsTarget, "stt/model.int8.onnx")
+                            "tokens.txt" -> File(assetsTarget, "stt/tokens.txt")
+                            else -> null
+                        }
+                    } else {
+                        when {
+                            normalized.startsWith("lib/$ABI/") ->
+                                File(libTarget, normalized.removePrefix("lib/$ABI/"))
+                            normalized.startsWith("$ABI/") ->
+                                File(libTarget, normalized.removePrefix("$ABI/"))
+                            normalized.startsWith("assets/") ->
+                                File(assetsTarget, normalized.removePrefix("assets/"))
+                            normalized.endsWith(".so") ->
+                                File(libTarget, baseName)
+                            else -> File(assetsTarget, normalized)
+                        }
+                    }
+                    if (target == null) continue
+                    target.parentFile?.mkdirs()
+                    if (target.isFile && !target.canWrite()) target.setWritable(true)
+                    tar.copyTo(target.outputStream())
+                }
+            }
         }
     }
 

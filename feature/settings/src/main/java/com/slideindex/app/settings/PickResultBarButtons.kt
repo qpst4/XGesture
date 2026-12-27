@@ -40,6 +40,9 @@ enum class PickResultTextBarButton(val id: String) {
 
     /** 用其他应用处理（列出系统文本菜单里的 PROCESS_TEXT 入口）。 */
     PROCESS_TEXT("process_text"),
+
+    /** 待办：长按选择添加待办 / 置顶待办 / AI 待办。 */
+    TODO("todo"),
     ;
 
     companion object {
@@ -69,6 +72,9 @@ enum class PickResultImageBarButton(val id: String) {
 
     /** 暂存（保存到想法）。 */
     STASH("stash"),
+
+    /** 待办：长按选择添加待办 / 置顶待办 / AI 待办。 */
+    TODO("todo"),
     ;
 
     companion object {
@@ -96,6 +102,7 @@ object PickResultBarButtons {
         PickResultTextBarButton.STASH.id,
         PickResultTextBarButton.QR.id,
         PickResultTextBarButton.PROCESS_TEXT.id,
+        PickResultTextBarButton.TODO.id,
     )
 
     val defaultImageOrder: List<String> = listOf(
@@ -106,6 +113,7 @@ object PickResultBarButtons {
         PickResultImageBarButton.SHARE.id,
         PickResultImageBarButton.PIN.id,
         PickResultImageBarButton.STASH.id,
+        PickResultImageBarButton.TODO.id,
     )
 
     fun normalizeText(saved: List<String>): List<PickResultTextBarButton> =

@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -211,6 +214,11 @@ fun ActionDetailScreen(
             com.slideindex.app.widget.component.collage.PinCollagePrefs.closePinsOnExecute(context),
         )
     }
+    var pinCollageOpenPickerWhenEmpty by remember(context) {
+        mutableStateOf(
+            com.slideindex.app.widget.component.collage.PinCollagePrefs.openPickerWhenNoPins(context),
+        )
+    }
     // 输入法动作的配置：只在对应详情页查询，其它动作不白跑系统查询。
     val enabledInputMethods = remember(context, entry.type) {
         if (entry.type == GestureActionType.CYCLE_INPUT_METHOD ||
@@ -309,6 +317,10 @@ fun ActionDetailScreen(
 
     SettingsLazyScreenScaffold(
         title = label,
+        // Quick Todo opens its own transparent Activity which owns the IME.
+        modifier = if (entry.type == GestureActionType.QUICK_TODO) {
+            Modifier.consumeWindowInsets(WindowInsets.ime)
+        } else Modifier,
         onBack = onBack,
     ) {
         settingsLazySmallTitle(
@@ -1263,6 +1275,21 @@ fun ActionDetailScreen(
                                         pinCollageClosePins = value
                                         com.slideindex.app.widget.component.collage.PinCollagePrefs
                                             .setClosePinsOnExecute(context, value)
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("pin-collage-open-picker-when-empty") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.pin_collage_open_picker_when_empty_title),
+                                    subtitle = stringResource(R.string.pin_collage_open_picker_when_empty_summary),
+                                    checked = pinCollageOpenPickerWhenEmpty,
+                                    enabled = true,
+                                    onCheckedChange = { value ->
+                                        pinCollageOpenPickerWhenEmpty = value
+                                        com.slideindex.app.widget.component.collage.PinCollagePrefs
+                                            .setOpenPickerWhenNoPins(context, value)
                                     },
                                 )
                             },

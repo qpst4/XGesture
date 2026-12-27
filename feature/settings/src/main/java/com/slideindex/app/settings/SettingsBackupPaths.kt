@@ -19,6 +19,9 @@ internal object SettingsBackupPaths {
         "fv_slot_icons",
         // 链接分发规则的自定义头像。
         "link_rule_icons",
+        // 待办条目的图片、语音附件。
+        "todo_images",
+        "todo_audio",
     )
 
     val SENSITIVE_BACKUP_DIRS = listOf(

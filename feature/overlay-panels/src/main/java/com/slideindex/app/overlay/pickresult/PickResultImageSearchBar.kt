@@ -1007,6 +1007,7 @@ private fun PickResultImageIconBar(
             com.slideindex.app.settings.PickResultImageBarButton.SHARE -> true
             com.slideindex.app.settings.PickResultImageBarButton.PIN -> onPinToScreen != null
             com.slideindex.app.settings.PickResultImageBarButton.STASH -> onStash != null
+            com.slideindex.app.settings.PickResultImageBarButton.TODO -> true
         }
     }
 
@@ -1111,6 +1112,13 @@ private fun PickResultImageIconBar(
                             enabled = true,
                             onClick = { onStash?.invoke() },
                             contentDescription = stringResource(R.string.pick_result_stash),
+                            compact = useCompact,
+                        )
+
+                    com.slideindex.app.settings.PickResultImageBarButton.TODO ->
+                        PickResultTodoActionButton(
+                            source = PickResultTodoSource.IMAGE,
+                            enabled = true,
                             compact = useCompact,
                         )
                 }

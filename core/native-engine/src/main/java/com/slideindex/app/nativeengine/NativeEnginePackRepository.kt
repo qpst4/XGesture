@@ -61,9 +61,12 @@ class NativeEnginePackRepository @Inject constructor(
     fun isInstalled(packId: String): Boolean {
         val manifest = readManifest(packId) ?: return false
         val libDir = nativeLibDir(packId)
-        if (!libDir.isDirectory) return false
-        return libDir.listFiles()?.any { it.isFile && it.name.endsWith(".so") } == true &&
-            manifest.packId == packId
+        val hasLibrary = libDir.isDirectory &&
+            libDir.listFiles()?.any { it.isFile && it.name.endsWith(".so") } == true
+        val hasAssetFiles = assetsRoot(packId)
+            .listFiles()
+            ?.any { it.isFile || it.isDirectory } == true
+        return (hasLibrary || hasAssetFiles) && manifest.packId == packId
     }
 
     fun installedCatalogVersion(packId: String): Int? = readManifest(packId)?.catalogVersion

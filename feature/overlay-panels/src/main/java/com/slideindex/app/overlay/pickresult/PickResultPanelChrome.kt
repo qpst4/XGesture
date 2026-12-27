@@ -968,6 +968,7 @@ fun PickResultTextActionBar(
                     com.slideindex.app.settings.PickResultTextBarButton.QR -> onGenerateQr != null
                     com.slideindex.app.settings.PickResultTextBarButton.PROCESS_TEXT -> onProcessText != null
                     com.slideindex.app.settings.PickResultTextBarButton.SPEAK -> onSpeakToggle != null
+                    com.slideindex.app.settings.PickResultTextBarButton.TODO -> true
                 }
             }
 
@@ -1066,37 +1067,53 @@ fun PickResultTextActionBar(
                             actionEnabled = enabled,
                             onClick = { onSpeakToggle?.invoke() },
                         )
+
+                    com.slideindex.app.settings.PickResultTextBarButton.TODO ->
+                        PickResultTodoActionButton(
+                            source = PickResultTodoSource.TEXT,
+                            enabled = enabled,
+                        )
                 }
             }
 
-            val itemSize = 42.dp
-            val itemSpacing = 2.dp
-            val contentWidth = itemSize * visible.size +
-                itemSpacing * (visible.size - 1).coerceAtLeast(0)
-
+            val baseItemSize = 42.dp
+            val baseItemSpacing = 2.dp
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = bottomPadding, start = 2.dp, end = 2.dp),
             ) {
-                if (contentWidth <= maxWidth) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.CenterHorizontally),
-                    ) {
-                        visible.forEach { button -> BarButton(button) }
-                    }
+                val count = visible.size
+                val baseTotal = baseItemSize * count +
+                    baseItemSpacing * (count - 1).coerceAtLeast(0)
+                val scale = if (count > 0 && baseTotal > maxWidth) {
+                    (maxWidth.value / (baseItemSize.value * count)).coerceIn(0.62f, 1f)
                 } else {
-                    // 溢出（有链接时 9 颗）才横向滑动，平时看不出来。
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Start),
-                    ) {
-                        visible.forEach { button -> BarButton(button) }
+                    1f
+                }
+                val slotWidth = baseItemSize * scale
+                val spacing = if (scale < 1f) 0.dp else baseItemSpacing
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
+                ) {
+                    visible.forEach { button ->
+                        Box(
+                            modifier = Modifier
+                                .width(slotWidth)
+                                .height(baseItemSize),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                },
+                            ) {
+                                BarButton(button)
+                            }
+                        }
                     }
                 }
             }

@@ -243,6 +243,7 @@ object GestureActionCatalog {
         GestureActionType.ALIPAY_PAY_CODE,
         GestureActionType.VOICE_SEARCH,
         GestureActionType.VOICE_ASSISTANT,
+        GestureActionType.VOICE_TODO,
         GestureActionType.LAUNCH_ASSISTANT,
         GestureActionType.CIRCLE_TO_SEARCH,
         -> GestureActionCategory.Intelligence
@@ -263,6 +264,8 @@ object GestureActionCatalog {
         GestureActionType.FLOAT_COMPONENT,
         GestureActionType.OPEN_STASH_PANEL,
         GestureActionType.PIN_COLLAGE,
+        GestureActionType.QUICK_TODO,
+        GestureActionType.TODO_RECOGNIZE,
         GestureActionType.OPEN_CLIPBOARD_PANEL,
         GestureActionType.OPEN_CLIPBOARD_FLOAT,
         GestureActionType.FILE_BROWSER,
@@ -448,6 +451,7 @@ object GestureActionCatalog {
         GestureAction.SelectToSpeak,
         GestureAction.VoiceSearch,
         GestureAction.VoiceAssistant,
+        GestureAction.VoiceTodo,
         GestureAction.LaunchAssistant,
         GestureAction.CircleToSearch,
         // 「扫码与付款码」一族（系统 / 微信 / 支付宝）相邻，放在「截屏与识别」末尾。
@@ -464,6 +468,8 @@ object GestureActionCatalog {
         GestureAction.FloatComponent(),
         GestureAction.StashPanel,
         GestureAction.PinCollage,
+        GestureAction.QuickTodo,
+        GestureAction.TodoRecognize,
         GestureAction.FileBrowser,
         GestureAction.SearchPanel,
         GestureAction.VolumePanel,

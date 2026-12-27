@@ -24,6 +24,8 @@ object InjectTextPlaceholders {
     const val WEEKDAY = "weekday"
     const val TIMESTAMP = "timestamp"
     const val CLIPBOARD = "clipboard"
+    /** 快速输入触发时命中的触发词原文（正则匹配到的整段文本）。 */
+    const val MATCH = "match"
     const val YEAR = "yyyy"
     const val MONTH = "MM"
     const val DAY = "dd"
@@ -33,14 +35,22 @@ object InjectTextPlaceholders {
 
     /** 编辑框下方标签按钮的顺序。 */
     val KEYS: List<String> = listOf(
-        DATE, TIME, DATETIME, WEEKDAY, TIMESTAMP, CLIPBOARD,
+        DATE, TIME, DATETIME, WEEKDAY, TIMESTAMP, CLIPBOARD, MATCH,
         YEAR, MONTH, DAY, HOUR, MINUTE, SECOND,
     )
 
     fun token(key: String): String = "\${$key}"
 
-    /** 把 `content` 里的 `${key}` 换成当前值；[now] 只给单测注入固定时间用。 */
-    fun expand(context: Context, content: String, now: Date = Date()): String {
+    /**
+     * 把 `content` 里的 `${key}` 换成当前值；[now] 只给单测注入固定时间用；
+     * [match] 是快速输入触发词命中的原文（没有匹配上下文时为空串）。
+     */
+    fun expand(
+        context: Context,
+        content: String,
+        now: Date = Date(),
+        match: String = "",
+    ): String {
         if (content.isEmpty() || !content.contains("\${")) return content
         val locale = Locale.getDefault()
         val date = SimpleDateFormat("yyyy-MM-dd", locale).format(now)
@@ -69,6 +79,10 @@ object InjectTextPlaceholders {
         out = out.replace(token(SECOND), second)
         if (out.contains(token(CLIPBOARD))) {
             out = out.replace(token(CLIPBOARD), clipboardText(context))
+        }
+        // 最后替换 match：匹配原文里即使含 ${date} 这类字面量也不做二次展开。
+        if (out.contains(token(MATCH))) {
+            out = out.replace(token(MATCH), match)
         }
         return out
     }

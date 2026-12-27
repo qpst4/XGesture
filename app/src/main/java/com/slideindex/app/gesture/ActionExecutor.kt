@@ -2,6 +2,7 @@ package com.slideindex.app.gesture
 import com.slideindex.app.overlay.asGestureActionRunner
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -10,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.slideindex.app.R
 import com.slideindex.app.circle.CircleToSearchTrigger
 import com.slideindex.app.data.AppRepository
@@ -545,6 +547,56 @@ class ActionExecutor(
                         initialPageId = action.panelId,
                     )
                 }
+            GestureAction.TodoRecognize -> {
+                val mode = com.slideindex.app.todo.TodoStore.loadRecognitionMode(context)
+                CoroutineScope(Dispatchers.Main.immediate).launch {
+                    val result = com.slideindex.app.todo.TodoRecognitionRunner.run(context, mode)
+                    result.fold(
+                        onSuccess = { count ->
+                            android.widget.Toast.makeText(
+                                context,
+                                if (count > 0) {
+                                    context.getString(com.slideindex.app.R.string.todo_recognition_success, count)
+                                } else {
+                                    context.getString(com.slideindex.app.R.string.todo_recognition_none)
+                                },
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                        onFailure = { error ->
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(
+                                    com.slideindex.app.R.string.todo_recognition_failed,
+                                    error.message.orEmpty(),
+                                ),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                    )
+                }
+                true
+            }
+            GestureAction.QuickTodo -> {
+                val intent = Intent(
+                    context,
+                    com.slideindex.app.ui.todo.TodoQuickAddActivity::class.java,
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                true
+            }
+            GestureAction.VoiceTodo -> {
+                val intent = Intent(
+                    context,
+                    com.slideindex.app.ui.todo.TodoVoiceActivity::class.java,
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                true
+            }
             GestureAction.StashPanel -> {
                 val initialTab = com.slideindex.app.di.OverlayDependencyAccess
                     .overlayDependencies(context)
@@ -929,7 +981,41 @@ class ActionExecutor(
             GestureAction.PinCollage -> {
                 // 收集屏幕上所有钉图的图片（按钉图顺序），作为图片源打开拼图工具。
                 val pinned = com.slideindex.app.overlay.ScreenPinManager.collectPinnedImageBitmaps()
-                if (pinned.isEmpty()) {
+                if (pinned.isEmpty() && com.slideindex.app.widget.component.collage.PinCollagePrefs
+                        .openPickerWhenNoPins(context)
+                ) {
+                    // 没有钉图时直接进入系统图片选择器；选完再打开拼图工具。
+                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.suspendForExternalUi()
+                    com.slideindex.app.service.StashComposerImageTrampolineActivity.launch(context) { paths ->
+                        com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
+                        if (paths.isNotEmpty()) {
+                            CoroutineScope(Dispatchers.Default).launch {
+                                val picked = com.slideindex.app.widget.component.collage
+                                    .decodeCollageBitmaps(paths)
+                                if (picked.isNotEmpty()) {
+                                    withContext(Dispatchers.Main) {
+                                        com.slideindex.app.widget.component.ComponentFloatOverlayWindow.dismiss()
+                                        com.slideindex.app.widget.component.ComponentFloatOverlayWindow.show(
+                                            context = context,
+                                            componentType = com.slideindex.app.widget.component.BuiltinComponentCatalog.TYPE_PHOTO_COLLAGE,
+                                        ) {
+                                            com.slideindex.app.widget.component.collage.PhotoCollageCard(
+                                                initialImages = picked,
+                                                onHideHostForPicker = {
+                                                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.suspendForExternalUi()
+                                                },
+                                                onShowHostAfterPicker = {
+                                                    com.slideindex.app.widget.component.ComponentFloatOverlayWindow.resumeAfterExternalUi()
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    true
+                } else if (pinned.isEmpty()) {
                     android.widget.Toast.makeText(
                         context,
                         context.getString(R.string.pin_collage_no_pins),

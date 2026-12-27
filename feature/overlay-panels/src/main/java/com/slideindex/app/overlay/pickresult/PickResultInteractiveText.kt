@@ -40,6 +40,8 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Deselect
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Stop
@@ -135,6 +137,10 @@ fun PickResultInteractiveTextSection(
     showBackgroundOcrAction: Boolean = false,
     onBackgroundOcr: () -> Unit = {},
     onTextSourceChange: (PickResultTextSource) -> Unit = {},
+    /** 来源锁：true 时禁止自动切来源（OCR 完成不再自动切 OCR）；手动点芯片仍可切换。 */
+    sourceLocked: Boolean = false,
+    /** 锁按钮点击回调；null 时不显示锁（如翻译浮窗不提供锁定）。 */
+    onSourceLockToggle: (() -> Unit)? = null,
     showSourceChips: Boolean = true,
     /** 来源芯片外观：胶囊（默认）/ 极简（去底板与选中填充）。 */
     sourceChipStyle: com.slideindex.app.settings.PickResultSourceChipStyle =
@@ -678,6 +684,8 @@ fun PickResultInteractiveTextSection(
                         showEditingToolbar = showEditingToolbar,
                         sectionTitle = sectionTitle,
                         onSourceChange = onTextSourceChange,
+                        sourceLocked = sourceLocked,
+                        onSourceLockToggle = onSourceLockToggle,
                         onWordTapGranularityToggle = toggleWordTapGranularity,
                     onEditToggle = {
                             if (textMode == PickResultTextMode.EDIT) {
@@ -753,6 +761,8 @@ fun PickResultInteractiveTextSection(
                         showEditingToolbar = showEditingToolbar,
                         sectionTitle = sectionTitle,
                         onSourceChange = onTextSourceChange,
+                        sourceLocked = sourceLocked,
+                        onSourceLockToggle = onSourceLockToggle,
                         onEditToggle = {
                             if (textMode == PickResultTextMode.EDIT) {
                                 exitEditMode()
@@ -970,6 +980,10 @@ fun PickResultTextToolbar(
     showEditingToolbar: Boolean = true,
     sectionTitle: String? = null,
     onSourceChange: (PickResultTextSource) -> Unit,
+    /** 来源锁：true 时禁止自动切来源；手动点芯片仍可切换。 */
+    sourceLocked: Boolean = false,
+    /** 锁按钮点击回调；null 时不显示锁（如翻译浮窗不提供锁定）。 */
+    onSourceLockToggle: (() -> Unit)? = null,
     onEditToggle: () -> Unit,
     onWordSelectToggle: () -> Unit,
     /** 长按「点词」按钮切换点词粒度（分词 / 按字）。 */
@@ -1022,12 +1036,31 @@ fun PickResultTextToolbar(
                 Modifier.padding(horizontal = 4.dp)
             }
             Row(
-                modifier = Modifier
-                    .height(36.dp)
-                    .then(sourceRowChrome),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                // 锁：固定在「无障碍/OCR」来源芯片左侧；锁定后保留当前选中来源，手动点芯片仍可切换。
+                if (onSourceLockToggle != null && (showA11yChip || showOcrChip)) {
+                    PickResultTitleIcon(
+                        icon = if (sourceLocked) Icons.Rounded.Lock else Icons.Outlined.LockOpen,
+                        selected = sourceLocked,
+                        contentDescription = stringResource(
+                            if (sourceLocked) {
+                                R.string.float_ball_pick_source_unlock
+                            } else {
+                                R.string.float_ball_pick_source_lock
+                            },
+                        ),
+                        onClick = onSourceLockToggle,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .then(sourceRowChrome),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                 if (showA11yChip) {
                     PickResultSourceChip(
                         label = stringResource(R.string.float_ball_pick_source_a11y),
@@ -1063,6 +1096,7 @@ fun PickResultTextToolbar(
                             com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
                         onClick = { onSourceChange(PickResultTextSource.BARCODE) },
                     )
+                }
                 }
             }
         } else {

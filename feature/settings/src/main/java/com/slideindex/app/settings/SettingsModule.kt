@@ -248,6 +248,8 @@ object SettingsModuleRegistry {
         "clipboard" to SettingsModule.CLIPBOARD,
         "share_image_ocr_history" to SettingsModule.SEARCH,
         "link_rule_icons" to SettingsModule.LINK_DISPATCH,
+        "todo_images" to SettingsModule.GENERAL,
+        "todo_audio" to SettingsModule.GENERAL,
     )
 
     /** 仅供备份注册表守卫测试使用：所有“顶层目录 → 模块”的映射键。 */

@@ -292,6 +292,8 @@
     <string name="float_ball_text_not_found">No text recognized</string>
     <string name="float_ball_recognizing">Recognizing…</string>
     <string name="float_ball_pick_source_a11y">A11y</string>
+    <string name="float_ball_pick_source_lock">Lock current source</string>
+    <string name="float_ball_pick_source_unlock">Unlock and restore automatic source selection</string>
     <string name="float_ball_pick_source_ocr">OCR</string>
     <string name="float_ball_pick_source_barcode">Scan</string>
     <string name="float_ball_action_word_select">Word tap</string>
@@ -795,4 +797,8 @@
     <string name="ring_launcher_search_prev">上一个</string>
     <string name="ring_launcher_search_next">下一个</string>
     <string name="ring_launcher_search_model_missing">Handwriting model not downloaded — download it in Ring launcher settings</string>
+    <string name="pick_result_todo_add">Add to-do</string>
+    <string name="pick_result_todo_pin">Pin to-do</string>
+    <string name="pick_result_todo_ai">AI to-do</string>
+    <string name="float_ball_pick_bar_todo">To-do</string>
 </resources>

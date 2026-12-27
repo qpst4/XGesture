@@ -81,9 +81,32 @@ object PickResultTts {
 
     private fun speak(context: Context, text: String) {
         val tts = engine ?: return
-        val locale = tts.defaultVoice?.locale ?: Locale.getDefault()
-        val availability = tts.isLanguageAvailable(locale)
-        if (availability < TextToSpeech.LANG_AVAILABLE) {
+        val target = detectLocale(text)
+        // 不能直接拿 defaultVoice 的语言去判断：回退值可能是英文，中文文本就会误报
+        // “缺少语音包”。优先从系统已安装 voices 中找与文本语言一致的一份（本地语音优先），
+        // 找不到再让系统按目标语言/仅语言代码选择。
+        val voices = runCatching { tts.voices }.getOrNull().orEmpty()
+        val candidates = voices.filter {
+            it.locale.language.equals(target.language, ignoreCase = true)
+        }
+        val voice = candidates.firstOrNull {
+            !it.isNetworkConnectionRequired &&
+                it.locale.country.equals(target.country, ignoreCase = true)
+        } ?: candidates.firstOrNull { !it.isNetworkConnectionRequired }
+            ?: candidates.firstOrNull()
+
+        val selected = voice != null && runCatching { tts.setVoice(voice) }.getOrDefault(
+            TextToSpeech.ERROR,
+        ) == TextToSpeech.SUCCESS
+        val languageAvailable = selected ||
+            runCatching { tts.setLanguage(target) }.getOrDefault(
+                TextToSpeech.LANG_NOT_SUPPORTED,
+            ) >= TextToSpeech.LANG_AVAILABLE ||
+            (target.country.isNotEmpty() &&
+                runCatching { tts.setLanguage(Locale(target.language)) }.getOrDefault(
+                    TextToSpeech.LANG_NOT_SUPPORTED,
+                ) >= TextToSpeech.LANG_AVAILABLE)
+        if (!languageAvailable) {
             Toast.makeText(
                 context.applicationContext,
                 R.string.pick_result_tts_unavailable,
@@ -92,8 +115,19 @@ object PickResultTts {
             isSpeaking = false
             return
         }
-        tts.setLanguage(locale)
         isSpeaking = true
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pick-${System.nanoTime()}")
+    }
+
+    private fun detectLocale(text: String): Locale {
+        if (text.any { it in '\u4e00'..'\u9fff' }) return Locale.SIMPLIFIED_CHINESE
+        if (text.any { it in '\u3040'..'\u30ff' }) return Locale.JAPANESE
+        if (text.any { it in '\uac00'..'\ud7af' }) return Locale.KOREAN
+        if (text.any { it in '\u0400'..'\u04ff' }) return Locale("ru", "RU")
+        if (text.any { it in '\u0600'..'\u06ff' }) return Locale("ar", "SA")
+        if (text.any { it in '\u0590'..'\u05ff' }) return Locale("he", "IL")
+        if (text.any { it in '\u0e00'..'\u0e7f' }) return Locale("th", "TH")
+        if (text.any { it in '\u0900'..'\u097f' }) return Locale("hi", "IN")
+        return Locale.getDefault()
     }
 }

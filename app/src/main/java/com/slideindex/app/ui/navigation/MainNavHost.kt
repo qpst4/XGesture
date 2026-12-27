@@ -487,6 +487,18 @@ fun MainNavHost(
                 }
                 onNavRouteConsumed()
             }
+            MainActivity.NAV_ROUTE_TODO -> {
+                val extensionTab = MainBottomNavDestination.Extension.name
+                if (savedBottomNavTab != extensionTab) {
+                    savedBottomNavTab = extensionTab
+                }
+                if (extensionBackStack.lastOrNull() != AppNavKey.TodoReminders) {
+                    extensionBackStack.clear()
+                    extensionBackStack.add(AppNavKey.ExtensionHub)
+                    extensionBackStack.add(AppNavKey.TodoReminders)
+                }
+                onNavRouteConsumed()
+            }
         }
     }
 

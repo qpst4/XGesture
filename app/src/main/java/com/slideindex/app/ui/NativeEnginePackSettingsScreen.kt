@@ -235,6 +235,7 @@ private fun NativeEnginePackDownloadProgressCard(state: NativeEnginePackDownload
 private fun packTitle(packId: String): String = when (packId) {
     NativeEnginePackIds.OCR -> stringResource(R.string.native_engine_pack_ocr)
     NativeEnginePackIds.TRANSLATE -> stringResource(R.string.native_engine_pack_translate)
+    NativeEnginePackIds.STT -> stringResource(R.string.native_engine_pack_stt)
     else -> packId
 }
 

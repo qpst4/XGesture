@@ -56,6 +56,7 @@ class PickResultBarButtonsTest {
                 PickResultTextBarButton.STASH,
                 PickResultTextBarButton.QR,
                 PickResultTextBarButton.PROCESS_TEXT,
+                PickResultTextBarButton.TODO,
             ),
             PickResultBarButtons.normalizeText(saved),
         )
@@ -78,6 +79,7 @@ class PickResultBarButtonsTest {
                 PickResultImageBarButton.EDIT,
                 PickResultImageBarButton.PIN,
                 PickResultImageBarButton.STASH,
+                PickResultImageBarButton.TODO,
             ),
             PickResultBarButtons.normalizeImage(saved),
         )
@@ -99,6 +101,7 @@ class PickResultBarButtonsTest {
                 PickResultTextBarButton.STASH,
                 PickResultTextBarButton.QR,
                 PickResultTextBarButton.PROCESS_TEXT,
+                PickResultTextBarButton.TODO,
             ),
             PickResultBarButtons.normalizeText(saved),
         )

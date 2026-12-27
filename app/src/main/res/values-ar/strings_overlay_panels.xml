@@ -11,4 +11,6 @@
     <string name="smart_screenshot_freeform_hint">ارسم شكلًا مغلقًا بإصبع واحد</string>
     <string name="drag_drop_flow_need_media_permission">يلزم الوصول إلى مكتبة الصور لقراءة الصورة التي تم سحبها. امنح الإذن وستُعاد المحاولة تلقائيًا.</string>
     <string name="drag_drop_flow_action_convert_to_image">تحويل إلى صورة</string>
+    <string name="float_ball_pick_source_lock">قفل المصدر</string>
+    <string name="float_ball_pick_source_unlock">إلغاء قفل المصدر</string>
 </resources>

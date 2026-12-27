@@ -52,6 +52,7 @@ fun ExtensionHubScreen(
     onOpenIconTheme: () -> Unit = {},
     onOpenFreezer: () -> Unit = {},
     onOpenInjectText: () -> Unit = {},
+    onOpenTodoReminders: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
@@ -157,6 +158,16 @@ fun ExtensionHubScreen(
                             clipboardEntryCount = clipboardEntryCount,
                             outlinedLeadingIcons = true,
                             onClick = onOpenStashClipboard
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("todo-reminders") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Checklist", contentDescription = label) },
+                            title = stringResource(R.string.todo_title),
+                            subtitle = stringResource(R.string.todo_hub_subtitle),
+                            onClick = onOpenTodoReminders,
                         )
                     }
                 )
