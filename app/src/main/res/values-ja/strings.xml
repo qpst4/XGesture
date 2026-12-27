@@ -7383,4 +7383,6 @@
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
 <string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
 <string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
+    <string name="volume_sync_algorithm_title">音量レベル直接制御</string>
+    <string name="volume_sync_algorithm_desc">オン：システムの正確な音量レベルを直接書き込み、読み戻して表示します（キュー・段階補正・アニメーションなし）。オフ：元の動作に戻します。</string>
 </resources>

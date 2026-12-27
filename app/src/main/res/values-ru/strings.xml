@@ -7415,4 +7415,6 @@ RAM</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
 <string name="gesture_action_todo_sidebar">Боковая панель дел</string>
 <string name="gesture_action_todo_sidebar_desc">Открыть список дел в боковой панели</string>
+    <string name="volume_sync_algorithm_title">Прямое управление уровнем громкости</string>
+    <string name="volume_sync_algorithm_desc">Вкл.: записывает точный системный уровень громкости и считывает его для отображения — без очереди, привязки к шагам и анимации. Выкл.: возвращает исходное поведение.</string>
 </resources>
