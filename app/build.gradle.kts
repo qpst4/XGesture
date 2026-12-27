@@ -53,7 +53,13 @@ android {
         )
 
         ndk {
-            abiFilters += "arm64-v8a"
+            val requestedAbis = (findProperty("targetAbis") as String?)
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters.addAll(requestedAbis)
         }
     }
 
@@ -183,10 +189,22 @@ androidComponents {
     }
 }
 
-private val NATIVE_ENGINE_ABI = "arm64-v8a"
+private val nativeEngineAbis: List<String> = (findProperty("targetAbis") as String?)
+    ?.split(',')
+    ?.map { it.trim() }
+    ?.filter { it.isNotEmpty() }
+    ?.takeIf { it.isNotEmpty() }
+    ?: listOf("arm64-v8a", "armeabi-v7a")
+
+private val nativeEngineAbiTag: String = when (nativeEngineAbis) {
+    listOf("arm64-v8a") -> "arm64"
+    listOf("armeabi-v7a") -> "armeabi-v7a"
+    else -> "universal"
+}
 
 private data class NativeEnginePackSpec(
     val taskName: String,
+    val packId: String,
     val zipName: String,
     val libraries: List<String>,
 )
@@ -194,7 +212,8 @@ private data class NativeEnginePackSpec(
 private val nativeEnginePackSpecs = listOf(
     NativeEnginePackSpec(
         taskName = "packageOcrEnginePack",
-        zipName = "ocr-engine-arm64-v6.zip",
+        packId = "ocr-engine",
+        zipName = "ocr-engine-$nativeEngineAbiTag-v6.zip",
         libraries = listOf(
             "libonnxruntime.so",
             "libopencv_java5.so",
@@ -204,7 +223,8 @@ private val nativeEnginePackSpecs = listOf(
     ),
     NativeEnginePackSpec(
         taskName = "packageTranslateEnginePack",
-        zipName = "translate-engine-arm64-v1.zip",
+        packId = "translate-engine",
+        zipName = "translate-engine-$nativeEngineAbiTag-v1.zip",
         libraries = listOf(
             "libtranslate_jni.so",
             "liblanguage_id_l2c_jni.so",
@@ -213,7 +233,7 @@ private val nativeEnginePackSpecs = listOf(
 )
 
 val nativeEnginePacksDir = rootProject.layout.buildDirectory.dir("native-engine-packs")
-val nativeEnginePackLibDir = layout.buildDirectory.dir("native-engine-pack-libs/$NATIVE_ENGINE_ABI")
+val nativeEnginePackLibDir = layout.buildDirectory.dir("native-engine-pack-libs/$nativeEngineAbiTag")
 
 val nativeEnginePackArtifacts = configurations.create("nativeEnginePackArtifacts") {
     isCanBeResolved = true
@@ -250,23 +270,26 @@ abstract class CollectNativeEnginePackLibsTask : DefaultTask() {
     abstract val outputDirectory: DirectoryProperty
 
     @get:Input
-    abstract val nativeEngineAbi: Property<String>
+    abstract val nativeEngineAbis: org.gradle.api.provider.ListProperty<String>
 
     @TaskAction
     fun collect() {
-        val abi = nativeEngineAbi.get()
+        val abis = nativeEngineAbis.get()
         val destination = outputDirectory.get().asFile.apply {
+            deleteRecursively()
             mkdirs()
-            listFiles()?.forEach { it.delete() }
         }
         artifactFiles.files.forEach { artifact ->
             if (artifact.extension.equals("aar", ignoreCase = true)) {
-                extractArm64LibsFromAar(artifact, abi, destination)
+                abis.forEach { abi ->
+                    val abiDir = destination.resolve(abi).apply { mkdirs() }
+                    extractAbiLibsFromAar(artifact, abi, abiDir)
+                }
             }
         }
     }
 
-    private fun extractArm64LibsFromAar(aar: File, abi: String, destination: File) {
+    private fun extractAbiLibsFromAar(aar: File, abi: String, destination: File) {
         val jniPrefix = "jni/$abi/"
         ZipFile(aar).use { zip ->
             zip.entries().asSequence()
@@ -281,12 +304,14 @@ abstract class CollectNativeEnginePackLibsTask : DefaultTask() {
     }
 }
 
+val configuredNativeEngineAbis = nativeEngineAbis
+
 tasks.register<CollectNativeEnginePackLibsTask>("collectNativeEnginePackLibs") {
     group = "build"
-    description = "Extract arm64 native libraries from dependency AARs for engine packs."
+    description = "Extract native libraries for configured ABIs from dependency AARs for engine packs."
     artifactFiles.from(nativeEnginePackArtifactFiles)
     outputDirectory.set(nativeEnginePackLibDir)
-    nativeEngineAbi.set(NATIVE_ENGINE_ABI)
+    nativeEngineAbis.set(configuredNativeEngineAbis)
 }
 
 val packTasks = nativeEnginePackSpecs.map { spec ->
@@ -296,9 +321,11 @@ val packTasks = nativeEnginePackSpecs.map { spec ->
         dependsOn("collectNativeEnginePackLibs")
         archiveFileName.set(spec.zipName)
         destinationDirectory.set(nativeEnginePacksDir)
-        from(nativeEnginePackLibDir) {
-            include(spec.libraries)
-            into("lib/$NATIVE_ENGINE_ABI")
+        nativeEngineAbis.forEach { abi ->
+            from(nativeEnginePackLibDir.map { it.dir(abi) }) {
+                include(spec.libraries)
+                into("lib/$abi")
+            }
         }
     }
 }
@@ -319,42 +346,19 @@ tasks.register("copyBundledNativeEnginePacks") {
     dependsOn("packageNativeEnginePacks")
     val packsDirProvider = nativeEnginePacksDir
     val outputDirProvider = bundledNativeEngineGeneratedAssets
+    val specs = nativeEnginePackSpecs
     outputs.dir(outputDirProvider)
     doLast {
-        val expectedPackIds = listOf("ocr-engine", "translate-engine")
-        val zipPattern = Regex("""^(.+)-arm64-v(\d+)\.zip$""")
         val packsDir = packsDirProvider.get().asFile
-        val zips = if (!packsDir.isDirectory) {
-            emptyList()
-        } else {
-            packsDir.listFiles()
-                .orEmpty()
-                .asSequence()
-                .filter { it.isFile }
-                .mapNotNull { file ->
-                    val match = zipPattern.matchEntire(file.name) ?: return@mapNotNull null
-                    Triple(match.groupValues[1], match.groupValues[2].toInt(), file)
-                }
-                .groupBy { it.first }
-                .map { (_, versions) -> versions.maxBy { it.second }.third }
-                .sortedBy { it.name }
-                .toList()
-        }
-        if (zips.isEmpty()) {
-            error("No native engine pack zips found in ${packsDir.absolutePath}")
-        }
-        val missing = expectedPackIds.filter { packId ->
-            zips.none { it.name.startsWith("$packId-arm64-v") }
-        }
+        val missing = specs.filter { spec -> !packsDir.resolve(spec.zipName).isFile }
         if (missing.isNotEmpty()) {
-            error("Missing native engine packs: $missing (in ${packsDir.absolutePath})")
+            error("Missing native engine packs: ${missing.map { it.zipName }} (in ${packsDir.absolutePath})")
         }
         val assetDir = outputDirProvider.get().asFile.resolve("bundled-native-engine")
         assetDir.mkdirs()
         assetDir.listFiles()?.forEach { it.delete() }
-        zips.forEach { zip ->
-            val packId = zip.name.substringBefore("-arm64-v")
-            zip.copyTo(assetDir.resolve("$packId.zip"), overwrite = true)
+        specs.forEach { spec ->
+            packsDir.resolve(spec.zipName).copyTo(assetDir.resolve("${spec.packId}.zip"), overwrite = true)
         }
     }
 }

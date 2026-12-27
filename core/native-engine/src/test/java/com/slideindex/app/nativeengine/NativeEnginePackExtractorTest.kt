@@ -72,6 +72,40 @@ class NativeEnginePackExtractorTest {
         }
     }
 
+    @Test
+    fun `extractZip isolates target abi in multi-abi archive`() {
+        val root = createTempRoot()
+        try {
+            val zipFile = File(root, "multi-abi.zip")
+            writeZip(
+                zipFile,
+                linkedMapOf(
+                    "lib/arm64-v8a/libonnxruntime.so" to "arm64-bytes",
+                    "lib/armeabi-v7a/libonnxruntime.so" to "armv7-bytes",
+                    "arm64-v8a/libsample_jni.so" to "arm64-sample",
+                    "armeabi-v7a/libsample_jni.so" to "armv7-sample",
+                ),
+            )
+            val libDir = File(root, "pack/lib/armeabi-v7a")
+            val assetsDir = File(root, "pack/assets")
+
+            NativeEnginePackExtractor.extractZip(zipFile, libDir, assetsDir, abi = "armeabi-v7a")
+
+            assertTrue(File(libDir, "libonnxruntime.so").readText() == "armv7-bytes")
+            assertTrue(File(libDir, "libsample_jni.so").readText() == "armv7-sample")
+            assertFalse(File(libDir, "libonnxruntime.so").canWrite())
+        } finally {
+            root.makeWritableAndDelete()
+        }
+    }
+
+    @Test
+    fun `selectPreferredAbi picks arm64 when present and falls back to armeabi-v7a`() {
+        assertTrue(NativeEngineAbi.selectPreferredAbi(arrayOf("arm64-v8a", "armeabi-v7a")) == "arm64-v8a")
+        assertTrue(NativeEngineAbi.selectPreferredAbi(arrayOf("armeabi-v7a", "armeabi")) == "armeabi-v7a")
+        assertTrue(NativeEngineAbi.selectPreferredAbi(emptyArray()) == "arm64-v8a")
+    }
+
     private fun createTempRoot(): File {
         val root = File(System.getProperty("java.io.tmpdir"), "native-engine-pack-test-${System.nanoTime()}")
         assertTrue(root.mkdirs())
