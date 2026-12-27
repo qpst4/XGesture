@@ -55,6 +55,7 @@ class RingLauncherOverlayController(
     fun show(
         settings: AppSettings,
         fvSettings: FvRingLauncherSettings,
+        startingInEdit: Boolean,
         fvLinkAppearanceAxes: Boolean,
         fvLinkSlotAxes: Boolean,
         targets: List<HoneycombRuntimeTarget?>,
@@ -156,7 +157,7 @@ class RingLauncherOverlayController(
                     }
                 }
             }
-            next.beginSession(triggerHapticked)
+            next.beginSession(startingInEdit = startingInEdit, triggerHapticked = triggerHapticked)
             true
         } catch (_: Throwable) {
             view = null

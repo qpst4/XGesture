@@ -259,6 +259,7 @@ object RingLauncherOverlayWindow {
         val shown = overlayController.show(
             settings = settings,
             fvSettings = fvSettings,
+            startingInEdit = startingInEdit,
             fvLinkAppearanceAxes = settings.fvRingLauncherLinkAppearanceAxes,
             fvLinkSlotAxes = settings.fvRingLauncherLinkSlotAxes,
             targets = targets,

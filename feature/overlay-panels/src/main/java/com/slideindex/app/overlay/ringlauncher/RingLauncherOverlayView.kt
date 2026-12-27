@@ -645,12 +645,12 @@ class RingLauncherOverlayView(
 
     fun isPinned(): Boolean = panelPinned && sessionActive
 
-    fun beginSession(triggerHapticked: Boolean = false) {
+    fun beginSession(startingInEdit: Boolean, triggerHapticked: Boolean = false) {
         rebuildLayout()
         sessionActive = true
         panelPinned = false
-        val hasConfiguredSlots = fvSettings.configuredCount() > 0
-        sessionMode = if (!hasConfiguredSlots) SessionMode.EDIT else SessionMode.NORMAL
+        // 与窗口层的自动填充共用同一次判定，未保存槽位时也可能已有可启动的应用。
+        sessionMode = if (startingInEdit) SessionMode.EDIT else SessionMode.NORMAL
         resetAutoSelectTracking()
         highlightedSlot = if (sessionMode == SessionMode.NORMAL && autoSelectedSlot >= 0) {
             autoSelectedSlot
