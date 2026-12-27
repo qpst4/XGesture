@@ -287,7 +287,8 @@ class TodoSidebarActivity : ComponentActivity() {
                     TodoSidebarActivity::class.java
                 }
                 val intent = Intent(context, target).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    // 放进独立任务，避免复用主 App 的任务把 MainActivity 一并带到前台。
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                     if (path != null) putExtra(EXTRA_BLUR_IMAGE_PATH, path)
                 }
                 runCatching { context.startActivity(intent) }
