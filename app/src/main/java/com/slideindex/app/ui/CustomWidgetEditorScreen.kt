@@ -82,6 +82,7 @@ import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.widget.WidgetCanvasLayout
+import com.slideindex.app.widget.CustomWidgetReferenceGraph
 import com.slideindex.app.widget.WidgetPanelMutator
 import com.slideindex.app.widget.WidgetPopupHost
 import com.slideindex.app.widget.component.BuiltinComponentCatalog
@@ -212,6 +213,25 @@ fun CustomWidgetEditorScreen(
             },
             onPagesChanged = { updatedPages ->
                 val updated = updatedPages.firstOrNull() ?: return@launch
+                val source = latestConfig ?: return@launch
+                val candidate = source.withWidgetPanelPage(updated)
+                // 添加的组件可能指向当前微件自己，或沿其他自定义微件绕回自己。
+                // 这类数据一旦保存，下次渲染会无限嵌套 ComposeView（ANR）。
+                val stored = CustomWidgetCodec.decode(settings.customWidgetsJson).toMutableList()
+                val currentIndex = stored.indexOfFirst { it.id == candidate.id }
+                if (currentIndex >= 0) {
+                    stored[currentIndex] = candidate
+                } else {
+                    stored.add(candidate)
+                }
+                if (CustomWidgetReferenceGraph.hasCycleFrom(stored, candidate.id)) {
+                    Toast.makeText(
+                        context,
+                        resources.getString(R.string.custom_widget_cycle_detected),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@launch
+                }
                 latestUpdateConfig { it.withWidgetPanelPage(updated) }
             },
         )

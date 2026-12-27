@@ -532,7 +532,7 @@ class WidgetCardContainer(
       scalableFrame.bindWidget(hostView, item.appWidgetId, item.spanX, item.spanY)
       loadingPlaceholder.visibility = GONE
       hostEverBound = true
-    } else {
+    } else if (item.itemType == ITEM_TYPE_WIDGET) {
       // 单进程后宿主视图与编辑器同进程：调用方没传视图时自己取一次，
       // 否则编辑器永远停在占位卡（以前只有 :overlay 进程能创建宿主视图）。
       val selfHostView = runCatching {

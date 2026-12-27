@@ -7342,6 +7342,7 @@
     <string name="custom_widget_resize_warn_title">縮小の確認</string>
     <string name="custom_widget_resize_warn_message">グリッドを縮小すると範囲外の %1$d 件の項目が削除されます。続行しますか？</string>
     <string name="custom_widget_columns_exceed_panel">カスタムコンポーネントの列数 (%1$d) がパネルの列数 (%2$d) を超えています。列数を減らしてから追加してください。</string>
+    <string name="custom_widget_cycle_detected">循環参照が検出されました：カスタムウィジェットは直接または間接的に自分自身を含められません</string>
     <string name="custom_widget_resize_confirm">縮小</string>
     <string name="custom_widget_delete">コンポーネントを削除</string>
     <string name="custom_widget_delete_confirm">「%1$s」を削除しますか？</string>

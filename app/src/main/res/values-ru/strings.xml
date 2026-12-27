@@ -7374,6 +7374,7 @@ RAM</string>
     <string name="custom_widget_resize_warn_title">Подтвердить уменьшение</string>
     <string name="custom_widget_resize_warn_message">Уменьшение сетки удалит %1$d элемент(ов) за пределами границ. Продолжить?</string>
     <string name="custom_widget_columns_exceed_panel">Число столбцов компонента (%1$d) превышает число столбцов панели (%2$d). Уменьшите его перед добавлением.</string>
+    <string name="custom_widget_cycle_detected">Обнаружена циклическая ссылка: пользовательский виджет не может прямо или косвенно содержать сам себя</string>
     <string name="custom_widget_resize_confirm">Уменьшить</string>
     <string name="custom_widget_delete">Удалить компонент</string>
     <string name="custom_widget_delete_confirm">Удалить «%1$s»?</string>

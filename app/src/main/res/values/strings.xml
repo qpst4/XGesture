@@ -7356,6 +7356,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="custom_widget_resize_warn_title">Confirm shrink</string>
     <string name="custom_widget_resize_warn_message">Shrinking the grid will remove %1$d out-of-bounds item(s). Continue?</string>
     <string name="custom_widget_columns_exceed_panel">Custom widget columns (%1$d) exceed the panel columns (%2$d). Reduce its columns before adding.</string>
+    <string name="custom_widget_cycle_detected">Circular reference detected: a custom widget cannot contain itself directly or indirectly</string>
     <string name="custom_widget_resize_confirm">Shrink</string>
     <string name="custom_widget_delete">Delete component</string>
     <string name="custom_widget_delete_confirm">Delete "%1$s"?</string>

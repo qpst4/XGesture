@@ -7354,6 +7354,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="custom_widget_resize_warn_title">Confirmar reducción</string>
     <string name="custom_widget_resize_warn_message">Reducir la cuadrícula eliminará %1$d elemento(s) fuera de los límites. ¿Continuar?</string>
     <string name="custom_widget_columns_exceed_panel">Las columnas del componente (%1$d) superan las del panel (%2$d). Reduce sus columnas antes de añadirlo.</string>
+    <string name="custom_widget_cycle_detected">Se detectó una referencia circular: un widget personalizado no puede contenerse a sí mismo directa o indirectamente</string>
     <string name="custom_widget_resize_confirm">Reducir</string>
     <string name="custom_widget_delete">Eliminar componente</string>
     <string name="custom_widget_delete_confirm">¿Eliminar "%1$s"?</string>

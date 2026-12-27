@@ -7368,6 +7368,7 @@ RAM</string>
     <string name="custom_widget_resize_warn_title">确认缩小网格</string>
     <string name="custom_widget_resize_warn_message">缩小网格将移除 %1$d 个超出边界的条目，是否继续？</string>
     <string name="custom_widget_columns_exceed_panel">自定义组件列数（%1$d）超过当前面板列数（%2$d），请先调整列数后再添加</string>
+    <string name="custom_widget_cycle_detected">检测到循环引用：自定义微件不能直接或间接包含自己</string>
     <string name="custom_widget_resize_confirm">继续缩小</string>
     <string name="custom_widget_delete">删除组件</string>
     <string name="custom_widget_delete_confirm">确定要删除「%1$s」吗？</string>
