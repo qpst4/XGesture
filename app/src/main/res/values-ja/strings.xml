@@ -7381,4 +7381,6 @@
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Offline speech recognition engine</string>
+<string name="gesture_action_todo_sidebar">ToDo サイドバー</string>
+<string name="gesture_action_todo_sidebar_desc">ToDo リストをサイドパネルで開く</string>
 </resources>

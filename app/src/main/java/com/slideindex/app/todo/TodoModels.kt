@@ -6,6 +6,9 @@ enum class TodoRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, EVERY_3_DAYS }
 
 enum class TodoView { LIST, TIMELINE, CALENDAR, QUADRANT }
 
+/** 待办侧边栏毛玻璃的作用范围。 */
+enum class TodoSidebarBlurScope { SCREEN, SIDEBAR }
+
 enum class TodoSort { DEFAULT, REMINDER, MANUAL }
 
 enum class TodoFilter { ALL, DUE_TODAY, OVERDUE, WITH_REMINDER, WITH_IMAGE, UNCATEGORIZED }
@@ -46,6 +49,14 @@ data class TodoItem(
     /** 日历事件结束时间，用于过期后自动移除同步待办。 */
     val calendarEventEndEpochMs: Long? = null,
 )
+
+/** 侧边栏背景底色：跟随系统时按深浅色取黑/白，保留用户设置的透明度。 */
+fun TodoPreferences.resolveSidebarBackgroundArgb(systemDark: Boolean): Int {
+    if (!sidebarBackgroundFollowSystem) return sidebarBackgroundArgb
+    val alpha = (sidebarBackgroundArgb ushr 24) and 0xFF
+    val rgb = if (systemDark) 0x000000 else 0xFFFFFF
+    return (alpha shl 24) or rgb
+}
 
 enum class TodoSlotKind { RELATIVE, ABSOLUTE }
 
@@ -98,6 +109,20 @@ data class TodoPreferences(
     val sort: TodoSort = TodoSort.DEFAULT,
     val filter: TodoFilter = TodoFilter.ALL,
     val calendarShowLunar: Boolean = false,
+    val calendarWeekMode: Boolean = false,
+    /** 待办侧边栏设置（只影响侧边栏窗口布局）。 */
+    val sidebarWidthPercent: Float = 69f,
+    /** 默认 12% 透明度的底色；开启跟随系统时由主题决定黑白。 */
+    val sidebarBackgroundArgb: Int = 0x1FFFFFFF,
+    val sidebarBackgroundFollowSystem: Boolean = true,
+    val sidebarTagsSearchAtBottom: Boolean = true,
+    val sidebarTopInsetDp: Int = 65,
+    val sidebarBottomInsetDp: Int = 40,
+    val sidebarBlurEnabled: Boolean = true,
+    val sidebarBlurScope: TodoSidebarBlurScope = TodoSidebarBlurScope.SIDEBAR,
+    val sidebarBlurRadiusDp: Float = 24f,
+    val sidebarBottomBackgroundAlpha: Float = 0.11f,
+    val sidebarBottomBlurRadiusDp: Float = 41f,
 ) {
     fun colorFor(priority: TodoPriority): Long = when (priority) {
         TodoPriority.URGENT_IMPORTANT -> colorNow

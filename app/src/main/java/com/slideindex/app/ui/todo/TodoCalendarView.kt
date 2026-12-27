@@ -92,6 +92,11 @@ internal fun TodoCalendarScaffold(
     byDate: Map<LocalDate, List<TodoItem>>,
     showLunar: Boolean,
     onSelectDate: (LocalDate) -> Unit,
+    weekMode: Boolean = false,
+    onWeekModeChange: (Boolean) -> Unit = {},
+    sidebarMode: Boolean = false,
+    sidebarBackgroundArgb: Int? = null,
+    sidebarBlurActive: Boolean = false,
     listState: LazyListState,
     title: String,
     onBack: () -> Unit,
@@ -100,20 +105,49 @@ internal fun TodoCalendarScaffold(
     bottomBar: @Composable () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
+    val sidebarContainerColor = if (sidebarMode) {
+        val base = Color(sidebarBackgroundArgb ?: 0xFFFFFFFF.toInt())
+        if (sidebarBlurActive) {
+            base.copy(alpha = base.alpha.coerceAtMost(0.72f))
+        } else {
+            base
+        }
+    } else {
+        null
+    }
     if (!calendar) {
         // The transparent editor owns its IME. A second imePadding on the
         // underlying screen would expose the window background below the FAB.
         val ownsKeyboard = searching && LocalWindowInfo.current.isWindowFocused
-        SettingsScreenScaffold(title = title, listState = listState, onBack = onBack, actions = actions,
-            modifier = if (ownsKeyboard) Modifier else Modifier.consumeWindowInsets(WindowInsets.ime),
-            floatingActionButton = floatingActionButton, bottomBar = bottomBar, content = content)
+        SettingsScreenScaffold(
+            title = if (sidebarMode) "" else title,
+            listState = listState,
+            onBack = if (sidebarMode) null else onBack,
+            actions = { if (!sidebarMode) actions() },
+            modifier = if (ownsKeyboard || sidebarMode) {
+                Modifier
+            } else {
+                Modifier.consumeWindowInsets(WindowInsets.ime)
+            },
+            floatingActionButton = floatingActionButton,
+            bottomBar = bottomBar,
+            containerColor = sidebarContainerColor,
+            imePaddingEnabled = !sidebarMode,
+            hideTopBar = sidebarMode,
+            contentTopPadding = if (sidebarMode) 48.dp else 0.dp,
+            content = content,
+        )
         return
     }
     var yearView by rememberSaveable { mutableStateOf(false) }
     var detail by rememberSaveable { mutableStateOf(false) }
     var year by rememberSaveable { mutableIntStateOf(selectedDate.year) }
     var generation by rememberSaveable { mutableIntStateOf(0) }
-    var mode by rememberSaveable { mutableIntStateOf(1) }
+    var mode by rememberSaveable { mutableIntStateOf(if (weekMode) 0 else 1) }
+    val setCalendarMode: (Int) -> Unit = { next ->
+        mode = next
+        onWeekModeChange(next == 0)
+    }
     var preferred by rememberSaveable { mutableIntStateOf(selectedDate.dayOfMonth) }
     // Tally-style shared-element time line: one spring progress drives the
     // calendar fade/scale, the detail sheet slide and the flying day number.
@@ -167,9 +201,11 @@ internal fun TodoCalendarScaffold(
         LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: backdrop),
     ) {
         Scaffold(
-            contentWindowInsets = MiuixScaffoldContentWindowInsets,
+            contentWindowInsets = if (sidebarMode) WindowInsets(0, 0, 0, 0)
+            else MiuixScaffoldContentWindowInsets,
+            containerColor = sidebarContainerColor ?: MiuixTheme.colorScheme.surface,
             topBar = {
-                AdaptiveTopAppBar(
+                if (!sidebarMode) AdaptiveTopAppBar(
                     title = "", expandable = false, backdrop = backdrop,
                     navigationIcon = { MiuixGlassBackNavigationIcon(back) },
                     actions = {
@@ -214,7 +250,9 @@ internal fun TodoCalendarScaffold(
             floatingActionButton = { if (!yearView) floatingActionButton() },
         ) { padding ->
             BoxWithConstraints(Modifier.fillMaxSize().then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-                .padding(padding).clipToBounds()) {
+                .padding(padding)
+                .padding(top = if (sidebarMode) 48.dp else 0.dp)
+                .clipToBounds()) {
                 val yearProgress by animateFloatAsState(if (yearView) 1f else 0f, tween(320), label = "year")
                 val origin = TransformOrigin(((selectedDate.monthValue - 1) % 3 + .5f) / 3,
                     ((selectedDate.monthValue - 1) / 3 + .5f) / 4)
@@ -240,7 +278,7 @@ internal fun TodoCalendarScaffold(
                                                 if (dayNumberBounds != bounds) dayNumberBounds = bounds
                                             },
                                             openYear = { year = it.year; yearView = true },
-                                            setMode = { mode = it },
+                                            setMode = { setCalendarMode(it) },
                                             select = select, jump = jump,
                                             onDate = { date ->
                                                 if (date == selectedDate) detail = true
@@ -294,10 +332,10 @@ internal fun TodoCalendarScaffold(
                         transformOrigin = origin
                     }) {
                         CalendarHeading(stringResource(R.string.todo_calendar_year, year), back) {
-                            TodayButton { mode = 1; jump(today) }
+                            TodayButton { setCalendarMode(1); jump(today) }
                         }
                         YearGrid(year, today, selectedDate, byDate, { year = it }) {
-                            mode = 1
+                            setCalendarMode(1)
                             jump(it.atDay(preferred.coerceAtMost(it.lengthOfMonth())))
                         }
                     }
