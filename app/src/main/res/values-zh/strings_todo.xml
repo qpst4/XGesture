@@ -2,6 +2,7 @@
 <resources>
     <string name="todo_title">待办</string>
     <string name="todo_search_hint">搜索待办、子任务或标签...</string>
+    <string name="todo_sidebar_search_hint">搜索待办…</string>
     <string name="todo_completed">已完成 (%1$d)</string>
     <string name="todo_view_list">列表视图</string>
     <string name="todo_view_timeline">日程时间轴</string>
@@ -173,6 +174,12 @@
     <string name="todo_delete_sync_sub">联动删除自建日程与待办</string>
     <string name="todo_complete_sync">完成同步</string>
     <string name="todo_complete_sync_sub">联动自建日程完成状态</string>
+    <string name="todo_holiday_refresh">更新节假日调休数据</string>
+    <string name="todo_holiday_refreshing">正在拉取最新调休数据…</string>
+    <string name="todo_holiday_default_summary">尚未联网更新，当前使用内置数据（点击立即拉取）</string>
+    <string name="todo_holiday_cached_summary">已缓存 %1$s 年 · 更新于 %2$s</string>
+    <string name="todo_holiday_refresh_ok">已更新节假日调休数据（%1$s）</string>
+    <string name="todo_holiday_refresh_failed">拉取失败，请检查网络连接</string>
     <string name="todo_share_import">分享导入</string>
     <string name="todo_share_after">分享添加后</string>
     <string name="todo_share_after_sub">静默、胶囊或打开编辑</string>

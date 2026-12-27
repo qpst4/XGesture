@@ -2,6 +2,7 @@
 <resources>
     <string name="todo_title">To-do</string>
     <string name="todo_search_hint">Search todos, subtasks or tags...</string>
+    <string name="todo_sidebar_search_hint">Buscar tareas…</string>
     <string name="todo_completed">Completed (%1$d)</string>
     <string name="todo_view_list">List view</string>
     <string name="todo_view_timeline">Timeline</string>
@@ -173,6 +174,12 @@
     <string name="todo_delete_sync_sub">Delete self-created calendar event together with to-do</string>
     <string name="todo_complete_sync">Completion sync</string>
     <string name="todo_complete_sync_sub">Sync completion state with self-created calendar event</string>
+    <string name="todo_holiday_refresh">Actualizar festivos y días laborables</string>
+    <string name="todo_holiday_refreshing">Descargando calendario actualizado…</string>
+    <string name="todo_holiday_default_summary">Usando datos integrados. Pulsa para actualizar.</string>
+    <string name="todo_holiday_cached_summary">En caché: %1$s · Actualizado %2$s</string>
+    <string name="todo_holiday_refresh_ok">Festivos actualizados (%1$s)</string>
+    <string name="todo_holiday_refresh_failed">No se pudo actualizar. Comprueba tu red.</string>
     <string name="todo_share_import">Share import</string>
     <string name="todo_share_after">After sharing</string>
     <string name="todo_share_after_sub">Silent, capsule or open editor</string>

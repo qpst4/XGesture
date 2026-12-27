@@ -2484,7 +2484,7 @@ private fun TodoSidebarSearchRow(
         Box(modifier = Modifier.weight(1f)) {
             MiuixLabeledTextField(
                 state = searchField,
-                label = stringResource(R.string.todo_search_hint),
+                label = stringResource(R.string.todo_sidebar_search_hint),
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
                     Box(
@@ -2521,19 +2521,17 @@ private fun TodoSidebarBottomControls(
     imeInset: Dp,
     hazeState: HazeState,
 ) {
-    val bottomShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     val requestedAlpha = bottomBackgroundAlpha.coerceIn(0f, 1f)
-    // 开启模糊时给底色留出透光率，否则 100% 底色会完全遮住毛玻璃。
+    // 开启模糊时给底色留出更多透光率，避免底部变成一块生硬的实白盖子。
     val effectiveBottomAlpha = if (bottomBlurRadiusDp > 0f) {
-        requestedAlpha.coerceAtMost(0.55f)
+        requestedAlpha.coerceAtMost(0.38f)
     } else {
         requestedAlpha
     }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .zIndex(1f)
-            .clip(bottomShape),
+            .zIndex(1f),
     ) {
         if (bottomBlurRadiusDp > 0f) {
             Box(
@@ -2559,10 +2557,16 @@ private fun TodoSidebarBottomControls(
                     .matchParentSize()
                     .background(
                         MiuixTheme.colorScheme.surface.copy(alpha = effectiveBottomAlpha),
-                        bottomShape,
                     ),
             )
         }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(0.5.dp)
+                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2574,7 +2578,7 @@ private fun TodoSidebarBottomControls(
                 selectedTagId = selectedTagId,
                 onSelectTag = onSelectTag,
                 onManageTags = onManageTags,
-                wrap = true,
+                wrap = false,
             )
             TodoSidebarSearchRow(
                 searchField = searchField,

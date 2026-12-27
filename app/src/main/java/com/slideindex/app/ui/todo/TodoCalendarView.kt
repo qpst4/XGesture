@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.*
 import com.nlf.calendar.Solar
 import com.nlf.calendar.util.HolidayUtil
 import com.slideindex.app.R
+import com.slideindex.app.todo.TodoHolidayStore
 import com.slideindex.app.todo.TodoItem
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.*
@@ -66,10 +67,14 @@ internal fun almanac(date: LocalDate): Almanac {
     val solar = Solar.fromYmd(date.year, date.monthValue, date.dayOfMonth)
     val lunar = solar.lunar
     val festival = lunar.festivals.firstOrNull() ?: solar.festivals.firstOrNull() ?: lunar.jieQi.takeIf { it.isNotBlank() }
-    val holiday = HolidayUtil.getHoliday(date.year, date.monthValue, date.dayOfMonth)
+    val work = if (TodoHolidayStore.isYearCovered(date.year)) {
+        TodoHolidayStore.isWorkOverride(date)
+    } else {
+        HolidayUtil.getHoliday(date.year, date.monthValue, date.dayOfMonth)?.isWork
+    }
     return Almanac(
         festival ?: if (lunar.day == 1) lunar.monthInChinese + "月" else lunar.dayInChinese, // i18n-ignore
-        festival != null, holiday?.isWork,
+        festival != null, work,
     )
 }
 
@@ -170,6 +175,17 @@ internal fun TodoCalendarScaffold(
     }
     // The calendar view is re-keyed when switching between week/month. The lunar cache must
     // outlive that subtree so a fling never paints a label-less frame while recomputing.
+    val context = LocalContext.current
+    val holidayRevision by TodoHolidayStore.revision.collectAsState()
+    LaunchedEffect(Unit) {
+        TodoHolidayStore.loadIfNeeded(context)
+        if (TodoHolidayStore.isStale(context)) {
+            TodoHolidayStore.refresh(context, force = false)
+        }
+    }
+    LaunchedEffect(holidayRevision) {
+        sharedAlmanacCaches.values.forEach { it.clear() }
+    }
     val almanacLanguage = LocalConfiguration.current.locales[0].language
     val almanacCache = remember(almanacLanguage) {
         sharedAlmanacCaches.getOrPut(almanacLanguage) { java.util.concurrent.ConcurrentHashMap() }
@@ -612,8 +628,9 @@ private fun ColumnScope.TodoCalendarView(
     val names = androidx.compose.ui.res.stringArrayResource(R.array.todo_lunar_day_names)
     val months = androidx.compose.ui.res.stringArrayResource(R.array.todo_lunar_month_names)
     val month = YearMonth.from(shown)
+    val holidayRevision by TodoHolidayStore.revision.collectAsState()
     // Start from the cache snapshot (not emptyMap) so a re-created subtree still has labels.
-    val labelsByDate by produceState<Map<LocalDate, Almanac>>(cache.toMap(), month, lunar, cache) {
+    val labelsByDate by produceState<Map<LocalDate, Almanac>>(cache.toMap(), month, lunar, cache, holidayRevision) {
         if (!lunar) return@produceState
         for (delta in listOf(0L, -1L, 1L)) {
             val first = month.plusMonths(delta).atDay(1).monday()

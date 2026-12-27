@@ -250,6 +250,46 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## lunar-java（农历 / 节气 / 离线节假日）
+
+- **Copyright:** 6tail
+- **License:** [MIT License](app/src/main/assets/licenses/MIT.txt)
+- **Source:** https://github.com/6tail/lunar-java
+- **Used in:** 待办日历视图的离线农历、二十四节气、传统/公历节日以及兜底法定节假日与调休标记（`TodoCalendarView.kt`）
+- **Modifications:** 通过 Maven 依赖 `cn.6tail:lunar` 直接引用，未修改源码
+
+---
+
+## holiday-cn（中国法定节假日与调休数据）
+
+- **Copyright:** NateScarlet and contributors
+- **License:** [MIT License](app/src/main/assets/licenses/MIT.txt)
+- **Source:** https://github.com/NateScarlet/holiday-cn
+- **Used in:** 待办日历视图在线热更新的法定节假日与调休补班 JSON 数据（`TodoHolidayStore.kt`）
+- **Modifications:** 仅按需拉取并缓存年份 JSON 中的 `date` 与 `isOffDay` 字段用于覆盖「休/班」角标；离线或未覆盖年份回退至 `lunar-java`
+
+---
+
+## Sherpa-ONNX（离线语音识别引擎）
+
+- **Copyright:** k2-fsa contributors
+- **License:** [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)
+- **Source:** https://github.com/k2-fsa/sherpa-onnx
+- **Used in:** 离线语音识别推理接口（`vendor/sherpa-onnx/sherpa-onnx-372085d359.jar`）、外置 JNI 运行库（`sherpa-jni`）及默认轻量中文语音模型（Zipformer-CTC small int8）
+- **Modifications:** Java/Kotlin 接口与官方 CI 编译产物固定到同一提交；原生库改为外置按需下载并复用公共 `onnx-runtime`（许可证副本见 `vendor/sherpa-onnx/LICENSE`）
+
+---
+
+## SenseVoiceSmall（多语种离线语音识别模型）
+
+- **Copyright:** FunAudioLLM / Alibaba
+- **License:** [MIT License](app/src/main/assets/licenses/MIT.txt)
+- **Source:** https://github.com/FunAudioLLM/SenseVoice
+- **Used in:** 可选外置按需下载的多语种离线语音识别模型档位（`stt-model-sensevoice`，支持中/英/日/韩/粤、标点与逆文本正则化）
+- **Modifications:** 按需下载 `k2-fsa/sherpa-onnx` 发布的 int8 量化模型包，未打入 APK 安装包
+
+---
+
 ## 许可证全文
 
 - [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)

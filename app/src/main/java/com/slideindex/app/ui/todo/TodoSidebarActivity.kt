@@ -22,6 +22,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -83,17 +84,24 @@ class TodoSidebarActivity : ComponentActivity() {
     private var panelOnlyWindow = false
     private var panelTopPx = 0
     private var panelBottomPx = 0
+    private var panelLeftPx = 0
     private var screenHeightPx = 0
     private var blurBackdrop: ImageBitmap? = null
     private var swipeDownX = 0f
     private var swipeDownY = 0f
+    private var swipeEligible = false
     private var swipeTriggered = false
     private var swipeThreshold = 0f
+    private var swipeEdgeZonePx = 0f
+    private var swipeHeaderZonePx = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val density = resources.displayMetrics.density
         swipeThreshold = (ViewConfiguration.get(this).scaledTouchSlop * 4f)
-            .coerceAtLeast(72f * resources.displayMetrics.density)
+            .coerceAtLeast(72f * density)
+        swipeEdgeZonePx = 32f * density
+        swipeHeaderZonePx = 56f * density
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
@@ -110,6 +118,11 @@ class TodoSidebarActivity : ComponentActivity() {
         if (panelOnlyWindow) {
             configurePanelWindow(prefs)
         } else {
+            val dm = resources.displayMetrics
+            val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
+            val panelWidthPx = (dm.widthPixels * prefs.sidebarWidthPercent / 100f).roundToInt()
+            panelTopPx = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
+            panelLeftPx = (dm.widthPixels - endMarginPx - panelWidthPx).coerceAtLeast(0)
             window.attributes = window.attributes.apply {
                 gravity = Gravity.TOP or Gravity.END
                 width = WindowManager.LayoutParams.MATCH_PARENT
@@ -155,8 +168,8 @@ class TodoSidebarActivity : ComponentActivity() {
     }
 
     /**
-     * 在 Activity 分发层检测向右滑动：纵向滑动交给内容列表，横向右滑才触发关闭。
-     * 不改内容树的 pointerInput，因此不会挡住 LazyColumn 的上下滚动。
+     * 在 Activity 分发层仅对“顶栏或面板左缘窄带”起手的右滑触发关闭；
+     * 内容区（如日历翻月、横向标签栏）的左右滑动完全交给 Compose 处理。
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (swipeTriggered) {
@@ -164,6 +177,7 @@ class TodoSidebarActivity : ComponentActivity() {
                 ev.actionMasked == MotionEvent.ACTION_CANCEL
             ) {
                 swipeTriggered = false
+                swipeEligible = false
             }
             return true
         }
@@ -171,9 +185,14 @@ class TodoSidebarActivity : ComponentActivity() {
             MotionEvent.ACTION_DOWN -> {
                 swipeDownX = ev.rawX
                 swipeDownY = ev.rawY
+                val localX = ev.rawX - panelLeftPx
+                val localY = ev.rawY - panelTopPx
+                val inLeftEdge = localX in 0f..swipeEdgeZonePx
+                val inTopHeader = localX >= 0f && localY in 0f..swipeHeaderZonePx
+                swipeEligible = inLeftEdge || inTopHeader
             }
             MotionEvent.ACTION_MOVE -> {
-                if (ev.pointerCount == 1) {
+                if (swipeEligible && ev.pointerCount == 1) {
                     val dx = ev.rawX - swipeDownX
                     val dy = ev.rawY - swipeDownY
                     if (dx > swipeThreshold && dx > kotlin.math.abs(dy) * 1.3f) {
@@ -183,6 +202,9 @@ class TodoSidebarActivity : ComponentActivity() {
                     }
                 }
             }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                swipeEligible = false
+            }
         }
         return super.dispatchTouchEvent(ev)
     }
@@ -190,15 +212,17 @@ class TodoSidebarActivity : ComponentActivity() {
     private fun configurePanelWindow(prefs: TodoPreferences) {
         val dm = resources.displayMetrics
         screenHeightPx = dm.heightPixels
+        val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
         panelTopPx = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
         panelBottomPx = (prefs.sidebarBottomInsetDp * dm.density).roundToInt()
         val width = (dm.widthPixels * prefs.sidebarWidthPercent / 100f).roundToInt().coerceAtLeast(1)
         val height = (screenHeightPx - panelTopPx - panelBottomPx).coerceAtLeast(1)
+        panelLeftPx = (dm.widthPixels - endMarginPx - width).coerceAtLeast(0)
         window.attributes = window.attributes.apply {
             gravity = Gravity.TOP or Gravity.END
             this.width = width
             this.height = height
-            x = 0
+            x = endMarginPx
             y = panelTopPx
             flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
             dimAmount = 0f
@@ -251,7 +275,8 @@ class TodoSidebarActivity : ComponentActivity() {
             val panelH = (screenH - top - bottom).coerceAtLeast(1)
             val sx = source.width / screenW.toFloat()
             val sy = source.height / screenH.toFloat()
-            val left = ((screenW - panelW) * sx).roundToInt().coerceIn(0, source.width - 1)
+            val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
+            val left = ((screenW - panelW - endMarginPx) * sx).roundToInt().coerceIn(0, source.width - 1)
             val topPx = (top * sy).roundToInt().coerceIn(0, source.height - 1)
             val w = (panelW * sx).roundToInt().coerceAtLeast(1).coerceAtMost(source.width - left)
             val h = (panelH * sy).roundToInt().coerceAtLeast(1).coerceAtMost(source.height - topPx)
@@ -271,6 +296,7 @@ class TodoSidebarActivity : ComponentActivity() {
     companion object {
         const val ACTION_DISMISS = "com.slideindex.app.action.TODO_SIDEBAR_DISMISS"
         const val EXTRA_PANEL_ONLY = "todo_sidebar_panel_only"
+        private const val PANEL_END_MARGIN_DP = 10
 
         /** 根据毛玻璃作用范围选择单窗口或“全屏遮罩 + 侧边栏窗口”。 */
         const val EXTRA_BLUR_IMAGE_PATH = "todo_sidebar_blur_image_path"
@@ -401,13 +427,16 @@ private fun TodoSidebarHost(
             )
         }
 
+        val panelShape = RoundedCornerShape(24.dp)
+        val panelBorderColor = ComposeColor.White.copy(alpha = 0.25f)
         if (panelOnlyWindow) {
             // 这个 Activity 的窗口本身就是侧边栏区域，外层 Scrim 由 TodoSidebarScrimActivity 提供。
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(animatedOffset.roundToInt(), 0) }
-                    .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                    .clip(panelShape)
+                    .border(1.dp, panelBorderColor, panelShape)
                     .then(dragModifier),
             ) {
                 if (blurBackdrop != null) {
@@ -442,11 +471,12 @@ private fun TodoSidebarHost(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = topInset)
+                    .padding(top = topInset, end = 10.dp)
                     .width(panelWidth)
                     .height(panelHeight)
                     .offset { IntOffset(animatedOffset.roundToInt(), 0) }
-                    .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                    .clip(panelShape)
+                    .border(1.dp, panelBorderColor, panelShape)
                     .then(dragModifier),
             ) {
                 content()

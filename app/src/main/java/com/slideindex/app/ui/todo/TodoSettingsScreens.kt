@@ -25,9 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.slideindex.app.R
 import com.slideindex.app.todo.TodoCalendarSyncRange
+import com.slideindex.app.todo.TodoHolidayStore
 import com.slideindex.app.todo.TodoNotificationSettings
 import com.slideindex.app.todo.TodoNotificationStyle
 import com.slideindex.app.todo.TodoPreferences
@@ -53,15 +56,25 @@ import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
 import com.slideindex.app.ui.miuix.MiuixSliderRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoPreferencesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(TodoStore.loadPreferences(context)) }
+    val holidayRevision by TodoHolidayStore.revision.collectAsState()
+    var holidayRefreshing by remember { mutableStateOf(false) }
+    val holidayStatus = remember(holidayRevision) { TodoHolidayStore.statusSnapshot(context) }
     val update: (TodoPreferences) -> Unit = {
         prefs = it
         TodoStore.savePreferences(context, it)
@@ -135,6 +148,47 @@ fun TodoPreferencesScreen(onBack: () -> Unit) {
                         summary = stringResource(R.string.todo_complete_sync_sub),
                         checked = prefs.completeSync,
                         onCheckedChange = { update(prefs.copy(completeSync = it)) },
+                    )
+                    val holidaySummary = when {
+                        holidayRefreshing -> stringResource(R.string.todo_holiday_refreshing)
+                        holidayStatus.years.isNotEmpty() && holidayStatus.updatedAtMs > 0L -> {
+                            val dateText = remember(holidayStatus.updatedAtMs) {
+                                Instant.ofEpochMilli(holidayStatus.updatedAtMs)
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalDate()
+                                    .format(DateTimeFormatter.ISO_LOCAL_DATE)
+                            }
+                            stringResource(
+                                R.string.todo_holiday_cached_summary,
+                                holidayStatus.years.joinToString(", "),
+                                dateText,
+                            )
+                        }
+                        else -> stringResource(R.string.todo_holiday_default_summary)
+                    }
+                    BasicComponent(
+                        insideMargin = BasicComponentDefaults.InsideMargin,
+                        title = stringResource(R.string.todo_holiday_refresh),
+                        summary = holidaySummary,
+                        enabled = !holidayRefreshing,
+                        onClick = {
+                            if (holidayRefreshing) return@BasicComponent
+                            holidayRefreshing = true
+                            scope.launch {
+                                val result = TodoHolidayStore.refresh(context, force = true)
+                                holidayRefreshing = false
+                                val message = when (result) {
+                                    is TodoHolidayStore.RefreshResult.Updated ->
+                                        context.getString(
+                                            R.string.todo_holiday_refresh_ok,
+                                            result.years.joinToString(", "),
+                                        )
+                                    TodoHolidayStore.RefreshResult.Failed ->
+                                        context.getString(R.string.todo_holiday_refresh_failed)
+                                }
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            }
+                        },
                     )
                 }
             }

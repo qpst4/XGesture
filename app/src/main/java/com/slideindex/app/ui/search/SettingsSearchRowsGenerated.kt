@@ -806,6 +806,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.todo_calendar_sync,
         R.string.todo_delete_sync,
         R.string.todo_complete_sync,
+        R.string.todo_holiday_refresh,
         R.string.todo_item_background_color,
         R.string.todo_show_item_datetime,
     ),

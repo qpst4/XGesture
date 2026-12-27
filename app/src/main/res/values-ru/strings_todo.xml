@@ -2,6 +2,7 @@
 <resources>
     <string name="todo_title">To-do</string>
     <string name="todo_search_hint">Search todos, subtasks or tags...</string>
+    <string name="todo_sidebar_search_hint">Поиск дел…</string>
     <string name="todo_completed">Completed (%1$d)</string>
     <string name="todo_view_list">List view</string>
     <string name="todo_view_timeline">Timeline</string>
@@ -173,6 +174,12 @@
     <string name="todo_delete_sync_sub">Delete self-created calendar event together with to-do</string>
     <string name="todo_complete_sync">Completion sync</string>
     <string name="todo_complete_sync_sub">Sync completion state with self-created calendar event</string>
+    <string name="todo_holiday_refresh">Обновить данные праздников и переносов</string>
+    <string name="todo_holiday_refreshing">Загрузка актуального календаря…</string>
+    <string name="todo_holiday_default_summary">Используются встроенные данные. Нажмите для обновления.</string>
+    <string name="todo_holiday_cached_summary">Кэш: %1$s · Обновлено %2$s</string>
+    <string name="todo_holiday_refresh_ok">Данные праздников обновлены (%1$s)</string>
+    <string name="todo_holiday_refresh_failed">Не удалось обновить. Проверьте сеть.</string>
     <string name="todo_share_import">Share import</string>
     <string name="todo_share_after">After sharing</string>
     <string name="todo_share_after_sub">Silent, capsule or open editor</string>
