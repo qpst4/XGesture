@@ -5,11 +5,8 @@ import android.content.Context
 /**
  * 音量同步算法开关（条面板音量条与内置「滑动调节音量」共用）。
  *
- * 开（默认）：音量按系统 150 级线性换算，一次绝对写入 + 回读 + 至多一次单步修正，
- * 显示即系统真实档位，无退避、无网格吸附、无动画；
- * 关：完整还原作者原版（半屏固定行程 + 原异步队列步进 + 原显示方式）。
- *
- * 备份由 `SettingsBackupExternalStore.VOLUME_SYNC_ALGORITHM`（`volume_sync_algorithm`）负责。
+ * 默认关闭，保留半屏滑动行程和异步写入队列。
+ * 开启后按系统音量范围换算档位，直接写入并回读，最多再修正一步。
  */
 object VolumeSyncAlgorithmStore {
     internal const val PREFS = "volume_sync_algorithm"
@@ -18,7 +15,7 @@ object VolumeSyncAlgorithmStore {
     fun isEnabled(context: Context): Boolean =
         context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_ENABLED, true)
+            .getBoolean(KEY_ENABLED, false)
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.applicationContext
