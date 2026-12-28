@@ -20,7 +20,6 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -379,7 +378,7 @@ object RunningStatusRepository {
                 context.applicationContext,
                 AppGraphEntryPoint::class.java,
             ).dependencies()
-            deps.settingsRepository.readSnapshot() ?: deps.settingsRepository.settings.first()
+            deps.settingsRepository.readSnapshot()
         }.getOrDefault(AppSettings())
     }
 

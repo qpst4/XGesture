@@ -1794,7 +1794,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                     GestureHintStyle.BUBBLE -> AppNavKey.HomeBubbleAnimationStyle
                     GestureHintStyle.ANDROID -> AppNavKey.HomeAndroidAnimationStyle
                 }
-                if (dest != null) ctx.navigate(dest)
+                ctx.navigate(dest)
             },
         )
     }

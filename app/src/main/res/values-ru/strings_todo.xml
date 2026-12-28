@@ -356,7 +356,7 @@
 <string name="todo_sidebar_width_summary">Настраивается в процентах от ширины экрана</string>
 <string name="todo_sidebar_background_title">Цвет фона</string>
 <string name="todo_sidebar_transparency_title">Непрозрачность фона</string>
-<string name="todo_sidebar_transparency_summary">0% прозрачно, 100% непрозрачно</string>
+<string name="todo_sidebar_transparency_summary" formatted="false">0% прозрачно, 100% непрозрачно</string>
 <string name="todo_sidebar_position_title">Положение тегов и поиска</string>
 <string name="todo_sidebar_position_summary">Выкл: сверху; Вкл: снизу</string>
 <string name="todo_sidebar_settings_title">Настройки боковой панели дел</string>
@@ -375,7 +375,7 @@
 <string name="todo_sidebar_blur_radius_title">Сила размытия</string>
 <string name="todo_sidebar_blur_radius_summary">Чем больше значение, тем сильнее размытие, в dp</string>
 <string name="todo_sidebar_bottom_bg_alpha_title">Непрозрачность фона области тегов и поиска</string>
-<string name="todo_sidebar_bottom_bg_alpha_summary">0% прозрачно, 100% непрозрачно</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary" formatted="false">0% прозрачно, 100% непрозрачно</string>
 <string name="todo_sidebar_bottom_blur_title">Сила размытия области тегов и поиска</string>
 <string name="todo_sidebar_bottom_blur_summary">Управляет размытием за этой нижней областью; 0 отключает</string>
 <string name="todo_sidebar_background_follow_system_title">Следовать теме системы</string>

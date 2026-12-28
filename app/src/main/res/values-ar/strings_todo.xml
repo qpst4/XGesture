@@ -356,7 +356,7 @@
 <string name="todo_sidebar_width_summary">اضبط كنسبة مئوية من عرض الشاشة</string>
 <string name="todo_sidebar_background_title">لون الخلفية</string>
 <string name="todo_sidebar_transparency_title">شفافية الخلفية</string>
-<string name="todo_sidebar_transparency_summary">0% شفاف، 100% معتم</string>
+<string name="todo_sidebar_transparency_summary" formatted="false">0% شفاف، 100% معتم</string>
 <string name="todo_sidebar_position_title">موضع الوسوم والبحث</string>
 <string name="todo_sidebar_position_summary">إيقاف: أعلى؛ تشغيل: أسفل</string>
 <string name="todo_sidebar_settings_title">إعدادات شريط المهام الجانبي</string>
@@ -375,7 +375,7 @@
 <string name="todo_sidebar_blur_radius_title">قوة التمويه</string>
 <string name="todo_sidebar_blur_radius_summary">كلما زاد الرقم زاد التمويه، بوحدة dp</string>
 <string name="todo_sidebar_bottom_bg_alpha_title">شفافية خلفية منطقة الوسوم والبحث</string>
-<string name="todo_sidebar_bottom_bg_alpha_summary">0% شفاف، 100% معتم</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary" formatted="false">0% شفاف، 100% معتم</string>
 <string name="todo_sidebar_bottom_blur_title">قوة تمويه منطقة الوسوم والبحث</string>
 <string name="todo_sidebar_bottom_blur_summary">تتحكم في التمويه خلف المنطقة السفلية الثابتة؛ 0 يعطله</string>
 <string name="todo_sidebar_background_follow_system_title">متابعة سمة النظام</string>

@@ -42,6 +42,7 @@ internal fun runViewModelTest(block: suspend CoroutineScope.() -> Unit) = runBlo
 }
 
 /** 推进 `Dispatchers.Main`（viewModelScope）的虚拟时间。 */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun advanceMainVirtualTime(delayMs: Long) {
     mainTestScheduler?.advanceTimeBy(delayMs)
 }

@@ -356,7 +356,7 @@
 <string name="todo_sidebar_width_summary">Adjust as a percentage of screen width</string>
 <string name="todo_sidebar_background_title">Background color</string>
 <string name="todo_sidebar_transparency_title">Background opacity</string>
-<string name="todo_sidebar_transparency_summary">0% transparent, 100% opaque</string>
+<string name="todo_sidebar_transparency_summary" formatted="false">0% transparent, 100% opaque</string>
 <string name="todo_sidebar_position_title">Tags and search position</string>
 <string name="todo_sidebar_position_summary">Off: top; On: bottom</string>
 <string name="todo_sidebar_settings_title">To-do sidebar settings</string>
@@ -375,7 +375,7 @@
 <string name="todo_sidebar_blur_radius_title">Blur strength</string>
 <string name="todo_sidebar_blur_radius_summary">Larger values blur more, in dp</string>
 <string name="todo_sidebar_bottom_bg_alpha_title">Tag and search area background opacity</string>
-<string name="todo_sidebar_bottom_bg_alpha_summary">0% transparent, 100% opaque</string>
+<string name="todo_sidebar_bottom_bg_alpha_summary" formatted="false">0% transparent, 100% opaque</string>
 <string name="todo_sidebar_bottom_blur_title">Tag and search area blur strength</string>
 <string name="todo_sidebar_bottom_blur_summary">Controls the frosted-glass blur behind this fixed bottom area; 0 disables</string>
 <string name="todo_sidebar_background_follow_system_title">Follow system theme</string>
