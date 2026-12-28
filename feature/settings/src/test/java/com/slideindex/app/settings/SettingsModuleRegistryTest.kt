@@ -211,10 +211,11 @@ class SettingsModuleRegistryTest {
         // 884 = 883 + 1：离线语音模型档位 `stt_model_pack_id`（GENERAL +1）。
         // 885 = 884 + 1：搜索匹配特性 `search_match_feature`（`search_` 前缀，落 SEARCH）。
         // 889 = 885 + 4：上一个应用小窗、音乐识别方式（GENERAL），快捷启动器图标和行间距（QUICK_LAUNCHER）。
-        const val EXPECTED_TOTAL_KEYS = 889
+        // 894 = 889 + 5：Shizuku/Root 原生触摸接管 5 个键（`native_touch_takeover_*`，落 EDGE_GESTURE）。
+        const val EXPECTED_TOTAL_KEYS = 894
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
-            SettingsModule.EDGE_GESTURE to 86,
+            SettingsModule.EDGE_GESTURE to 91,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
             SettingsModule.FLOAT_BALL to 86,

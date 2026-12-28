@@ -5048,6 +5048,11 @@
     <string name="native_touch_takeover_release_title">تحرير اللمس فورًا</string>
     <string name="native_touch_takeover_release_desc">إيقاف الاستحواذ فورًا وإزالة الوسيط الافتراضي وإغلاق المفتاح</string>
     <string name="native_touch_takeover_blocked_by_lsposed">استحواذ LSPosed مفعّل أدناه؛ أغلق جميع مفاتيح LSPosed أولًا</string>
+    <string name="native_touch_takeover_err_no_privilege">لم يتم منح إذن Shizuku أو Root</string>
+    <string name="native_touch_takeover_err_service_outdated">إصدار الخدمة قديم جدًا (v%1$d &lt; v%2$d)، يرجى إعادة الاتصال</string>
+    <string name="native_touch_takeover_err_stream_start_failed">تعذر بدء بث الاستحواذ الأصلي</string>
+    <string name="native_touch_takeover_err_root_stream_failed">تعذر بدء بث الاستحواذ الأصلي عبر Root</string>
+    <string name="native_touch_takeover_err_root_socket_failed">فشل الاتصال بمنفذ الاستحواذ الأصلي عبر Root</string>
     <string name="system_gesture_takeover_blocked_by_native">الاستحواذ الأصلي عبر Shizuku / Root مفعّل أعلاه؛ أوقفه للتبديل إلى LSPosed</string>
     <string name="float_ball_pick_copy_button_position">موضع زر النسخ</string>
     <string name="float_ball_pick_copy_button_position_left">يسار</string>

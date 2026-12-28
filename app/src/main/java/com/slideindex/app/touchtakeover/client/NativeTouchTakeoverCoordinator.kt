@@ -9,6 +9,8 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.view.Display
 import android.view.MotionEvent
+import androidx.core.os.BundleCompat
+import com.slideindex.app.R
 import com.slideindex.app.overlay.FloatBallScreenMetrics
 import com.slideindex.app.privilege.root.RootTaskManagerServiceHost
 import com.slideindex.app.privilege.root.TaskManagerRpcClient
@@ -221,7 +223,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                 grabbed = false,
                 relayReady = false,
                 channel = "",
-                lastError = "未获得 Shizuku 或 Root 权限",
+                lastError = context.getString(R.string.native_touch_takeover_err_no_privilege),
             )
             return
         }
@@ -233,7 +235,11 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                 grabbed = false,
                 relayReady = false,
                 channel = channel,
-                lastError = "服务版本过旧（v$apiVersion < v$REQUIRED_SERVICE_BUILD），请重连服务",
+                lastError = context.getString(
+                    R.string.native_touch_takeover_err_service_outdated,
+                    apiVersion,
+                    REQUIRED_SERVICE_BUILD,
+                ),
             )
             return
         }
@@ -248,7 +254,9 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                     ownerToken,
                 )
             }.getOrNull()
-            val pfd = bundle?.getParcelable("stream", ParcelFileDescriptor::class.java)
+            val pfd = bundle?.let {
+                BundleCompat.getParcelable(it, "stream", ParcelFileDescriptor::class.java)
+            }
             val session = bundle?.getLong("session", 0L) ?: 0L
             if (pfd == null || session == 0L) {
                 val diag = runCatching { service.getNativeTouchDiagnostics() }.getOrDefault("")
@@ -256,7 +264,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                     running = false,
                     channel = channel,
                     diagnostics = diag,
-                    lastError = "无法启动原生接管流",
+                    lastError = context.getString(R.string.native_touch_takeover_err_stream_start_failed),
                 )
                 return
             }
@@ -300,7 +308,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                     running = false,
                     channel = channel,
                     diagnostics = diag,
-                    lastError = "无法启动 Root 原生接管流",
+                    lastError = context.getString(R.string.native_touch_takeover_err_root_stream_failed),
                 )
                 return
             }
@@ -315,7 +323,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                 _status.value = _status.value.copy(
                     running = false,
                     channel = channel,
-                    lastError = "连接 Root 原生接管端口失败",
+                    lastError = context.getString(R.string.native_touch_takeover_err_root_socket_failed),
                 )
                 return
             }

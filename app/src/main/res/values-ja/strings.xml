@@ -957,6 +957,11 @@
     <string name="native_touch_takeover_release_title">タッチを緊急解放</string>
     <string name="native_touch_takeover_release_desc">排他取得を即座に停止し、仮想中継を破棄してスイッチをオフにします</string>
     <string name="native_touch_takeover_blocked_by_lsposed">下の LSPosed 引き継ぎが有効です。先に LSPosed のスイッチをすべてオフにしてください</string>
+    <string name="native_touch_takeover_err_no_privilege">Shizuku または Root 権限がありません</string>
+    <string name="native_touch_takeover_err_service_outdated">サービスバージョンが古いです（v%1$d &lt; v%2$d）。再接続してください</string>
+    <string name="native_touch_takeover_err_stream_start_failed">ネイティブ乗っ取りストリームを開始できません</string>
+    <string name="native_touch_takeover_err_root_stream_failed">Root ネイティブ乗っ取りストリームを開始できません</string>
+    <string name="native_touch_takeover_err_root_socket_failed">Root ネイティブ乗っ取りポートへの接続に失敗しました</string>
     <string name="system_gesture_takeover_blocked_by_native">上の Shizuku / Root ネイティブ引き継ぎが有効です。オフにすると LSPosed に切り替えられます</string>
     <string name="accessibility_service_name">#XGesture👈</string>
     <string name="accessibility_service_desc">エッジジェスチャとサイドバーパネルに必要。Shizuku なしで戻る、ホーム、最近使ったアプリ、タップ透過にも使用します。</string>

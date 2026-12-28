@@ -1050,6 +1050,11 @@
     <string name="native_touch_takeover_release_title">一键释放触摸</string>
     <string name="native_touch_takeover_release_desc">立即停止底层抓取、销毁虚拟中继并关闭开关</string>
     <string name="native_touch_takeover_blocked_by_lsposed">已启用下方 LSPosed 接管，请先关闭全部 LSPosed 接管开关</string>
+    <string name="native_touch_takeover_err_no_privilege">未获得 Shizuku 或 Root 权限</string>
+    <string name="native_touch_takeover_err_service_outdated">服务版本过旧（v%1$d &lt; v%2$d），请重连服务</string>
+    <string name="native_touch_takeover_err_stream_start_failed">无法启动原生接管流</string>
+    <string name="native_touch_takeover_err_root_stream_failed">无法启动 Root 原生接管流</string>
+    <string name="native_touch_takeover_err_root_socket_failed">连接 Root 原生接管端口失败</string>
     <string name="system_gesture_takeover_blocked_by_native">已启用上方 Shizuku / Root 原生接管，关闭后可切换为 LSPosed 接管</string>
     <string name="accessibility_service_name">#X手势👈</string>
     <string name="accessibility_service_desc">开启后才能使用边缘手势与X手势面板，并执行返回、主屏幕、多任务等系统手势；未授权 Shizuku 时也可用于边缘单击穿透。</string>

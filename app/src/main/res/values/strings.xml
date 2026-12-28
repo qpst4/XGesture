@@ -661,6 +661,11 @@
     <string name="native_touch_takeover_release_title">Emergency release touch</string>
     <string name="native_touch_takeover_release_desc">Immediately ungrab touchscreen, destroy relay, and turn off switch</string>
     <string name="native_touch_takeover_blocked_by_lsposed">LSPosed takeover is active below; turn off all LSPosed takeover switches first</string>
+    <string name="native_touch_takeover_err_no_privilege">Shizuku or Root permission not granted</string>
+    <string name="native_touch_takeover_err_service_outdated">Service version too old (v%1$d &lt; v%2$d); reconnect service</string>
+    <string name="native_touch_takeover_err_stream_start_failed">Failed to start native takeover stream</string>
+    <string name="native_touch_takeover_err_root_stream_failed">Failed to start Root native takeover stream</string>
+    <string name="native_touch_takeover_err_root_socket_failed">Failed to connect to Root native takeover port</string>
     <string name="system_gesture_takeover_blocked_by_native">Shizuku / Root native takeover is active above; disable it to use LSPosed takeover</string>
     <string name="layout_settings_title">App index</string>
     <string name="layout_settings_entry_title">App index</string>

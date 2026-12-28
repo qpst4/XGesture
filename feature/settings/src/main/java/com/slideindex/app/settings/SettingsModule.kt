@@ -195,6 +195,7 @@ object SettingsModuleRegistry {
         SettingsModule.EDGE_GESTURE to "trigger_",
         SettingsModule.EDGE_GESTURE to "gesture_",
         SettingsModule.EDGE_GESTURE to "system_gesture_takeover_",
+        SettingsModule.EDGE_GESTURE to "native_touch_takeover_",
         SettingsModule.EDGE_GESTURE to "keyboard_trigger_",
         SettingsModule.EDGE_GESTURE to "hide_trigger_",
         SettingsModule.EDGE_GESTURE to "swipe_",
