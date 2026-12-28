@@ -604,7 +604,7 @@ internal class DockOverlayManager(
         val dockLeftPx = ((frame?.barStartAlongStagePx ?: (geom.capsuleCenterAlongPx - dockWidthPx * 0.5f)) + geom.stageRect.left)
             .roundToInt()
             .coerceIn((8f * geom.density).roundToInt(), max((8f * geom.density).roundToInt(), geom.screenW - dockWidthPx - (8f * geom.density).roundToInt()))
-        val bottomAnchorPx = ((DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 8f) * geom.density).roundToInt()
+        val bottomAnchorPx = ((DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 6f) * geom.density).roundToInt()
         toolbarWindow.sync(
             show = true,
             palette = renderState.palette,
