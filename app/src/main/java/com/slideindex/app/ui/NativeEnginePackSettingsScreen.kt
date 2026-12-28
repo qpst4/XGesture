@@ -2,6 +2,7 @@ package com.slideindex.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +26,7 @@ import com.slideindex.app.ui.viewmodel.NativeEnginePackRowState
 import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixProgressCard
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
@@ -98,46 +101,49 @@ fun NativeEnginePackSettingsScreen(
 
         settingsLazyTipCard(key = "native-engine-packs-tip", text = packsHint)
 
-        groupedCardItems(
-            keyPrefix = "native-engine-packs",
-            items = packRows.mapIndexed { index, row ->
-                com.slideindex.app.ui.miuix.CardItem("pack-${row.entry.id}") {
+        val (models, engines) = packRows.partition { it.isSttModel }
+        val downloading = downloadState != null &&
+            downloadState.phase != NativeEnginePackDownloadPhase.READY &&
+            downloadState.phase != NativeEnginePackDownloadPhase.FAILED &&
+            downloadState.phase != NativeEnginePackDownloadPhase.CANCELLED
+
+        fun packItems(rows: List<NativeEnginePackRowState>, count: Int): List<CardItem> =
+            rows.mapIndexed { index, row ->
+                CardItem("pack-${row.entry.id}") {
                     NativeEnginePackRow(
                         row = row,
                         index = index,
-                        count = packRows.size,
-                        downloading = downloadState != null &&
-                            downloadState.phase != NativeEnginePackDownloadPhase.READY &&
-                            downloadState.phase != NativeEnginePackDownloadPhase.FAILED &&
-                            downloadState.phase != NativeEnginePackDownloadPhase.CANCELLED,
+                        count = count,
+                        downloading = downloading,
                         onDownload = { onDownloadPack(row.entry.id) },
                         onDelete = { onDeletePack(row.entry.id) },
                         onSelectSttModel = { onSelectSttModel(row.entry.id) },
                     )
                 }
-            },
+            }
+
+        groupedCardItems(
+            keyPrefix = "native-engine-packs",
+            items = packItems(engines, engines.size),
         )
 
-        // 手写识别模型：ML Kit 数字墨水（en-US）的模型不在 APK 里，首次使用才下载。
-        // 按需求排在「离线翻译引擎」下面，并提供下载/删除两个动作。
+        val handwriting = CardItem("handwriting-model-row") {
+            HandwritingModelRow(
+                title = stringResource(R.string.native_engine_handwriting_model_title),
+                state = handwritingModelState,
+                onDownload = {
+                    scope.launch {
+                        RingHandwritingRecognizer.ensureReady(context, force = true)
+                    }
+                },
+                onDelete = {
+                    scope.launch { RingHandwritingRecognizer.deleteModel() }
+                },
+            )
+        }
         groupedCardItems(
             keyPrefix = "handwriting-model",
-            items = listOf(
-                com.slideindex.app.ui.miuix.CardItem("handwriting-model-row") {
-                    HandwritingModelRow(
-                        title = stringResource(R.string.native_engine_handwriting_model_title),
-                        state = handwritingModelState,
-                        onDownload = {
-                            scope.launch {
-                                RingHandwritingRecognizer.ensureReady(context, force = true)
-                            }
-                        },
-                        onDelete = {
-                            scope.launch { RingHandwritingRecognizer.deleteModel() }
-                        },
-                    )
-                },
-            ),
+            items = packItems(models, models.size + 1) + handwriting,
         )
     }
 }
@@ -185,15 +191,15 @@ private fun NativeEnginePackRow(
                     if (canSwitchSttModel) {
                         Button(
                             onClick = onSelectSttModel,
+                            minWidth = 48.dp,
+                            insideMargin = PaddingValues(horizontal = 10.dp),
                             enabled = !downloading,
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) {
                             Text(stringResource(R.string.native_engine_pack_use))
                         }
                     }
-                    Button(onClick = onDelete, enabled = !downloading) {
-                        Text(stringResource(R.string.native_engine_pack_delete))
-                    }
+                    EngineDeleteButton(onClick = onDelete, enabled = !downloading)
                 }
             } else {
                 Button(
@@ -206,6 +212,23 @@ private fun NativeEnginePackRow(
             }
         },
     )
+}
+
+@Composable
+internal fun EngineDeleteButton(onClick: () -> Unit, enabled: Boolean) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        minWidth = 48.dp,
+        insideMargin = PaddingValues(horizontal = 8.dp),
+        colors = ButtonDefaults.buttonColors(
+            color = Color.Transparent,
+            disabledColor = Color.Transparent,
+            contentColor = MiuixTheme.colorScheme.onSurfaceSecondary,
+        ),
+    ) {
+        Text(stringResource(R.string.native_engine_pack_delete))
+    }
 }
 
 @Composable

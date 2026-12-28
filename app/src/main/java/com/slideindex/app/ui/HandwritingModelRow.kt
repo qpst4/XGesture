@@ -84,12 +84,7 @@ internal fun HandwritingModelRow(
                 Text(stringResource(R.string.native_engine_handwriting_model_download))
             }
 
-            onDelete != null -> Button(
-                onClick = onDelete,
-                enabled = !busy,
-            ) {
-                Text(stringResource(R.string.native_engine_pack_delete))
-            }
+            onDelete != null -> EngineDeleteButton(onClick = onDelete, enabled = !busy)
         }
     }
 }
