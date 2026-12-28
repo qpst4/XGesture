@@ -2120,18 +2120,33 @@ private fun ClipboardSearchField(
             modifier = Modifier.size(13.dp),
         )
         Spacer(Modifier.width(6.dp))
+        val searchState = androidx.compose.foundation.text.input.rememberTextFieldState(initialText = query)
+        val currentQuery by androidx.compose.runtime.rememberUpdatedState(query)
+        val currentOnQueryChange by androidx.compose.runtime.rememberUpdatedState(onQueryChange)
+        LaunchedEffect(searchState) {
+            androidx.compose.runtime.snapshotFlow { searchState.text.toString() }.collect { next ->
+                if (next != currentQuery) currentOnQueryChange(next)
+            }
+        }
+        LaunchedEffect(query) {
+            if (searchState.text.toString() != query) {
+                searchState.edit {
+                    replace(0, length, query)
+                    selection = androidx.compose.ui.text.TextRange(length)
+                }
+            }
+        }
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            state = searchState,
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focusRequester),
             textStyle = MiuixTheme.textStyles.footnote1.copy(color = scheme.onSurface),
-            singleLine = true,
+            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
             cursorBrush = SolidColor(scheme.primary),
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
+                    if (searchState.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.clipboard_card_search_hint),
                             style = MiuixTheme.textStyles.footnote1,

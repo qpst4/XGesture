@@ -1504,24 +1504,56 @@ fun PickResultTextBody(
                             },
                         ),
                 ) {
+                    val editFieldState = androidx.compose.foundation.text.input.rememberTextFieldState(
+                        initialText = textFieldValue.text,
+                        initialSelection = textFieldValue.selection,
+                    )
+                    val latestEditValue by androidx.compose.runtime.rememberUpdatedState(textFieldValue)
+                    val latestOnEditChange by androidx.compose.runtime.rememberUpdatedState(onTextFieldValueChange)
+                    LaunchedEffect(editFieldState) {
+                        androidx.compose.runtime.snapshotFlow {
+                            editFieldState.text.toString() to editFieldState.selection
+                        }.collect { (text, sel) ->
+                            val current = latestEditValue
+                            if (text != current.text || sel != current.selection) {
+                                latestOnEditChange(TextFieldValue(text = text, selection = sel))
+                            }
+                        }
+                    }
+                    LaunchedEffect(textFieldValue.text, textFieldValue.selection) {
+                        val targetText = textFieldValue.text
+                        val targetSel = textFieldValue.selection
+                        if (editFieldState.text.toString() != targetText ||
+                            editFieldState.selection != targetSel
+                        ) {
+                            editFieldState.edit {
+                                if (asCharSequence().toString() != targetText) {
+                                    replace(0, length, targetText)
+                                }
+                                selection = TextRange(
+                                    targetSel.start.coerceIn(0, length),
+                                    targetSel.end.coerceIn(0, length),
+                                )
+                            }
+                        }
+                    }
                     BasicTextField(
-                        value = textFieldValue,
-                        onValueChange = onTextFieldValueChange,
+                        state = editFieldState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(editFocusRequester)
                             .suppressSystemTextContextMenu()
                             .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { toolbarState.textLayoutResult = it },
+                        onTextLayout = { getResult -> toolbarState.textLayoutResult = getResult() },
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = bodyTextSize,
                             lineHeight = editLineHeight,
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorationBox = { innerTextField ->
+                        decorator = { innerTextField ->
                             Box(modifier = Modifier.padding(vertical = 8.dp)) {
-                                if (textFieldValue.text.isEmpty()) {
+                                if (editFieldState.text.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.float_ball_text_not_found),
                                         style = placeholderStyle,
@@ -1677,18 +1709,45 @@ fun PickResultTextBody(
                         .fillMaxWidth()
                         .verticalScroll(selectScrollState),
                 ) {
+                    val selectFieldState = androidx.compose.foundation.text.input.rememberTextFieldState(
+                        initialText = textFieldValue.text,
+                        initialSelection = selection,
+                    )
+                    val latestSelectText by androidx.compose.runtime.rememberUpdatedState(textFieldValue.text)
+                    val latestOnSelectionChanged by androidx.compose.runtime.rememberUpdatedState(onSelectionChanged)
+                    LaunchedEffect(selectFieldState) {
+                        androidx.compose.runtime.snapshotFlow { selectFieldState.selection }.collect { sel ->
+                            if (sel != selection) {
+                                selection = sel
+                                latestOnSelectionChanged(sel.start, sel.end)
+                            }
+                        }
+                    }
+                    LaunchedEffect(textFieldValue.text, selection) {
+                        val targetText = latestSelectText
+                        val targetSel = selection
+                        if (selectFieldState.text.toString() != targetText ||
+                            selectFieldState.selection != targetSel
+                        ) {
+                            selectFieldState.edit {
+                                if (asCharSequence().toString() != targetText) {
+                                    replace(0, length, targetText)
+                                }
+                                selection = TextRange(
+                                    targetSel.start.coerceIn(0, length),
+                                    targetSel.end.coerceIn(0, length),
+                                )
+                            }
+                        }
+                    }
                     BasicTextField(
-                        value = TextFieldValue(textFieldValue.text, selection),
-                        onValueChange = { updated ->
-                            if (updated.text != textFieldValue.text) return@BasicTextField
-                            selection = updated.selection
-                            onSelectionChanged(updated.selection.start, updated.selection.end)
-                        },
+                        state = selectFieldState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .suppressSystemTextContextMenu()
                             .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { layoutResult ->
+                        onTextLayout = { getResult ->
+                            val layoutResult = getResult() ?: return@BasicTextField
                             toolbarState.textLayoutResult = layoutResult
                             // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
                             // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
