@@ -1294,7 +1294,7 @@ fun SearchPanelScreen(
             !showSearchHistory
         ) {
             val calc = calculatorResult
-            if (showCalculator && calc != null) {
+            if (calc != null) {
                 coroutineScope.launch {
                     clipboard.setClipEntry(ClipData.newPlainText("calculator", calc).toClipEntry())
                 }

@@ -511,7 +511,7 @@ object WidgetPopupOverlayWindow {
             runCatching {
               val imm = root.context.getSystemService(Context.INPUT_METHOD_SERVICE)
                 as? android.view.inputmethod.InputMethodManager
-              imm?.showSoftInput(target, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+              imm?.showSoftInput(target, 0)
             }
           }
         },

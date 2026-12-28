@@ -308,10 +308,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
       val capturedBitmap = capturedPath?.let {
         com.slideindex.app.activity.ShortcutIconStorage.loadBitmap(context, it)
       }?.asImageBitmap()
-      val legacyBitmap = created.iconProviderIntent
-        ?.getParcelableExtra<android.graphics.Bitmap>(android.content.Intent.EXTRA_SHORTCUT_ICON)
-        ?: created.shortcutIntent
-          ?.getParcelableExtra<android.graphics.Bitmap>(android.content.Intent.EXTRA_SHORTCUT_ICON)
+      val legacyBitmap = created.iconProviderIntent?.legacyShortcutIconBitmap()
+        ?: created.shortcutIntent?.legacyShortcutIconBitmap()
       val entry = ShortcutEntry(
         packageName = created.hostPackageName,
         shortcutId = "created_${created.label.hashCode()}",
@@ -749,10 +747,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
                 },
                 onResult = { created ->
                   if (created != null) {
-                    val createdIcon = created.iconProviderIntent
-                      ?.getParcelableExtra<android.graphics.Bitmap>(android.content.Intent.EXTRA_SHORTCUT_ICON)
-                      ?: created.shortcutIntent
-                        ?.getParcelableExtra<android.graphics.Bitmap>(android.content.Intent.EXTRA_SHORTCUT_ICON)
+                    val createdIcon = created.iconProviderIntent?.legacyShortcutIconBitmap()
+                      ?: created.shortcutIntent?.legacyShortcutIconBitmap()
                     val overrideKey = created.intentUri
                       ?.takeIf { it.isNotBlank() }
                       ?.let { "intent:$it" }
@@ -1316,3 +1312,12 @@ private fun BuiltinComponentPickerDetailScreen(
     },
   )
 }
+
+private const val LEGACY_EXTRA_SHORTCUT_ICON = "android.intent.extra.shortcut.ICON"
+
+private fun android.content.Intent.legacyShortcutIconBitmap(): android.graphics.Bitmap? =
+  androidx.core.content.IntentCompat.getParcelableExtra(
+    this,
+    LEGACY_EXTRA_SHORTCUT_ICON,
+    android.graphics.Bitmap::class.java,
+  )

@@ -78,7 +78,9 @@ class LandscapeTriggerRefreshAcceptanceTest {
             withTimeout(5_000) { published.receive() }
 
             RuntimeEnvironment.setQualifiers("+land")
-            shadowOf(context.getSystemService(WindowManager::class.java).defaultDisplay).setRotation(Surface.ROTATION_90)
+            val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
+                .getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            shadowOf(display).setRotation(Surface.ROTATION_90)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
 
             val rotated = withTimeoutOrNull(2_000) { published.receive() }

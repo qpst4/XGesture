@@ -2286,6 +2286,7 @@ private fun BoxScope.ScreenPinResizeArcHandle(
  * 宽度由 [PIN_CONTROL_BAR_MIN_WIDTH_DP] 兜底：钉图再小，滑条也留得下手指。
  * 「编辑」只对文字钉图出现、「旋转」只对图片出现，两者互斥，所以最多同时三个按钮。
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun PinControlBar(
     alpha: Float,
@@ -2311,10 +2312,21 @@ private fun PinControlBar(
             .padding(start = 12.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Slider(
+        val sliderState = androidx.compose.material3.rememberSliderState(
             value = alpha,
-            onValueChange = onAlphaChange,
-            valueRange = PIN_CONTROL_ALPHA_MIN..1f,
+            trackRange = PIN_CONTROL_ALPHA_MIN..1f,
+        )
+        androidx.compose.runtime.LaunchedEffect(alpha) {
+            if (!sliderState.isDragging && sliderState.value != alpha) {
+                sliderState.value = alpha
+            }
+        }
+        Slider(
+            state = sliderState,
+            onValueChange = { next ->
+                sliderState.value = next
+                onAlphaChange(next)
+            },
             modifier = Modifier
                 .weight(1f)
                 .height(28.dp),

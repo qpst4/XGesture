@@ -2936,6 +2936,7 @@ private fun FvRingLauncherLinkMergeOverlay(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun AppearanceSliderRow(
     title: String,
@@ -2963,11 +2964,22 @@ private fun AppearanceSliderRow(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        Slider(
+        val sliderState = androidx.compose.material3.rememberSliderState(
             value = value,
-            onValueChange = onValueChange,
-            valueRange = range,
             steps = steps.coerceAtLeast(0),
+            trackRange = range,
+        )
+        androidx.compose.runtime.LaunchedEffect(value) {
+            if (!sliderState.isDragging && sliderState.value != value) {
+                sliderState.value = value
+            }
+        }
+        Slider(
+            state = sliderState,
+            onValueChange = { next ->
+                sliderState.value = next
+                onValueChange(next)
+            },
             modifier = Modifier.fillMaxWidth(),
         )
     }

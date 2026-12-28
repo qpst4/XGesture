@@ -195,7 +195,6 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                             fieldRect = fieldRect,
                         )
                     }
-                    source.recycle()
                 }
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
@@ -220,7 +219,6 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                             fieldRect = rect.takeIf { it.width() > 0 && it.height() > 0 },
                         )
                     }
-                    source.recycle()
                 }
             }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {

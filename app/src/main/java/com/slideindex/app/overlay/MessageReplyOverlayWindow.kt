@@ -206,8 +206,7 @@ private fun MessageReplyContent(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         val imm = context.getSystemService(InputMethodManager::class.java)
-        @Suppress("DEPRECATION")
-        imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+        imm?.showSoftInput(view, 0)
     }
 
     OverlayAwareModuleTheme {

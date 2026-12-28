@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -54,9 +55,10 @@ class ActionConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        overridePendingTransition(
-            R.anim.action_config_open_enter,
-            R.anim.action_config_open_exit,
+        applyTransition(
+            overrideType = Activity.OVERRIDE_TRANSITION_OPEN,
+            enterAnim = R.anim.action_config_open_enter,
+            exitAnim = R.anim.action_config_open_exit,
         )
         setContent {
             MiuixTopLayerRoot {
@@ -121,10 +123,20 @@ class ActionConfigActivity : ComponentActivity() {
 
     override fun finish() {
         super.finish()
-        overridePendingTransition(
-            R.anim.action_config_close_enter,
-            R.anim.action_config_close_exit,
+        applyTransition(
+            overrideType = Activity.OVERRIDE_TRANSITION_CLOSE,
+            enterAnim = R.anim.action_config_close_enter,
+            exitAnim = R.anim.action_config_close_exit,
         )
+    }
+
+    private fun applyTransition(overrideType: Int, enterAnim: Int, exitAnim: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(overrideType, enterAnim, exitAnim)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, exitAnim)
+        }
     }
 
     private fun finishWith(action: GestureAction) {

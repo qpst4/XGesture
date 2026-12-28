@@ -1215,7 +1215,7 @@ object ScreenDrawOverlay {
         textInput?.requestFocus()
         val input = textInput ?: return
         val imm = hostContext?.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        input.post { runCatching { imm?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT) } }
+        input.post { runCatching { imm?.showSoftInput(input, 0) } }
     }
 
     private fun hideTextEditor() {
