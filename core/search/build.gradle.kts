@@ -29,7 +29,7 @@ dependencies {
     // 不要在这里加 :feature:settings：core 不允许反向依赖 feature。
     // 搜索入口模型（SearchEngineConfig 等）已下沉到 :core:common。
     implementation(libs.core.ktx)
-    implementation(platform(libs.compose.bom.alpha))
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)

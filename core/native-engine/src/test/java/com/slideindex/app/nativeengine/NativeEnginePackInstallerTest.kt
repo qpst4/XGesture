@@ -70,7 +70,7 @@ class NativeEnginePackInstallerTest {
             catalog.roots().map { it.id },
         )
         assertEquals(ONNX, catalog.packs.single { "libonnxruntime.so" in it.libraries }.id)
-        assertEquals(7, installer.parts(OCR).last().packRevision)
+        assertEquals(8, installer.parts(OCR).last().packRevision)
     }
 
     @Test fun ocrThenSpeechSharesRuntimeUntilLastDelete() = runBlocking {
@@ -143,7 +143,7 @@ class NativeEnginePackInstallerTest {
     }
 
     @Test fun failedUpgradeKeepsOldOcrAndRetryReplacesIt() = runBlocking {
-        val old = catalog.packs.single { it.id == OCR }.copy(packRevision = 6)
+        val old = catalog.packs.single { it.id == OCR }.copy(packRevision = 7)
         installer.install(old, archive(OCR))
         val legacy = File(repo.nativeLibDir(OCR), "libonnxruntime.so").apply { writeText("1.30") }
         assertFalse(installer.ready(OCR))

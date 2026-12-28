@@ -77,10 +77,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.settings.BottomNavBlurDefaults
-import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.valueBackedHazeBlurStyle
 import com.slideindex.app.ui.a11y.cdBottomNavExtension
 import com.slideindex.app.ui.a11y.cdBottomNavHome
 import com.slideindex.app.ui.a11y.cdBottomNavLibrary
@@ -187,14 +188,20 @@ private val MainBottomNavItemColorTween = tween<Color>(
 )
 
 @Composable
-private fun rememberBottomNavGlassStyle(blurRadius: Dp) = HazeDefaults.style(
-    backgroundColor = MiuixTheme.colorScheme.background,
-    tint = HazeTint(
-        MiuixTheme.colorScheme.surfaceContainer.copy(alpha = MainBottomNavGlassTintAlpha),
-    ),
-    blurRadius = blurRadius,
-    noiseFactor = MainBottomNavGlassNoiseFactor,
+private fun rememberBottomNavGlassStyle(blurRadius: Dp) = rememberGlassBlurStyle(
+    background = MiuixTheme.colorScheme.background,
+    tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = MainBottomNavGlassTintAlpha),
+    radius = blurRadius,
+    noise = MainBottomNavGlassNoiseFactor,
 )
+
+internal fun rememberGlassBlurStyle(background: Color, tint: Color, radius: Dp, noise: Float) =
+    valueBackedHazeBlurStyle(background, tint, radius, noise) {
+        backgroundColor(background)
+        colorEffects(listOf(HazeColorEffect.tint(tint)))
+        blurRadius(radius)
+        noiseFactor(noise)
+    }
 
 private fun DrawScope.drawNavItemCapsule(
     itemIndex: Float,
@@ -377,7 +384,7 @@ fun FloatingBottomNavBar(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .hazeEffect(state = hazeState, style = glassStyle),
+                    .hazeBlur(input = HazeInput.Sources(hazeState), style = glassStyle),
             )
         } else {
             Surface(
@@ -557,7 +564,7 @@ fun FloatingSideNavRail(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .hazeEffect(state = hazeState, style = glassStyle),
+                    .hazeBlur(input = HazeInput.Sources(hazeState), style = glassStyle),
             )
         } else {
             Surface(

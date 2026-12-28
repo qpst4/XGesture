@@ -158,10 +158,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
-import dev.chrisbanes.haze.HazeDefaults
+import com.slideindex.app.ui.rememberGlassBlurStyle
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import java.time.Instant
 import java.time.LocalDate
@@ -2553,17 +2553,13 @@ private fun TodoSidebarBottomControls(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeDefaults.style(
-                            backgroundColor = MiuixTheme.colorScheme.surface,
-                            tint = HazeTint(
-                                MiuixTheme.colorScheme.surfaceContainer.copy(
-                                    alpha = effectiveBottomAlpha,
-                                ),
-                            ),
-                            blurRadius = bottomBlurRadiusDp.dp,
-                            noiseFactor = 0f,
+                    .hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = rememberGlassBlurStyle(
+                            background = MiuixTheme.colorScheme.surface,
+                            tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = effectiveBottomAlpha),
+                            radius = bottomBlurRadiusDp.dp,
+                            noise = 0f,
                         ),
                     ),
             )

@@ -179,9 +179,9 @@ def read_app_compile_sdk() -> str:
     return f"{compile_sdk} / {target.group(1) if target else '?'}"
 
 
-def read_default_ndk_version() -> str:
+def read_ndk_version() -> str:
     text = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    m = re.search(r'defaultNdkVersion\s*=\s*"([^"]+)"', text)
+    m = re.search(r'ndkVersion\s*=\s*"([^"]+)"', text)
     return m.group(1) if m else "?"
 
 
@@ -261,7 +261,10 @@ def main() -> None:
     lines.append(f"| Hilt | {versions.get('hilt', '?')} | `[versions].hilt` |")
     lines.append(f"| foojay-resolver | {read_foojay_version()} | `settings.gradle.kts` |")
     lines.append(f"| compileSdk / targetSdk | {read_app_compile_sdk()} | `app/build.gradle.kts` |")
-    lines.append(f"| NDK 默认 | {read_default_ndk_version()} | `app/build.gradle.kts` |")
+    lines.append(f"| NDK | {read_ndk_version()} | `app/build.gradle.kts` |")
+    cmake = re.search(r'cmake\s*\{[^}]*version\s*=\s*"([^"]+)"', (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8"))
+    if cmake:
+        lines.append(f"| CMake | {cmake.group(1)} | `app/build.gradle.kts` |")
     lines.append(f"| minSdk | {versions.get('minSdk', '?')} | `[versions].minSdk` |")
     lines.append("")
 

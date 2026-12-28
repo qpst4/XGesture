@@ -32,7 +32,7 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "com.slideindex.app"
     compileSdk = 37
-    ndkVersion = "27.3.13750724"
+    ndkVersion = "30.0.16248370"
 
     compileSdkMinor = 2
 
@@ -132,7 +132,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            version = "4.4.5"
         }
     }
 
@@ -208,7 +208,7 @@ private val nativeEnginePackSpecs = listOf(
     ),
     NativeEnginePackSpec(
         taskName = "packageOcrEnginePack",
-        zipName = "ocr-engine-arm64-v7.zip",
+        zipName = "ocr-engine-arm64-v8.zip",
         libraries = listOf(
             "libopencv_java5.so",
             "libleptonica.so",
@@ -442,10 +442,12 @@ dependencies {
     implementation(files(rootProject.file("vendor/sherpa-onnx/sherpa-onnx-372085d359.jar")))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt 2.61 resolves metadata 2.3.21 by default, which cannot read Kotlin 2.5 classes.
+    ksp(libs.kotlin.metadata.jvm)
 
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation(libs.constraintlayout)
     implementation(libs.androidx.palette)
     implementation(libs.profileinstaller)
     implementation(libs.lifecycle.runtime)
@@ -473,10 +475,10 @@ dependencies {
     implementation(libs.libsuperuser)
     implementation(libs.kotlinx.coroutines.android)
 
-    implementation(platform(libs.compose.bom.alpha))
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
-    implementation(libs.compose.material3.pinned)
+    implementation(libs.compose.material3)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.compose.material3.adaptive.navigation.suite)
     implementation(libs.material)
@@ -487,9 +489,10 @@ dependencies {
     implementation(libs.dynamicanimation)
     implementation(libs.colorpicker.compose)
     implementation(libs.navigationevent.compose)
-    implementation("cn.6tail:lunar:1.7.9")
+    implementation(libs.lunar)
     implementation(libs.miuix.nav)
     implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons.symbol)

@@ -7,14 +7,15 @@
 
 | 组件 | 当前 | 说明 |
 |------|------|------|
-| Gradle Wrapper | 9.7.1 | `gradle-wrapper.properties` |
-| AGP | 9.4.1 | `[versions].agp` |
-| Kotlin | 2.4.20 | `[versions].kotlin` |
-| KSP | 2.3.12 | `[versions].ksp` |
+| Gradle Wrapper | 9.9.4 | `gradle-wrapper.properties` |
+| AGP | 9.5.3 | `[versions].agp` |
+| Kotlin | 2.5.0 | `[versions].kotlin` |
+| KSP | 2.3.16 | `[versions].ksp` |
 | Hilt | 2.61 | `[versions].hilt` |
 | foojay-resolver | 1.0.0 | `settings.gradle.kts` |
 | compileSdk / targetSdk | 37.2 / 37 | `app/build.gradle.kts`（`compileSdkMinor = 2`） |
-| NDK 默认 | 29.0.13599879 | `app/build.gradle.kts` |
+| NDK | 30.0.16248370 | `app/build.gradle.kts` |
+| CMake | 4.4.5 | `app/build.gradle.kts` |
 | minSdk | 31 | `[versions].minSdk` |
 
 ## 2. Gradle 模块（settings 已 include）
@@ -60,12 +61,12 @@
 | `actions/setup-python` | `v7` | v7.0.0 |
 | `softprops/action-gh-release` | `v3` | v3.0.3 |
 
-CI 环境：`java-version: 25`，`python-version: 3.14.7`（release 工作流）。
+CI 环境：`java-version: 25`，`python-version: 3.15.3`（release 工作流）。
 
 ## 4. 原生引擎包（`native_engine_packs.json`）
 
 - catalog version: **3**
-- **ocr-engine** revision=5 url=`https://github.com/qpst4/XGesture/releases/download/v1.9.23/ocr-engine-arm64-v5.zip`
+- **ocr-engine** revision=8 url=`https://github.com/qpst4/XGesture/releases/download/v1.13.0/ocr-engine-arm64-v8.zip`
 - **translate-engine** revision=- url=`https://github.com/qpst4/XGesture/releases/download/v1.6.0/translate-engine-arm64-v1.zip`
 
 ## 5. Maven 坐标全量（直接 + 传递，按 group:artifact 去重）
