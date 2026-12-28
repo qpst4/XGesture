@@ -1754,12 +1754,14 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.HomeSystemBackGestureWidth> {
         val viewModel: HomeDetailSettingsViewModel = hiltViewModel()
         val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val nativeTakeoverStatus by viewModel.nativeTouchTakeoverStatus.collectAsStateWithLifecycle()
         val permissions = ctx.collectPermissions()
         var privilegedAccessGranted by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             withContext(Dispatchers.IO) {
                 privilegedAccessGranted = com.slideindex.app.util.TaskManagerUtil.hasPrivilegedAccess()
             }
+            viewModel.refreshNativeTouchTakeoverStatus()
         }
         SystemBackGestureWidthSettingsScreen(
             takeoverTop = settings.systemGestureTakeoverTop,
@@ -1768,6 +1770,17 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onTakeoverTopChange = viewModel::setSystemGestureTakeoverTop,
             onTakeoverSidesChange = viewModel::setSystemGestureTakeoverSides,
             onTakeoverBottomChange = viewModel::setSystemGestureTakeoverBottom,
+            nativeTakeoverEnabled = settings.nativeTouchTakeoverEnabled,
+            nativeTakeoverTop = settings.nativeTouchTakeoverTop,
+            nativeTakeoverSides = settings.nativeTouchTakeoverSides,
+            nativeTakeoverBottom = settings.nativeTouchTakeoverBottom,
+            nativeTakeoverStatus = nativeTakeoverStatus,
+            onNativeTakeoverEnabledChange = viewModel::setNativeTouchTakeoverEnabled,
+            onNativeTakeoverTopChange = viewModel::setNativeTouchTakeoverTop,
+            onNativeTakeoverSidesChange = viewModel::setNativeTouchTakeoverSides,
+            onNativeTakeoverBottomChange = viewModel::setNativeTouchTakeoverBottom,
+            onRefreshNativeTakeoverStatus = viewModel::refreshNativeTouchTakeoverStatus,
+            onEmergencyReleaseNativeTakeover = viewModel::emergencyReleaseNativeTouchTakeover,
             writeSecureSettingsGranted = permissions.writeSecureSettingsGranted,
             privilegedAccessGranted = privilegedAccessGranted,
             onBack = { ctx.navigateBackTo(AppNavKey.HomeMain) },

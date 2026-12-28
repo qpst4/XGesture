@@ -400,5 +400,149 @@ internal class TaskManagerRpcClient(
             ),
         )
     }
+
+    override fun openNativeTouchTakeoverStream(
+        devicePaths: Array<String>?,
+        relayRequired: Boolean,
+        sourceDeviceId: Int,
+        detectedDisplayId: Int,
+        owner: android.os.IBinder?,
+    ): Bundle? = null
+
+    fun openNativeTouchTakeoverSocket(
+        devicePaths: Array<String>,
+        relayRequired: Boolean,
+        sourceDeviceId: Int,
+        detectedDisplayId: Int,
+    ): String = rpcString(
+        TaskManagerDaemonRpc.OP_OPEN_NATIVE_TAKEOVER_SOCKET,
+        listOf(
+            devicePaths.joinToString("|"),
+            relayRequired.toString(),
+            sourceDeviceId.toString(),
+            detectedDisplayId.toString(),
+        ),
+    ).orEmpty()
+
+    override fun closeNativeTouchTakeoverStream() {
+        runCatching {
+            TaskManagerDaemonRpc.execute(port, TaskManagerDaemonRpc.OP_CLOSE_NATIVE_TAKEOVER, emptyList())
+        }
+    }
+
+    override fun configureNativeTouchGate(
+        session: Long,
+        configGen: Long,
+        gates: IntArray?,
+        panelMinX: Int,
+        panelMinY: Int,
+        panelRangeX: Int,
+        panelRangeY: Int,
+        screenW: Int,
+        screenH: Int,
+        rotation: Int,
+        edgeX: Int,
+        edgeY: Int,
+    ): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_CONFIGURE_NATIVE_TOUCH_GATE,
+        listOf(
+            session.toString(),
+            configGen.toString(),
+            gates?.joinToString(",") ?: "",
+            panelMinX.toString(),
+            panelMinY.toString(),
+            panelRangeX.toString(),
+            panelRangeY.toString(),
+            screenW.toString(),
+            screenH.toString(),
+            rotation.toString(),
+            edgeX.toString(),
+            edgeY.toString(),
+        ),
+    )
+
+    override fun commitNativeTouchGate(session: Long, ownerGen: Long, flag: Int): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_COMMIT_NATIVE_TOUCH_GATE,
+        listOf(session.toString(), ownerGen.toString(), flag.toString()),
+    )
+
+    override fun releaseNativeTouchGate(session: Long, ownerGen: Long, expectedPointers: Int): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_RELEASE_NATIVE_TOUCH_GATE,
+        listOf(session.toString(), ownerGen.toString(), expectedPointers.toString()),
+    )
+
+    override fun getNativeTouchGateStatus(session: Long, ownerGen: Long): Int = runCatching {
+        (TaskManagerDaemonRpc.execute(
+            port,
+            TaskManagerDaemonRpc.OP_GET_NATIVE_TOUCH_GATE_STATUS,
+            listOf(session.toString(), ownerGen.toString()),
+        ) as RpcValue.I32).value
+    }.getOrDefault(-1)
+
+    override fun setNativeTouchForwarding(session: Long, ownerGen: Long, forward: Boolean): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_SET_NATIVE_TOUCH_FORWARDING,
+        listOf(session.toString(), ownerGen.toString(), forward.toString()),
+    )
+
+    override fun ackNativeTouchConsumer(session: Long, ownerGen: Long, checkpoint: Long) {
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_ACK_NATIVE_TOUCH_CONSUMER,
+                listOf(session.toString(), ownerGen.toString(), checkpoint.toString()),
+            )
+        }
+    }
+
+    override fun failNativeTouchConsumer(session: Long, ownerGen: Long) {
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_FAIL_NATIVE_TOUCH_CONSUMER,
+                listOf(session.toString(), ownerGen.toString()),
+            )
+        }
+    }
+
+    override fun consumeAndSynchronizeNativeCancellation(
+        session: Long,
+        ownerGen: Long,
+        displayId: Int,
+        pointerIds: IntArray?,
+    ): Int = runCatching {
+        (TaskManagerDaemonRpc.execute(
+            port,
+            TaskManagerDaemonRpc.OP_CONSUME_SYNC_NATIVE_CANCEL,
+            listOf(
+                session.toString(),
+                ownerGen.toString(),
+                displayId.toString(),
+                pointerIds?.joinToString(",") ?: "0",
+            ),
+        ) as RpcValue.I32).value
+    }.getOrDefault(0)
+
+    override fun cancelForwardedNativeTouch(session: Long, ownerGen: Long): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_CANCEL_FORWARDED_NATIVE_TOUCH,
+        listOf(session.toString(), ownerGen.toString()),
+    )
+
+    override fun setNativeTouchGrabEnabled(enabled: Boolean) {
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_SET_NATIVE_TOUCH_GRAB_ENABLED,
+                listOf(enabled.toString()),
+            )
+        }
+    }
+
+    override fun isNativeTouchGrabbed(): Boolean = rpcBool(
+        TaskManagerDaemonRpc.OP_IS_NATIVE_TOUCH_GRABBED,
+        emptyList(),
+    )
+
+    override fun getNativeTouchDiagnostics(): String =
+        rpcString(TaskManagerDaemonRpc.OP_GET_NATIVE_TOUCH_DIAGNOSTICS, emptyList()).orEmpty()
 }
 

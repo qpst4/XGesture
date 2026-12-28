@@ -49,6 +49,21 @@ internal object TaskManagerDaemonRpc {
     const val OP_CLOSE_TOUCH_STREAM_RPC = 121
     const val OP_INTERRUPT_TOUCH_FOR_DRAG_RPC = 122
 
+    const val OP_OPEN_NATIVE_TAKEOVER_SOCKET = 130
+    const val OP_CLOSE_NATIVE_TAKEOVER = 131
+    const val OP_CONFIGURE_NATIVE_TOUCH_GATE = 132
+    const val OP_COMMIT_NATIVE_TOUCH_GATE = 133
+    const val OP_RELEASE_NATIVE_TOUCH_GATE = 134
+    const val OP_GET_NATIVE_TOUCH_GATE_STATUS = 135
+    const val OP_SET_NATIVE_TOUCH_FORWARDING = 136
+    const val OP_ACK_NATIVE_TOUCH_CONSUMER = 137
+    const val OP_FAIL_NATIVE_TOUCH_CONSUMER = 138
+    const val OP_CONSUME_SYNC_NATIVE_CANCEL = 139
+    const val OP_CANCEL_FORWARDED_NATIVE_TOUCH = 140
+    const val OP_SET_NATIVE_TOUCH_GRAB_ENABLED = 141
+    const val OP_IS_NATIVE_TOUCH_GRABBED = 142
+    const val OP_GET_NATIVE_TOUCH_DIAGNOSTICS = 143
+
     private const val STREAM_READ_TIMEOUT_MS = 90_000
 
 
@@ -285,6 +300,105 @@ internal object TaskManagerDaemonRpc {
                     }
                 }
             }
+
+            OP_OPEN_NATIVE_TAKEOVER_SOCKET -> {
+                val host = service as? TaskManagerUserService
+                val paths = args.string(0).split('|').filter { it.isNotBlank() }.toTypedArray()
+                RpcValue.Str(
+                    host?.openNativeTouchTakeoverSocket(
+                        paths,
+                        args.boolean(1),
+                        args.int(2),
+                        args.int(3),
+                    ) ?: "",
+                )
+            }
+
+            OP_CLOSE_NATIVE_TAKEOVER -> {
+                service.closeNativeTouchTakeoverStream()
+                RpcValue.Void
+            }
+
+            OP_CONFIGURE_NATIVE_TOUCH_GATE -> {
+                val gatesStr = args.string(2)
+                val gates = if (gatesStr.isBlank()) {
+                    IntArray(0)
+                } else {
+                    gatesStr.split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+                }
+                RpcValue.Bool(
+                    service.configureNativeTouchGate(
+                        args.long(0),
+                        args.long(1),
+                        gates,
+                        args.int(3),
+                        args.int(4),
+                        args.int(5),
+                        args.int(6),
+                        args.int(7),
+                        args.int(8),
+                        args.int(9),
+                        args.int(10),
+                        args.int(11),
+                    ),
+                )
+            }
+
+            OP_COMMIT_NATIVE_TOUCH_GATE -> RpcValue.Bool(
+                service.commitNativeTouchGate(args.long(0), args.long(1), args.int(2)),
+            )
+
+            OP_RELEASE_NATIVE_TOUCH_GATE -> RpcValue.Bool(
+                service.releaseNativeTouchGate(args.long(0), args.long(1), args.int(2)),
+            )
+
+            OP_GET_NATIVE_TOUCH_GATE_STATUS -> RpcValue.I32(
+                service.getNativeTouchGateStatus(args.long(0), args.long(1)),
+            )
+
+            OP_SET_NATIVE_TOUCH_FORWARDING -> RpcValue.Bool(
+                service.setNativeTouchForwarding(args.long(0), args.long(1), args.boolean(2)),
+            )
+
+            OP_ACK_NATIVE_TOUCH_CONSUMER -> {
+                service.ackNativeTouchConsumer(args.long(0), args.long(1), args.long(2))
+                RpcValue.Void
+            }
+
+            OP_FAIL_NATIVE_TOUCH_CONSUMER -> {
+                service.failNativeTouchConsumer(args.long(0), args.long(1))
+                RpcValue.Void
+            }
+
+            OP_CONSUME_SYNC_NATIVE_CANCEL -> {
+                val idsStr = args.string(3)
+                val ids = if (idsStr.isBlank()) {
+                    intArrayOf(0)
+                } else {
+                    idsStr.split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
+                }
+                RpcValue.I32(
+                    service.consumeAndSynchronizeNativeCancellation(
+                        args.long(0),
+                        args.long(1),
+                        args.int(2),
+                        ids,
+                    ),
+                )
+            }
+
+            OP_CANCEL_FORWARDED_NATIVE_TOUCH -> RpcValue.Bool(
+                service.cancelForwardedNativeTouch(args.long(0), args.long(1)),
+            )
+
+            OP_SET_NATIVE_TOUCH_GRAB_ENABLED -> {
+                service.setNativeTouchGrabEnabled(args.boolean(0))
+                RpcValue.Void
+            }
+
+            OP_IS_NATIVE_TOUCH_GRABBED -> RpcValue.Bool(service.isNativeTouchGrabbed())
+
+            OP_GET_NATIVE_TOUCH_DIAGNOSTICS -> RpcValue.Str(service.getNativeTouchDiagnostics())
 
             else -> throw IOException("unknown op=$op")
 

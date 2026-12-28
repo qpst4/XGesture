@@ -33,6 +33,7 @@ import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.StatusRow
 import com.slideindex.app.ui.settings.components.StatusTone
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
+import com.slideindex.app.touchtakeover.client.NativeTouchTakeoverStatus
 import com.slideindex.app.util.SecureSettingsHelper
 import com.slideindex.app.util.SystemBackGestureConflictHelper
 import com.slideindex.app.util.SystemBackGestureInsetHelper
@@ -50,6 +51,17 @@ fun SystemBackGestureWidthSettingsScreen(
     onTakeoverTopChange: (Boolean) -> Unit,
     onTakeoverSidesChange: (Boolean) -> Unit,
     onTakeoverBottomChange: (Boolean) -> Unit,
+    nativeTakeoverEnabled: Boolean = false,
+    nativeTakeoverTop: Boolean = false,
+    nativeTakeoverSides: Boolean = false,
+    nativeTakeoverBottom: Boolean = false,
+    nativeTakeoverStatus: NativeTouchTakeoverStatus = NativeTouchTakeoverStatus(),
+    onNativeTakeoverEnabledChange: (Boolean) -> Unit = {},
+    onNativeTakeoverTopChange: (Boolean) -> Unit = {},
+    onNativeTakeoverSidesChange: (Boolean) -> Unit = {},
+    onNativeTakeoverBottomChange: (Boolean) -> Unit = {},
+    onRefreshNativeTakeoverStatus: () -> Unit = {},
+    onEmergencyReleaseNativeTakeover: () -> Unit = {},
     writeSecureSettingsGranted: Boolean,
     privilegedAccessGranted: Boolean,
     onBack: () -> Unit,
@@ -133,6 +145,53 @@ fun SystemBackGestureWidthSettingsScreen(
 
     val backGestureSectionTitle = stringResource(R.string.system_back_gesture_width_section)
     val takeoverSectionTitle = stringResource(R.string.system_gesture_takeover_section)
+    val nativeTakeoverSectionTitle = stringResource(R.string.native_touch_takeover_section)
+    val nativeHasGroup = nativeTakeoverTop || nativeTakeoverSides || nativeTakeoverBottom
+    val nativePill: String
+    val nativeTone: StatusTone
+    val nativeDetail: String
+    when {
+        !nativeTakeoverEnabled -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_off)
+            nativeTone = StatusTone.Neutral
+            nativeDetail = stringResource(R.string.native_touch_takeover_status_off)
+        }
+        !nativeHasGroup -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_no_group)
+            nativeTone = StatusTone.Neutral
+            nativeDetail = stringResource(R.string.native_touch_takeover_status_no_group)
+        }
+        nativeTakeoverStatus.grabbed -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_active)
+            nativeTone = StatusTone.Good
+            nativeDetail = stringResource(
+                R.string.native_touch_takeover_status_active,
+                nativeTakeoverStatus.channel.ifBlank { "shizuku" },
+                nativeTakeoverStatus.gateCount,
+                nativeTakeoverStatus.devicePath.ifBlank { "-" },
+            )
+        }
+        nativeTakeoverStatus.lastError.isNotBlank() -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_error)
+            nativeTone = StatusTone.Bad
+            nativeDetail = nativeTakeoverStatus.lastError
+        }
+        nativeTakeoverStatus.running -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_waiting)
+            nativeTone = StatusTone.Neutral
+            val base = stringResource(R.string.native_touch_takeover_status_waiting)
+            nativeDetail = if (nativeTakeoverStatus.diagnostics.isNotBlank()) {
+                "$base\n${nativeTakeoverStatus.diagnostics}"
+            } else {
+                base
+            }
+        }
+        else -> {
+            nativePill = stringResource(R.string.native_touch_takeover_pill_error)
+            nativeTone = StatusTone.Bad
+            nativeDetail = stringResource(R.string.native_touch_takeover_status_not_running)
+        }
+    }
     // 与「剪贴板后台监听」页同款状态行：色点 + 状态胶囊 + 说明。
     val moduleStatusPill: String
     val moduleStatusTone: StatusTone
@@ -181,12 +240,184 @@ fun SystemBackGestureWidthSettingsScreen(
         }
     }
 
+    val lsposedAnyEnabled = takeoverTop || takeoverSides || takeoverBottom
+    val nativeBlockedByLsposed = lsposedAnyEnabled && !nativeTakeoverEnabled
+    val lsposedBlockedByNative = nativeTakeoverEnabled
+
     SettingsScreenScaffold(
         title = stringResource(R.string.system_back_gesture_width_title),
         subtitle = stringResource(R.string.system_back_gesture_width_desc),
         onBack = onBack,
     ) {
-        // 段一：系统返回手势宽度（本页原有功能，放在最上面）
+        // 段一：Shizuku / Root 原生接管（免 LSPosed，首期覆盖四边触钮，放最顶部）
+        settingsLazySmallTitle(
+            key = "native-touch-takeover-section",
+            title = nativeTakeoverSectionTitle,
+        )
+        LazySettingsItem(key = "native-touch-takeover-hint") {
+            MiuixSettingsTipCard(
+                text = if (nativeBlockedByLsposed) {
+                    stringResource(R.string.native_touch_takeover_blocked_by_lsposed)
+                } else {
+                    stringResource(R.string.native_touch_takeover_desc)
+                },
+            )
+        }
+        groupedCardItems(
+            keyPrefix = "native-touch-takeover",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("native-enabled") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.native_touch_takeover_enable_title),
+                            subtitle = if (nativeBlockedByLsposed) {
+                                stringResource(R.string.native_touch_takeover_blocked_by_lsposed)
+                            } else {
+                                stringResource(R.string.native_touch_takeover_enable_desc)
+                            },
+                            checked = nativeTakeoverEnabled,
+                            enabled = !nativeBlockedByLsposed,
+                            onCheckedChange = onNativeTakeoverEnabledChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-top") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.system_gesture_takeover_top),
+                            subtitle = stringResource(R.string.system_gesture_takeover_top_desc),
+                            checked = nativeTakeoverTop,
+                            enabled = nativeTakeoverEnabled && !nativeBlockedByLsposed,
+                            onCheckedChange = onNativeTakeoverTopChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-sides") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.native_touch_takeover_sides_title),
+                            subtitle = stringResource(R.string.system_gesture_takeover_sides_desc),
+                            checked = nativeTakeoverSides,
+                            enabled = nativeTakeoverEnabled && !nativeBlockedByLsposed,
+                            onCheckedChange = onNativeTakeoverSidesChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-bottom") {
+                        val bottomSubtitle = if (gestureNavigation) {
+                            stringResource(R.string.system_gesture_takeover_bottom_desc)
+                        } else {
+                            stringResource(R.string.system_gesture_takeover_bottom_desc) + "\n" +
+                                stringResource(R.string.system_gesture_takeover_bottom_three_button_nav)
+                        }
+                        SettingSwitchRow(
+                            title = stringResource(R.string.system_gesture_takeover_bottom),
+                            subtitle = bottomSubtitle,
+                            checked = nativeTakeoverBottom,
+                            enabled = nativeTakeoverEnabled && !nativeBlockedByLsposed,
+                            onCheckedChange = onNativeTakeoverBottomChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-status") {
+                        StatusRow(
+                            title = stringResource(R.string.native_touch_takeover_status_title),
+                            pill = nativePill,
+                            tone = nativeTone,
+                            detail = nativeDetail,
+                            onClick = onRefreshNativeTakeoverStatus,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-emergency-release") {
+                        SettingLinkRow(
+                            title = stringResource(R.string.native_touch_takeover_release_title),
+                            subtitle = stringResource(R.string.native_touch_takeover_release_desc),
+                            enabled = nativeTakeoverEnabled || nativeTakeoverStatus.running || nativeTakeoverStatus.grabbed,
+                            onClick = onEmergencyReleaseNativeTakeover,
+                        )
+                    },
+                )
+            },
+        )
+        // 段二：LSPosed 接管范围（与原生接管互斥）
+        settingsLazySmallTitle(
+            key = "system-gesture-takeover-section",
+            title = takeoverSectionTitle,
+        )
+        LazySettingsItem(key = "system-gesture-takeover-hint") {
+            MiuixSettingsTipCard(
+                text = if (lsposedBlockedByNative) {
+                    stringResource(R.string.system_gesture_takeover_blocked_by_native)
+                } else {
+                    stringResource(R.string.system_gesture_takeover_requires_module)
+                },
+            )
+        }
+        groupedCardItems(
+            keyPrefix = "system-gesture-takeover",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("takeover-top") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.system_gesture_takeover_top),
+                            subtitle = stringResource(R.string.system_gesture_takeover_top_desc),
+                            checked = takeoverTop,
+                            enabled = !lsposedBlockedByNative,
+                            onCheckedChange = onTakeoverTopChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("takeover-sides") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.system_gesture_takeover_sides),
+                            subtitle = stringResource(R.string.system_gesture_takeover_sides_desc),
+                            checked = takeoverSides,
+                            enabled = !lsposedBlockedByNative,
+                            onCheckedChange = onTakeoverSidesChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("takeover-bottom") {
+                        val bottomSubtitle = if (gestureNavigation) {
+                            stringResource(R.string.system_gesture_takeover_bottom_desc)
+                        } else {
+                            stringResource(R.string.system_gesture_takeover_bottom_desc) + "\n" +
+                                stringResource(R.string.system_gesture_takeover_bottom_three_button_nav)
+                        }
+                        SettingSwitchRow(
+                            title = stringResource(R.string.system_gesture_takeover_bottom),
+                            subtitle = bottomSubtitle,
+                            checked = takeoverBottom,
+                            enabled = !lsposedBlockedByNative,
+                            onCheckedChange = onTakeoverBottomChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("module-status") {
+                        StatusRow(
+                            title = stringResource(R.string.system_gesture_takeover_module_status),
+                            pill = moduleStatusPill,
+                            tone = moduleStatusTone,
+                            detail = moduleStatusDetail,
+                            onClick = { runModuleProbe() },
+                        )
+                    },
+                )
+            },
+        )
+        LazySettingsItem(key = "system-gesture-takeover-tip") {
+            MiuixSettingsTipCard(
+                text = stringResource(R.string.system_gesture_takeover_tip),
+            )
+        }
+        // 段三：系统返回手势宽度
         settingsLazySmallTitle(
             key = "system-back-gesture-section",
             title = backGestureSectionTitle,
@@ -266,76 +497,6 @@ fun SystemBackGestureWidthSettingsScreen(
                 )
             },
         )
-        // 段二：LSPosed 接管范围
-        settingsLazySmallTitle(
-            key = "system-gesture-takeover-section",
-            title = takeoverSectionTitle,
-        )
-        LazySettingsItem(key = "system-gesture-takeover-hint") {
-            MiuixSettingsTipCard(
-                text = stringResource(R.string.system_gesture_takeover_requires_module),
-            )
-        }
-        groupedCardItems(
-            keyPrefix = "system-gesture-takeover",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("takeover-top") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.system_gesture_takeover_top),
-                            subtitle = stringResource(R.string.system_gesture_takeover_top_desc),
-                            checked = takeoverTop,
-                            enabled = true,
-                            onCheckedChange = onTakeoverTopChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("takeover-sides") {
-                        SettingSwitchRow(
-                            title = stringResource(R.string.system_gesture_takeover_sides),
-                            subtitle = stringResource(R.string.system_gesture_takeover_sides_desc),
-                            checked = takeoverSides,
-                            enabled = true,
-                            onCheckedChange = onTakeoverSidesChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("takeover-bottom") {
-                        val bottomSubtitle = if (gestureNavigation) {
-                            stringResource(R.string.system_gesture_takeover_bottom_desc)
-                        } else {
-                            stringResource(R.string.system_gesture_takeover_bottom_desc) + "\n" +
-                                stringResource(R.string.system_gesture_takeover_bottom_three_button_nav)
-                        }
-                        SettingSwitchRow(
-                            title = stringResource(R.string.system_gesture_takeover_bottom),
-                            subtitle = bottomSubtitle,
-                            checked = takeoverBottom,
-                            enabled = true,
-                            onCheckedChange = onTakeoverBottomChange,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("module-status") {
-                        StatusRow(
-                            title = stringResource(R.string.system_gesture_takeover_module_status),
-                            pill = moduleStatusPill,
-                            tone = moduleStatusTone,
-                            detail = moduleStatusDetail,
-                            onClick = { runModuleProbe() },
-                        )
-                    },
-                )
-            },
-        )
-        LazySettingsItem(key = "system-gesture-takeover-tip") {
-            MiuixSettingsTipCard(
-                text = stringResource(R.string.system_gesture_takeover_tip),
-            )
-        }
     }
 
     MiuixConfirmDialog(

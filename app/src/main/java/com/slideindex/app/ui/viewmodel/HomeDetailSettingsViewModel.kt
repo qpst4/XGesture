@@ -51,10 +51,13 @@ import com.slideindex.app.settings.forLandscapeHandleEditing
 import com.slideindex.app.settings.mergeLandscapeEdits
 import com.slideindex.app.ui.trigger.TriggerSettingsLandscapeSession
 import com.slideindex.app.ui.feedback.UserMessageBus
+import com.slideindex.app.touchtakeover.client.NativeTouchTakeoverCoordinator
+import com.slideindex.app.touchtakeover.client.NativeTouchTakeoverStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,7 +67,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     userMessageBus: UserMessageBus,
     @ApplicationContext context: Context,
+    private val nativeTouchTakeoverCoordinator: NativeTouchTakeoverCoordinator,
 ) : SettingsViewModel(settingsRepository, userMessageBus, context) {
+    val nativeTouchTakeoverStatus: StateFlow<NativeTouchTakeoverStatus> =
+        nativeTouchTakeoverCoordinator.status
     private val triggerDesignWriteMutex = Mutex()
     private val landscapeInitMutex = Mutex()
 
@@ -519,6 +525,30 @@ class HomeDetailSettingsViewModel @Inject constructor(
 
     fun setSystemGestureTakeoverBottom(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setSystemGestureTakeoverBottom(enabled)
+    }
+
+    fun setNativeTouchTakeoverEnabled(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setNativeTouchTakeoverEnabled(enabled)
+    }
+
+    fun setNativeTouchTakeoverTop(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setNativeTouchTakeoverTop(enabled)
+    }
+
+    fun setNativeTouchTakeoverSides(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setNativeTouchTakeoverSides(enabled)
+    }
+
+    fun setNativeTouchTakeoverBottom(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setNativeTouchTakeoverBottom(enabled)
+    }
+
+    fun refreshNativeTouchTakeoverStatus() {
+        nativeTouchTakeoverCoordinator.refreshStatus()
+    }
+
+    fun emergencyReleaseNativeTouchTakeover() {
+        nativeTouchTakeoverCoordinator.emergencyRelease()
     }
 
     fun setLimitMaxInterceptLength(enabled: Boolean) = launchSettingsWrite {

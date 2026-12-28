@@ -322,6 +322,18 @@ class EdgeSettingsMutator @Inject constructor(
 
     suspend fun setSystemGestureTakeoverBottom(enabled: Boolean) =
         editor.edit { it[SettingsPreferenceKeys.SYSTEM_GESTURE_TAKEOVER_BOTTOM] = enabled }
+
+    suspend fun setNativeTouchTakeoverEnabled(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_ENABLED] = enabled }
+
+    suspend fun setNativeTouchTakeoverTop(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_TOP] = enabled }
+
+    suspend fun setNativeTouchTakeoverSides(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_SIDES] = enabled }
+
+    suspend fun setNativeTouchTakeoverBottom(enabled: Boolean) =
+        editor.edit { it[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_BOTTOM] = enabled }
     suspend fun setLimitMaxInterceptLength(enabled: Boolean) = editor.edit { it[SettingsPreferenceKeys.LIMIT_MAX_INTERCEPT_LENGTH] = enabled }
 
     suspend fun setDefaultTriggerMode(

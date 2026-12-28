@@ -149,4 +149,49 @@ interface ITaskManagerService {
      * @param options `ActivityOptions.toBundle()`
      */
     boolean startActivityInUser(String component, int userId, in Bundle options) = 45;
+
+    /**
+     * 原生触摸接管（evdev EVIOCGRAB + uinput 中继 + touch gate）。
+     * 返回 Bundle: "stream" (ParcelFileDescriptor) + "session" (long)。
+     */
+    Bundle openNativeTouchTakeoverStream(in String[] devicePaths, boolean relayRequired, int sourceDeviceId, int detectedDisplayId, IBinder owner) = 46;
+
+    void closeNativeTouchTakeoverStream() = 47;
+
+    boolean configureNativeTouchGate(
+        long session,
+        long configGen,
+        in int[] gates,
+        int panelMinX,
+        int panelMinY,
+        int panelRangeX,
+        int panelRangeY,
+        int screenW,
+        int screenH,
+        int rotation,
+        int edgeX,
+        int edgeY
+    ) = 48;
+
+    boolean commitNativeTouchGate(long session, long ownerGen, int flag) = 49;
+
+    boolean releaseNativeTouchGate(long session, long ownerGen, int expectedPointers) = 50;
+
+    int getNativeTouchGateStatus(long session, long ownerGen) = 51;
+
+    boolean setNativeTouchForwarding(long session, long ownerGen, boolean forward) = 52;
+
+    void ackNativeTouchConsumer(long session, long ownerGen, long checkpoint) = 53;
+
+    void failNativeTouchConsumer(long session, long ownerGen) = 54;
+
+    int consumeAndSynchronizeNativeCancellation(long session, long ownerGen, int displayId, in int[] pointerIds) = 55;
+
+    boolean cancelForwardedNativeTouch(long session, long ownerGen) = 56;
+
+    void setNativeTouchGrabEnabled(boolean enabled) = 57;
+
+    boolean isNativeTouchGrabbed() = 58;
+
+    String getNativeTouchDiagnostics() = 59;
 }

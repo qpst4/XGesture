@@ -214,6 +214,10 @@ internal object SettingsSnapshotReader {
             systemGestureTakeoverTop = prefs[SettingsPreferenceKeys.SYSTEM_GESTURE_TAKEOVER_TOP] ?: false,
             systemGestureTakeoverSides = prefs[SettingsPreferenceKeys.SYSTEM_GESTURE_TAKEOVER_SIDES] ?: false,
             systemGestureTakeoverBottom = prefs[SettingsPreferenceKeys.SYSTEM_GESTURE_TAKEOVER_BOTTOM] ?: false,
+            nativeTouchTakeoverEnabled = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_ENABLED] ?: false,
+            nativeTouchTakeoverTop = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_TOP] ?: false,
+            nativeTouchTakeoverSides = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_SIDES] ?: false,
+            nativeTouchTakeoverBottom = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_BOTTOM] ?: false,
             limitMaxInterceptLength = prefs[SettingsPreferenceKeys.LIMIT_MAX_INTERCEPT_LENGTH] ?: false,
             leftDefaultTriggerMode = GestureTriggerMode.fromId(
                 prefs[SettingsPreferenceKeys.LEFT_DEFAULT_TRIGGER_MODE] ?: GestureTriggerMode.ON_RELEASE.id,

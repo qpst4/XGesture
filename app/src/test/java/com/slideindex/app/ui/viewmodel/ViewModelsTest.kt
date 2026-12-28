@@ -202,12 +202,26 @@ class ExtensionSettingsViewModelTest : ViewModelCoroutineTest() {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [31])
 class HomeDetailSettingsViewModelTest : ViewModelCoroutineTest() {
+    private fun createViewModel(
+        context: android.content.Context,
+        repository: com.slideindex.app.settings.SettingsRepository,
+    ): HomeDetailSettingsViewModel = HomeDetailSettingsViewModel(
+        settingsRepository = repository,
+        userMessageBus = UserMessageBus(),
+        context = context,
+        nativeTouchTakeoverCoordinator = com.slideindex.app.touchtakeover.client.NativeTouchTakeoverCoordinator(
+            context = context,
+            settingsRepository = repository,
+            applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        ),
+    )
+
     @Test
     fun settings_initialValue_matchesDefaults() = runViewModelTest {
         val context = RuntimeEnvironment.getApplication()
         clearTestSettings(context)
         val repository = testSettingsRepository(context)
-        val viewModel = HomeDetailSettingsViewModel(repository, UserMessageBus(), context)
+        val viewModel = createViewModel(context, repository)
 
         assertEquals(AppSettings().panelOpacity, viewModel.settings.value.panelOpacity)
     }
@@ -217,7 +231,7 @@ class HomeDetailSettingsViewModelTest : ViewModelCoroutineTest() {
         val context = RuntimeEnvironment.getApplication()
         clearTestSettings(context)
         val repository = testSettingsRepository(context)
-        val viewModel = HomeDetailSettingsViewModel(repository, UserMessageBus(), context)
+        val viewModel = createViewModel(context, repository)
         primeSettingsFlow(repository)
 
         viewModel.setPanelOpacity(0.72f)
@@ -235,7 +249,7 @@ class HomeDetailSettingsViewModelTest : ViewModelCoroutineTest() {
             val context = RuntimeEnvironment.getApplication()
             clearTestSettings(context)
             val repository = testSettingsRepository(context)
-            val viewModel = HomeDetailSettingsViewModel(repository, UserMessageBus(), context)
+            val viewModel = createViewModel(context, repository)
             primeSettingsFlow(repository)
 
             val profileId = "gp-keyboard-trigger-test"

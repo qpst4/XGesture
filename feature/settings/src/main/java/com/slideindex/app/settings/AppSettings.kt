@@ -278,6 +278,10 @@ data class AppSettings(
     val systemGestureTakeoverTop get() = edgeTrigger.systemGestureTakeoverTop
     val systemGestureTakeoverSides get() = edgeTrigger.systemGestureTakeoverSides
     val systemGestureTakeoverBottom get() = edgeTrigger.systemGestureTakeoverBottom
+    val nativeTouchTakeoverEnabled get() = edgeTrigger.nativeTouchTakeoverEnabled
+    val nativeTouchTakeoverTop get() = edgeTrigger.nativeTouchTakeoverTop
+    val nativeTouchTakeoverSides get() = edgeTrigger.nativeTouchTakeoverSides
+    val nativeTouchTakeoverBottom get() = edgeTrigger.nativeTouchTakeoverBottom
     val triggerLayoutPreviewEnabled get() = edgeTrigger.triggerLayoutPreviewEnabled
     val limitMaxInterceptLength get() = edgeTrigger.limitMaxInterceptLength
     val leftDefaultTriggerMode get() = edgeTrigger.leftDefaultTriggerMode

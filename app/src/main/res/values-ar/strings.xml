@@ -5022,6 +5022,26 @@
     <string name="system_gesture_takeover_module_pill_unknown">لم يتم التحقق</string>
     <string name="system_gesture_takeover_module_tap_hint">اضغط للتحقق من حالة وحدة LSPosed</string>
     <string name="system_gesture_takeover_tip">عند التفعيل تتولى الوحدة منطقة التشغيل في تلك الحافة عند طبقة إدخال النظام: تتوقف إيماءات النظام هناك (سحب شريط الحالة، الرجوع، السحب للأعلى للرئيسية) ويتولى هذا التطبيق معالجة اللمسات. اللمسات التي لا إجراء مرتبطًا بها لا تُمرَّر إلى النظام. هذا ليس مثل «اعتراض إيماءة الرجوع» في إعدادات المشغّل ولا «تجاوز إيماءات التنقل» في العجلة الرُكنية.</string>
+    <string name="native_touch_takeover_section">الاستحواذ الأصلي عبر Shizuku / Root</string>
+    <string name="native_touch_takeover_desc" formatted="false">ميزة تجريبية (بدون LSPosed): تستخدم Shizuku أو Root للاستحواذ على شاشة اللمس عبر evdev وإعادة التوجيه عبر uinput، مع اعتراض مناطق أزرار الحافة المحددة فقط وتمرير بقية اللمسات بالكامل. يتم التحرير تلقائيًا عند إيقاف الشاشة أو القفل أو البصمة أو حدوث خطأ.</string>
+    <string name="native_touch_takeover_enable_title">تفعيل الاستحواذ الأصلي لطبقة الإدخال</string>
+    <string name="native_touch_takeover_enable_desc">استخدام Shizuku أو Root للاستحواذ على أزرار الحافة المحددة وحجب إيماءات النظام</string>
+    <string name="native_touch_takeover_sides_title">الجانبان</string>
+    <string name="native_touch_takeover_status_title">حالة الاستحواذ الأصلي</string>
+    <string name="native_touch_takeover_pill_off">متوقف</string>
+    <string name="native_touch_takeover_pill_no_group">بلا حافة</string>
+    <string name="native_touch_takeover_pill_active">نشط</string>
+    <string name="native_touch_takeover_pill_waiting">قيد التجهيز</string>
+    <string name="native_touch_takeover_pill_error">غير نشط</string>
+    <string name="native_touch_takeover_status_off">المفتاح مغلق؛ لا يوجد استحواذ على شاشة اللمس</string>
+    <string name="native_touch_takeover_status_no_group">يرجى تفعيل حافة واحدة على الأقل أعلاه (أعلى أو الجانبان أو أسفل)</string>
+    <string name="native_touch_takeover_status_active">القناة: %1$s · المناطق: %2$d · الجهاز: %3$s</string>
+    <string name="native_touch_takeover_status_waiting">بانتظار جاهزية الجهاز الافتراضي أو فتح القفل؛ انقر للتحديث</string>
+    <string name="native_touch_takeover_status_not_running">غير قيد التشغيل؛ تحقق من صلاحية Shizuku أو Root ثم انقر لإعادة المحاولة</string>
+    <string name="native_touch_takeover_release_title">تحرير اللمس فورًا</string>
+    <string name="native_touch_takeover_release_desc">إيقاف الاستحواذ فورًا وإزالة الوسيط الافتراضي وإغلاق المفتاح</string>
+    <string name="native_touch_takeover_blocked_by_lsposed">استحواذ LSPosed مفعّل أدناه؛ أغلق جميع مفاتيح LSPosed أولًا</string>
+    <string name="system_gesture_takeover_blocked_by_native">الاستحواذ الأصلي عبر Shizuku / Root مفعّل أعلاه؛ أوقفه للتبديل إلى LSPosed</string>
     <string name="float_ball_pick_copy_button_position">موضع زر النسخ</string>
     <string name="float_ball_pick_copy_button_position_left">يسار</string>
     <string name="float_ball_pick_copy_button_position_right">يمين</string>

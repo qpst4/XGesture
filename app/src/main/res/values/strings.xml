@@ -640,6 +640,26 @@
     <string name="system_gesture_takeover_module_pill_unknown">Not checked</string>
     <string name="system_gesture_takeover_module_tap_hint">Tap to check LSPosed module status</string>
     <string name="system_gesture_takeover_tip" formatted="false">When enabled, the module takes over the trigger area of that edge at the system input layer: system gestures there (status bar pull-down, back, swipe up to home) no longer fire and touches are handled by this app. Touches without a bound action are not forwarded to the system. This is not the same as “Intercept system back gesture” in trigger settings or “Override system navigation gestures” in the corner wheel.</string>
+    <string name="native_touch_takeover_section">Shizuku / Root Native Takeover</string>
+    <string name="native_touch_takeover_desc" formatted="false">Experimental (no LSPosed needed): uses Shizuku or Root to grab the touchscreen via evdev and relay touches through uinput, intercepting only enabled trigger handle zones while passing all other touches through. Automatically releases on screen-off, lockscreen, fingerprint, or errors. Avoid enabling the same edge in both LSPosed and Native takeover.</string>
+    <string name="native_touch_takeover_enable_title">Enable native input takeover</string>
+    <string name="native_touch_takeover_enable_desc">Use Shizuku or Root to take over selected edge trigger handles and block system gestures</string>
+    <string name="native_touch_takeover_sides_title">Sides</string>
+    <string name="native_touch_takeover_status_title">Native takeover status</string>
+    <string name="native_touch_takeover_pill_off">Off</string>
+    <string name="native_touch_takeover_pill_no_group">No edge</string>
+    <string name="native_touch_takeover_pill_active">Active</string>
+    <string name="native_touch_takeover_pill_waiting">Waiting</string>
+    <string name="native_touch_takeover_pill_error">Inactive</string>
+    <string name="native_touch_takeover_status_off">Switch is off; touchscreen is not grabbed</string>
+    <string name="native_touch_takeover_status_no_group">Enable at least one edge above (Top, Sides, or Bottom)</string>
+    <string name="native_touch_takeover_status_active">Channel: %1$s · Zones: %2$d · Device: %3$s</string>
+    <string name="native_touch_takeover_status_waiting">Waiting for relay device readiness or screen unlock; tap to refresh</string>
+    <string name="native_touch_takeover_status_not_running">Not running; check Shizuku or Root permission and tap to retry</string>
+    <string name="native_touch_takeover_release_title">Emergency release touch</string>
+    <string name="native_touch_takeover_release_desc">Immediately ungrab touchscreen, destroy relay, and turn off switch</string>
+    <string name="native_touch_takeover_blocked_by_lsposed">LSPosed takeover is active below; turn off all LSPosed takeover switches first</string>
+    <string name="system_gesture_takeover_blocked_by_native">Shizuku / Root native takeover is active above; disable it to use LSPosed takeover</string>
     <string name="layout_settings_title">App index</string>
     <string name="layout_settings_entry_title">App index</string>
     <string name="layout_settings_entry_desc">Adjust letter index height, columns, and panel opacity</string>

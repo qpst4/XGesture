@@ -77,6 +77,8 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
 
     private val touchStreams = com.slideindex.app.dragpress.TouchStreamHost()
     private val rpcTouchStreams = com.slideindex.app.dragpress.RpcTouchStreamHost()
+    private val touchTakeover =
+        com.slideindex.app.touchtakeover.service.TouchTakeoverController { appContext }
 
     @Keep
     constructor(context: Context) : this() {
@@ -90,6 +92,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         stopPhysicalKeyPolling()
         runCatching { touchStreams.close() }
         runCatching { rpcTouchStreams.close() }
+        runCatching { touchTakeover.close() }
         if (keyboardMonitorLazy.isInitialized()) {
             runCatching { keyboardMonitor.close() }
         }
@@ -600,6 +603,84 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
             rpcTouchStreams.interrupt(token, sourcePackage, x, y, displayId, deadlineUptimeMs)
         }.getOrDefault(false)
     }
+
+    // ---- 原生触摸接管（Shizuku + Root 复用同一控制器）----
+
+    override fun openNativeTouchTakeoverStream(
+        devicePaths: Array<String>?,
+        relayRequired: Boolean,
+        sourceDeviceId: Int,
+        detectedDisplayId: Int,
+        owner: android.os.IBinder?,
+    ): Bundle? = touchTakeover.openStream(devicePaths, relayRequired, sourceDeviceId, detectedDisplayId, owner)
+
+    fun openNativeTouchTakeoverSocket(
+        devicePaths: Array<String>?,
+        relayRequired: Boolean,
+        sourceDeviceId: Int,
+        detectedDisplayId: Int,
+    ): String = touchTakeover.openStreamSocket(devicePaths, relayRequired, sourceDeviceId, detectedDisplayId)
+
+    override fun closeNativeTouchTakeoverStream() {
+        touchTakeover.closeStream()
+    }
+
+    override fun configureNativeTouchGate(
+        session: Long,
+        configGen: Long,
+        gates: IntArray?,
+        panelMinX: Int,
+        panelMinY: Int,
+        panelRangeX: Int,
+        panelRangeY: Int,
+        screenW: Int,
+        screenH: Int,
+        rotation: Int,
+        edgeX: Int,
+        edgeY: Int,
+    ): Boolean = touchTakeover.configureTouchGate(
+        session, configGen, gates,
+        panelMinX, panelMinY, panelRangeX, panelRangeY,
+        screenW, screenH, rotation, edgeX, edgeY,
+    )
+
+    override fun commitNativeTouchGate(session: Long, ownerGen: Long, flag: Int): Boolean =
+        touchTakeover.commitTouchGate(session, ownerGen, flag)
+
+    override fun releaseNativeTouchGate(session: Long, ownerGen: Long, expectedPointers: Int): Boolean =
+        touchTakeover.releaseTouchGate(session, ownerGen, expectedPointers)
+
+    override fun getNativeTouchGateStatus(session: Long, ownerGen: Long): Int =
+        touchTakeover.getTouchGateStatus(session, ownerGen)
+
+    override fun setNativeTouchForwarding(session: Long, ownerGen: Long, forward: Boolean): Boolean =
+        touchTakeover.setForwarding(session, ownerGen, forward)
+
+    override fun ackNativeTouchConsumer(session: Long, ownerGen: Long, checkpoint: Long) {
+        touchTakeover.ackConsumer(session, ownerGen, checkpoint)
+    }
+
+    override fun failNativeTouchConsumer(session: Long, ownerGen: Long) {
+        touchTakeover.failConsumer(session, ownerGen)
+    }
+
+    override fun consumeAndSynchronizeNativeCancellation(
+        session: Long,
+        ownerGen: Long,
+        displayId: Int,
+        pointerIds: IntArray?,
+    ): Int = touchTakeover.consumeAndSynchronizeCancellation(session, ownerGen, displayId, pointerIds)
+
+    override fun cancelForwardedNativeTouch(session: Long, ownerGen: Long): Boolean =
+        touchTakeover.cancelForwardedTouch(session, ownerGen)
+
+    override fun setNativeTouchGrabEnabled(enabled: Boolean) {
+        touchTakeover.setGrabEnabled(enabled)
+    }
+
+    override fun isNativeTouchGrabbed(): Boolean = touchTakeover.isGrabbed()
+
+    override fun getNativeTouchDiagnostics(): String = touchTakeover.getDiagnostics()
 
     companion object {
         /** 单条会话命令的超时：远大于正常 `settings put`（几毫秒），只兜底卡死。 */

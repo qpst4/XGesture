@@ -324,5 +324,57 @@ class TaskManagerTaskOperationsTest {
             doublePressKeyCodes: IntArray?,
             singlePressKeyCodes: IntArray?,
         ) = Unit
+
+        override fun openNativeTouchTakeoverStream(
+            devicePaths: Array<out String>?,
+            relayRequired: Boolean,
+            sourceDeviceId: Int,
+            detectedDisplayId: Int,
+            owner: android.os.IBinder?,
+        ): android.os.Bundle? = null
+
+        override fun closeNativeTouchTakeoverStream() = Unit
+
+        override fun configureNativeTouchGate(
+            session: Long,
+            configGen: Long,
+            gates: IntArray?,
+            panelMinX: Int,
+            panelMinY: Int,
+            panelRangeX: Int,
+            panelRangeY: Int,
+            screenW: Int,
+            screenH: Int,
+            rotation: Int,
+            edgeX: Int,
+            edgeY: Int,
+        ): Boolean = false
+
+        override fun commitNativeTouchGate(session: Long, ownerGen: Long, flag: Int): Boolean = false
+
+        override fun releaseNativeTouchGate(session: Long, ownerGen: Long, expectedPointers: Int): Boolean = false
+
+        override fun getNativeTouchGateStatus(session: Long, ownerGen: Long): Int = -1
+
+        override fun setNativeTouchForwarding(session: Long, ownerGen: Long, forward: Boolean): Boolean = false
+
+        override fun ackNativeTouchConsumer(session: Long, ownerGen: Long, checkpoint: Long) = Unit
+
+        override fun failNativeTouchConsumer(session: Long, ownerGen: Long) = Unit
+
+        override fun consumeAndSynchronizeNativeCancellation(
+            session: Long,
+            ownerGen: Long,
+            displayId: Int,
+            pointerIds: IntArray?,
+        ): Int = 0
+
+        override fun cancelForwardedNativeTouch(session: Long, ownerGen: Long): Boolean = false
+
+        override fun setNativeTouchGrabEnabled(enabled: Boolean) = Unit
+
+        override fun isNativeTouchGrabbed(): Boolean = false
+
+        override fun getNativeTouchDiagnostics(): String = ""
     }
 }

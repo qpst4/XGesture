@@ -104,8 +104,15 @@ object ShizukuUserServiceHost {
      *
      * 82：EvdevPhysicalKeyObserver 在目标按键按下（DOWN）瞬间立即回传唤醒信号，
      *     让息屏防睡 3 秒短锁前移到按下时刻，消除深睡长按/双击电源键竞态。
+     *
+     * 83：ITaskManagerService 新增原生触摸接管（evdev EVIOCGRAB + uinput 中继 + touch gate）
+     *     全套接口（Shizuku 管道 + Root loopback socket）；必须升版本强制替换旧用户服务/守护进程。
+     *
+     * 84：修复 FingerprintStateMonitor 把 `Fps state: 0` 误判为指纹活跃导致永久不抓屏的问题。
+     *
+     * 85：TouchTakeoverNative 补齐 Root app_process 环境下的原生库三级加载回退（nativeLibraryDir / APK 解压）。
      */
-    const val SERVICE_BUILD = 82
+    const val SERVICE_BUILD = 85
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

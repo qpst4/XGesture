@@ -61,6 +61,14 @@ data class EdgeTriggerSettings(
     val systemGestureTakeoverSides: Boolean = false,
     /** 由 LSPosed 模块在输入层接管底部触钮区域，覆盖上滑回桌面等系统手势。 */
     val systemGestureTakeoverBottom: Boolean = false,
+    /** 原生触摸接管总开关（Shizuku / Root，evdev EVIOCGRAB + uinput 中继，免 LSPosed）。 */
+    val nativeTouchTakeoverEnabled: Boolean = false,
+    /** 原生触摸接管：顶部触钮区域。 */
+    val nativeTouchTakeoverTop: Boolean = false,
+    /** 原生触摸接管：左右两侧触钮区域。 */
+    val nativeTouchTakeoverSides: Boolean = false,
+    /** 原生触摸接管：底部触钮区域。 */
+    val nativeTouchTakeoverBottom: Boolean = false,
     val triggerLayoutPreviewEnabled: Boolean = false,
     val limitMaxInterceptLength: Boolean = false,
     val leftDefaultTriggerMode: GestureTriggerMode = GestureTriggerMode.ON_RELEASE,

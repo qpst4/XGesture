@@ -936,6 +936,26 @@
     <string name="system_gesture_takeover_module_pill_unknown">未確認</string>
     <string name="system_gesture_takeover_module_tap_hint">タップして LSPosed モジュールの状態を確認</string>
     <string name="system_gesture_takeover_tip" formatted="false">有効にすると、モジュールがシステム入力層でその端のトリガー領域を先に引き継ぎます。領域内のシステムジェスチャ（上部の引き下げ・戻る・上スワイプでホーム）は発動せず、タッチは本アプリが処理します。アクション未設定のタッチはシステムに渡されません。トリガー設定の「システム戻るジェスチャを遮断」やコーナーホイールの「システムナビゲーションジェスチャを上書き」とは別機能です。</string>
+    <string name="native_touch_takeover_section">Shizuku / Root ネイティブ引き継ぎ</string>
+    <string name="native_touch_takeover_desc" formatted="false">実験的機能（LSPosed 不要）：Shizuku または Root で evdev タッチ画面を排他取得し uinput 中継を作成します。選択した端のトリガー領域のみを遮断し、他の領域は 100% 透過します。画面消灯・ロック・指紋認証・異常時は自動で解放します。</string>
+    <string name="native_touch_takeover_enable_title">ネイティブ入力層引き継ぎを有効にする</string>
+    <string name="native_touch_takeover_enable_desc">Shizuku または Root で選択した端のトリガーを引き継ぎ、システムジェスチャを遮断します</string>
+    <string name="native_touch_takeover_sides_title">左右</string>
+    <string name="native_touch_takeover_status_title">ネイティブ引き継ぎ状態</string>
+    <string name="native_touch_takeover_pill_off">オフ</string>
+    <string name="native_touch_takeover_pill_no_group">端未選択</string>
+    <string name="native_touch_takeover_pill_active">動作中</string>
+    <string name="native_touch_takeover_pill_waiting">準備中</string>
+    <string name="native_touch_takeover_pill_error">未動作</string>
+    <string name="native_touch_takeover_status_off">スイッチがオフのためタッチ画面は引き継がれていません</string>
+    <string name="native_touch_takeover_status_no_group">上で引き継ぐ端（上部・左右・下部）を 1 つ以上有効にしてください</string>
+    <string name="native_touch_takeover_status_active">経路: %1$s · 領域: %2$d · デバイス: %3$s</string>
+    <string name="native_touch_takeover_status_waiting">仮想中継デバイスの準備またはロック解除を待機中。タップして更新</string>
+    <string name="native_touch_takeover_status_not_running">未実行です。Shizuku または Root 権限を確認してタップで再試行してください</string>
+    <string name="native_touch_takeover_release_title">タッチを緊急解放</string>
+    <string name="native_touch_takeover_release_desc">排他取得を即座に停止し、仮想中継を破棄してスイッチをオフにします</string>
+    <string name="native_touch_takeover_blocked_by_lsposed">下の LSPosed 引き継ぎが有効です。先に LSPosed のスイッチをすべてオフにしてください</string>
+    <string name="system_gesture_takeover_blocked_by_native">上の Shizuku / Root ネイティブ引き継ぎが有効です。オフにすると LSPosed に切り替えられます</string>
     <string name="accessibility_service_name">#XGesture👈</string>
     <string name="accessibility_service_desc">エッジジェスチャとサイドバーパネルに必要。Shizuku なしで戻る、ホーム、最近使ったアプリ、タップ透過にも使用します。</string>
     <string name="permission_accessibility_title">XGesture</string>

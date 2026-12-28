@@ -32,6 +32,7 @@ val keystoreProperties = Properties().apply {
 android {
     namespace = "com.slideindex.app"
     compileSdk = 37
+    ndkVersion = "27.3.13750724"
 
     compileSdkMinor = 2
 
@@ -126,6 +127,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_25
         targetCompatibility = JavaVersion.VERSION_25
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildFeatures {
