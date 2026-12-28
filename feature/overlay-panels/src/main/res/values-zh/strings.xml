@@ -290,8 +290,6 @@
     <string name="float_ball_text_not_found">未识别到文字</string>
     <string name="float_ball_recognizing">识别中…</string>
     <string name="float_ball_pick_source_a11y">无障碍</string>
-    <string name="float_ball_pick_source_lock">锁定来源</string>
-    <string name="float_ball_pick_source_unlock">解锁来源</string>
     <string name="float_ball_pick_source_ocr">OCR</string>
     <string name="float_ball_pick_source_barcode">扫码</string>
     <string name="float_ball_action_word_select">点词</string>

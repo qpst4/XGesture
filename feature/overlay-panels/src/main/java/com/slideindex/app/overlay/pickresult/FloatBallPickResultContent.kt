@@ -99,10 +99,6 @@ fun FloatBallPickResultContent(
     searchEngineShowLabels: Boolean,
     appSettings: AppSettings,
     onTextSourceChange: (PickResultTextSource) -> Unit,
-    /** 来源锁：true 时禁止自动切来源；手动点芯片仍可切换。 */
-    sourceLocked: Boolean = false,
-    /** 锁按钮点击回调；null 时不显示锁。 */
-    onSourceLockToggle: (() -> Unit)? = null,
     onActiveTextChange: (String) -> Unit,
     onTextModeChange: (PickResultTextMode) -> Unit,
     onDismiss: () -> Unit,
@@ -671,8 +667,6 @@ fun FloatBallPickResultContent(
                 translateLoading = translateLoading,
                 onBackgroundOcr = onBackgroundOcr,
                 onTextSourceChange = onTextSourceChange,
-                sourceLocked = sourceLocked,
-                onSourceLockToggle = onSourceLockToggle,
                 onActiveTextChange = onActiveTextChange,
                 onTextModeChange = onTextModeChange,
                 onTextChange = onTextChange,

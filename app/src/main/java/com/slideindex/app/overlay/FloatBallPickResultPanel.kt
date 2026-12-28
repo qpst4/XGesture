@@ -49,7 +49,6 @@ import com.slideindex.app.overlay.pickresult.FloatBallPickResultContent
 import com.slideindex.app.overlay.pickresult.PickResultDrag
 import com.slideindex.app.overlay.pickresult.PickResultPanelNotification
 import com.slideindex.app.overlay.pickresult.PickResultQrOverlayWindow
-import com.slideindex.app.overlay.pickresult.PickResultSourceLockPrefs
 import com.slideindex.app.overlay.pickresult.PickResultTextMode
 import com.slideindex.app.overlay.pickresult.PickResultTextModeStore
 import com.slideindex.app.overlay.pickresult.PickResultTextSourcePolicy
@@ -711,22 +710,16 @@ object FloatBallPickResultPanel {
         OverlaySceneController.onContentPanelShown()
         OverlayCompositor.bringAboveContentPanels()
         composeView?.requestFocus()
-        // 来源锁跨面板持久化：保留上一步的锁定状态（未锁时照旧自动选择）。
-        val lockPrefs = PickResultSourceLockPrefs.read(context)
-        val lockedSource = lockPrefs.second.takeIf { lockPrefs.first }
-        session.textSourceLockedState?.value = lockedSource != null
-        session.ocrAutoSwitchPending = false
         // 「文本区优先扫码」：结果里已经带扫码文本时，直接以扫码来源打开文本区。
         val barcodeText = result.textFor(PickResultTextSource.BARCODE)
         val barcodeFirstEnabled = session.settingsState?.value?.floatBallPickBarcodeFirst == true
         val preferBarcode = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
-        val initialSource = lockedSource ?: PickResultTextSourcePolicy.initialSource(
+        val initialSource = PickResultTextSourcePolicy.initialSource(
             settingEnabled = barcodeFirstEnabled,
             barcodeText = barcodeText,
             fallback = result.activeSource,
         )
         val initialText = when {
-            lockedSource != null -> result.textFor(lockedSource)
             preferBarcode -> barcodeText
             else -> result.text
         }
@@ -877,19 +870,9 @@ object FloatBallPickResultPanel {
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
-        // 来源锁跨面板持久化：加载态也保留锁定状态与锁定来源。
-        val loadLockPrefs = PickResultSourceLockPrefs.read(context)
-        val lockedLoadingSource = loadLockPrefs.second
-        session.textSourceLockedState?.value = loadLockPrefs.first
-        session.ocrAutoSwitchPending = false
         session.a11yTextState?.value = null
         session.ocrTextState?.value = null
-        session.textSourceState?.value =
-            if (loadLockPrefs.first && lockedLoadingSource != null) {
-                lockedLoadingSource
-            } else {
-                loadingSource
-            }
+        session.textSourceState?.value = loadingSource
         session.textSourceChosenByUser = false
         session.isShareImageOcrState?.value = false
         session.textState?.value = null
@@ -954,14 +937,13 @@ object FloatBallPickResultPanel {
         session.ocrLoadingState?.value = false
         session.ocrTextState?.value = ocrText
         session.ocrAvailableState?.value = true
-        val sourceLocked = session.textSourceLockedState?.value == true
         val settings = session.settingsState?.value
         val barcodeFirstEnabled = settings?.floatBallPickBarcodeFirst == true
         val barcodeText = session.barcodeResultsState?.value.orEmpty().joinDisplayText()
         val adoptOcr = PickResultTextSourcePolicy.shouldAdoptOcrResult(
             ocrText = ocrText,
             currentSource = session.textSourceState?.value ?: PickResultTextSource.A11Y,
-            sourceChosenByUser = session.textSourceChosenByUser || sourceLocked,
+            sourceChosenByUser = session.textSourceChosenByUser,
             barcodeFirstEnabled = barcodeFirstEnabled,
             barcodeText = barcodeText,
             switchToOcrOnComplete = switchToOcr,
@@ -971,9 +953,6 @@ object FloatBallPickResultPanel {
             session.textSourceState?.value = PickResultTextSource.OCR
             session.textState?.value = ocrText
             session.activeTextState?.value = ocrText
-        } else if (sourceLocked && switchToOcr) {
-            // 锁定了来源：先记下这次自动切换请求，解锁后补上。
-            session.ocrAutoSwitchPending = true
         }
         // 只有真正采用 OCR 结果且不处于扫码优先时，才应用 OCR 附带的模式。
         val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
@@ -1002,7 +981,7 @@ object FloatBallPickResultPanel {
         val barcodeText = barcodeResults.joinDisplayText()
         val barcodeFirst = PickResultTextSourcePolicy.preferBarcode(barcodeFirstEnabled, barcodeText)
         // 「文本区优先扫码」：只拦截自动选择；用户手动切到其它来源后不能再抢回来。
-        if (barcodeFirst && session.textSourceLockedState?.value != true) {
+        if (barcodeFirst) {
             session.ocrSwitchOnComplete = false
             val adoptBarcode = PickResultTextSourcePolicy.shouldAdoptBarcodeResult(
                 prefersBarcode = barcodeFirst,
@@ -1347,8 +1326,6 @@ object FloatBallPickResultPanel {
             session.a11yTextState = null
             session.ocrTextState = null
             session.textSourceState = null
-            session.textSourceLockedState = null
-            session.ocrAutoSwitchPending = false
             session.ocrAvailableState = null
             session.ocrLoadingState = null
             session.a11ySourceEnabledState = null
@@ -1470,10 +1447,6 @@ object FloatBallPickResultPanel {
         val a11yTextHolder = mutableStateOf<String?>(null)
         val ocrTextHolder = mutableStateOf<String?>(null)
         val textSourceHolder = mutableStateOf(PickResultTextSource.A11Y)
-        // 来源锁跨面板持久化：关闭后重新取词仍保持锁定状态。
-        val textSourceLockedHolder = mutableStateOf(
-            PickResultSourceLockPrefs.read(context).first,
-        )
         val ocrAvailableHolder = mutableStateOf(false)
         val ocrLoadingHolder = mutableStateOf(false)
         val a11ySourceEnabledHolder = mutableStateOf(true)
@@ -1495,7 +1468,6 @@ object FloatBallPickResultPanel {
         session.a11yTextState = a11yTextHolder
         session.ocrTextState = ocrTextHolder
         session.textSourceState = textSourceHolder
-        session.textSourceLockedState = textSourceLockedHolder
         session.ocrAvailableState = ocrAvailableHolder
         session.ocrLoadingState = ocrLoadingHolder
         session.a11ySourceEnabledState = a11ySourceEnabledHolder
@@ -1540,7 +1512,6 @@ object FloatBallPickResultPanel {
                 val textMode by textModeHolder
                 val ocrText by ocrTextHolder
                 val textSource by textSourceHolder
-                val textSourceLocked by textSourceLockedHolder
                 val ocrAvailable by ocrAvailableHolder
                 val ocrLoading by ocrLoadingHolder
                 val a11ySourceEnabled by a11ySourceEnabledHolder
@@ -1661,48 +1632,6 @@ object FloatBallPickResultPanel {
                     activeText = activeText,
                     textMode = textMode,
                     textSource = textSource,
-                    sourceLocked = textSourceLocked,
-                    onSourceLockToggle = {
-                        val locked = !textSourceLockedHolder.value && textSourceHolder.value != PickResultTextSource.BARCODE
-                        textSourceLockedHolder.value = locked
-                        PickResultSourceLockPrefs.write(
-                            overlayContext,
-                            locked,
-                            if (locked) textSourceHolder.value.takeIf { source ->
-                                source == PickResultTextSource.A11Y || source == PickResultTextSource.OCR
-                            } else null,
-                        )
-                        if (!locked) {
-                            // 解锁：恢复自动选择；若锁定期间 OCR 完成自动切换被拦下，现在补切到 OCR。
-                            val pending = session.ocrAutoSwitchPending
-                            session.ocrAutoSwitchPending = false
-                            val barcodeText = barcodeResultsHolder.value.joinDisplayText()
-                            val preferBarcode = PickResultTextSourcePolicy.preferBarcode(
-                                settings.floatBallPickBarcodeFirst,
-                                barcodeText,
-                            )
-                            if (preferBarcode) {
-                                clearTranslateState()
-                                textSourceHolder.value = PickResultTextSource.BARCODE
-                                textHolder.value = barcodeText
-                                activeTextHolder.value = barcodeText
-                            } else if (pending &&
-                                ocrAvailableHolder.value &&
-                                textSourceHolder.value != PickResultTextSource.OCR
-                            ) {
-                                clearTranslateState()
-                                textSourceHolder.value = PickResultTextSource.OCR
-                                val switched = textForSource(
-                                    source = PickResultTextSource.OCR,
-                                    a11yText = a11yTextHolder.value,
-                                    ocrText = ocrTextHolder.value,
-                                    barcodeResults = barcodeResultsHolder.value,
-                                )
-                                textHolder.value = switched
-                                activeTextHolder.value = switched
-                            }
-                        }
-                    },
                     ocrAvailable = ocrAvailable,
                     a11yAvailable = a11ySourceEnabled,
                     ocrLoading = ocrLoading,
@@ -1788,14 +1717,7 @@ object FloatBallPickResultPanel {
                         }
                         session.textSourceChosenByUser = true
                         clearTranslateState()
-                        session.ocrAutoSwitchPending = false
                         textSourceHolder.value = source
-                        if (textSourceLockedHolder.value &&
-                            (source == PickResultTextSource.A11Y || source == PickResultTextSource.OCR)
-                        ) {
-                            // 锁定状态下手动切换来源：锁定继续生效，并记住新的来源。
-                            PickResultSourceLockPrefs.write(overlayContext, true, source)
-                        }
                         val switched = textForSource(
                             source = source,
                             a11yText = a11yTextHolder.value,

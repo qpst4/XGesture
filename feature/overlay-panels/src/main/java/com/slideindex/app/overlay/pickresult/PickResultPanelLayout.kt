@@ -455,10 +455,6 @@ fun PickResultPanelTextSlot(
     onTextChange: (String) -> Unit,
     onBackgroundOcr: () -> Unit,
     onTextSourceChange: (PickResultTextSource) -> Unit,
-    /** 来源锁：true 时禁止自动切来源；手动点芯片仍可切换。 */
-    sourceLocked: Boolean = false,
-    /** 锁按钮点击回调；null 时不显示锁。 */
-    onSourceLockToggle: (() -> Unit)? = null,
     onActiveTextChange: (String) -> Unit,
     onShareText: (String) -> Unit,
     /** 点按分享键：有默认目标时直发；返回 false 回退到 [onShareText]（弹面板）。 */
@@ -550,8 +546,6 @@ fun PickResultPanelTextSlot(
                 showBackgroundOcrAction = showBackgroundOcrAction,
                 onBackgroundOcr = onBackgroundOcr,
                 onTextSourceChange = onTextSourceChange,
-                sourceLocked = sourceLocked,
-                onSourceLockToggle = onSourceLockToggle,
                 sourceChipStyle = sourceChipStyle,
                 pinActionBarOutside = true,
                 expandTextBlock = useExpandedLayout,
@@ -784,10 +778,6 @@ fun PickResultCollapsePanelColumn(
     translateLoading: Boolean,
     onBackgroundOcr: () -> Unit,
     onTextSourceChange: (PickResultTextSource) -> Unit,
-    /** 来源锁：true 时禁止自动切来源；手动点芯片仍可切换。 */
-    sourceLocked: Boolean = false,
-    /** 锁按钮点击回调；null 时不显示锁。 */
-    onSourceLockToggle: (() -> Unit)? = null,
     onActiveTextChange: (String) -> Unit,
     onTextModeChange: (PickResultTextMode) -> Unit,
     onTextChange: (String) -> Unit,
@@ -1202,8 +1192,6 @@ fun PickResultCollapsePanelColumn(
             onTextChange = onTextChange,
             onBackgroundOcr = onBackgroundOcr,
             onTextSourceChange = onTextSourceChange,
-            sourceLocked = sourceLocked,
-            onSourceLockToggle = onSourceLockToggle,
             onActiveTextChange = onActiveTextChange,
             onShareText = onShareText,
             onShareTextToDefault = onShareTextToDefault,
