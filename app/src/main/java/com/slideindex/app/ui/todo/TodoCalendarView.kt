@@ -317,6 +317,7 @@ internal fun TodoCalendarScaffold(
                                 DetailDayHeading(
                                     date = selectedDate,
                                     today = today,
+                                    detailProgress = detailP,
                                     onDayBounds = { detailTitleBounds = it },
                                     dayAlpha = if (dayNumberBounds == null || detail && detailP >= 1f) 1f else 0f,
                                     festival = if (showLunar) almanacCache[selectedDate]?.takeIf { it.festival }?.text else null,
@@ -374,18 +375,25 @@ private fun smoothstep(start: Float, end: Float, value: Float): Float {
 private fun DetailDayHeading(
     date: LocalDate,
     today: LocalDate,
+    detailProgress: Float,
     onDayBounds: (Rect) -> Unit,
     dayAlpha: Float,
     festival: String?,
 ) {
     val colors = MiuixTheme.colorScheme
-    val title = if (date.year == today.year) {
+    val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    val crossYear = date.year != today.year
+    val headingFontSize = if (crossYear) 24.sp else 30.sp
+    val headingLineHeight = if (crossYear) 32.sp else 38.sp
+    val title = if (!crossYear) {
         stringResource(R.string.todo_month_label, date.monthValue)
     } else {
-        stringResource(R.string.todo_year_month, date.year, date.monthValue)
+        stringResource(R.string.todo_year_month_long, date.year, date.monthValue)
     }
+    val reveal = smoothstep(0.45f, 1f, detailProgress)
+    val titleAlpha = smoothstep(0.06f, 0.35f, detailProgress)
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -394,24 +402,62 @@ private fun DetailDayHeading(
         ) {
             Text(
                 title,
-                fontSize = 30.sp,
-                lineHeight = 38.sp,
+                fontSize = headingFontSize,
+                lineHeight = headingLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.graphicsLayer { alpha = titleAlpha },
             )
+            if (!chinese) {
+                Text(
+                    "-",
+                    fontSize = headingFontSize,
+                    lineHeight = headingLineHeight,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = reveal
+                        translationY = (1f - reveal) * 10.dp.toPx()
+                    },
+                )
+            }
             Text(
                 date.dayOfMonth.toString(),
-                fontSize = 30.sp,
-                lineHeight = 38.sp,
+                fontSize = headingFontSize,
+                lineHeight = headingLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .graphicsLayer { alpha = dayAlpha }
                     .onGloballyPositioned { onDayBounds(it.numberBounds()) },
             )
+            if (chinese) {
+                Text(
+                    "日", // i18n-ignore
+                    fontSize = headingFontSize,
+                    lineHeight = headingLineHeight,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = reveal
+                        translationY = (1f - reveal) * 10.dp.toPx()
+                    },
+                )
+            }
             if (festival != null) Text(
                 festival,
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .graphicsLayer {
+                        alpha = reveal
+                        translationY = (1f - reveal) * 10.dp.toPx()
+                    },
                 color = colors.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -443,6 +489,9 @@ private fun FlyingDayNumber(
             date.dayOfWeek.value >= 6 -> colors.primary
             else -> colors.onSurface
         }
+        val crossYear = date.year != today.year
+        val targetFontSize = if (crossYear) 24.sp else 30.sp
+        val targetLineHeight = if (crossYear) 32.sp else 38.sp
         val startScale = (start.height / end.height).coerceIn(0.3f, 1f)
         val scale = startScale + (1f - startScale) * progress
         val x = start.left + (end.left - start.left) * progress - origin.x
@@ -450,8 +499,8 @@ private fun FlyingDayNumber(
         Text(
             text = date.dayOfMonth.toString(),
             color = lerp(startColor, colors.onSurface, progress),
-            fontSize = 30.sp,
-            lineHeight = 38.sp,
+            fontSize = targetFontSize,
+            lineHeight = targetLineHeight,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             modifier = Modifier
@@ -466,11 +515,23 @@ private fun FlyingDayNumber(
 }
 
 @Composable
-private fun CalendarHeading(title: String, onClick: () -> Unit, actions: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold,
+private fun CalendarHeading(
+    title: String,
+    onClick: () -> Unit,
+    compact: Boolean = false,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            fontSize = if (compact) 24.sp else 30.sp,
+            lineHeight = if (compact) 32.sp else 38.sp,
+            fontWeight = FontWeight.SemiBold,
             color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 4.dp))
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).clickable(onClick = onClick).padding(vertical = 4.dp),
+        )
         actions()
     }
 }
@@ -618,9 +679,10 @@ private fun ColumnScope.TodoCalendarView(
         }
     }
     val labels = listOf(R.string.todo_calendar_week, R.string.todo_calendar_month, R.string.todo_calendar_expand)
-    val title = if (shown.year == today.year) stringResource(R.string.todo_month_label, shown.monthValue)
-        else stringResource(R.string.todo_year_month, shown.year, shown.monthValue)
-    CalendarHeading(title, { openYear(shown) }) {
+    val crossYear = shown.year != today.year
+    val title = if (!crossYear) stringResource(R.string.todo_month_label, shown.monthValue)
+        else stringResource(R.string.todo_year_month_long, shown.year, shown.monthValue)
+    CalendarHeading(title, { openYear(shown) }, compact = crossYear) {
         TodayButton { jump(today) }
         MiuixGlassDropdownMenu(entry = DropdownEntry(items = labels.mapIndexed { index, id ->
             DropdownItem(text = stringResource(id), selected = mode == index, onClick = {
