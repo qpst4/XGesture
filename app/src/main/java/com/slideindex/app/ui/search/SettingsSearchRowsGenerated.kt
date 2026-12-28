@@ -957,6 +957,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.dock_show_toolbar_title,
         R.string.dock_hide_landscape_title,
         R.string.dock_hide_ime_title,
+        R.string.dock_hide_lock_screen_title,
         R.string.dock_reset_appearance,
     ),
     AppNavKey.RingLauncherSettings to listOf(

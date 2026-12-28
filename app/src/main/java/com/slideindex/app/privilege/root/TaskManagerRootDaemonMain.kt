@@ -10,6 +10,8 @@ import android.util.Log
 
 import com.slideindex.app.shizuku.TaskManagerUserService
 
+import java.io.RandomAccessFile
+import java.nio.channels.FileLock
 import kotlin.system.exitProcess
 
 
@@ -20,7 +22,26 @@ object TaskManagerRootDaemonMain {
 
     private const val TAG = "RootTaskDaemon"
 
+    @Suppress("unused")
+    private var singletonLockChannel: RandomAccessFile? = null
 
+    @Suppress("unused")
+    private var singletonLock: FileLock? = null
+
+    private fun acquireSingletonLock(portFile: String): Boolean {
+        return runCatching {
+            val raf = RandomAccessFile("$portFile.lock", "rw")
+            val lock = raf.channel.tryLock()
+            if (lock == null) {
+                raf.close()
+                false
+            } else {
+                singletonLockChannel = raf
+                singletonLock = lock
+                true
+            }
+        }.getOrDefault(true)
+    }
 
     @JvmStatic
 
@@ -49,6 +70,14 @@ object TaskManagerRootDaemonMain {
             Log.e(TAG, "refusing non-root daemon (expected uid=0)")
 
             exitProcess(3)
+
+        }
+
+        if (!acquireSingletonLock(portFile)) {
+
+            Log.w(TAG, "another root daemon instance already holds lock for $portFile, exiting")
+
+            exitProcess(0)
 
         }
 

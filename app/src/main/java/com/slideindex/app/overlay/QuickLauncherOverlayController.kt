@@ -519,18 +519,26 @@ internal class QuickLauncherOverlayController(
     }
 
     /**
-     * 行高与列宽：图标放大时格子尺寸等比放大，间距按比例舒展。
-     * 显示名称时保留标签空间；关掉名称后行高收到与列宽一致。
+     * 行高与列宽：横向「图标间距」与纵向「行间距」彻底解耦，互不串台（#107）。
+     * 0 dp 即历史默认间距，支持负偏移收紧与正偏移放宽。
      */
-    internal val quickLauncherCellHeight get() = QuickLauncherPanelLayoutEngine.cellHeight(
-        showLabels = host.settings().quickLauncherDisplay.showLabels,
-        cellWidth = quickLauncherCellWidth,
-        labeledCellHeight = quickLauncherCellWidth + if (host.settings().quickLauncherDisplay.showLabels) host.dp(12f) else 0f,
-    )
+    private val quickLauncherBaseCellDp: Float get() =
+        (host.settings().quickLauncherDisplay.iconSizeDp * 1.473f).coerceAtLeast(40f)
+
+    internal val quickLauncherCellHeight get() = run {
+        val display = host.settings().quickLauncherDisplay
+        val baseWidthPx = host.dp(quickLauncherBaseCellDp)
+        val baseHeightPx = QuickLauncherPanelLayoutEngine.cellHeight(
+            showLabels = display.showLabels,
+            cellWidth = baseWidthPx,
+            labeledCellHeight = baseWidthPx + if (display.showLabels) host.dp(12f) else 0f,
+        )
+        (baseHeightPx + host.dp(display.rowSpacingDp.toFloat())).coerceAtLeast(host.dp(36f))
+    }
     internal val quickLauncherCellWidth get() = run {
-        val iconSizeDp = host.settings().quickLauncherDisplay.iconSizeDp
-        val scaledCellDp = (iconSizeDp * 1.473f).coerceAtLeast(40f)
-        host.dp(scaledCellDp)
+        val display = host.settings().quickLauncherDisplay
+        val cellDp = (quickLauncherBaseCellDp + display.iconSpacingDp.toFloat()).coerceAtLeast(36f)
+        host.dp(cellDp)
     }
     internal val quickLauncherGridPadding get() = host.dp(8f)
     internal val quickLauncherHeaderHeight: Float get() =

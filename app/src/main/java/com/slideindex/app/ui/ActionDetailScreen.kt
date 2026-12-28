@@ -119,6 +119,11 @@ fun ActionDetailScreen(
     onTaskSwitcherCursorCancelSecChange: ((Float) -> Unit)? = null,
     previousAppMode: PreviousAppMode? = null,
     onPreviousAppModeChange: ((PreviousAppMode) -> Unit)? = null,
+    previousAppSmallWindow: Boolean = false,
+    onPreviousAppSmallWindowChange: ((Boolean) -> Unit)? = null,
+    musicRecognitionEngine: com.slideindex.app.settings.MusicRecognitionEngine =
+        com.slideindex.app.settings.MusicRecognitionEngine.AUTO,
+    onMusicRecognitionEngineChange: ((com.slideindex.app.settings.MusicRecognitionEngine) -> Unit)? = null,
     screenshotTrimStatusBar: Boolean = false,
     onScreenshotTrimStatusBarChange: ((Boolean) -> Unit)? = null,
     screenOffAnimationEnabled: Boolean = false,
@@ -910,6 +915,49 @@ fun ActionDetailScreen(
                                     onSelectedIndexChange = { index ->
                                         modes.getOrNull(index)?.let {
                                             onPreviousAppModeChange?.invoke(it)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        add(
+                            settingsCardScopeItem("previous-app-small-window") {
+                                SettingSwitchRow(
+                                    title = stringResource(R.string.previous_app_small_window_title),
+                                    subtitle = stringResource(R.string.previous_app_small_window_desc),
+                                    checked = previousAppSmallWindow,
+                                    enabled = onPreviousAppSmallWindowChange != null,
+                                    onCheckedChange = { checked ->
+                                        onPreviousAppSmallWindowChange?.invoke(checked)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    entry.type == GestureActionType.MUSIC_RECOGNITION -> {
+                        add(
+                            settingsCardScopeItem("music-recognition-engine") {
+                                val engines = listOf(
+                                    com.slideindex.app.settings.MusicRecognitionEngine.AUTO,
+                                    com.slideindex.app.settings.MusicRecognitionEngine.SHAZAM_SINGLE,
+                                    com.slideindex.app.settings.MusicRecognitionEngine.SHAZAM_AUTO,
+                                    com.slideindex.app.settings.MusicRecognitionEngine.GOOGLE_SOUND_SEARCH,
+                                )
+                                val options = listOf(
+                                    stringResource(R.string.music_recognition_engine_auto),
+                                    stringResource(R.string.music_recognition_engine_shazam_single),
+                                    stringResource(R.string.music_recognition_engine_shazam_auto),
+                                    stringResource(R.string.music_recognition_engine_google),
+                                )
+                                SettingDropdownRow(
+                                    title = stringResource(R.string.music_recognition_engine_title),
+                                    subtitle = stringResource(R.string.music_recognition_engine_desc),
+                                    items = options,
+                                    selectedIndex = engines.indexOf(musicRecognitionEngine).coerceAtLeast(0),
+                                    enabled = onMusicRecognitionEngineChange != null,
+                                    onSelectedIndexChange = { index ->
+                                        engines.getOrNull(index)?.let {
+                                            onMusicRecognitionEngineChange?.invoke(it)
                                         }
                                     },
                                 )

@@ -973,6 +973,16 @@ class OverlaySettingsMutator @Inject constructor(
                 QuickLauncherDisplaySettings.MIN_ICON_SIZE_DP,
                 QuickLauncherDisplaySettings.MAX_ICON_SIZE_DP,
             )
+        prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SPACING_DP] =
+            settings.iconSpacingDp.coerceIn(
+                QuickLauncherDisplaySettings.MIN_SPACING_DP,
+                QuickLauncherDisplaySettings.MAX_SPACING_DP,
+            )
+        prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ROW_SPACING_DP] =
+            settings.rowSpacingDp.coerceIn(
+                QuickLauncherDisplaySettings.MIN_SPACING_DP,
+                QuickLauncherDisplaySettings.MAX_SPACING_DP,
+            )
         prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SHAPE] =
             QuickLauncherDisplaySettings.coerceIconShape(settings.iconShape)
         prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SHAPE_NAME] = settings.panelIconShape.name

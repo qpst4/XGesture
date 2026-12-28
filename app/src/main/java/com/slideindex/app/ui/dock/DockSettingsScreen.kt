@@ -478,6 +478,17 @@ fun DockSettingsScreen(
                         },
                     )
                 },
+                settingsCardScopeItem("dock-hide-lock-screen") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.dock_hide_lock_screen_title),
+                        subtitle = stringResource(R.string.dock_hide_lock_screen_subtitle),
+                        checked = config.hideOnLockScreen,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            DockSettingsStore.update(context) { it.copy(hideOnLockScreen = checked) }
+                        },
+                    )
+                },
                 settingsCardScopeItem("dock-reset-appearance") {
                     SettingNavigationRow(
                         icon = { label -> Icon(Icons.Rounded.RestartAlt, contentDescription = label) },
@@ -673,6 +684,7 @@ private fun DockCapsuleStyleDialog(
     var lengthDp by remember(config.capsuleLengthDp) { mutableFloatStateOf(config.capsuleLengthDp) }
     var thicknessDp by remember(config.capsuleThicknessDp) { mutableFloatStateOf(config.capsuleThicknessDp) }
     var marginDp by remember(config.capsuleEdgeMarginDp) { mutableFloatStateOf(config.capsuleEdgeMarginDp) }
+    var alongFraction by remember(config.capsuleAlongFraction) { mutableFloatStateOf(config.capsuleAlongFraction) }
     var alpha by remember(config.capsuleAlpha) { mutableFloatStateOf(config.capsuleAlpha) }
 
     MiuixAdaptiveDialog(
@@ -747,6 +759,17 @@ private fun DockCapsuleStyleDialog(
                 onValueChange = { v ->
                     marginDp = v
                     onUpdate { it.copy(capsuleEdgeMarginDp = v) }
+                },
+            )
+            MiuixSliderRow(
+                title = stringResource(R.string.dock_capsule_along_position_label),
+                value = alongFraction,
+                valueRange = DockConfig.MIN_CAPSULE_ALONG_FRACTION..DockConfig.MAX_CAPSULE_ALONG_FRACTION,
+                insideMargin = dialogSliderMargin,
+                formatLabel = { "${(it * 100f).roundToInt()}%" },
+                onValueChange = { v ->
+                    alongFraction = v
+                    onUpdate { it.copy(capsuleAlongFraction = v) }
                 },
             )
             MiuixSliderRow(

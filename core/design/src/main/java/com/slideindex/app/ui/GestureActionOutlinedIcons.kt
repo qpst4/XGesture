@@ -138,6 +138,8 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.MEDIA_PLAY_PAUSE -> ThinActionIcons.PlayPause
     GestureActionType.MEDIA_PREVIOUS -> ThinActionIcons.SkipPrevious
     GestureActionType.MEDIA_NEXT -> ThinActionIcons.SkipNext
+    GestureActionType.MEDIA_MUTE -> ThinActionIcons.VolumeOff
+    GestureActionType.MUSIC_RECOGNITION -> ThinActionIcons.MusicSearch
     GestureActionType.PREVIOUS_APP -> ThinActionIcons.Restore
     GestureActionType.OPEN_NOTIFICATIONS -> ThinActionIcons.Notifications
     GestureActionType.READ_LATEST_MESSAGE -> ThinActionIcons.ChatBubble
@@ -310,6 +312,8 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.MEDIA_PLAY_PAUSE -> ThinActionIcons.PlayPause
     GestureActionType.MEDIA_PREVIOUS -> ThinActionIcons.SkipPrevious
     GestureActionType.MEDIA_NEXT -> ThinActionIcons.SkipNext
+    GestureActionType.MEDIA_MUTE -> ThinActionIcons.VolumeOff
+    GestureActionType.MUSIC_RECOGNITION -> ThinActionIcons.MusicSearch
     GestureActionType.PREVIOUS_APP -> ThinActionIcons.Restore
     GestureActionType.OPEN_NOTIFICATIONS -> ThinActionIcons.Notifications
     GestureActionType.READ_LATEST_MESSAGE -> ThinActionIcons.ChatBubble

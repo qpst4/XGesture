@@ -7428,4 +7428,25 @@ RAM</string>
 <string name="gesture_action_todo_sidebar_desc">Открыть список дел в боковой панели</string>
     <string name="volume_sync_algorithm_title">Прямое управление уровнем громкости</string>
     <string name="volume_sync_algorithm_desc">Вкл.: записывает точный системный уровень громкости и считывает его для отображения — без очереди, привязки к шагам и анимации. Выкл.: возвращает исходное поведение.</string>
+    <string name="gesture_action_media_mute">Отключить звук мультимедиа</string>
+    <string name="gesture_action_media_mute_desc">Включить или отключить звук мультимедиа</string>
+    <string name="gesture_action_music_recognition">Распознавание музыки</string>
+    <string name="gesture_action_music_recognition_desc">Определить звучащую музыку через плитку фонового распознавания Shazam или поиск песен Google</string>
+    <string name="gesture_action_music_recognition_unavailable">Shazam или поиск песен Google не установлен</string>
+    <string name="music_recognition_engine_title">Сервис распознавания</string>
+    <string name="music_recognition_engine_desc">Выберите плитку фонового распознавания Shazam или поиск песен Google</string>
+    <string name="music_recognition_engine_auto">Авто (приоритет фоновой плитки Shazam)</string>
+    <string name="music_recognition_engine_shazam_single">Shazam в фоне (однократно)</string>
+    <string name="music_recognition_engine_shazam_auto">Автошазам (непрерывно)</string>
+    <string name="music_recognition_engine_google">Поиск песен Google</string>
+    <string name="music_recognition_shazam_requires_privilege">Требуется установить Shazam и включить Shizuku или root-доступ</string>
+    <string name="previous_app_small_window_title">Открыть в маленьком окне</string>
+    <string name="previous_app_small_window_desc">Открыть предыдущее приложение в небольшом плавающем окне вместо полноэкранного режима</string>
+    <string name="quick_launcher_icon_spacing">Интервал между столбцами</string>
+    <string name="quick_launcher_row_spacing">Интервал между строками</string>
+    <string name="widget_panel_duplicate">Дублировать макет</string>
+    <string name="widget_panel_apply_layout_all">Применить размер и положение ко всем</string>
+    <string name="dock_capsule_along_position_label">Положение вдоль края</string>
+    <string name="dock_hide_lock_screen_title">Скрывать на экране блокировки</string>
+    <string name="dock_hide_lock_screen_subtitle">Автоматически скрывать при блокировке устройства и показывать после разблокировки</string>
 </resources>

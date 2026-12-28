@@ -1,7 +1,9 @@
 package com.slideindex.app.overlay.dock
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
+import android.os.PowerManager
 import android.widget.Toast
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.launcher.AppTarget
@@ -99,6 +101,7 @@ class DockController(
     private var tempHidden: Boolean = false
     private var isLandscape: Boolean = false
     private var foregroundAppSuppressed: Boolean = false
+    private var lockScreenActive: Boolean = false
     private var started: Boolean = false
 
     fun start() {
@@ -107,6 +110,7 @@ class DockController(
         DockSettingsStore.read(hostContext)
         DockRecentAppsStore.ensureLoaded(hostContext)
         isLandscape = hostContext.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        lockScreenActive = isKeyguardLocked(hostContext)
 
         collectJob = scope.launch {
             combine(
@@ -139,6 +143,36 @@ class DockController(
         collectJob?.cancel()
         collectJob = null
         manager.destroy()
+    }
+
+    /** 由宿主按全局锁屏状态（`TriggerEnvironmentState.lockScreenActive`）同步。 */
+    fun setLockScreenActive(active: Boolean) {
+        val next = active || isKeyguardLocked(hostContext)
+        if (lockScreenActive == next) {
+            // 即使布尔值未变，也兜底重算一次可见性，避免亮屏/解锁竞争导致卡在隐藏态。
+            if (!next && started && latestConfig.enabled) evaluateVisibility()
+            return
+        }
+        lockScreenActive = next
+        evaluateVisibility()
+    }
+
+    private fun isKeyguardLocked(context: Context): Boolean {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager ?: return false
+        return km.isKeyguardLocked
+    }
+
+    private fun isEffectivelyLocked(): Boolean {
+        if (isKeyguardLocked(hostContext)) return true
+        if (!lockScreenActive) return false
+        val pm = hostContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        // 屏幕已点亮且系统 Keyguard 已解除时，不因漏掉 USER_PRESENT 广播把 Dock 卡死在隐藏态。
+        val interactive = pm?.isInteractive ?: true
+        if (interactive) {
+            lockScreenActive = false
+            return false
+        }
+        return true
     }
 
     fun onConfigurationChanged() {
@@ -198,13 +232,14 @@ class DockController(
         val landscapeBlocked = cfg.hideInLandscape && isLandscape
         val imeBlocked = cfg.hideWhenImeVisible && imeVisible
         val appBlocked = foregroundAppSuppressed
-        val canShow = cfg.enabled && !tempHidden && !landscapeBlocked && !imeBlocked && !appBlocked
+        val keyguardBlocked = cfg.hideOnLockScreen && isEffectivelyLocked()
+        val canShow = cfg.enabled && !tempHidden && !landscapeBlocked && !imeBlocked && !appBlocked && !keyguardBlocked
 
         if (canShow) {
             manager.show(animated = true)
-        } else if (cfg.enabled && !landscapeBlocked && (tempHidden || imeBlocked || appBlocked)) {
-            // 临时隐藏、IME 隐藏与按应用隐藏都保留窗口，避免切 App 时反复 remove/add。
-            manager.hide(removeWindow = false, animated = true)
+        } else if (cfg.enabled && !landscapeBlocked && (tempHidden || imeBlocked || appBlocked || keyguardBlocked)) {
+            // 临时隐藏、IME 隐藏、锁屏隐藏与按应用隐藏都保留窗口，避免反复 remove/add。
+            manager.hide(removeWindow = false, animated = !keyguardBlocked)
         } else {
             manager.hide(removeWindow = true, animated = true)
         }

@@ -117,6 +117,13 @@ object CornerSlotIconBitmap {
                     return bitmap
                 }
         }
+        // 「上一个应用程序」：复用快速启动器统一解析，动态显示即将切回的目标 App 图标（不做长缓存）
+        if (action is GestureAction.PreviousApp) {
+            val item = com.slideindex.app.launcher.QuickLauncherItem.action(action)
+            com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap
+                ?.invoke(item, emptyMap(), sizePx, context, activityShortcuts, shellCommands, null)
+                ?.let { return it }
+        }
         if (action is GestureAction.LaunchShortcut) {
             val managedKey = "managed:${action.payloadKey}:$sizePx:${activityShortcuts.map { it.identityKey() to it.iconPath }.hashCode()}"
             appIconCache.get(managedKey)?.let { return it }

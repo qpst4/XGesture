@@ -1249,7 +1249,21 @@
     <string name="gesture_action_media_play_pause">播放/暂停</string>
     <string name="gesture_action_media_previous">上一首</string>
     <string name="gesture_action_media_next">下一首</string>
+    <string name="gesture_action_media_mute">媒体静音</string>
+    <string name="gesture_action_media_mute_desc">一键静音或恢复媒体音量</string>
+    <string name="gesture_action_music_recognition">音乐识别</string>
+    <string name="gesture_action_music_recognition_desc">优先触发 Shazam 后台静默识曲，未安装时回落至 Google 听歌识曲</string>
+    <string name="gesture_action_music_recognition_unavailable">未安装 Shazam 或 Google 听歌识曲</string>
+    <string name="music_recognition_engine_title">识别引擎</string>
+    <string name="music_recognition_engine_desc">选择触发 Shazam 后台磁贴或 Google 听歌识曲</string>
+    <string name="music_recognition_engine_auto">自动（优先 Shazam 后台磁贴）</string>
+    <string name="music_recognition_engine_shazam_single">Shazam 后台识曲（单次）</string>
+    <string name="music_recognition_engine_shazam_auto">Shazam 自动识曲（持续）</string>
+    <string name="music_recognition_engine_google">Google 听歌识曲</string>
+    <string name="music_recognition_shazam_requires_privilege">需要安装 Shazam 并开启 Shizuku / Root</string>
     <string name="gesture_action_previous_app">上一个应用程序</string>
+    <string name="previous_app_small_window_title">小窗打开</string>
+    <string name="previous_app_small_window_desc">以自由小窗形态打开上一个应用，而不是全屏切换</string>
     <string name="gesture_action_open_notifications">打开通知面板</string>
     <string name="gesture_action_read_message">阅读消息</string>
     <string name="gesture_action_read_message_desc">阅读最新一条通知消息</string>
@@ -2307,6 +2321,8 @@
     <string name="action_icon_text_hint">输入 1~4 个字</string>
     <string name="quick_launcher_appearance_section">外观</string>
     <string name="quick_launcher_icon_size">图标大小</string>
+    <string name="quick_launcher_icon_spacing">列间距</string>
+    <string name="quick_launcher_row_spacing">行间距</string>
     <string name="quick_launcher_icon_size_value">%1$d dp</string>
     <string name="quick_launcher_icon_shape_section">图标形状</string>
     <string name="quick_launcher_icon_shape_default">默认</string>
@@ -2354,6 +2370,8 @@
     <string name="widget_panel_settings_title">小组件面板</string>
     <string name="widget_panel_list_subtitle">选择面板进入编辑，或新建一个面板</string>
     <string name="widget_panel_edit">编辑</string>
+    <string name="widget_panel_duplicate">复制面板规格</string>
+    <string name="widget_panel_apply_layout_all">应用尺寸与位置到全部面板</string>
     <string name="widget_panel_manage">管理</string>
     <string name="widget_panel_delete">删除面板</string>
     <string name="widget_panel_delete_confirm_named">删除「%1$s」？删除后，绑定此面板的手势将改为打开剩余的第一个面板。</string>
@@ -7184,6 +7202,7 @@ RAM</string>
     <string name="dock_capsule_width_label">宽度</string>
     <string name="dock_capsule_thickness_label">粗细</string>
     <string name="dock_capsule_edge_margin_label">边缘间距</string>
+    <string name="dock_capsule_along_position_label">沿边位置</string>
     <string name="dock_pinned_actions_title">固定功能</string>
     <string name="dock_pinned_actions_summary">在 Dock 栏中显示固定的快捷动作</string>
     <string name="dock_manage_pinned_actions_title">功能列表</string>
@@ -7213,6 +7232,8 @@ RAM</string>
     <string name="dock_hide_landscape_subtitle">屏幕切换为横屏时自动隐藏 Dock 栏</string>
     <string name="dock_hide_ime_title">输入法弹出时隐藏</string>
     <string name="dock_hide_ime_subtitle">软键盘弹出时临时隐藏 Dock 栏</string>
+    <string name="dock_hide_lock_screen_title">锁屏时隐藏</string>
+    <string name="dock_hide_lock_screen_subtitle">设备锁屏时自动隐藏 Dock 栏，解锁后恢复显示</string>
     <string name="dock_reset_appearance">重置</string>
     <string name="dock_reset_appearance_summary">恢复默认外观、数量上限与胶囊参数</string>
     <string name="dock_reset_appearance_confirm">将 Dock 栏的外观主题、图标大小、不透明度、数量上限和胶囊样式恢复为默认设置吗？已添加的固定功能会保留。</string>

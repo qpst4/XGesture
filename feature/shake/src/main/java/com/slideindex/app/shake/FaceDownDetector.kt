@@ -52,12 +52,14 @@ class FaceDownDetector(
             MotionSensorHub.Kind.ACCELEROMETER,
             this,
             SensorManager.SENSOR_DELAY_NORMAL,
+            maxReportLatencyUs = BATCH_LATENCY_US,
         ) { handleAccelerometer(it) }
         if (hasProximitySensor) {
             registered = sensorHub.register(
                 MotionSensorHub.Kind.PROXIMITY,
                 this,
                 SensorManager.SENSOR_DELAY_NORMAL,
+                maxReportLatencyUs = BATCH_LATENCY_US,
             ) { handleProximity(it) } && registered
         }
         if (hasGyroscope) {
@@ -65,6 +67,7 @@ class FaceDownDetector(
                 MotionSensorHub.Kind.GYROSCOPE,
                 this,
                 SensorManager.SENSOR_DELAY_NORMAL,
+                maxReportLatencyUs = BATCH_LATENCY_US,
             ) { handleGyroscope(it) } && registered
         }
         listenerRegistered = registered
@@ -171,5 +174,7 @@ class FaceDownDetector(
 
     companion object {
         private const val TAG = "FaceDownDetector"
+        /** 翻转息屏要求持续朝下保持 ≥800ms，200ms 硬件 FIFO 批处理零体感延迟。 */
+        private const val BATCH_LATENCY_US = 200_000
     }
 }

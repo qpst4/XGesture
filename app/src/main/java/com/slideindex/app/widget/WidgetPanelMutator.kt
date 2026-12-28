@@ -47,6 +47,57 @@ object WidgetPanelMutator {
     return effective
   }
 
+  /**
+   * 复制一个面板的布局规格（横竖屏尺寸、位置、背景透明度与模糊），不复制底层系统 appWidgetId 绑定，
+   * 避免两个页面争抢同一个 AppWidgetHost 视图（#180）。
+   */
+  fun duplicatePageLayout(pages: List<WidgetPanelPage>, pageIndex: Int): List<WidgetPanelPage> {
+    val effective = WidgetPanelDefaults.effectivePages(pages).toMutableList()
+    if (pageIndex !in effective.indices) return effective
+    val src = effective[pageIndex]
+    val newId = (effective.maxOfOrNull { it.id } ?: 0L) + 1L
+    val copy = src.copy(
+      id = newId,
+      name = if (src.name.isNotBlank()) "${src.name} (2)" else "",
+      items = emptyList(),
+    )
+    effective.add(pageIndex + 1, copy)
+    return effective
+  }
+
+  /**
+   * 将指定面板的横竖屏尺寸、位置与外观规格统一应用到全部小组件面板（#180），
+   * 保持各面板自身的名称与内部条目不变。
+   */
+  fun applyLayoutSpecToAll(pages: List<WidgetPanelPage>, sourceIndex: Int): List<WidgetPanelPage> {
+    val effective = WidgetPanelDefaults.effectivePages(pages)
+    if (sourceIndex !in effective.indices) return effective
+    val src = effective[sourceIndex]
+    return effective.map { page ->
+      if (page.id == src.id) {
+        page
+      } else {
+        page.copy(
+          columnCount = src.columnCount,
+          rowCount = maxOf(page.rowCount, src.rowCount),
+          visibleRowCount = src.visibleRowCount,
+          cellWidthDp = src.cellWidthDp,
+          marginLeftDp = src.marginLeftDp,
+          marginTopDp = src.marginTopDp,
+          overlayAlpha = src.overlayAlpha,
+          blurEnabled = src.blurEnabled,
+          cellWidthPercent = src.cellWidthPercent,
+          marginLeftPercent = src.marginLeftPercent,
+          marginTopPercent = src.marginTopPercent,
+          landDisplayRowCount = src.landDisplayRowCount,
+          landCellWidthPercent = src.landCellWidthPercent,
+          landMarginLeftPercent = src.landMarginLeftPercent,
+          landMarginTopPercent = src.landMarginTopPercent,
+        )
+      }
+    }
+  }
+
   fun addWidgetToPage(
     context: Context,
     pages: List<WidgetPanelPage>,

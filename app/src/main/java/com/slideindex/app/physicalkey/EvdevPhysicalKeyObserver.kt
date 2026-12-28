@@ -22,6 +22,7 @@ class EvdevPhysicalKeyObserver(
     private val onGesture: (PhysicalKeyGesture, Long) -> Unit,
     private val onState: (Boolean, String) -> Unit = { _, _ -> },
     private val onDiagnostics: (String) -> Unit = {},
+    private val onKeyDownWake: (Int) -> Unit = {},
     private val log: (String) -> Unit = { Log.i(TAG, it) },
 ) {
     @Volatile
@@ -64,7 +65,16 @@ class EvdevPhysicalKeyObserver(
     @Volatile
     private var tickWorker: Thread? = null
 
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
+    private val tickLock = Object()
+
     private val recognizer = PhysicalKeyGestureRecognizer()
+
+    private fun wakeTickWorker() {
+        synchronized(tickLock) {
+            tickLock.notifyAll()
+        }
+    }
 
     fun start(): Boolean {
         if (running) return true
@@ -107,6 +117,9 @@ class EvdevPhysicalKeyObserver(
                             val isMapped = code in mappedKeyCodes
 
                             if (value == 1) {
+                                if (isMapped) {
+                                    onKeyDownWake(code)
+                                }
                                 longPressConsumedKeys.remove(code)
                                 pendingClicks.remove(code)?.let {
                                     log("native engine: double press in progress for keyCode=$code, suppressed single click emission")
@@ -114,6 +127,7 @@ class EvdevPhysicalKeyObserver(
                                 val gestures = synchronized(recognizer) {
                                     recognizer.onKeyEvent(code, true, nowMs)
                                 }
+                                wakeTickWorker()
                                 handleGestures(gestures, nowMs)
 
                                 if (!isMapped) {
@@ -125,6 +139,7 @@ class EvdevPhysicalKeyObserver(
                                 val gestures = synchronized(recognizer) {
                                     recognizer.onKeyEvent(code, true, nowMs)
                                 }
+                                wakeTickWorker()
                                 handleGestures(gestures, nowMs)
                                 return isMapped
                             } else if (value == 0) {
@@ -160,6 +175,7 @@ class EvdevPhysicalKeyObserver(
                                 } else if (code in doublePressKeyCodes) {
                                     // 仅当用户为该按键配置了双击手势时才启动消歧等待（若用户按第2下则取消回写）
                                     pendingClicks[code] = PendingClick(deviceId, code, nowMs)
+                                    wakeTickWorker()
                                     return true
                                 } else {
                                     // 配置了长按但未配置双击与自定义单击的按键：短按松开立刻补发完整 DOWN+UP，0ms 延迟瞬间锁屏/调音！
@@ -256,6 +272,7 @@ class EvdevPhysicalKeyObserver(
         readerWorkers.clear()
 
         tickWorker?.interrupt()
+        wakeTickWorker()
         tickWorker = null
 
         recognizer.reset()
@@ -296,12 +313,16 @@ class EvdevPhysicalKeyObserver(
                 val value = readInt(buffer, 20)
 
                 if (type == EV_KEY) {
+                    if (value == 1 && code in mappedKeyCodes) {
+                        onKeyDownWake(code)
+                    }
                     val isDown = value == 1 || value == 2
                     val nowMs = SystemClock.elapsedRealtime()
 
                     val gestures = synchronized(recognizer) {
                         recognizer.onKeyEvent(code, isDown, nowMs)
                     }
+                    wakeTickWorker()
                     handleGestures(gestures, nowMs)
                 }
             }
@@ -317,7 +338,19 @@ class EvdevPhysicalKeyObserver(
 
     private fun tickLoop() {
         while (running) {
+            val hasWork = pendingClicks.isNotEmpty() || synchronized(recognizer) {
+                recognizer.hasPendingWork()
+            }
+            if (!hasWork) {
+                synchronized(tickLock) {
+                    if (running && pendingClicks.isEmpty() && synchronized(recognizer) { !recognizer.hasPendingWork() }) {
+                        runCatching { tickLock.wait() }
+                    }
+                }
+                continue
+            }
             sleepQuietly(TICK_INTERVAL_MS)
+            if (!running) break
             val nowMs = SystemClock.elapsedRealtime()
 
             // 检查待发射的单键回写（双击消歧窗口确认）

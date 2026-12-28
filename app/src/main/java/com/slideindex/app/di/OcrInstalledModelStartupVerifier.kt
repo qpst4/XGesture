@@ -12,10 +12,14 @@ class OcrInstalledModelStartupVerifier @Inject constructor(
     private val ocrStartupSmokeVerifier: OcrStartupSmokeVerifier,
     private val applicationScope: CoroutineScope
 ) {
-    fun start() {
+    fun start(onComplete: (() -> Unit)? = null) {
         applicationScope.launch {
-            installIntegrity.repairInstalledModels()
+            try {
+                runCatching { installIntegrity.repairInstalledModels() }
+                ocrStartupSmokeVerifier.runAndAwait()
+            } finally {
+                onComplete?.invoke()
+            }
         }
-        ocrStartupSmokeVerifier.start()
     }
 }

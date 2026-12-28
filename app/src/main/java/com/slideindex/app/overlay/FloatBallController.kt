@@ -66,7 +66,7 @@ class FloatBallController(
 
     fun onConfigurationChanged() {
         if (FloatBallOverlay.isShowing) {
-            FloatBallOverlay.relayout()
+            FloatBallLifecycle.relayoutForConfigurationChange()
         }
     }
 

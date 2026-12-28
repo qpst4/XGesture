@@ -49,6 +49,10 @@ data class AppSettings(
     val taskSwitcherCursorCancelSec: Float = TaskSwitcherSettingsLimits.DEFAULT_CURSOR_TIMEOUT_SEC,
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val previousAppMode: PreviousAppMode = PreviousAppMode.AUTO,
+    /** 「上一个应用程序」动作是否以小窗模式打开目标应用。 */
+    val previousAppSmallWindow: Boolean = false,
+    /** 「音乐识别」动作的识别方式，见 [MusicRecognitionEngine]。 */
+    val musicRecognitionEngine: MusicRecognitionEngine = MusicRecognitionEngine.AUTO,
     /**
      * 「截屏」动作是否裁掉状态栏。
      *

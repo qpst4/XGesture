@@ -37,7 +37,7 @@ object QuickLauncherIconResolver {
      * （Flyme: `FlymeThemeHelper.cropTransparentSpace` 逐像素 `Bitmap.getPixel`），单个图标可达秒级
      * —— 编辑器一次要画几十个图标，不缓存就是"等一分钟"（真机实测）。
      */
-    private const val MAX_CACHE_BYTES = 16 * 1024 * 1024
+    private const val MAX_CACHE_BYTES = 8 * 1024 * 1024
 
     private val bitmapCache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
@@ -45,6 +45,57 @@ object QuickLauncherIconResolver {
 
     fun clear() {
         bitmapCache.evictAll()
+    }
+
+    /**
+     * 在「上一个应用程序」动态图标右下角叠画迷你回切角标，与固定应用入口明确区分（#177）。
+     */
+    private fun applyPreviousAppBadge(base: Bitmap): Bitmap {
+        val w = base.width.coerceAtLeast(1)
+        val h = base.height.coerceAtLeast(1)
+        val out = createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawBitmap(base, 0f, 0f, null)
+
+        val minDim = minOf(w, h).toFloat()
+        val radius = (minDim * 0.18f).coerceAtLeast(7f)
+        val margin = minDim * 0.04f
+        val cx = w - radius - margin
+        val cy = h - radius - margin
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xE61F2937.toInt()
+        }
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (minDim * 0.025f).coerceAtLeast(1.5f)
+            color = 0xE6FFFFFF.toInt()
+        }
+        canvas.drawCircle(cx, cy, radius, bgPaint)
+        canvas.drawCircle(cx, cy, radius - ringPaint.strokeWidth * 0.5f, ringPaint)
+
+        // 迷你逆时针回切箭头（圆弧 + 箭头尖）
+        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (radius * 0.22f).coerceAtLeast(1.6f)
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.WHITE
+        }
+        val arcR = radius * 0.46f
+        val arcRect = RectF(cx - arcR, cy - arcR, cx + arcR, cy + arcR)
+        canvas.drawArc(arcRect, -135f, 265f, false, arrowPaint)
+        val tipX = cx - arcR * 0.78f
+        val tipY = cy - arcR * 0.62f
+        val wing = radius * 0.26f
+        val arrowHead = Path().apply {
+            moveTo(tipX - wing * 0.25f, tipY - wing * 0.75f)
+            lineTo(tipX, tipY)
+            lineTo(tipX + wing * 0.85f, tipY - wing * 0.1f)
+        }
+        canvas.drawPath(arrowHead, arrowPaint)
+        return out
     }
 
     fun iconBitmap(
@@ -85,6 +136,15 @@ object QuickLauncherIconResolver {
             append('\u0000').append(com.slideindex.app.macro.MacroStore.revision)
             // 「声音模式 · 切换」的图标跟系统铃声状态走：key 必须带状态，否则会一直命中旧图
             append('\u0000').append(liveRingerKeyPart(item, context))
+            // 「上一个应用程序」动态图标：key 必须带上当前即将切回的目标包名
+            if (item.type == QuickLauncherItemType.ACTION &&
+                QuickLauncherItemCodec.parseActionPayload(item.payload) is GestureAction.PreviousApp
+            ) {
+                append('\u0000').append(
+                    com.slideindex.app.service.SlideIndexAccessibilityService
+                        .peekPreviousAppPackage().orEmpty(),
+                )
+            }
         }
         bitmapCache.get(cacheKey)?.let { return it }
         val bitmap = resolveIconBitmap(
@@ -133,6 +193,18 @@ object QuickLauncherIconResolver {
                 com.slideindex.app.macro.MacroTargetIconResolver
                     .drawable(context, action.macroId, size)
                     ?.let { return iconBitmapFromDrawable(it, size) }
+            }
+            if (action is GestureAction.PreviousApp) {
+                val prevPkg = com.slideindex.app.service.SlideIndexAccessibilityService
+                    .peekPreviousAppPackage()
+                if (!prevPkg.isNullOrBlank()) {
+                    val drawable = runCatching {
+                        context.packageManager.getApplicationIcon(prevPkg)
+                    }.getOrNull()
+                    if (drawable != null) {
+                        return applyPreviousAppBadge(iconBitmapFromDrawable(drawable, size))
+                    }
+                }
             }
         }
 
@@ -196,6 +268,18 @@ object QuickLauncherIconResolver {
                     fvShape = fvShape,
                 )?.let { bmp ->
                     return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
+                }
+                if (action is GestureAction.PreviousApp) {
+                    val prevPkg = com.slideindex.app.service.SlideIndexAccessibilityService
+                        .peekPreviousAppPackage()
+                    if (!prevPkg.isNullOrBlank()) {
+                        runCatching { context.packageManager.getApplicationIcon(prevPkg) }
+                            .getOrNull()
+                            ?.let { drawable ->
+                                val badged = applyPreviousAppBadge(iconBitmapFromDrawable(drawable, 128))
+                                return android.graphics.drawable.BitmapDrawable(context.resources, badged)
+                            }
+                    }
                 }
             }
         }

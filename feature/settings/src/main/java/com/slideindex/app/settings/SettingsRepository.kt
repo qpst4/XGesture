@@ -297,6 +297,11 @@ class SettingsRepository @Inject constructor(
         edge.setTaskSwitcherCursorCancelSec(seconds)
     suspend fun setPreviousAppMode(mode: PreviousAppMode) = edge.setPreviousAppMode(mode)
 
+    suspend fun setPreviousAppSmallWindow(enabled: Boolean) = edge.setPreviousAppSmallWindow(enabled)
+
+    suspend fun setMusicRecognitionEngine(engine: MusicRecognitionEngine) =
+        edge.setMusicRecognitionEngine(engine)
+
     suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = edge.setScreenshotTrimStatusBar(enabled)
 
     suspend fun setCircleToSearchSettings(settings: CircleToSearchSettings) =

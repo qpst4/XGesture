@@ -190,6 +190,26 @@ internal class SlideIndexAccessibilityForegroundTracker(
         onSyncLockScreen()
     }
 
+    /** 只读窥视「上一个应用程序」即将切回的目标包名（不改状态），用于动态图标与小窗打开。 */
+    fun peekPreviousPackageName(): String? {
+        val plan = computeLaunchPreviousAppPlan(
+            prevPackageName = prevPackageName,
+            currPackageName = currPackageName,
+            activePackageName = resolveActivePackageForPreviousApp(
+                resolvedHostPackage = AccessibilityForegroundResolver.resolveHostPackage(service),
+                rootActivePackage = service.rootInActiveWindow?.packageName?.toString(),
+                selfPackage = service.applicationContext.packageName,
+                hasLaunchIntent = ::hasLaunchIntent,
+                allowSelfPackage = isSelfAppForeground()
+            ),
+            excludedPackages = excludedPackages()
+        ) ?: return null
+        return when (plan) {
+            is LaunchPreviousAppPlan.LaunchCurrent -> plan.packageName
+            is LaunchPreviousAppPlan.SwapToPrevious -> plan.targetPackage
+        }
+    }
+
     fun launchPreviousApp(): Boolean {
         val plan = computeLaunchPreviousAppPlan(
             prevPackageName = prevPackageName,

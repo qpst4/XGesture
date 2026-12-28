@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import com.slideindex.app.di.OcrInstalledModelStartupVerifier
+import com.slideindex.app.engine.EngineProcessIdleExit
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -24,8 +25,15 @@ class EngineBootService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        runCatching { ocrInstalledModelStartupVerifier.start() }
-            .onFailure { Log.w(TAG, "engine boot work failed", it) }
+        EngineProcessIdleExit.acquireWork()
+        runCatching {
+            ocrInstalledModelStartupVerifier.start {
+                EngineProcessIdleExit.releaseWork(this@EngineBootService, "bootVerifierDone")
+            }
+        }.onFailure {
+            Log.w(TAG, "engine boot work failed", it)
+            EngineProcessIdleExit.releaseWork(this@EngineBootService, "bootVerifierFailed")
+        }
         stopSelf(startId)
         return START_NOT_STICKY
     }

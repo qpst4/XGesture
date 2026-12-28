@@ -62,9 +62,13 @@ data class DockConfig(
     val capsuleLengthDp: Float = DEFAULT_CAPSULE_LENGTH_DP,
     val capsuleThicknessDp: Float = DEFAULT_CAPSULE_THICKNESS_DP,
     val capsuleEdgeMarginDp: Float = DEFAULT_CAPSULE_EDGE_MARGIN_DP,
+    /** 胶囊沿所在边缘方向的相对位置（0.0 = 左/上端，0.5 = 居中，1.0 = 右/下端）。 */
+    val capsuleAlongFraction: Float = DEFAULT_CAPSULE_ALONG_FRACTION,
     val capsuleAlpha: Float = DEFAULT_CAPSULE_ALPHA,
     val hideInLandscape: Boolean = true,
     val hideWhenImeVisible: Boolean = true,
+    /** 锁屏界面是否自动隐藏 Dock 栏（解锁后自动恢复）。 */
+    val hideOnLockScreen: Boolean = true,
     val appLongPressMenuEnabled: Boolean = true,
     val showStatusBar: Boolean = true,
     val showToolbar: Boolean = true,
@@ -92,6 +96,7 @@ data class DockConfig(
             capsuleLengthDp = capsuleLengthDp.coerceIn(MIN_CAPSULE_LENGTH_DP, MAX_CAPSULE_LENGTH_DP),
             capsuleThicknessDp = capsuleThicknessDp.coerceIn(MIN_CAPSULE_THICKNESS_DP, MAX_CAPSULE_THICKNESS_DP),
             capsuleEdgeMarginDp = capsuleEdgeMarginDp.coerceIn(MIN_CAPSULE_EDGE_MARGIN_DP, MAX_CAPSULE_EDGE_MARGIN_DP),
+            capsuleAlongFraction = capsuleAlongFraction.coerceIn(MIN_CAPSULE_ALONG_FRACTION, MAX_CAPSULE_ALONG_FRACTION),
             capsuleAlpha = capsuleAlpha.coerceIn(MIN_CAPSULE_ALPHA, MAX_CAPSULE_ALPHA),
         )
     }
@@ -126,7 +131,11 @@ data class DockConfig(
 
         const val DEFAULT_CAPSULE_EDGE_MARGIN_DP = 2f
         const val MIN_CAPSULE_EDGE_MARGIN_DP = 0f
-        const val MAX_CAPSULE_EDGE_MARGIN_DP = 24f
+        const val MAX_CAPSULE_EDGE_MARGIN_DP = 96f
+
+        const val DEFAULT_CAPSULE_ALONG_FRACTION = 0.5f
+        const val MIN_CAPSULE_ALONG_FRACTION = 0.05f
+        const val MAX_CAPSULE_ALONG_FRACTION = 0.95f
 
         const val DEFAULT_CAPSULE_ALPHA = 0.55f
         const val MIN_CAPSULE_ALPHA = 0.05f

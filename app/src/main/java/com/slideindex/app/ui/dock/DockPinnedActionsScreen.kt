@@ -205,20 +205,13 @@ fun DockPinnedActionsScreen(
                                     ),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (action.type == GestureActionType.TOGGLE_DOCK) {
-                                    DockTogglePanelIcon(
-                                        edge = config.edge,
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        sizeDp = 24.dp,
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = gestureActionTypeOutlinedIcon(action.type),
-                                        contentDescription = null,
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
+                                com.slideindex.app.overlay.dock.DockPinnedActionIcon(
+                                    action = action,
+                                    edge = config.edge,
+                                    iconSizeDp = 28f,
+                                    tint = MiuixTheme.colorScheme.onSurface,
+                                    cornerRadiusDp = 6f,
+                                )
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)

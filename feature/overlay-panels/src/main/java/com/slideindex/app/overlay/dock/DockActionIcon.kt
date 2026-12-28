@@ -166,7 +166,53 @@ internal fun DockFallbackIcon(
 }
 
 @Composable
-internal fun DockPinnedActionIcon(
+internal fun DockShortcutIconImage(
+    action: GestureAction.LaunchShortcut,
+    sizeDp: Dp,
+    cornerRadiusDp: Dp,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var bitmap by remember(action.payloadKey) { mutableStateOf<ImageBitmap?>(null) }
+    var loaded by remember(action.payloadKey) { mutableStateOf(false) }
+    LaunchedEffect(action.payloadKey) {
+        val resolved = withContext(Dispatchers.IO) {
+            val appContext = context.applicationContext
+            val catalog = com.slideindex.app.overlay.panels.PanelRuntimeHooks.activityShortcutsCatalog
+                ?.invoke(appContext).orEmpty()
+            runCatching {
+                com.slideindex.app.overlay.panels.PanelRuntimeHooks.managedShortcutBitmap
+                    ?.invoke(appContext, action, 144, catalog)?.asImageBitmap()
+            }.getOrNull()
+        }
+        bitmap = resolved
+        loaded = true
+    }
+    Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
+        val img = bitmap
+        if (img != null) {
+            Image(
+                bitmap = img,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(cornerRadiusDp)),
+            )
+        } else if (loaded) {
+            Icon(
+                imageVector = gestureActionImageVector(action, outlined = true),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(sizeDp * 0.84f),
+            )
+        }
+    }
+}
+
+@Composable
+fun DockPinnedActionIcon(
     action: GestureAction,
     edge: DockEdge,
     iconSizeDp: Float,
@@ -188,6 +234,14 @@ internal fun DockPinnedActionIcon(
                     sizeDp = (iconSizeDp * 0.88f).dp,
                     cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
                     isClone = action.cloneUserId > 0,
+                )
+            }
+            action is GestureAction.LaunchShortcut -> {
+                DockShortcutIconImage(
+                    action = action,
+                    sizeDp = (iconSizeDp * 0.88f).dp,
+                    cornerRadiusDp = (cornerRadiusDp * 0.88f).dp,
+                    tint = tint,
                 )
             }
             else -> {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_release_to_cancel">松开取消</string>
+    <string name="dock_fallback_open_settings">Dock 设置</string>
+    <string name="dock_app_drawer_search_hint">搜索应用…</string>
+    <string name="dock_menu_free_window">小窗打开</string>
+    <string name="dock_menu_close_app">关闭应用</string>
+    <string name="dock_menu_force_stop">强行停止</string>
+    <string name="dock_menu_app_info">应用信息</string>
+    <string name="dock_toolbar_controls">快捷开关</string>
+    <string name="dock_toolbar_media">媒体</string>
+    <string name="dock_media_empty">暂无播放中的媒体</string>
+    <string name="dock_media_playing_fallback">正在播放媒体</string>
+</resources>

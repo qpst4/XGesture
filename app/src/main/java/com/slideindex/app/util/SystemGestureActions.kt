@@ -76,6 +76,34 @@ object SystemGestureActions {
         audioManager.adjustVolume(AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
     }
 
+    /** 静音、取消静音或切换媒体音量（无需勿扰权限），并显示系统音量条反馈。 */
+    fun applyMediaMute(
+        context: Context,
+        mode: com.slideindex.app.gesture.ToggleMode = com.slideindex.app.gesture.ToggleMode.TOGGLE,
+    ): Boolean {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        val direction = when (mode) {
+            com.slideindex.app.gesture.ToggleMode.TOGGLE -> AudioManager.ADJUST_TOGGLE_MUTE
+            com.slideindex.app.gesture.ToggleMode.ON -> AudioManager.ADJUST_MUTE
+            com.slideindex.app.gesture.ToggleMode.OFF -> AudioManager.ADJUST_UNMUTE
+        }
+        return runCatching {
+            audioManager.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                direction,
+                AudioManager.FLAG_SHOW_UI,
+            )
+            true
+        }.getOrDefault(false)
+    }
+
+    fun isMediaMuted(context: Context): Boolean {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return runCatching {
+            audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+        }.getOrDefault(false)
+    }
+
     fun dispatchMediaKey(context: Context, keyCode: Int): Boolean {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
         return runCatching {

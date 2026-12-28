@@ -34,53 +34,72 @@ class EngineOcrService : Service() {
     private val binder = object : IEngineOcr.Stub() {
         override fun recognizeBitmap(bitmap: Bitmap?, modelId: String?, callback: IEngineOcrCallback?) {
             if (bitmap == null || modelId == null || callback == null) return
+            EngineProcessIdleExit.acquireWork()
             scope.launch {
-                val result = runCatching {
-                    OcrDependencyAccess.inferenceService(this@EngineOcrService)
-                        ?.recognizeBitmap(modelId, bitmap)
-                }.getOrNull()
-                runCatching {
-                    when (result) {
-                        is OcrRecognizeResult.Success -> callback.onTextResult(true, result.text)
-                        is OcrRecognizeResult.Failure -> callback.onTextResult(false, result.reason)
-                        null -> callback.onTextResult(false, "engine unavailable")
-                    }
-                }.onFailure { Log.w(TAG, "reply recognizeBitmap failed", it) }
-                if (!bitmap.isRecycled) bitmap.recycle()
+                try {
+                    val result = runCatching {
+                        OcrDependencyAccess.inferenceService(this@EngineOcrService)
+                            ?.recognizeBitmap(modelId, bitmap)
+                    }.getOrNull()
+                    runCatching {
+                        when (result) {
+                            is OcrRecognizeResult.Success -> callback.onTextResult(true, result.text)
+                            is OcrRecognizeResult.Failure -> callback.onTextResult(false, result.reason)
+                            null -> callback.onTextResult(false, "engine unavailable")
+                        }
+                    }.onFailure { Log.w(TAG, "reply recognizeBitmap failed", it) }
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                } finally {
+                    EngineProcessIdleExit.releaseWork(this@EngineOcrService, "recognizeBitmap")
+                }
             }
         }
 
         override fun recognizeLines(bitmap: Bitmap?, modelId: String?, callback: IEngineOcrCallback?) {
             if (bitmap == null || modelId == null || callback == null) return
+            EngineProcessIdleExit.acquireWork()
             scope.launch {
-                val lines = runCatching {
-                    OcrDependencyAccess.inferenceService(this@EngineOcrService)
-                        ?.recognizePpOcrLines(modelId, bitmap)
-                }.getOrNull()
-                val payload = runCatching {
-                    json.encodeToString(
-                        lines.orEmpty().map { line ->
-                            OcrLineDto(
-                                l = line.bounds.left,
-                                t = line.bounds.top,
-                                r = line.bounds.right,
-                                b = line.bounds.bottom,
-                                text = line.text,
-                            )
-                        }
-                    )
-                }.getOrDefault("")
-                runCatching { callback.onLinesResult(payload) }
-                    .onFailure { Log.w(TAG, "reply recognizeLines failed", it) }
-                if (!bitmap.isRecycled) bitmap.recycle()
+                try {
+                    val lines = runCatching {
+                        OcrDependencyAccess.inferenceService(this@EngineOcrService)
+                            ?.recognizePpOcrLines(modelId, bitmap)
+                    }.getOrNull()
+                    val payload = runCatching {
+                        json.encodeToString(
+                            lines.orEmpty().map { line ->
+                                OcrLineDto(
+                                    l = line.bounds.left,
+                                    t = line.bounds.top,
+                                    r = line.bounds.right,
+                                    b = line.bounds.bottom,
+                                    text = line.text,
+                                )
+                            }
+                        )
+                    }.getOrDefault("")
+                    runCatching { callback.onLinesResult(payload) }
+                        .onFailure { Log.w(TAG, "reply recognizeLines failed", it) }
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                } finally {
+                    EngineProcessIdleExit.releaseWork(this@EngineOcrService, "recognizeLines")
+                }
             }
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder = binder
+    override fun onBind(intent: Intent?): IBinder {
+        EngineProcessIdleExit.acquireWork()
+        return binder
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        EngineProcessIdleExit.releaseWork(this, "ocrServiceUnbind")
+        return false
+    }
 
     override fun onDestroy() {
         scope.cancel()
+        EngineProcessIdleExit.scheduleIfIdle(this, "ocrServiceDestroy")
         super.onDestroy()
     }
 

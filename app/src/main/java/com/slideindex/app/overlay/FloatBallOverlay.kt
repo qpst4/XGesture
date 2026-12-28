@@ -320,7 +320,8 @@ object FloatBallOverlay : PickGuardSession {
                 // 两层都没画出球 —— 在「两侧都是线 / 双贴边」这类走 splitIdleChrome 的模式
                 // 里，按下悬浮球的瞬间就会看到球原地闪一下。
                 sceneState?.ballDragging?.value = true
-                // 用"拖动中的实际球心"布局，避免先按停靠位画一帧再跳回手指。
+                // 拖动前把 display 窗口扩回全屏，再按拖动中的实际球心布局，避免球先跳停靠位或被小窗裁切。
+                expandDisplayWindowToFullscreen()
                 settingsState?.value?.let { applyDragBallLayout(it) }
                 displayView?.visibility = View.VISIBLE
                 clearSplitIdleChrome()
@@ -1043,7 +1044,8 @@ object FloatBallOverlay : PickGuardSession {
             isClickable = false
             isFocusable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            visibility = View.GONE
+            // 用 INVISIBLE 而非 GONE：Pixel Fold 展开切屏时常驻 GONE 浮窗子视图易触发 WindowManager 延迟（#151）
+            visibility = View.INVISIBLE
         }
         val ballIcon = FloatBallIconView(overlayContext)
 
@@ -1443,7 +1445,12 @@ object FloatBallOverlay : PickGuardSession {
     internal fun syncSplitIdleChrome(settings: AppSettings) {
         if (!shouldUseSplitIdleChrome(settings)) {
             clearSplitIdleChrome()
-            displayView?.visibility = View.VISIBLE
+            if (isDragging || cursorPreviewActive) {
+                expandDisplayWindowToFullscreen()
+                displayView?.visibility = View.VISIBLE
+            } else {
+                syncDisplayBallLayout(settings)
+            }
             return
         }
         displayView?.visibility = View.GONE
@@ -2421,6 +2428,51 @@ object FloatBallOverlay : PickGuardSession {
         syncDisplayBallLayout(settings)
     }
 
+    private fun expandDisplayWindowToFullscreen() {
+        val host = displayView ?: return
+        val wm = windowManager ?: return
+        val params = displayLayoutParams ?: return
+        val alreadyFull = params.x == 0 &&
+            params.y == 0 &&
+            params.width == WindowManager.LayoutParams.MATCH_PARENT &&
+            params.height == WindowManager.LayoutParams.MATCH_PARENT
+        if (alreadyFull) return
+        params.x = 0
+        params.y = 0
+        params.width = WindowManager.LayoutParams.MATCH_PARENT
+        params.height = WindowManager.LayoutParams.MATCH_PARENT
+        params.flags = params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
+        if (host.isAttachedToWindow) {
+            runCatching { wm.updateViewLayout(host, params) }
+                .onFailure { Log.w(TAG, "expandDisplayWindowToFullscreen failed", it) }
+        }
+    }
+
+    /**
+     * 非拖动空闲态把 `XG:ball-display` 收缩到悬浮球自身矩形（带 NO_LIMITS 支持贴边半藏），
+     * 避免平时啥也不画却常驻占用 ~30 MB 的 1080×2340 全屏三缓冲显存。
+     */
+    private fun shrinkDisplayWindowToBall(left: Int, top: Int, widthPx: Int, heightPx: Int) {
+        val host = displayView ?: return
+        val wm = windowManager ?: return
+        val params = displayLayoutParams ?: return
+        val w = widthPx.coerceAtLeast(1)
+        val h = heightPx.coerceAtLeast(1)
+        val needsNoLimits = (params.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS) == 0
+        val same = params.x == left && params.y == top && params.width == w && params.height == h && !needsNoLimits
+        if (!same) {
+            params.x = left
+            params.y = top
+            params.width = w
+            params.height = h
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            if (host.isAttachedToWindow) {
+                runCatching { wm.updateViewLayout(host, params) }
+                    .onFailure { Log.w(TAG, "shrinkDisplayWindowToBall failed", it) }
+            }
+        }
+    }
+
     internal fun syncDisplayBallLayout(
         settings: AppSettings,
         layoutOnly: Boolean = false,
@@ -2442,10 +2494,23 @@ object FloatBallOverlay : PickGuardSession {
         )
         val (left, top) = state.ballWindowTopLeft(settings, metrics, activeSide, center, screenHeightPx)
         val ballSize = FloatBallLayout.ballSize(settings, metrics.density)
-        host.layoutBall(left, top, ballSize.widthPx, ballSize.heightPx)
         // 「圆环接管手势」期间球一律不显示：display 层此时可能被扩成全屏，球不参与接管。
         val showBall = state.ballVisible.value && !isLauncherCaptureActive()
-        host.setBallVisible(showBall)
+        val fullScreenMode = isDragging || cursorPreviewActive
+        if (fullScreenMode) {
+            expandDisplayWindowToFullscreen()
+            if (host.visibility != View.VISIBLE) host.visibility = View.VISIBLE
+            host.layoutBall(left, top, ballSize.widthPx, ballSize.heightPx)
+            host.setBallVisible(showBall)
+        } else if (!showBall) {
+            host.setBallVisible(false)
+            if (host.visibility != View.GONE) host.visibility = View.GONE
+        } else {
+            shrinkDisplayWindowToBall(left, top, ballSize.widthPx, ballSize.heightPx)
+            if (host.visibility != View.VISIBLE) host.visibility = View.VISIBLE
+            host.layoutBall(0, 0, ballSize.widthPx, ballSize.heightPx)
+            host.setBallVisible(true)
+        }
         if (!layoutOnly) {
             ballIconView?.bind(
                 settings = settings,

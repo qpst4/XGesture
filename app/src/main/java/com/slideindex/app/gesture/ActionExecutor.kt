@@ -920,6 +920,8 @@ class ActionExecutor(
             GestureAction.MediaPlayPause -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             GestureAction.MediaPrevious -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             GestureAction.MediaNext -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
+            is GestureAction.MediaMute -> SystemGestureActions.applyMediaMute(context, action.mode)
+            GestureAction.MusicRecognition -> com.slideindex.app.util.MusicRecognitionLauncher.launch(context, settings)
             GestureAction.OpenInternetPanel -> SystemGestureActions.openNativeInternetPanel(context)
             GestureAction.OpenVolumePanel -> SystemGestureActions.openNativeVolumePanel(context)
             GestureAction.OpenVolumeSlider -> SystemGestureActions.openNativeVolumeHud(context)

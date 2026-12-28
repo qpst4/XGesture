@@ -34,8 +34,6 @@ internal object NotificationHistoryIntentSerialization {
     fun serializeIntentUri(intent: Intent, source: String): String? {
         return runCatching {
             Intent(intent).toUri(URI_FLAGS)
-        }.onSuccess { uri ->
-            Log.d(TAG, "Captured URI $source: ${uri.take(120)}")
         }.onFailure { error ->
             logSerializationFailure("intent-uri", source, error)
         }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -50,8 +48,6 @@ internal object NotificationHistoryIntentSerialization {
             } finally {
                 parcel.recycle()
             }
-        }.onSuccess {
-            Log.d(TAG, "Captured parcel $source (${it.length} chars)")
         }.onFailure { error ->
             logSerializationFailure("intent-parcel", source, error)
         }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -66,13 +62,7 @@ internal object NotificationHistoryIntentSerialization {
     fun serializePendingIntent(pendingIntent: PendingIntent, source: String): String? {
         // PendingIntent 内部持有 IIntentSender(Binder)，Parcel.marshall() 必然抛
         // "Tried to marshall a Parcel that contains objects (binders or FDs)"：
-        // 这条路在结构上就不可能成功，而以前对每条通知的每个 action 都要失败一次并打全栈。
-        // 调用方只把结果当"能不能重放点击"的诊断字段，直接返回 null 与原来等价，但不再烧 CPU。
-        Log.d(
-            TAG,
-            "Skip PendingIntent parcel $source (binder-backed, creator=" +
-                runCatching { pendingIntent.creatorPackage }.getOrNull() + ")",
-        )
+        // 这条路在结构上就不可能成功，直接返回 null（且不再逐条刷 logcat 推高 logd CPU）。
         return null
     }
 
@@ -86,8 +76,6 @@ internal object NotificationHistoryIntentSerialization {
             } finally {
                 parcel.recycle()
             }
-        }.onSuccess {
-            Log.d(TAG, "Captured bundle $source (${it.length} chars)")
         }.onFailure { error ->
             logSerializationFailure("bundle", source, error)
         }.getOrNull()?.takeIf { it.isNotBlank() }

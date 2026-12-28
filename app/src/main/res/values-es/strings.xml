@@ -7408,4 +7408,25 @@ o revocar Root permanente para Shell en APatch.</string>
 <string name="gesture_action_todo_sidebar_desc">Abrir la lista de tareas en un panel lateral</string>
     <string name="volume_sync_algorithm_title">Control directo del nivel de volumen</string>
     <string name="volume_sync_algorithm_desc">Activado: escribe el nivel exacto de volumen del sistema y lo lee para mostrarlo, sin cola, sin ajuste por pasos ni animación. Desactivado: vuelve al comportamiento original.</string>
+    <string name="gesture_action_media_mute">Silenciar multimedia</string>
+    <string name="gesture_action_media_mute_desc">Activa o desactiva el silencio del audio multimedia</string>
+    <string name="gesture_action_music_recognition">Reconocimiento de música</string>
+    <string name="gesture_action_music_recognition_desc">Identifica la música que suena con el ajuste rápido de Shazam en segundo plano o la búsqueda de canciones de Google</string>
+    <string name="gesture_action_music_recognition_unavailable">Shazam o la búsqueda de canciones de Google no están instalados</string>
+    <string name="music_recognition_engine_title">Motor de reconocimiento</string>
+    <string name="music_recognition_engine_desc">Elige entre el ajuste rápido de Shazam en segundo plano y la búsqueda de canciones de Google</string>
+    <string name="music_recognition_engine_auto">Automático (priorizar Shazam en segundo plano)</string>
+    <string name="music_recognition_engine_shazam_single">Shazam en segundo plano (una vez)</string>
+    <string name="music_recognition_engine_shazam_auto">Auto Shazam (continuo)</string>
+    <string name="music_recognition_engine_google">Búsqueda de canciones de Google</string>
+    <string name="music_recognition_shazam_requires_privilege">Requiere Shazam instalado y Shizuku o root activado</string>
+    <string name="previous_app_small_window_title">Abrir en ventana pequeña</string>
+    <string name="previous_app_small_window_desc">Abre la aplicación anterior en una ventana flotante pequeña en lugar de a pantalla completa</string>
+    <string name="quick_launcher_icon_spacing">Espacio entre columnas</string>
+    <string name="quick_launcher_row_spacing">Espacio entre filas</string>
+    <string name="widget_panel_duplicate">Duplicar diseño</string>
+    <string name="widget_panel_apply_layout_all">Aplicar tamaño y posición a todos</string>
+    <string name="dock_capsule_along_position_label">Posición a lo largo del borde</string>
+    <string name="dock_hide_lock_screen_title">Ocultar en la pantalla de bloqueo</string>
+    <string name="dock_hide_lock_screen_subtitle">Se oculta automáticamente al bloquear el dispositivo y vuelve a mostrarse al desbloquearlo</string>
 </resources>

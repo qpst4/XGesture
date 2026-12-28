@@ -40,6 +40,12 @@ class PhysicalKeyGestureRecognizer(
         keyStates.clear()
     }
 
+    /** 是否存在待判定的长按按下态或双击消歧窗口；无待判定时 tick 线程应休眠以实现 0 CPU 空转。 */
+    fun hasPendingWork(): Boolean = keyStates.values.any { state ->
+        (state.isDown && !state.longPressFired && !state.inChord) ||
+            (!state.isDown && state.lastClickTimeMs > 0L)
+    }
+
     /**
      * 处理一次按键状态改变。
      *

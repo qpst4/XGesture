@@ -165,7 +165,7 @@ class AppLaunchIconCache @Inject constructor(
 
     private fun rasterizeBitmap(source: Bitmap, size: Int): Bitmap {
         if (source.width == size && source.height == size) {
-            return source.copy(Bitmap.Config.ARGB_8888, false) ?: createTransparent(size)
+            return source
         }
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).drawBitmap(
@@ -183,11 +183,11 @@ class AppLaunchIconCache @Inject constructor(
     private fun bitmapKey(packageName: String, sizePx: Int): String = "$packageName\u0000$sizePx"
 
     private companion object {
-        /** 缓存图标边长上限：所有绘制点都在 200px 以内，超过就没必要留原图。 */
-        const val ICON_CACHE_PX = 192
+        /** 缓存图标边长上限：1080p（~3x）下 48dp = 144px，1:1 物理像素零清晰度损失，单张体积比 192px 省 44%。 */
+        const val ICON_CACHE_PX = 144
 
-        /** 两档缓存都以字节计，合计 40 MB 封顶（原先按条目数算，实测可到上百 MB）。 */
-        const val DRAWABLE_CACHE_BYTES = 24 * 1024 * 1024
-        const val BITMAP_CACHE_BYTES = 16 * 1024 * 1024
+        /** 两档缓存都以字节计，合计 18 MB 封顶（可常驻 ~200 张常用高清图标）。 */
+        const val DRAWABLE_CACHE_BYTES = 10 * 1024 * 1024
+        const val BITMAP_CACHE_BYTES = 8 * 1024 * 1024
     }
 }

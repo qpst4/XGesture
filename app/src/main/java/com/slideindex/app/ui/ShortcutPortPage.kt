@@ -1394,7 +1394,7 @@ private fun ShortcutPortStatusCard(
     }
 }
 
-private val iconMemoryCache = ConcurrentHashMap<String, ImageBitmap>()
+private val iconMemoryCache = android.util.LruCache<String, ImageBitmap>(64)
 
 @Composable
 private fun ShortcutPortIcon(
@@ -1405,7 +1405,7 @@ private fun ShortcutPortIcon(
     val resources = LocalResources.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
-    var bitmap by remember(packageName, sizePx) { mutableStateOf(iconMemoryCache[packageName]) }
+    var bitmap by remember(packageName, sizePx) { mutableStateOf(iconMemoryCache.get(packageName)) }
 
     LaunchedEffect(packageName, sizePx) {
         if (packageName.isBlank()) return@LaunchedEffect
@@ -1418,7 +1418,7 @@ private fun ShortcutPortIcon(
                 }.getOrNull()
             }
             if (loaded != null) {
-                iconMemoryCache[packageName] = loaded
+                iconMemoryCache.put(packageName, loaded)
                 bitmap = loaded
             }
         }

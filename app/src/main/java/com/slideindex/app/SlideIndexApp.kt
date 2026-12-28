@@ -137,7 +137,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
     private fun clearThemeIconCaches() {
         com.slideindex.app.ui.IconThemeRevision.bump()
         com.slideindex.app.ui.AppIconOverride.clear()
-        com.slideindex.app.ui.link.linkAppIconCache.clear()
+        com.slideindex.app.ui.link.linkAppIconCache.evictAll()
         com.slideindex.app.util.QuickLauncherIconResolver.clear()
         com.slideindex.app.util.PickerAppIconBitmap.clear()
         com.slideindex.app.util.GestureActionIconBitmap.evictAll()
@@ -148,6 +148,33 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             .overlayDependencies(this)?.appRepository ?: return
         repository.clearIconCache()
         hookScope.launch { runCatching { repository.loadApps(force = true) } }
+    }
+
+    /** 息屏或低内存时裁剪非必需位图缓存，避免数百张历史图标长期滞留 Native Heap。 */
+    private fun trimNonEssentialBitmapCaches() {
+        com.slideindex.app.clipboard.ClipboardThumbnailCache.evictAll()
+        com.slideindex.app.util.GestureActionIconBitmap.evictAll()
+        com.slideindex.app.util.PickerAppIconBitmap.clear()
+        com.slideindex.app.ui.AppIconOverride.clear()
+        com.slideindex.app.ui.link.linkAppIconCache.evictAll()
+        com.slideindex.app.util.QuickLauncherIconResolver.clear()
+        com.slideindex.app.widget.WidgetAppIconCache.clear()
+        runCatching { com.slideindex.app.overlay.ringlauncher.RingLauncherSlotIconBitmap.clear() }
+        runCatching { com.slideindex.app.overlay.corner.CornerSlotIconBitmap.clear() }
+        runCatching { com.slideindex.app.overlay.quickwheel.QuickWheelIconResolver.clearBitmapCache() }
+        runCatching {
+            if (::deps.isInitialized) {
+                deps.appRepository.clearIconCache()
+            }
+        }
+    }
+
+    private val screenOffCacheTrimReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == android.content.Intent.ACTION_SCREEN_OFF) {
+                trimNonEssentialBitmapCaches()
+            }
+        }
     }
 
     /** 系统深浅色 / ROM 主题广播后，用最新设置快照重算「雾」底板的图标线条色。 */
@@ -1777,6 +1804,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         // —— 仅主进程：启动期重活、调度、拉起常驻服务 ——
         // :overlay 进程不跑这些，否则它自己就成了"启动期卡顿"的下一个受害者。
         if (AppProcess.isMain) {
+        runCatching {
+            registerReceiver(
+                screenOffCacheTrimReceiver,
+                android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF),
+            )
+        }
         // 多指手势（Shizuku evdev 观察）：只在主进程启动，避免子进程重复观察导致一次手势执行多次。
         multiTouchGestureCoordinator.start()
         // 实体按键助手（Shizuku / Root evdev 观察）：底层硬件按键监听
@@ -1839,18 +1872,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_UI_HIDDEN) {
-            com.slideindex.app.clipboard.ClipboardThumbnailCache.evictAll()
-            com.slideindex.app.util.GestureActionIconBitmap.evictAll()
-            com.slideindex.app.util.PickerAppIconBitmap.clear()
-            com.slideindex.app.ui.AppIconOverride.clear()
-            com.slideindex.app.util.QuickLauncherIconResolver.clear()
-            com.slideindex.app.widget.WidgetAppIconCache.clear()
-            runCatching {
-                if (::deps.isInitialized) {
-                    deps.appRepository.clearIconCache()
-                }
-            }
+        if (
+            level >= TRIM_MEMORY_RUNNING_LOW ||
+            level >= TRIM_MEMORY_UI_HIDDEN ||
+            level >= TRIM_MEMORY_BACKGROUND
+        ) {
+            trimNonEssentialBitmapCaches()
         }
     }
 

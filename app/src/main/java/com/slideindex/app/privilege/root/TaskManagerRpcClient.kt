@@ -8,6 +8,7 @@ import android.util.Base64
 import com.slideindex.app.shizuku.IOnMultiTouchGesture
 import com.slideindex.app.shizuku.IOnPhysicalKeyGesture
 import com.slideindex.app.shizuku.ITaskManagerService
+import java.net.Socket
 
 
 
@@ -245,6 +246,18 @@ internal class TaskManagerRpcClient(
     override fun pollMultiTouchEvents(): Array<String> =
         rpcStringArray(102, emptyList())
 
+    fun streamMultiTouchEvents(
+        onSocketOpen: (Socket) -> Unit,
+        onEvent: (String) -> Unit,
+    ) {
+        TaskManagerDaemonRpc.streamEvents(
+            port = port,
+            op = TaskManagerDaemonRpc.OP_STREAM_MULTI_TOUCH_EVENTS,
+            onSocketOpen = onSocketOpen,
+            onEvent = onEvent,
+        )
+    }
+
     override fun stopMultiTouchPolling() {
         runCatching { TaskManagerDaemonRpc.execute(port, 101, emptyList()) }
     }
@@ -300,6 +313,18 @@ internal class TaskManagerRpcClient(
 
     override fun pollPhysicalKeyEvents(): Array<String> =
         rpcStringArray(112, emptyList())
+
+    fun streamPhysicalKeyEvents(
+        onSocketOpen: (Socket) -> Unit,
+        onEvent: (String) -> Unit,
+    ) {
+        TaskManagerDaemonRpc.streamEvents(
+            port = port,
+            op = TaskManagerDaemonRpc.OP_STREAM_PHYSICAL_KEY_EVENTS,
+            onSocketOpen = onSocketOpen,
+            onEvent = onEvent,
+        )
+    }
 
     override fun stopPhysicalKeyPolling() {
         runCatching { TaskManagerDaemonRpc.execute(port, 111, emptyList()) }

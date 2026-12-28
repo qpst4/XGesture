@@ -292,6 +292,16 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         @Volatile
         private var instance: SlideIndexAccessibilityService? = null
 
+        /** 只读窥视当前「上一个应用程序」目标包名，供面板/轮盘动态显示对应 App 图标。 */
+        fun peekPreviousAppPackage(): String? {
+            val svc = instance ?: return null
+            return if (svc::foregroundTracker.isInitialized) {
+                svc.foregroundTracker.peekPreviousPackageName()
+            } else {
+                null
+            }
+        }
+
         /**
          * 无障碍实例代次：每绑定 / 重绑一个新实例就 +1。
          *
@@ -1667,7 +1677,20 @@ class SlideIndexAccessibilityService : AccessibilityService() {
      * 否则保持旧实现：按包名两槽位历史重新启动应用。
      */
     internal fun launchPreviousApp(): Boolean {
-        val mode = deps.settingsRepository.readSnapshot().previousAppMode
+        val snapshot = deps.settingsRepository.readSnapshot()
+        if (snapshot.previousAppSmallWindow) {
+            val targetPkg = if (::foregroundTracker.isInitialized) {
+                foregroundTracker.peekPreviousPackageName()
+            } else {
+                null
+            }
+            if (!targetPkg.isNullOrBlank()) {
+                val launched = com.slideindex.app.util.FreeWindowLauncher
+                    .launchPackageInFreeWindow(this, targetPkg, snapshot)
+                if (launched) return true
+            }
+        }
+        val mode = snapshot.previousAppMode
         if (mode == PreviousAppMode.RELAUNCH) return foregroundTracker.launchPreviousApp()
         return obtainPreviousAppSwitcher().switch(mode) { foregroundTracker.launchPreviousApp() }
     }

@@ -76,7 +76,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val linkAppIconCache = ConcurrentHashMap<String, ImageBitmap>()
+internal val linkAppIconCache = android.util.LruCache<String, ImageBitmap>(64)
 internal val linkAppNameCache = ConcurrentHashMap<String, String>()
 
 @Composable
@@ -91,7 +91,7 @@ internal fun LinkAppIcon(
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
     var bitmap by remember(packageName, sizePx, com.slideindex.app.ui.IconThemeRevision.value) {
-        mutableStateOf(linkAppIconCache[packageName])
+        mutableStateOf(linkAppIconCache.get(packageName))
     }
 
     LaunchedEffect(packageName, sizePx) {
@@ -105,7 +105,7 @@ internal fun LinkAppIcon(
                 }.getOrNull()
             }
             if (loaded != null) {
-                linkAppIconCache[packageName] = loaded
+                linkAppIconCache.put(packageName, loaded)
                 bitmap = loaded
             }
         }

@@ -7401,4 +7401,25 @@ RAM</string>
 <string name="gesture_action_todo_sidebar_desc">فتح قائمة المهام في لوحة جانبية</string>
     <string name="volume_sync_algorithm_title">التحكم المباشر بمستوى الصوت</string>
     <string name="volume_sync_algorithm_desc">عند التفعيل: يكتب مستوى الصوت الدقيق للنظام مباشرةً ويقرؤه للعرض، دون قائمة انتظار أو محاذاة للخطوات أو حركة. عند الإيقاف: يعود إلى السلوك الأصلي.</string>
+    <string name="gesture_action_media_mute">كتم صوت الوسائط</string>
+    <string name="gesture_action_media_mute_desc">كتم صوت الوسائط أو إلغاء كتمه</string>
+    <string name="gesture_action_music_recognition">التعرف على الموسيقى</string>
+    <string name="gesture_action_music_recognition_desc">التعرف على الموسيقى المشغلة عبر زر Shazam في الخلفية أو البحث عن الأغاني من Google</string>
+    <string name="gesture_action_music_recognition_unavailable">لم يتم تثبيت Shazam أو البحث عن الأغاني من Google</string>
+    <string name="music_recognition_engine_title">محرك التعرف</string>
+    <string name="music_recognition_engine_desc">اختر زر Shazam في الخلفية أو البحث عن الأغاني من Google</string>
+    <string name="music_recognition_engine_auto">تلقائي (تفضيل زر Shazam في الخلفية)</string>
+    <string name="music_recognition_engine_shazam_single">Shazam في الخلفية (مرة واحدة)</string>
+    <string name="music_recognition_engine_shazam_auto">Auto Shazam (مستمر)</string>
+    <string name="music_recognition_engine_google">البحث عن الأغاني من Google</string>
+    <string name="music_recognition_shazam_requires_privilege">يتطلب تثبيت Shazam وتفعيل Shizuku أو صلاحيات الجذر</string>
+    <string name="previous_app_small_window_title">فتح في نافذة صغيرة</string>
+    <string name="previous_app_small_window_desc">فتح التطبيق السابق في نافذة عائمة صغيرة بدلاً من ملء الشاشة</string>
+    <string name="quick_launcher_icon_spacing">التباعد بين الأعمدة</string>
+    <string name="quick_launcher_row_spacing">التباعد بين الصفوف</string>
+    <string name="widget_panel_duplicate">تكرار التخطيط</string>
+    <string name="widget_panel_apply_layout_all">تطبيق الحجم والموضع على الجميع</string>
+    <string name="dock_capsule_along_position_label">الموضع على طول الحافة</string>
+    <string name="dock_hide_lock_screen_title">إخفاء على شاشة القفل</string>
+    <string name="dock_hide_lock_screen_subtitle">إخفاء تلقائي عند قفل الجهاز وإعادة الإظهار بعد فتح القفل</string>
 </resources>

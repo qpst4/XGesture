@@ -108,6 +108,48 @@ fun quickLauncherAppearanceCardItems(
             },
         )
         add(
+            settingsCardScopeItem("icon-spacing") {
+                SettingsSliderRow(
+                    title = stringResource(R.string.quick_launcher_icon_spacing),
+                    value = display.iconSpacingDp.toFloat(),
+                    valueRange = QuickLauncherDisplaySettings.MIN_SPACING_DP.toFloat()..
+                        QuickLauncherDisplaySettings.MAX_SPACING_DP.toFloat(),
+                    steps = QuickLauncherDisplaySettings.MAX_SPACING_DP -
+                        QuickLauncherDisplaySettings.MIN_SPACING_DP - 1,
+                    enabled = enabled,
+                    label = stringResource(
+                        R.string.quick_launcher_icon_size_value,
+                        display.iconSpacingDp,
+                    ),
+                    formatLabel = { "${it.roundToInt()} dp" },
+                    onValueChange = { value ->
+                        onDisplayChange(display.copy(iconSpacingDp = value.roundToInt()))
+                    },
+                )
+            },
+        )
+        add(
+            settingsCardScopeItem("row-spacing") {
+                SettingsSliderRow(
+                    title = stringResource(R.string.quick_launcher_row_spacing),
+                    value = display.rowSpacingDp.toFloat(),
+                    valueRange = QuickLauncherDisplaySettings.MIN_SPACING_DP.toFloat()..
+                        QuickLauncherDisplaySettings.MAX_SPACING_DP.toFloat(),
+                    steps = QuickLauncherDisplaySettings.MAX_SPACING_DP -
+                        QuickLauncherDisplaySettings.MIN_SPACING_DP - 1,
+                    enabled = enabled,
+                    label = stringResource(
+                        R.string.quick_launcher_icon_size_value,
+                        display.rowSpacingDp,
+                    ),
+                    formatLabel = { "${it.roundToInt()} dp" },
+                    onValueChange = { value ->
+                        onDisplayChange(display.copy(rowSpacingDp = value.roundToInt()))
+                    },
+                )
+            },
+        )
+        add(
             settingsCardScopeItem("show-icon-labels") {
                 MiuixSwitchRow(
                     title = stringResource(R.string.quick_launcher_show_labels),

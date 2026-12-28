@@ -12,7 +12,9 @@ import com.slideindex.app.multitouch.MultiTouchTriggerFilter
 import com.slideindex.app.multitouch.encodePathStrokes
 import com.slideindex.app.physicalkey.EvdevPhysicalKeyObserver
 import com.slideindex.app.physicalkey.PhysicalKeyGesture
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class TaskManagerUserService() : ITaskManagerService.Stub() {
 
@@ -66,8 +68,10 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     private var touchObserver: EvdevTouchObserver? = null
 
     private var keyObserver: EvdevPhysicalKeyObserver? = null
+    @Volatile
     private var pollingKeyObserver: EvdevPhysicalKeyObserver? = null
-    private val pollingKeyEvents = ConcurrentLinkedQueue<String>()
+    private val pollingKeyEvents = LinkedBlockingQueue<String>(EVENT_QUEUE_CAPACITY)
+    private val keyStreamGen = AtomicInteger(0)
     @Volatile
     private var physicalKeyDiagnostics: String = ""
 
@@ -227,14 +231,48 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     override fun isMultiTouchObservationRunning(): Boolean =
         touchObserver?.isRunning() == true
 
-    // ---- root 模式轮询（RPC 无法传 binder callback）----
+    // ---- root 模式事件队列（同时支持长连接阻塞推送流与旧版轮询兼容）----
 
-    private val pollingEvents = ConcurrentLinkedQueue<String>()
+    private val pollingEvents = LinkedBlockingQueue<String>(EVENT_QUEUE_CAPACITY)
+    private val touchStreamGen = AtomicInteger(0)
 
+    @Volatile
     private var pollingObserver: EvdevTouchObserver? = null
 
+    private fun enqueueEvent(queue: LinkedBlockingQueue<String>, event: String) {
+        if (!queue.offer(event)) {
+            queue.poll()
+            queue.offer(event)
+        }
+    }
+
+    internal fun acquireMultiTouchStreamGen(): Int {
+        val gen = touchStreamGen.incrementAndGet()
+        // 唤醒可能挂起的旧流消费者，让它发现代次变化后干净退出
+        pollingEvents.offer(STREAM_WAKE_SENTINEL)
+        return gen
+    }
+
+    internal fun isMultiTouchStreamCurrent(gen: Int): Boolean =
+        touchStreamGen.get() == gen && pollingObserver != null
+
+    internal fun takeMultiTouchEvent(timeoutMs: Long): String? =
+        pollingEvents.poll(timeoutMs, TimeUnit.MILLISECONDS)
+
+    internal fun acquirePhysicalKeyStreamGen(): Int {
+        val gen = keyStreamGen.incrementAndGet()
+        pollingKeyEvents.offer(STREAM_WAKE_SENTINEL)
+        return gen
+    }
+
+    internal fun isPhysicalKeyStreamCurrent(gen: Int): Boolean =
+        keyStreamGen.get() == gen && pollingKeyObserver != null
+
+    internal fun takePhysicalKeyEvent(timeoutMs: Long): String? =
+        pollingKeyEvents.poll(timeoutMs, TimeUnit.MILLISECONDS)
+
     /**
-     * root 模式：启动观察器，事件进队列，由 app 轮询取走。
+     * root 模式：启动观察器，事件进队列，由 app 长连接流（或旧版轮询）取走。
      *
      * 事件格式（`u`/`v` 是面板自然坐标 0..1，见 [IOnMultiTouchGesture]）：
      * - `g:<手势 ordinal>:<触点数>:<u>:<v>:<起点u>:<起点v>`
@@ -253,8 +291,11 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
                     val startU = startAnchor?.u ?: Float.NaN
                     val startV = startAnchor?.v ?: Float.NaN
                     for (gesture in gestures) {
-                        pollingEvents += "g:${gesture.gesture.ordinal}:${gesture.fingerCount}:" +
-                            "${anchor.u}:${anchor.v}:$startU:$startV"
+                        enqueueEvent(
+                            pollingEvents,
+                            "g:${gesture.gesture.ordinal}:${gesture.fingerCount}:" +
+                                "${anchor.u}:${anchor.v}:$startU:$startV",
+                        )
                     }
                 }
             },
@@ -262,19 +303,22 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
                 if (acceptsKeyboard(startAnchor)) {
                     val startU = startAnchor?.u ?: Float.NaN
                     val startV = startAnchor?.v ?: Float.NaN
-                    pollingEvents += "p:${path.fingerCount}:${anchor.u}:${anchor.v}:" +
-                        "$startU:$startV:" + encodePathStrokes(path.strokes)
+                    enqueueEvent(
+                        pollingEvents,
+                        "p:${path.fingerCount}:${anchor.u}:${anchor.v}:" +
+                            "$startU:$startV:" + encodePathStrokes(path.strokes),
+                    )
                 }
             },
             onState = { _, detail ->
                 // 设备路径只取短名（event7），状态行不用完整的 /dev/input/...。
                 if (detail.startsWith("watching:")) {
                     val device = detail.removePrefix("watching:").substringAfterLast('/')
-                    pollingEvents += "d:$device"
+                    enqueueEvent(pollingEvents, "d:$device")
                 }
             },
             onInputConflict = { devices ->
-                pollingEvents += "c:${devices?.takeIf { it.isNotBlank() } ?: ""}"
+                enqueueEvent(pollingEvents, "c:${devices?.takeIf { it.isNotBlank() } ?: ""}")
             },
         )
         val started = observer.start()
@@ -286,15 +330,19 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     override fun pollMultiTouchEvents(): Array<String> {
         val events = ArrayList<String>()
         while (true) {
-            events += pollingEvents.poll() ?: break
+            val ev = pollingEvents.poll() ?: break
+            if (ev != STREAM_WAKE_SENTINEL) events += ev
         }
         return events.toTypedArray()
     }
 
     override fun stopMultiTouchPolling() {
-        pollingObserver?.stop()
+        touchStreamGen.incrementAndGet()
+        val prev = pollingObserver
         pollingObserver = null
+        prev?.stop()
         pollingEvents.clear()
+        pollingEvents.offer(STREAM_WAKE_SENTINEL)
     }
 
     override fun startPhysicalKeyObservation(callback: IOnPhysicalKeyGesture?): Boolean {
@@ -312,6 +360,9 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
                 }
             },
             onDiagnostics = { physicalKeyDiagnostics = it },
+            onKeyDownWake = { keyCode ->
+                runCatching { callback.onObserverState(true, "wake:$keyCode") }
+            },
         )
         observer.updateTargets(configuredMappedKeyCodes, configuredDoublePressKeyCodes, configuredSinglePressKeyCodes)
         keyObserver = observer
@@ -330,12 +381,15 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         stopPhysicalKeyPolling()
         val observer = EvdevPhysicalKeyObserver(
             onGesture = { gesture, eventTimeMs ->
-                pollingKeyEvents += "k:${gesture.ordinal}:$eventTimeMs"
+                enqueueEvent(pollingKeyEvents, "k:${gesture.ordinal}:$eventTimeMs")
             },
             onState = { running, detail ->
-                pollingKeyEvents += "s:${if (running) 1 else 0}:$detail"
+                enqueueEvent(pollingKeyEvents, "s:${if (running) 1 else 0}:$detail")
             },
             onDiagnostics = { physicalKeyDiagnostics = it },
+            onKeyDownWake = { keyCode ->
+                enqueueEvent(pollingKeyEvents, "w:$keyCode")
+            },
         )
         observer.updateTargets(configuredMappedKeyCodes, configuredDoublePressKeyCodes, configuredSinglePressKeyCodes)
         val started = observer.start()
@@ -347,15 +401,19 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     override fun pollPhysicalKeyEvents(): Array<String> {
         val events = ArrayList<String>()
         while (true) {
-            events += pollingKeyEvents.poll() ?: break
+            val ev = pollingKeyEvents.poll() ?: break
+            if (ev != STREAM_WAKE_SENTINEL) events += ev
         }
         return events.toTypedArray()
     }
 
     override fun stopPhysicalKeyPolling() {
-        pollingKeyObserver?.stop()
+        keyStreamGen.incrementAndGet()
+        val prev = pollingKeyObserver
         pollingKeyObserver = null
+        prev?.stop()
         pollingKeyEvents.clear()
+        pollingKeyEvents.offer(STREAM_WAKE_SENTINEL)
     }
 
     override fun getPhysicalKeyDiagnostics(): String = physicalKeyDiagnostics
@@ -546,6 +604,8 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     companion object {
         /** 单条会话命令的超时：远大于正常 `settings put`（几毫秒），只兜底卡死。 */
         private const val SESSION_TIMEOUT_MS = 30_000L
+        private const val EVENT_QUEUE_CAPACITY = 256
+        internal const val STREAM_WAKE_SENTINEL = "\u0000__WAKE__"
 
         const val API_VERSION = ShizukuUserServiceHost.SERVICE_BUILD
         @StringRes

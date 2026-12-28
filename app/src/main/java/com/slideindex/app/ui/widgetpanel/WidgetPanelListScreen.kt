@@ -75,6 +75,8 @@ fun WidgetPanelListScreen(
     onOpen: (Long) -> Unit,
     onReorder: (List<WidgetPanelPage>) -> Unit,
     onDelete: (Long) -> Unit,
+    onDuplicate: ((Long) -> Unit)? = null,
+    onApplyLayoutToAll: ((Long) -> Unit)? = null,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     // 长按卡片：弹锚在手指位置的玻璃菜单（编辑 / 删除）。保留最后一次目标/锚点，
@@ -253,17 +255,37 @@ fun WidgetPanelListScreen(
             expanded = menuTarget != null,
             onDismissRequest = { menuTarget = null },
             anchorBounds = shownMenuAnchor,
-            items = listOf(
-                DropdownItem(
-                    text = stringResource(R.string.widget_panel_edit),
-                    onClick = { onOpen(target.id) },
-                ),
-                DropdownItem(
-                    text = stringResource(R.string.widget_panel_delete),
-                    enabled = displayPages.size > 1,
-                    onClick = { deleteTarget = target },
-                ),
-            ),
+            items = buildList {
+                add(
+                    DropdownItem(
+                        text = stringResource(R.string.widget_panel_edit),
+                        onClick = { onOpen(target.id) },
+                    ),
+                )
+                if (onDuplicate != null) {
+                    add(
+                        DropdownItem(
+                            text = stringResource(R.string.widget_panel_duplicate),
+                            onClick = { onDuplicate(target.id) },
+                        ),
+                    )
+                }
+                if (onApplyLayoutToAll != null && displayPages.size > 1) {
+                    add(
+                        DropdownItem(
+                            text = stringResource(R.string.widget_panel_apply_layout_all),
+                            onClick = { onApplyLayoutToAll(target.id) },
+                        ),
+                    )
+                }
+                add(
+                    DropdownItem(
+                        text = stringResource(R.string.widget_panel_delete),
+                        enabled = displayPages.size > 1,
+                        onClick = { deleteTarget = target },
+                    ),
+                )
+            },
         )
     }
 

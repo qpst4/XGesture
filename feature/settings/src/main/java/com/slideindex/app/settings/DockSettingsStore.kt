@@ -27,9 +27,11 @@ object DockSettingsStore {
     private const val KEY_CAPSULE_LENGTH_DP = "dock_capsule_length_dp"
     private const val KEY_CAPSULE_THICKNESS_DP = "dock_capsule_thickness_dp"
     private const val KEY_CAPSULE_EDGE_MARGIN_DP = "dock_capsule_edge_margin_dp"
+    private const val KEY_CAPSULE_ALONG_FRACTION = "dock_capsule_along_fraction"
     private const val KEY_CAPSULE_ALPHA = "dock_capsule_alpha"
     private const val KEY_HIDE_LANDSCAPE = "dock_hide_in_landscape"
     private const val KEY_HIDE_IME = "dock_hide_when_ime_visible"
+    private const val KEY_HIDE_ON_LOCK_SCREEN = "dock_hide_on_lock_screen"
     private const val KEY_APP_LONG_PRESS_MENU = "dock_app_long_press_menu"
     private const val KEY_SHOW_STATUS_BAR = "dock_show_status_bar"
     private const val KEY_SHOW_TOOLBAR = "dock_show_toolbar"
@@ -76,6 +78,7 @@ object DockSettingsStore {
             capsuleLengthDp = DockConfig.DEFAULT_CAPSULE_LENGTH_DP,
             capsuleThicknessDp = DockConfig.DEFAULT_CAPSULE_THICKNESS_DP,
             capsuleEdgeMarginDp = DockConfig.DEFAULT_CAPSULE_EDGE_MARGIN_DP,
+            capsuleAlongFraction = DockConfig.DEFAULT_CAPSULE_ALONG_FRACTION,
             capsuleAlpha = DockConfig.DEFAULT_CAPSULE_ALPHA,
         )
     }
@@ -128,9 +131,11 @@ object DockSettingsStore {
             capsuleLengthDp = sp.getFloat(KEY_CAPSULE_LENGTH_DP, DockConfig.DEFAULT_CAPSULE_LENGTH_DP),
             capsuleThicknessDp = sp.getFloat(KEY_CAPSULE_THICKNESS_DP, DockConfig.DEFAULT_CAPSULE_THICKNESS_DP),
             capsuleEdgeMarginDp = sp.getFloat(KEY_CAPSULE_EDGE_MARGIN_DP, DockConfig.DEFAULT_CAPSULE_EDGE_MARGIN_DP),
+            capsuleAlongFraction = sp.getFloat(KEY_CAPSULE_ALONG_FRACTION, DockConfig.DEFAULT_CAPSULE_ALONG_FRACTION),
             capsuleAlpha = sp.getFloat(KEY_CAPSULE_ALPHA, DockConfig.DEFAULT_CAPSULE_ALPHA),
             hideInLandscape = sp.getBoolean(KEY_HIDE_LANDSCAPE, true),
             hideWhenImeVisible = sp.getBoolean(KEY_HIDE_IME, true),
+            hideOnLockScreen = sp.getBoolean(KEY_HIDE_ON_LOCK_SCREEN, true),
             appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, true),
             showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, true),
             showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, true),
@@ -154,9 +159,11 @@ object DockSettingsStore {
             .putFloat(KEY_CAPSULE_LENGTH_DP, config.capsuleLengthDp)
             .putFloat(KEY_CAPSULE_THICKNESS_DP, config.capsuleThicknessDp)
             .putFloat(KEY_CAPSULE_EDGE_MARGIN_DP, config.capsuleEdgeMarginDp)
+            .putFloat(KEY_CAPSULE_ALONG_FRACTION, config.capsuleAlongFraction)
             .putFloat(KEY_CAPSULE_ALPHA, config.capsuleAlpha)
             .putBoolean(KEY_HIDE_LANDSCAPE, config.hideInLandscape)
             .putBoolean(KEY_HIDE_IME, config.hideWhenImeVisible)
+            .putBoolean(KEY_HIDE_ON_LOCK_SCREEN, config.hideOnLockScreen)
             .putBoolean(KEY_APP_LONG_PRESS_MENU, config.appLongPressMenuEnabled)
             .putBoolean(KEY_SHOW_STATUS_BAR, config.showStatusBar)
             .putBoolean(KEY_SHOW_TOOLBAR, config.showToolbar)

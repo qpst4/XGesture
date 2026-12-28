@@ -616,6 +616,8 @@ internal fun GestureSession.handleClassifiedGesture(
         GestureAction.MediaPlayPause,
         GestureAction.MediaPrevious,
         GestureAction.MediaNext,
+        is GestureAction.MediaMute,
+        GestureAction.MusicRecognition,
         GestureAction.PreviousApp,
         GestureAction.OpenNotifications,
         GestureAction.ReadLatestMessage,

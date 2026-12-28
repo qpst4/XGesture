@@ -32,10 +32,16 @@ class MotionSensorHub @Inject constructor(
     private class Consumer(
         val owner: Any,
         val delayUs: Int,
+        val maxReportLatencyUs: Int,
         val callback: (SensorEvent) -> Unit,
     ) {
         var lastDeliveredNs: Long = Long.MIN_VALUE
     }
+
+    private data class RegisteredRate(
+        val delayUs: Int,
+        val maxReportLatencyUs: Int,
+    )
 
     private val sensorManager =
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -45,15 +51,15 @@ class MotionSensorHub @Inject constructor(
 
     private val lock = Any()
     private val consumers = HashMap<Kind, MutableList<Consumer>>()
-    private val registeredDelayUs = HashMap<Kind, Int>()
+    /** 写时复制的不可变快照表：读路径（每帧 onSensorChanged）零锁、零数组分配。 */
+    private val consumerSnapshots = java.util.concurrent.atomic.AtomicReferenceArray<Array<Consumer>?>(Kind.entries.size)
+    private val registeredRates = HashMap<Kind, RegisteredRate>()
     private val sensorCache = HashMap<Kind, Sensor?>()
 
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             val kind = kindOf(event.sensor.type) ?: return
-            val snapshot = synchronized(lock) {
-                consumers[kind]?.takeIf { it.isNotEmpty() }?.toTypedArray()
-            } ?: return
+            val snapshot = consumerSnapshots.get(kind.ordinal) ?: return
             for (consumer in snapshot) {
                 val minGapNs = consumer.delayUs * 1_000L
                 val timestampNs = event.timestamp
@@ -84,18 +90,26 @@ class MotionSensorHub @Inject constructor(
 
     /**
      * 注册一个消费者。同一个 [owner] 在同类传感器上重复注册会覆盖旧回调，
-     * 采样率不变时不会触发重新注册。
+     * 采样率与批处理延迟不变时不会触发重新注册。
      */
     fun register(
         kind: Kind,
         owner: Any,
         delayUs: Int,
+        maxReportLatencyUs: Int = 0,
         callback: (SensorEvent) -> Unit,
     ): Boolean = synchronized(lock) {
         if (sensor(kind) == null) return@synchronized false
         val list = consumers.getOrPut(kind) { mutableListOf() }
         list.removeAll { it.owner === owner }
-        list.add(Consumer(owner, normalizeDelayUs(delayUs), callback))
+        list.add(
+            Consumer(
+                owner = owner,
+                delayUs = normalizeDelayUs(delayUs),
+                maxReportLatencyUs = maxReportLatencyUs.coerceAtLeast(0),
+                callback = callback,
+            ),
+        )
         apply(kind)
         true
     }
@@ -127,19 +141,34 @@ class MotionSensorHub @Inject constructor(
         synchronized(lock) {
             val sensor = sensor(kind) ?: return
             val list = consumers[kind].orEmpty()
+            consumerSnapshots.set(kind.ordinal, list.takeIf { it.isNotEmpty() }?.toTypedArray())
             if (list.isEmpty()) {
-                if (registeredDelayUs.remove(kind) != null) {
+                if (registeredRates.remove(kind) != null) {
                     sensorManager.unregisterListener(listener, sensor)
                 }
                 return
             }
-            val delayUs = list.minOf { it.delayUs }
-            if (registeredDelayUs[kind] == delayUs) return
+            val desired = RegisteredRate(
+                delayUs = list.minOf { it.delayUs },
+                maxReportLatencyUs = list.minOf { it.maxReportLatencyUs },
+            )
+            if (registeredRates[kind] == desired) return
             sensorManager.unregisterListener(listener, sensor)
-            if (sensorManager.registerListener(listener, sensor, delayUs, handler)) {
-                registeredDelayUs[kind] = delayUs
+            val registered = if (desired.maxReportLatencyUs > 0) {
+                sensorManager.registerListener(
+                    listener,
+                    sensor,
+                    desired.delayUs,
+                    desired.maxReportLatencyUs,
+                    handler,
+                )
             } else {
-                registeredDelayUs.remove(kind)
+                sensorManager.registerListener(listener, sensor, desired.delayUs, handler)
+            }
+            if (registered) {
+                registeredRates[kind] = desired
+            } else {
+                registeredRates.remove(kind)
             }
         }
     }

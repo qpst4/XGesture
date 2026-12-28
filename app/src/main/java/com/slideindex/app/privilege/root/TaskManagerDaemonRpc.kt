@@ -43,9 +43,13 @@ internal object TaskManagerDaemonRpc {
 
     const val T_BYTES = 5
 
+    const val OP_STREAM_MULTI_TOUCH_EVENTS = 108
+    const val OP_STREAM_PHYSICAL_KEY_EVENTS = 116
     const val OP_OPEN_TOUCH_STREAM_SOCKET = 120
     const val OP_CLOSE_TOUCH_STREAM_RPC = 121
     const val OP_INTERRUPT_TOUCH_FOR_DRAG_RPC = 122
+
+    private const val STREAM_READ_TIMEOUT_MS = 90_000
 
 
 
@@ -68,6 +72,40 @@ internal object TaskManagerDaemonRpc {
         }
 
     }
+
+    /**
+     * 单条 TCP 长连接事件流：建立一次连接后持续阻塞读事件，无事件时 0 轮询、0 TIME_WAIT。
+     * 服务端发送空串作为保活心跳，发送 null（length = -1）表示流正常结束。
+     */
+    fun streamEvents(
+        port: Int,
+        op: Int,
+        onSocketOpen: (Socket) -> Unit,
+        onEvent: (String) -> Unit,
+    ) {
+        Socket().use { socket ->
+            socket.tcpNoDelay = true
+            socket.soTimeout = STREAM_READ_TIMEOUT_MS
+            socket.connect(InetSocketAddress(HOST, port), CONNECT_TIMEOUT_MS)
+            onSocketOpen(socket)
+            val output = DataOutputStream(socket.getOutputStream())
+            val input = DataInputStream(socket.getInputStream())
+            writeRequest(output, op, emptyList())
+            while (true) {
+                val event = readStreamFrame(input) ?: break
+                if (event.isNotEmpty()) {
+                    onEvent(event)
+                }
+            }
+        }
+    }
+
+    fun writeStreamFrame(output: DataOutputStream, value: String?) {
+        writeUtf8(output, value)
+        output.flush()
+    }
+
+    fun readStreamFrame(input: DataInputStream): String? = readUtf8(input)
 
 
 

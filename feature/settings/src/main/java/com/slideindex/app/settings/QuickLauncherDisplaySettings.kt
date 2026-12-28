@@ -7,6 +7,8 @@ import kotlin.math.roundToInt
 data class QuickLauncherDisplaySettings(
     val backgroundOpacityPercent: Int = DEFAULT_BACKGROUND_OPACITY_PERCENT,
     val iconSizeDp: Int = DEFAULT_ICON_SIZE_DP,
+    val iconSpacingDp: Int = DEFAULT_ICON_SPACING_DP,
+    val rowSpacingDp: Int = DEFAULT_ROW_SPACING_DP,
     val iconShape: Int = ICON_SHAPE_DEFAULT,
     val panelIconShape: PanelIconShape = PanelIconShape.FOLLOW_GLOBAL,
     /**
@@ -53,6 +55,11 @@ data class QuickLauncherDisplaySettings(
         /** 对齐 overlay 硬编码 `host.dp(38f)` */
         const val DEFAULT_ICON_SIZE_DP = 38
 
+        const val MIN_SPACING_DP = -8
+        const val MAX_SPACING_DP = 24
+        const val DEFAULT_ICON_SPACING_DP = 0
+        const val DEFAULT_ROW_SPACING_DP = 0
+
         /** 0 = 不模糊，仅显示纯色背景。 */
         const val MIN_BLUR_RADIUS_DP = 0
         const val MAX_BLUR_RADIUS_DP = 150
@@ -93,6 +100,12 @@ data class QuickLauncherDisplaySettings(
                 iconSizeDp = (prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SIZE_DP]
                     ?: DEFAULT_ICON_SIZE_DP)
                     .coerceIn(MIN_ICON_SIZE_DP, MAX_ICON_SIZE_DP),
+                iconSpacingDp = (prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SPACING_DP]
+                    ?: DEFAULT_ICON_SPACING_DP)
+                    .coerceIn(MIN_SPACING_DP, MAX_SPACING_DP),
+                rowSpacingDp = (prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ROW_SPACING_DP]
+                    ?: DEFAULT_ROW_SPACING_DP)
+                    .coerceIn(MIN_SPACING_DP, MAX_SPACING_DP),
                 iconShape = coerceIconShape(
                     prefs[SettingsPreferenceKeys.QUICK_LAUNCHER_ICON_SHAPE] ?: ICON_SHAPE_DEFAULT,
                 ),

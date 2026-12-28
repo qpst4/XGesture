@@ -1007,6 +1007,7 @@
         <service
             android:name=".service.EngineBootService"
             android:exported="false"
+            android:process=":engine"
             android:stopWithTask="true" />
 
         <service

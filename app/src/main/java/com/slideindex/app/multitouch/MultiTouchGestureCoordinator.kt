@@ -121,6 +121,9 @@ class MultiTouchGestureCoordinator @Inject constructor(
     private var rootPollJob: Job? = null
 
     @Volatile
+    private var rootStreamSocket: java.net.Socket? = null
+
+    @Volatile
     private var lastActionAtMs = 0L
 
     private var reconnectJob: Job? = null
@@ -598,6 +601,8 @@ class MultiTouchGestureCoordinator @Inject constructor(
         }
         rootPollJob?.cancel()
         rootPollJob = null
+        runCatching { rootStreamSocket?.close() }
+        rootStreamSocket = null
         val root = rootService
         rootService = null
         if (root != null) {
@@ -673,7 +678,35 @@ class MultiTouchGestureCoordinator @Inject constructor(
             detail = "watching:root",
             channel = "root",
         )
+        val supportsStream = runCatching { root.apiVersion }.getOrDefault(0) >=
+            ShizukuUserServiceHost.SERVICE_BUILD
+
         rootPollJob = applicationScope.launch(Dispatchers.IO) {
+            if (supportsStream) {
+                runCatching {
+                    root.streamMultiTouchEvents(
+                        onSocketOpen = { socket -> rootStreamSocket = socket },
+                        onEvent = { event -> handleRootEvent(event) },
+                    )
+                }.onFailure { error ->
+                    if (isActive && rootService === root) {
+                        Log.w(TAG, "root multi-touch event stream closed: ${error.message}")
+                    }
+                }
+                rootStreamSocket = null
+                if (isActive && rootService === root) {
+                    rootService = null
+                    _status.value = _status.value.copy(
+                        running = false,
+                        detail = "root-stream-closed",
+                        channel = "",
+                    )
+                    scheduleAutoReconnect(2000L)
+                }
+                return@launch
+            }
+
+            // 兼容旧版 root 守护进程（api < 81）时的降级轮询
             var consecutiveErrors = 0
             while (isActive) {
                 val result = runCatching { root.pollMultiTouchEvents() }

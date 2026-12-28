@@ -142,6 +142,27 @@ internal class SideOverlayWindowManager(
         return view.needsChromeRaisedAbovePresentation()
     }
 
+    private fun isPresentationVisuallyActive(view: EdgeGestureOverlayView): Boolean =
+        ctrl.previewMode ||
+            view.isSessionActive() ||
+            view.needsPresentationDirectTouch() ||
+            view.keepsOverlayExpanded() ||
+            BackPanelOverlayRegistry.isAnyShowing() ||
+            GestureAnimationOverlayRegistry.isAnySettling()
+
+    private fun setPresentationVisibility(visible: Boolean) {
+        val root = presentationRoot() ?: return
+        val target = if (visible) View.VISIBLE else View.GONE
+        if (root.visibility != target) {
+            root.visibility = target
+        }
+    }
+
+    internal fun ensurePresentationVisible() {
+        if (!presentationAttached) return
+        setPresentationVisibility(true)
+    }
+
     fun ensurePresentationAttached(forceWhenIdle: Boolean = false) {
         if (overlayLayoutSuspended()) {
             EdgeDiag.log(
@@ -156,11 +177,8 @@ internal class SideOverlayWindowManager(
         val root = presentationRoot() ?: return
         val content = presentationView ?: return
         val params = presentationParams ?: return
-        if (!forceWhenIdle &&
-            !ctrl.previewMode &&
-            !content.isSessionActive() &&
-            !content.needsPresentationDirectTouch()
-        ) {
+        val active = isPresentationVisuallyActive(content)
+        if (!forceWhenIdle && !active) {
             EdgeDiag.log(
                 "window",
                 "ensurePresentationAttached 跳过：非会话且不需要直触 panelMode=${content.panelMode()}" // i18n-ignore
@@ -170,11 +188,14 @@ internal class SideOverlayWindowManager(
         applyPresentationWindowLayout(content, params)
         clearPresentationBrightnessOverride(params)
         applyPresentationTouchFlags(content, params)
+        // 空闲预挂（仅保 Compose 组合，无任何手势/面板/动画）保持 GONE：
+        // ViewRootImpl 与 Compose 树仍活着，但 WMS 不会为 3 个全屏空壳分配 ~85 MB 显存 Surface。
+        setPresentationVisibility(active)
         if (!presentationAttached) {
             EdgeDiag.log(
                 "window",
                 "presentation 窗口 addView（panelMode=${content.panelMode()} " + // i18n-ignore
-                    "session=${content.isSessionActive()}）" // i18n-ignore
+                    "session=${content.isSessionActive()} active=$active）" // i18n-ignore
             )
             runCatching { addOverlayView(root, params) }
                 .onSuccess { onPresentationNewlyAttached() }
@@ -183,7 +204,7 @@ internal class SideOverlayWindowManager(
             EdgeDiag.log(
                 "window",
                 "presentation 窗口 updateViewLayout（panelMode=${content.panelMode()} " + // i18n-ignore
-                    "session=${content.isSessionActive()}）" // i18n-ignore
+                    "session=${content.isSessionActive()} active=$active）" // i18n-ignore
             )
             runCatching { windowManager.updateViewLayout(root, params) }
                 .onFailure { Log.e(TAG, "Failed to sync presentation overlay", it) }
@@ -209,24 +230,21 @@ internal class SideOverlayWindowManager(
 
     fun detachPresentationUnlessRequired() {
         if (overlayLayoutSuspended()) return
-        // 【常驻组合】该侧配了触钮时，空闲也不摘 presentation：
-        // 一旦摘掉，手势提示动画的 Compose 组合就没了，下次手势又要现搭（实测 DOWN 之后
-        // 18~32ms 才 BIND，动画因此在手指滑出一段后才出现）。
-        // 空闲态本来就已是 passthrough（NOT_TOUCHABLE）标志，不会挡住下面的应用。
+        val view = presentationView ?: return
+        if (isPresentationVisuallyActive(view)) {
+            return
+        }
+        // 【常驻组合 + 空闲释显存】该侧配了触钮时，空闲不摘 window（保留 Compose 组合，
+        // 避免下次手势重建 18~32ms），但切 View.GONE 让 WMS 释放全屏三缓冲显存 Surface（~28MB/窗）。
         //
         // Oplus 15+ 例外：整屏透明窗会命中「黑屏浮窗」反诈规则，开启无障碍约 2s 后被系统
         // 强摘（issue #42）。这类 ROM 上退回按需挂载，见 [EdgeIdlePresentationPolicy]。
         if (ctrl.settings.triggerHandles(side).isNotEmpty() &&
             EdgeIdlePresentationPolicy.keepPresentationWhileIdle
         ) {
-            return
-        }
-        val view = presentationView ?: return
-        if (ctrl.previewMode || view.isSessionActive() || view.needsPresentationDirectTouch() ||
-            view.keepsOverlayExpanded() ||
-            BackPanelOverlayRegistry.isAnyShowing() ||
-            GestureAnimationOverlayRegistry.isAnySettling()
-        ) {
+            if (presentationAttached) {
+                setPresentationVisibility(false)
+            }
             return
         }
         EdgeDiag.log(
@@ -276,12 +294,11 @@ internal class SideOverlayWindowManager(
         if (ctrl.settings.triggerHandles(side).isEmpty()) {
             false
         } else {
-            // 空闲不挂窗的 ROM（[EdgeIdlePresentationPolicy]）：按下这一拍补挂 presentation，
-            // 否则手势动画的 Compose 宿主不在窗口里，等于这条手势没有提示动画。
-            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
-                !presentationAttached && !overlayLayoutSuspended()
-            ) {
-                ensurePresentationAttached(forceWhenIdle = true)
+            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && !overlayLayoutSuspended()) {
+                if (!presentationAttached) {
+                    ensurePresentationAttached(forceWhenIdle = true)
+                }
+                setPresentationVisibility(true)
             }
             presentation.handleCaptureStripTouch(event, triggerIndex)
         }
@@ -317,6 +334,7 @@ internal class SideOverlayWindowManager(
             !content.needsPresentationDirectTouch()
         if (edgeOnlyGestureTracking) {
             // 全屏 NOT_TOUCHABLE presentation：承载手势动画视图（动画挂在 container 上）。
+            setPresentationVisibility(true)
             val prevWidth = params.width
             val prevHeight = params.height
             val prevX = params.x
@@ -362,6 +380,7 @@ internal class SideOverlayWindowManager(
         applyPresentationWindowLayout(content, params)
         applyPresentationTouchFlags(content, params)
         clearPresentationBrightnessOverride(params)
+        setPresentationVisibility(isPresentationVisuallyActive(content))
         runCatching { windowManager.updateViewLayout(root, params) }
             .onFailure { Log.e(TAG, "Failed to sync presentation touch state", it) }
     }

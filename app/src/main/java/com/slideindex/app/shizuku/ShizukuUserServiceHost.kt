@@ -98,8 +98,14 @@ object ShizukuUserServiceHost {
      *
      * 80：多指识别器修复单指滑动判定（`consensusSwipeDirection` 支持单指）；
      *     root 守护进程重装 APK 不会自动替换，必须升版本强制重启以加载新识别器。
+     *
+     * 81：root 模式多指/实体键由高频短连接轮询改为单条 TCP 长连接阻塞事件流（op=108/116），
+     *     同时 EvdevPhysicalKeyObserver 空闲时条件休眠；必须升版本强制替换旧守护进程。
+     *
+     * 82：EvdevPhysicalKeyObserver 在目标按键按下（DOWN）瞬间立即回传唤醒信号，
+     *     让息屏防睡 3 秒短锁前移到按下时刻，消除深睡长按/双击电源键竞态。
      */
-    const val SERVICE_BUILD = 80
+    const val SERVICE_BUILD = 82
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

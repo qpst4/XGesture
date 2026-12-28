@@ -206,9 +206,15 @@ object RootTaskManagerServiceHost {
 
         daemonBackoffUntilMs = 0L
 
-        drop(context)
+        synchronized(spawnLock) {
 
-        killStaleDaemons(context)
+            drop(context)
+
+            killStaleDaemons(context)
+
+            lastSpawnAtMs = 0L
+
+        }
 
         val bound = ensure(context, minApi = 0)
 
@@ -428,23 +434,23 @@ object RootTaskManagerServiceHost {
 
     private fun maybeSpawnDaemon(context: Context, minApi: Int = 0): Boolean {
 
-        if (daemonPortFileLooksLive(context)) {
-
-            // 端口能连 != daemon 可用：可能是旧版本 daemon（api < minApi）或半死状态。
-            // 旧逻辑在这里直接 return false，于是 ensure 永远返回 null（按键助手/全局触控
-            // 双双失效），直到用户重启或手动杀进程。必须杀掉重拉。
-            val liveApi = runCatching {
-                bindFromRemote(context, minApi = 0)?.let { readApi(it) } ?: 0
-            }.getOrDefault(0)
-            if (liveApi > 0 && liveApi >= minApi) {
-                return false
-            }
-            Log.w(TAG, "live port holds stale daemon api=$liveApi need=$minApi, killing & respawning")
-            killStaleDaemons(context)
-            drop(context)
-        }
-
         synchronized(spawnLock) {
+
+            if (daemonPortFileLooksLive(context)) {
+
+                // 端口能连 != daemon 可用：可能是旧版本 daemon（api < minApi）或半死状态。
+                // 旧逻辑在这里直接 return false，于是 ensure 永远返回 null（按键助手/全局触控
+                // 双双失效），直到用户重启或手动杀进程。必须杀掉重拉。
+                val liveApi = runCatching {
+                    bindFromRemote(context, minApi = 0)?.let { readApi(it) } ?: 0
+                }.getOrDefault(0)
+                if (liveApi > 0 && liveApi >= minApi) {
+                    return false
+                }
+                Log.w(TAG, "live port holds stale daemon api=$liveApi need=$minApi, killing & respawning")
+                killStaleDaemons(context)
+                drop(context)
+            }
 
             val now = SystemClock.elapsedRealtime()
 
@@ -456,11 +462,11 @@ object RootTaskManagerServiceHost {
 
             lastSpawnAtMs = now
 
+            spawnDaemonLocked(context, minApi)
+
+            return true
+
         }
-
-        spawnDaemon(context, minApi)
-
-        return true
 
     }
 
@@ -472,15 +478,18 @@ object RootTaskManagerServiceHost {
         val q = TaskManagerShellExecutor.shellQuote(marker)
         val pkg = TaskManagerShellExecutor.shellQuote(context.packageName)
         val portFile = TaskManagerShellExecutor.shellQuote(portFilePath(context))
+        // 先 TERM 再 KILL：带 native evdev 线程的旧 daemon 偶尔忽略 SIGTERM，
+        // 若不补 SIGKILL 会导致双份 TaskManagerRootDaemonMain 常驻消耗双倍内存与 CPU。
         TaskManagerShellExecutor.runAsRootUser(
-            "pkill -f $q 2>/dev/null; pkill -f ${pkg}:task_manager 2>/dev/null; rm -f $portFile; true",
+            "pkill -f $q 2>/dev/null; pkill -f ${pkg}:task_manager 2>/dev/null; " +
+                "sleep 0.15; pkill -9 -f $q 2>/dev/null; rm -f $portFile; true",
             SPAWN_TIMEOUT_MS,
         )
     }
 
 
 
-    private fun spawnDaemon(context: Context, minApi: Int = 0) {
+    private fun spawnDaemonLocked(context: Context, minApi: Int = 0) {
 
         val existing = bindFromRemote(context, minApi = 0)
         if (existing != null) {
@@ -491,10 +500,9 @@ object RootTaskManagerServiceHost {
             Log.w(TAG, "spawnDaemon: killing stale daemon with api=$api (need $minApi)")
             killStaleDaemons(context)
             drop(context)
-        } else if (!daemonPortFileLooksLive(context)) {
-
+        } else {
+            // 端口不可达时一律清理残留进程，杜绝双份孤儿 daemon 并存。
             killStaleDaemons(context)
-
         }
 
         val apk = context.applicationInfo.sourceDir

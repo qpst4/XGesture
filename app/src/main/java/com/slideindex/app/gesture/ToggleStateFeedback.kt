@@ -99,6 +99,9 @@ internal object ToggleStateFeedback {
             is GestureAction.ToggleDnd -> Feedback(R.string.gesture_action_toggle_dnd) {
                 com.slideindex.app.util.VolumeControlHelper.isDndEnabled(it)
             }
+            is GestureAction.MediaMute -> Feedback(R.string.gesture_action_media_mute) {
+                com.slideindex.app.util.SystemGestureActions.isMediaMuted(it)
+            }
             is GestureAction.ToggleDockEnabled -> Feedback(R.string.gesture_action_toggle_dock_enabled) {
                 com.slideindex.app.settings.DockSettingsStore.read(it).enabled
             }

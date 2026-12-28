@@ -38,6 +38,18 @@ fun NavEntryBuilder.widgetPanelNavEntries(ctx: MainNavContext) {
                     WidgetPanelMutator.removePage(uiState.pages, index)?.let { viewModel.setPages(it) }
                 }
             },
+            onDuplicate = { pageId ->
+                val index = uiState.pages.indexOfFirst { it.id == pageId }
+                if (index >= 0) {
+                    viewModel.setPages(WidgetPanelMutator.duplicatePageLayout(uiState.pages, index))
+                }
+            },
+            onApplyLayoutToAll = { pageId ->
+                val index = uiState.pages.indexOfFirst { it.id == pageId }
+                if (index >= 0) {
+                    viewModel.setPages(WidgetPanelMutator.applyLayoutSpecToAll(uiState.pages, index))
+                }
+            },
         )
     }
 

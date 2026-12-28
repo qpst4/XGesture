@@ -8,7 +8,7 @@ import android.util.LruCache
  * LRU cache for clipboard list preview thumbnails so [LazyColumn] recycle does not re-decode.
  */
 object ClipboardThumbnailCache {
-    private const val MAX_CACHE_BYTES = 12 * 1024 * 1024
+    private const val MAX_CACHE_BYTES = 8 * 1024 * 1024
 
     private val bitmapCache = object : LruCache<String, Bitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount

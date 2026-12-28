@@ -379,7 +379,12 @@ internal object DockGeometry {
         val barThicknessPx = barThicknessDp * density
 
         val alongOrigin = if (edge.isVertical) stageRect.top.toFloat() else stageRect.left.toFloat()
-        val capsuleCenterAlongStagePx = screenLongPx * 0.5f - alongOrigin
+        val halfCapsulePx = config.capsuleLengthDp * density * 0.5f + 8f * density
+        val minCenterPx = halfCapsulePx.coerceAtMost(screenLongPx * 0.5f)
+        val maxCenterPx = (screenLongPx - halfCapsulePx).coerceAtLeast(screenLongPx * 0.5f)
+        val capsuleCenterScreenPx = (screenLongPx * config.capsuleAlongFraction)
+            .coerceIn(minCenterPx, maxCenterPx)
+        val capsuleCenterAlongStagePx = capsuleCenterScreenPx - alongOrigin
 
         return DockBarGeometry(
             edge = edge,

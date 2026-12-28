@@ -104,6 +104,10 @@ internal object SettingsPreferenceKeys {
     val TASK_SWITCHER_CURSOR_CANCEL_SEC = floatPreferencesKey("task_switcher_cursor_cancel_sec")
     /** 「上一个应用程序」动作的切换方式，见 [PreviousAppMode]。 */
     val PREVIOUS_APP_MODE = intPreferencesKey("previous_app_mode")
+    /** 「上一个应用程序」动作是否以小窗模式打开目标应用。 */
+    val PREVIOUS_APP_SMALL_WINDOW = booleanPreferencesKey("previous_app_small_window")
+    /** 「音乐识别」动作的识别方式，见 [MusicRecognitionEngine]。 */
+    val MUSIC_RECOGNITION_ENGINE = intPreferencesKey("music_recognition_engine")
 
     /** 「截屏」动作：自取帧保存时是否裁掉状态栏。 */
     val SCREENSHOT_TRIM_STATUS_BAR = booleanPreferencesKey("screenshot_trim_status_bar")
@@ -201,6 +205,8 @@ internal object SettingsPreferenceKeys {
     val QUICK_LAUNCHER_PANELS = stringSetPreferencesKey("quick_launcher_panels")
     val QUICK_LAUNCHER_BACKGROUND_OPACITY_PERCENT = intPreferencesKey("quick_launcher_background_opacity_percent")
     val QUICK_LAUNCHER_ICON_SIZE_DP = intPreferencesKey("quick_launcher_icon_size_dp")
+    val QUICK_LAUNCHER_ICON_SPACING_DP = intPreferencesKey("quick_launcher_icon_spacing_dp")
+    val QUICK_LAUNCHER_ROW_SPACING_DP = intPreferencesKey("quick_launcher_row_spacing_dp")
     val QUICK_LAUNCHER_ICON_SHAPE = intPreferencesKey("quick_launcher_icon_shape")
     val QUICK_LAUNCHER_BLUR_RADIUS_DP = intPreferencesKey("quick_launcher_blur_radius_dp")
     /** 快速启动器面板是否在图标下方显示名称（见 [QuickLauncherDisplaySettings.showLabels]）。 */

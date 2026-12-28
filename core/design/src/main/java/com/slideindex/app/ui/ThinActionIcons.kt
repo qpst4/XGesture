@@ -732,6 +732,33 @@ object ThinActionIcons {
         }
     }
 
+    /** 音符 + 放大镜：音乐识别（Tabler `music-search`）。 */
+    val MusicSearch: ImageVector by lazy {
+        createThinIcon("ThinMusicSearch") {
+            path(
+                stroke = strokeBrush,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(3f, 17f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveTo(9f, 17f)
+                verticalLineToRelative(-13f)
+                horizontalLineToRelative(10f)
+                verticalLineToRelative(7f)
+                moveTo(9f, 8f)
+                horizontalLineToRelative(10f)
+                moveTo(15f, 18f)
+                arcToRelative(3f, 3f, 0f, true, false, 6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, false, -6f, 0f)
+                moveTo(20.2f, 20.2f)
+                lineToRelative(1.8f, 1.8f)
+            }
+        }
+    }
+
     val VolumeUp: ImageVector by lazy {
         createThinIcon("ThinVolumeUp") {
             path(

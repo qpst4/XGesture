@@ -837,7 +837,10 @@ internal class DockOverlayManager(
         val useCapsuleHitBox = collapsed && renderState.foldProgress < 0.35f
         lastHitBoxCollapsedState = useCapsuleHitBox
         if (useCapsuleHitBox) {
-            val m = config.capsuleEdgeMarginDp.coerceIn(0f, 24f)
+            val m = config.capsuleEdgeMarginDp.coerceIn(
+                DockConfig.MIN_CAPSULE_EDGE_MARGIN_DP,
+                DockConfig.MAX_CAPSULE_EDGE_MARGIN_DP,
+            )
             val m0 = max(m - 2f, 0f)
             val hitThickPx = max(18, ((max(m + config.capsuleThicknessDp + 6f, m0 + 18f) - m0) * density).roundToInt())
             val hitLongPx = max(32, ((config.capsuleLengthDp + 6f) * density).roundToInt())

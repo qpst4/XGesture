@@ -152,8 +152,9 @@ object QuickWheelIconResolver {
                         ?.invoke(action.payloadKey)
                         ?.let { host -> appIcon(context, host, targetSizePx) }
 
-            // 「运行宏」：复用快速启动器统一解析，显示宏目标 App 图标
-            is GestureAction.RunMacro ->
+            // 「运行宏」与「上一个应用程序」：复用快速启动器统一解析，显示目标 App 图标
+            is GestureAction.RunMacro,
+            is GestureAction.PreviousApp ->
                 com.slideindex.app.overlay.panels.PanelRuntimeHooks.quickLauncherIconBitmap
                     ?.invoke(
                         com.slideindex.app.launcher.QuickLauncherItem.action(action),

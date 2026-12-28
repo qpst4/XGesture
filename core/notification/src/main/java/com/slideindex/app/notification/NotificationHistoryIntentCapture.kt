@@ -51,39 +51,15 @@ object NotificationHistoryIntentCapture {
             }
         }
 
-        Log.i(
-            NotificationHistoryIntentSerialization.TAG,
-            "Captured ${sbn.packageName} pi=${contentPi != null} " +
-                "piBytes=${pendingIntentBase64?.length} contentIntent=${notification.contentIntent}",
-        )
-
-        if (pendingIntentBase64.isNullOrBlank()) {
-            Log.w(
-                NotificationHistoryIntentSerialization.TAG,
-                "No PendingIntent captured for ${sbn.packageName} key=${sbn.key} " +
-                    "flags=0x${Integer.toHexString(notification.flags)} " +
-                    "category=${notification.category} " +
-                    "contentIntent=${notification.contentIntent} " +
-                    "fullScreenIntent=${notification.fullScreenIntent} " +
-                    "publicVersionPi=${notification.publicVersion?.contentIntent} " +
-                    "actions=${notification.actions?.size ?: 0} " +
-                    "extrasKeys=${notificationExtras?.keySet()?.joinToString(",")}",
-            )
-        }
-
         val extrasIntent = NotificationHistoryIntentExtraction.extractIntentFromNotificationExtras(
             notificationExtras,
             context,
         )
         var resolvedIntent: Intent? = extrasIntent?.takeIf { NotificationHistoryIntentExtraction.isLaunchable(it) }
             ?: extrasIntent
-        for ((pendingIntent, source) in pendingIntentSources) {
+        for ((pendingIntent, _) in pendingIntentSources) {
             val piIntent = NotificationHistoryIntentExtraction.extractIntent(context, pendingIntent)
             if (piIntent == null) {
-                Log.d(
-                    NotificationHistoryIntentSerialization.TAG,
-                    "Could not extract Intent from PendingIntent source=$source for ${sbn.packageName}",
-                )
                 continue
             }
             resolvedIntent = when {

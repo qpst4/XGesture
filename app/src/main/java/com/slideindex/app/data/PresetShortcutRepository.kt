@@ -30,37 +30,94 @@ data class PresetShortcutAppGroup(
 )
 
 object PresetShortcutRepository {
-    private const val ASSET_PATH = "shortcuts/preset_shortcuts.json"
+    private const val ASSET_PATH_ZH = "shortcuts/preset_shortcuts.json"
+    private val SUPPORTED_I18N_LANGS = setOf("en", "ja", "ru", "es", "ar")
+    private var cachedLocaleTag: String? = null
     private var cachedItems: List<PresetShortcutItem>? = null
     private var cachedGroups: List<PresetShortcutAppGroup>? = null
 
+    private fun primaryLanguage(context: Context): String {
+        val locales = context.resources.configuration.locales
+        val primary = if (!locales.isEmpty) locales[0] else java.util.Locale.getDefault()
+        return primary.language.lowercase(java.util.Locale.ROOT)
+    }
+
+    private fun currentLocaleKey(context: Context): String {
+        val locales = context.resources.configuration.locales
+        val primary = if (!locales.isEmpty) locales[0] else java.util.Locale.getDefault()
+        return primary.toLanguageTag()
+    }
+
+    private fun loadTranslations(context: Context): Map<String, String> {
+        val lang = primaryLanguage(context)
+        if (lang == "zh") return emptyMap()
+        val targetLang = if (lang in SUPPORTED_I18N_LANGS) lang else "en"
+        val assetPath = "shortcuts/preset_shortcuts_i18n_$targetLang.json"
+        val primaryMap = readTranslationMap(context, assetPath)
+        if (targetLang == "en") return primaryMap
+        // 若目标语种偶有缺条，统一用英文译文兜底，避免非中文界面回落到中文原文。
+        val enFallback = readTranslationMap(context, "shortcuts/preset_shortcuts_i18n_en.json")
+        if (enFallback.isEmpty()) return primaryMap
+        return HashMap<String, String>(enFallback.size + primaryMap.size).apply {
+            putAll(enFallback)
+            putAll(primaryMap)
+        }
+    }
+
+    private fun readTranslationMap(context: Context, assetPath: String): Map<String, String> =
+        runCatching {
+            val raw = context.applicationContext.assets.open(assetPath).use { stream ->
+                InputStreamReader(stream, Charsets.UTF_8).readText()
+            }
+            val obj = org.json.JSONObject(raw)
+            val result = HashMap<String, String>(obj.length())
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val translated = obj.optString(key, "").trim()
+                if (translated.isNotEmpty()) result[key] = translated
+            }
+            result
+        }.getOrDefault(emptyMap())
+
     suspend fun loadItems(context: Context): List<PresetShortcutItem> = withContext(Dispatchers.IO) {
-        cachedItems?.let { return@withContext it }
+        val localeKey = currentLocaleKey(context)
+        if (cachedLocaleTag == localeKey) {
+            cachedItems?.let { return@withContext it }
+        } else {
+            cachedLocaleTag = localeKey
+            cachedItems = null
+            cachedGroups = null
+        }
         val appContext = context.applicationContext
+        val translations = loadTranslations(context)
         val list = mutableListOf<PresetShortcutItem>()
         val seenKeys = HashSet<String>()
 
         runCatching {
-            val jsonString = appContext.assets.open(ASSET_PATH).use { stream ->
+            val jsonString = appContext.assets.open(ASSET_PATH_ZH).use { stream ->
                 InputStreamReader(stream, Charsets.UTF_8).readText()
             }
             val array = JSONArray(jsonString)
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
-                val name = obj.optString("name", "").trim()
+                val rawName = obj.optString("name", "").trim()
                 var pkg = obj.optString("package", "").trim()
                 val uploader = obj.optString("uploader", "").trim()
-                val intro = obj.optString("introduction", "").trim()
+                val rawIntro = obj.optString("introduction", "").trim()
                 val targetUrl = obj.optString("target_action_url", "").trim()
                 val scheme = obj.optString("evo_scheme", "").trim()
 
-                if (name.isEmpty() || targetUrl.isEmpty()) continue
+                if (rawName.isEmpty() || targetUrl.isEmpty()) continue
+
+                val name = translations[rawName] ?: rawName
+                val intro = if (rawIntro.isNotEmpty()) translations[rawIntro] ?: rawIntro else ""
 
                 if (pkg.isEmpty()) {
                     pkg = inferPackageName(targetUrl, scheme)
                 }
 
-                val dedupKey = "$pkg|$name|$targetUrl"
+                val dedupKey = "$pkg|$rawName|$targetUrl"
                 if (!seenKeys.add(dedupKey)) {
                     continue
                 }
@@ -85,7 +142,10 @@ object PresetShortcutRepository {
     }
 
     suspend fun loadGroups(context: Context): List<PresetShortcutAppGroup> = withContext(Dispatchers.IO) {
-        cachedGroups?.let { return@withContext it }
+        val localeKey = currentLocaleKey(context)
+        if (cachedLocaleTag == localeKey) {
+            cachedGroups?.let { return@withContext it }
+        }
         val items = loadItems(context)
         val pm = context.applicationContext.packageManager
         buildGroups(items, pm, context).also { cachedGroups = it }

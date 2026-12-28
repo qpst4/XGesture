@@ -271,9 +271,8 @@ internal class QuickLauncherRenderer(
                     withPlate = true,
                     fvShape = shape,
                 )?.let { return it }
-                // 「运行宏」要显示宏目标 App 的图标；拿不到（宏被删 / 目标 App 卸载）
-                // 再落回下面的通用播放键，别把整格变成首字母占位。
-                if (action is GestureAction.RunMacro) {
+                // 「运行宏」与「上一个应用程序」要显示目标 App 的图标；拿不到时再落回下面的通用矢量图标。
+                if (action is GestureAction.RunMacro || action is GestureAction.PreviousApp) {
                     QuickLauncherIconResolver.iconBitmap(
                         item = item,
                         appsByPackage = appsByPackage,

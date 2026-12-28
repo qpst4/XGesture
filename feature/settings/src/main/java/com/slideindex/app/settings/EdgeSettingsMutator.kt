@@ -502,6 +502,16 @@ class EdgeSettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.PREVIOUS_APP_MODE] = mode.id
     }
 
+    /** 「上一个应用程序」动作是否以小窗打开。 */
+    suspend fun setPreviousAppSmallWindow(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.PREVIOUS_APP_SMALL_WINDOW] = enabled
+    }
+
+    /** 「音乐识别」动作的识别方式。 */
+    suspend fun setMusicRecognitionEngine(engine: MusicRecognitionEngine) = editor.edit {
+        it[SettingsPreferenceKeys.MUSIC_RECOGNITION_ENGINE] = engine.id
+    }
+
     /** 「截屏」动作：自取帧保存时是否裁掉状态栏。 */
     suspend fun setScreenshotTrimStatusBar(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] = enabled

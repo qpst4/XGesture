@@ -80,6 +80,9 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
     private var rootPollJob: Job? = null
 
     @Volatile
+    private var rootStreamSocket: java.net.Socket? = null
+
+    @Volatile
     private var lastActionAtMs = 0L
 
     private var reconnectJob: Job? = null
@@ -102,32 +105,24 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
                     checkChannelHealthAndRecover()
                 }
                 Intent.ACTION_SCREEN_OFF -> {
-                    updateScreenOffWakeLock()
+                    // 不再在息屏瞬间申请 8 小时常驻 PARTIAL_WAKE_LOCK（会彻底阻断整机深度休眠）。
+                    // 改为在息屏实际收到物理按键手势时，通过 acquireActionWakeLockIfScreenOff() 短暂持锁 3 秒。
+                    releaseScreenOffWakeLock()
                 }
             }
         }
     }
 
-    private fun updateScreenOffWakeLock() {
+    private fun acquireActionWakeLockIfScreenOff() {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-        val state = settingsStore.state.value
-        val hasActiveGestures = state.entries.values.any { it.enabled }
-        val shouldHold = state.enabled && state.screenOffTriggerEnabled && !pm.isInteractive && hasActiveGestures
-
-        if (shouldHold) {
-            if (screenOffWakeLock == null) {
-                screenOffWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "XGesture:PhysicalKeyScreenOff").apply {
-                    setReferenceCounted(false)
-                }
+        if (pm.isInteractive) return
+        if (screenOffWakeLock == null) {
+            screenOffWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "XGesture:PhysicalKeyScreenOff").apply {
+                setReferenceCounted(false)
             }
-            if (screenOffWakeLock?.isHeld == false) {
-                runCatching {
-                    screenOffWakeLock?.acquire(8 * 3600 * 1000L) // 8 小时超时保护
-                    Log.i(TAG, "acquired screen-off partial wake lock for physical key gestures")
-                }
-            }
-        } else {
-            releaseScreenOffWakeLock()
+        }
+        runCatching {
+            screenOffWakeLock?.acquire(SCREEN_OFF_ACTION_WAKE_LOCK_MS)
         }
     }
 
@@ -173,6 +168,12 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         }
 
         override fun onObserverState(running: Boolean, detail: String) {
+            if (detail.startsWith("wake:")) {
+                if (settingsStore.state.value.screenOffTriggerEnabled) {
+                    acquireActionWakeLockIfScreenOff()
+                }
+                return
+            }
             _status.value = _status.value.copy(
                 running = running,
                 detail = detail,
@@ -220,7 +221,6 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
 
         applicationScope.launch(Dispatchers.IO) {
             settingsStore.state.collect {
-                updateScreenOffWakeLock()
                 val service = observingService ?: rootService
                 if (service != null) {
                     updateDoublePressTargets(service)
@@ -358,6 +358,8 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         }
         rootPollJob?.cancel()
         rootPollJob = null
+        runCatching { rootStreamSocket?.close() }
+        rootStreamSocket = null
         val root = rootService
         rootService = null
         if (root != null) {
@@ -412,7 +414,36 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         updateDoublePressTargets(root)
         applyPowerKeySuppression(true)
 
+        val rpcClient = root as? TaskManagerRpcClient
+        val supportsStream = rpcClient != null &&
+            runCatching { rpcClient.apiVersion }.getOrDefault(0) >= ShizukuUserServiceHost.SERVICE_BUILD
+
         rootPollJob = applicationScope.launch(Dispatchers.IO) {
+            if (supportsStream) {
+                runCatching {
+                    rpcClient!!.streamPhysicalKeyEvents(
+                        onSocketOpen = { socket -> rootStreamSocket = socket },
+                        onEvent = { event -> handleRootPhysicalKeyEvent(event) },
+                    )
+                }.onFailure { error ->
+                    if (isActive && rootService === root) {
+                        Log.w(TAG, "root physical key event stream closed: ${error.message}")
+                    }
+                }
+                rootStreamSocket = null
+                if (isActive && rootService === root) {
+                    rootService = null
+                    _status.value = _status.value.copy(
+                        running = false,
+                        detail = "root-stream-closed",
+                        channel = "",
+                    )
+                    scheduleAutoReconnect(2000L)
+                }
+                return@launch
+            }
+
+            // 兼容旧版 root 守护进程（api < 81）时的降级轮询
             var consecutiveErrors = 0
             while (isActive) {
                 val result = runCatching { root.pollPhysicalKeyEvents() }
@@ -434,12 +465,7 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
                     val events = result.getOrNull()
                     if (!events.isNullOrEmpty()) {
                         for (event in events) {
-                            if (event.startsWith("k:")) {
-                                val parts = event.split(':')
-                                val ordinal = parts.getOrNull(1)?.toIntOrNull() ?: continue
-                                val gesture = PhysicalKeyGesture.fromOrdinal(ordinal) ?: continue
-                                dispatchGesture(gesture)
-                            }
+                            handleRootPhysicalKeyEvent(event)
                         }
                     }
                 }
@@ -448,13 +474,35 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         }
     }
 
+    private fun handleRootPhysicalKeyEvent(event: String) {
+        if (event.startsWith("w:")) {
+            if (settingsStore.state.value.screenOffTriggerEnabled) {
+                acquireActionWakeLockIfScreenOff()
+            }
+            return
+        }
+        if (event.startsWith("k:")) {
+            val parts = event.split(':')
+            val ordinal = parts.getOrNull(1)?.toIntOrNull() ?: return
+            val gesture = PhysicalKeyGesture.fromOrdinal(ordinal) ?: return
+            dispatchGesture(gesture)
+        }
+    }
+
     private fun dispatchGesture(gesture: PhysicalKeyGesture) {
         val entry = settingsStore.state.value.entries[gesture] ?: return
         // 反馈 #395：亮屏 / 熄屏各一套动作（没配熄屏动作时沿用亮屏动作）。
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val entryAction = entry.actionFor(powerManager?.isInteractive ?: true)
+        val isInteractive = powerManager?.isInteractive ?: true
+        if (!isInteractive && !settingsStore.state.value.screenOffTriggerEnabled) {
+            return
+        }
+        val entryAction = entry.actionFor(isInteractive)
         if (entryAction == GestureAction.None) {
             return
+        }
+        if (!isInteractive) {
+            acquireActionWakeLockIfScreenOff()
         }
 
         // 若是电源键长按手势且映射了有效动作，通过特权广播 CLOSE_SYSTEM_DIALOGS 压制关机弹窗
@@ -693,7 +741,8 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         is GestureAction.Flashlight,
         is GestureAction.MediaNext,
         is GestureAction.MediaPrevious,
-        is GestureAction.MediaPlayPause -> false
+        is GestureAction.MediaPlayPause,
+        is GestureAction.MediaMute -> false
         else -> true
     }
 
@@ -717,5 +766,6 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         private const val TAG = "PhysicalKeyCoordinator"
         private const val ACTION_COOLDOWN_MS = 350L
         private const val ROOT_POLL_INTERVAL_MS = 60L
+        private const val SCREEN_OFF_ACTION_WAKE_LOCK_MS = 3_000L
     }
 }

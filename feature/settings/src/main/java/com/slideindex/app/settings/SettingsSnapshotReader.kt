@@ -295,6 +295,9 @@ internal object SettingsSnapshotReader {
             ),
             previousAppMode = prefs[SettingsPreferenceKeys.PREVIOUS_APP_MODE]
                 ?.let { PreviousAppMode.fromId(it) } ?: PreviousAppMode.AUTO,
+            previousAppSmallWindow = prefs[SettingsPreferenceKeys.PREVIOUS_APP_SMALL_WINDOW] ?: false,
+            musicRecognitionEngine = prefs[SettingsPreferenceKeys.MUSIC_RECOGNITION_ENGINE]
+                ?.let { MusicRecognitionEngine.fromId(it) } ?: MusicRecognitionEngine.AUTO,
             screenshotTrimStatusBar = prefs[SettingsPreferenceKeys.SCREENSHOT_TRIM_STATUS_BAR] ?: false,
             screenOffAnimationEnabled = prefs[SettingsPreferenceKeys.SCREEN_OFF_ANIMATION_ENABLED] ?: false,
             screenOffAnimationStyle = ScreenOffAnimationStyles.coercePersisted(

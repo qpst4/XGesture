@@ -240,9 +240,27 @@ internal object CloneAppsIndex {
 
         val userTypes = queryUserTypes()
         if (userTypes.isNotEmpty()) {
-            spaces.keys.toList().forEach { id -> spaces[id] = classify(id, userTypes) }
+            spaces.keys.toList().forEach { id ->
+                val rawType = userTypes[id]
+                if (isExcludedMultiUser(id, rawType)) {
+                    spaces.remove(id)
+                } else {
+                    spaces[id] = classify(id, userTypes)
+                }
+            }
         }
         return spaces
+    }
+
+    /**
+     * 排除完整独立用户（如小米第二空间 `full.SECONDARY`、访客 `full.GUEST`），
+     * 避免把非当前空间的独立系统用户误当成分身应用列出。
+     * 保留经典 999 双开用户（部分旧 ROM 将 999 标为 secondary）。
+     */
+    private fun isExcludedMultiUser(userId: Int, rawType: String?): Boolean {
+        if (rawType.isNullOrBlank() || userId == 999) return false
+        return rawType.contains("full.SECONDARY", ignoreCase = true) ||
+            rawType.contains("full.GUEST", ignoreCase = true)
     }
 
     /** `dumpsys user` 里的 `UserInfo{...}` + `Type: ...`，没特权时为空。 */

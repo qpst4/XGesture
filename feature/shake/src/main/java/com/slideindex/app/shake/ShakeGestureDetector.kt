@@ -84,9 +84,10 @@ class ShakeGestureDetector(
         val registered = sensorHub.register(
             kind = kind,
             owner = this,
-            // 与悬浮菜单一致：SENSOR_DELAY_UI（约 66ms / 16Hz）。
-            // 原来用 SENSOR_DELAY_GAME（20ms / 50Hz），事件量和判定开销是现在的 3 倍。
+            // 与悬浮菜单一致：SENSOR_DELAY_UI（约 66ms / 16Hz），叠加 100ms 硬件 FIFO 批处理，
+            // 每帧仍保留硬件时间戳，体感零延迟但硬件唤醒与线程切换次数减半。
             delayUs = SensorManager.SENSOR_DELAY_UI,
+            maxReportLatencyUs = BATCH_LATENCY_US,
         ) { event ->
             if (useAccelerometer) handleAccelerometer(event) else handleGyroscope(event)
         }
@@ -212,6 +213,7 @@ class ShakeGestureDetector(
 
     companion object {
         private const val TAG = "ShakeGestureDetector"
+        private const val BATCH_LATENCY_US = 100_000
         private const val NORMAL_COOLDOWN_MS = 500L
         private const val MIN_COOLDOWN_MS = 100L
         private const val REVERSE_IGNORE_MS = 800L

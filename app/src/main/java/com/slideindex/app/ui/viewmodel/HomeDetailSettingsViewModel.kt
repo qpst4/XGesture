@@ -197,6 +197,15 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setPreviousAppMode(mode)
     }
 
+    fun setPreviousAppSmallWindow(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setPreviousAppSmallWindow(enabled)
+    }
+
+    fun setMusicRecognitionEngine(engine: com.slideindex.app.settings.MusicRecognitionEngine) =
+        launchSettingsWrite {
+            settingsRepository.setMusicRecognitionEngine(engine)
+        }
+
     fun setScreenshotTrimStatusBar(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setScreenshotTrimStatusBar(enabled)
     }

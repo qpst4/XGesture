@@ -30,6 +30,8 @@ class NotificationHistoryRecorder @Inject constructor(
     private val otpSideEffects: NotificationOtpSideEffects,
 ) {
     private val ongoingFingerprints = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val ongoingLastCapturedAtMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val ongoingStatusKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun onListenerConnected(
         listener: NotificationListenerService,
@@ -52,33 +54,47 @@ class NotificationHistoryRecorder @Inject constructor(
 
         NotificationSbnCache.cacheActive(sbn)
 
-        // 媒体播放器、进度条或持续型前台通知高频刷新时，若核心文本（歌名/歌手/内容）未变，
-        // 则纯属时间戳或播放进度微跳，跳过昂贵的 Intent 抓取、序列化与数据库写入。
+        // 常驻前台通知（代理网速、媒体播放、下载进度、系统状态等）往往每秒刷新 1~3 次。
+        // 1) 核心文本指纹未变时，一律跳过昂贵的 Intent 序列化、验证码正则与历史入库；
+        // 2) 属于状态/服务/媒体/进度类常驻通知，即使文本每秒变动（如实时网速），同一 key
+        //    只记录首次，移除前不再重复抓包与入库（用户过滤规则的隐藏动作仍照常执行）；
+        // 3) 其它 ongoing 通知也做 15s 节流，防止异常高频刷屏。
         val isOngoing = sbn.isOngoing || (notification.flags and android.app.Notification.FLAG_ONGOING_EVENT) != 0
-        val isMediaOrProgress = notification.category == android.app.Notification.CATEGORY_TRANSPORT ||
-            extras.containsKey("android.mediaSession") ||
-            extras.getInt(android.app.Notification.EXTRA_PROGRESS_MAX, 0) > 0
-        if (isOngoing && isMediaOrProgress) {
+        val isHighFreqOngoingCategory = isHighFrequencyOngoing(notification, extras)
+        if (isOngoing) {
             val fingerprint = "$title\u0000$text"
-            val last = ongoingFingerprints[sbn.key]
-            if (last == fingerprint) {
+            val lastFingerprint = ongoingFingerprints[sbn.key]
+            if (lastFingerprint == fingerprint) {
                 return false
             }
+            val nowMs = android.os.SystemClock.elapsedRealtime()
+            val lastCapturedAt = ongoingLastCapturedAtMs[sbn.key]
+            val shouldThrottle = lastCapturedAt != null && (
+                isHighFreqOngoingCategory ||
+                    nowMs - lastCapturedAt < ONGOING_MIN_RECAPTURE_INTERVAL_MS
+            )
+            if (shouldThrottle) {
+                ongoingFingerprints[sbn.key] = fingerprint
+                if (isHighFreqOngoingCategory) ongoingStatusKeys.add(sbn.key)
+                val matchingRules = filterRepository.findMatchingRules(sbn)
+                val shouldHide = shouldHideNotification(context, sbn)
+                if (matchingRules.isNotEmpty()) {
+                    shadeActions.executeRules(context, listener, sbn, matchingRules)
+                }
+                if (!shouldHide) return false
+                if (matchingRules.any { it.hidesNotification() }) return true
+                shadeActions.hideFromShadeOnMain(listener, sbn)
+                return true
+            }
             ongoingFingerprints[sbn.key] = fingerprint
+            ongoingLastCapturedAtMs[sbn.key] = nowMs
+            if (isHighFreqOngoingCategory) ongoingStatusKeys.add(sbn.key)
         }
 
         val matchingRules = filterRepository.findMatchingRules(sbn)
         val shouldHide = shouldHideNotification(context, sbn)
 
         val capturedIntent = NotificationHistoryIntentCapture.capture(sbn, context)
-        Log.i(
-            TAG,
-            "Record ${sbn.packageName} key=${sbn.key} " +
-                "pi=${!capturedIntent.pendingIntentBase64.isNullOrBlank()} " +
-                "uri=${!capturedIntent.intentUri.isNullOrBlank()} " +
-                "parcel=${!capturedIntent.intentParcelBase64.isNullOrBlank()} " +
-                "notificationExtras=${!capturedIntent.extrasBase64.isNullOrBlank()}",
-        )
 
         val settings = settingsRepository.readSnapshot()
         val officialRules = otpOfficialRulesLoader.getRules()
@@ -176,7 +192,10 @@ class NotificationHistoryRecorder @Inject constructor(
 
     fun onRemoved(context: Context, sbn: StatusBarNotification, reason: Int) {
         ongoingFingerprints.remove(sbn.key)
+        ongoingLastCapturedAtMs.remove(sbn.key)
+        val wasStatusOngoing = ongoingStatusKeys.remove(sbn.key)
         NotificationSbnCache.onRemoved(sbn, reason)
+        if (wasStatusOngoing) return
         if (!filterPreferences.readSnapshot().notificationHistoryEnabled) return
 
         val captured = NotificationHistoryIntentCapture.capture(sbn, context)
@@ -185,14 +204,23 @@ class NotificationHistoryRecorder @Inject constructor(
             !captured.intentParcelBase64.isNullOrBlank() ||
             !captured.extrasBase64.isNullOrBlank()
         if (!hasCapture) return
-        Log.i(
-            TAG,
-            "Refresh capture on remove ${sbn.packageName} key=${sbn.key} " +
-                "pi=${!captured.pendingIntentBase64.isNullOrBlank()} " +
-                "uri=${!captured.intentUri.isNullOrBlank()} " +
-                "parcel=${!captured.intentParcelBase64.isNullOrBlank()}",
-        )
         historyRepository.updateCapture(sbn.key, captured)
+    }
+
+    private fun isHighFrequencyOngoing(
+        notification: android.app.Notification,
+        extras: android.os.Bundle,
+    ): Boolean {
+        return when (notification.category) {
+            android.app.Notification.CATEGORY_STATUS,
+            android.app.Notification.CATEGORY_SERVICE,
+            android.app.Notification.CATEGORY_SYSTEM,
+            android.app.Notification.CATEGORY_NAVIGATION,
+            android.app.Notification.CATEGORY_TRANSPORT,
+            android.app.Notification.CATEGORY_PROGRESS -> true
+            else -> extras.containsKey("android.mediaSession") ||
+                extras.getInt(android.app.Notification.EXTRA_PROGRESS_MAX, 0) > 0
+        }
     }
 
     private fun shouldHideNotification(context: Context, sbn: StatusBarNotification): Boolean {
@@ -202,5 +230,6 @@ class NotificationHistoryRecorder @Inject constructor(
 
     private companion object {
         const val TAG = "NotifFilterRecorder"
+        const val ONGOING_MIN_RECAPTURE_INTERVAL_MS = 15_000L
     }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="stash_time_minutes_ago">
+        <item quantity="other">%d分钟前</item>
+    </plurals>
+    <plurals name="stash_time_hours_ago">
+        <item quantity="other">%d小时前</item>
+    </plurals>
+    <plurals name="stash_count">
+        <item quantity="other">%1$d 条</item>
+    </plurals>
+</resources>

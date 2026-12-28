@@ -349,6 +349,7 @@ class EdgeOverlayHost(
         dockController?.updateExcludedRecentPackages(settings.previousAppExcludedPackages)
         dockController?.setGlobalHapticEnabled(effectiveSettings.hapticEnabled)
         dockController?.setForegroundAppSuppressed(shouldSuppressDock(effectiveSettings))
+        dockController?.setLockScreenActive(com.slideindex.app.util.TriggerEnvironmentState.lockScreenActive)
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onSettingsChanged(effectiveSettings)
         updatePerformanceMonitor(effectiveSettings.debugPerformanceMonitorEnabled)
         overlayManager?.applySettings(effectiveSettings)
@@ -809,6 +810,7 @@ class EdgeOverlayHost(
             .withGestureAnglesPreview()
             .withOverlayLayoutPreview()
         dockController?.setForegroundAppSuppressed(shouldSuppressDock(settings))
+        dockController?.setLockScreenActive(com.slideindex.app.util.TriggerEnvironmentState.lockScreenActive)
         cornerGestureHost?.refreshSuppression()
         if (!FloatBallPickResultPanel.isShowing) {
             floatBallController?.apply(settings)

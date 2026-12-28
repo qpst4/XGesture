@@ -9,6 +9,7 @@ import android.system.Os
 import android.util.Log
 
 import com.slideindex.app.shizuku.ITaskManagerService
+import com.slideindex.app.shizuku.TaskManagerUserService
 
 import java.io.DataInputStream
 
@@ -21,12 +22,21 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 
 import java.net.Socket
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 
 
 internal object TaskManagerRpcServer {
 
     private const val TAG = "RootTaskRpc"
+    private const val STREAM_HEARTBEAT_MS = 45_000L
+    private val workerSeq = AtomicInteger(0)
+    private val workers = Executors.newCachedThreadPool { runnable ->
+        Thread(runnable, "RootTaskRpcWorker-${workerSeq.incrementAndGet()}").apply {
+            isDaemon = true
+        }
+    }
 
 
 
@@ -58,9 +68,10 @@ internal object TaskManagerRpcServer {
 
                         val client = server.accept()
 
-                        runCatching { handleClient(client, service) }
-
-                            .onFailure { error -> Log.w(TAG, "rpc client: ${error.message}") }
+                        workers.execute {
+                            runCatching { handleClient(client, service) }
+                                .onFailure { error -> Log.w(TAG, "rpc client: ${error.message}") }
+                        }
 
                     }
 
@@ -100,6 +111,18 @@ internal object TaskManagerRpcServer {
 
             val (op, args) = TaskManagerDaemonRpc.readRequest(input)
 
+            when (op) {
+                TaskManagerDaemonRpc.OP_STREAM_MULTI_TOUCH_EVENTS -> {
+                    streamMultiTouchEvents(output, service)
+                    return
+                }
+
+                TaskManagerDaemonRpc.OP_STREAM_PHYSICAL_KEY_EVENTS -> {
+                    streamPhysicalKeyEvents(output, service)
+                    return
+                }
+            }
+
             val result = runCatching { TaskManagerDaemonRpc.handleRequest(service, op, args) }
 
                 .getOrElse { RpcValue.Str(it.message ?: "rpc error") }
@@ -108,6 +131,47 @@ internal object TaskManagerRpcServer {
 
         }
 
+    }
+
+    private fun streamMultiTouchEvents(output: DataOutputStream, service: ITaskManagerService) {
+        val userService = service as? TaskManagerUserService
+        if (userService == null) {
+            TaskManagerDaemonRpc.writeStreamFrame(output, null)
+            return
+        }
+        val gen = userService.acquireMultiTouchStreamGen()
+        while (userService.isMultiTouchStreamCurrent(gen)) {
+            val event = try {
+                userService.takeMultiTouchEvent(STREAM_HEARTBEAT_MS)
+            } catch (_: InterruptedException) {
+                break
+            }
+            if (!userService.isMultiTouchStreamCurrent(gen)) break
+            if (event == TaskManagerUserService.STREAM_WAKE_SENTINEL) continue
+            // null = 超时保活心跳（发空串），非空 = 立即推送事件
+            TaskManagerDaemonRpc.writeStreamFrame(output, event ?: "")
+        }
+        runCatching { TaskManagerDaemonRpc.writeStreamFrame(output, null) }
+    }
+
+    private fun streamPhysicalKeyEvents(output: DataOutputStream, service: ITaskManagerService) {
+        val userService = service as? TaskManagerUserService
+        if (userService == null) {
+            TaskManagerDaemonRpc.writeStreamFrame(output, null)
+            return
+        }
+        val gen = userService.acquirePhysicalKeyStreamGen()
+        while (userService.isPhysicalKeyStreamCurrent(gen)) {
+            val event = try {
+                userService.takePhysicalKeyEvent(STREAM_HEARTBEAT_MS)
+            } catch (_: InterruptedException) {
+                break
+            }
+            if (!userService.isPhysicalKeyStreamCurrent(gen)) break
+            if (event == TaskManagerUserService.STREAM_WAKE_SENTINEL) continue
+            TaskManagerDaemonRpc.writeStreamFrame(output, event ?: "")
+        }
+        runCatching { TaskManagerDaemonRpc.writeStreamFrame(output, null) }
     }
 
 

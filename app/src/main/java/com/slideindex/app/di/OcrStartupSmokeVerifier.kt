@@ -28,25 +28,32 @@ class OcrStartupSmokeVerifier @Inject constructor(
     fun start() {
         if (!BuildConfig.DEBUG) return
         applicationScope.launch(Dispatchers.IO) {
+            runAndAwait()
+        }
+    }
+
+    suspend fun runAndAwait() {
+        if (!BuildConfig.DEBUG) return
+        withContext(Dispatchers.IO) {
             val settings = settingsRepository.readSnapshot()
             val modelId = settings.floatBallOcrModelId
             if (!settings.floatBallOcrFallbackEnabled || modelId.isBlank()) {
                 Log.i(TAG, "smoke skipped: ocr disabled or model not selected")
-                return@launch
+                return@withContext
             }
             val entry = OcrDependencyAccess.catalogProvider(context)?.findModel(modelId)
             if (entry?.engine != OcrEngines.PPOCR) {
                 Log.i(TAG, "smoke skipped: non-ppocr modelId=$modelId")
-                return@launch
+                return@withContext
             }
             if (OcrDependencyAccess.modelRepository(context)?.isInstalled(modelId) != true) {
                 Log.w(TAG, "smoke skipped: model not installed modelId=$modelId")
-                return@launch
+                return@withContext
             }
             val inference = OcrDependencyAccess.inferenceService(context)
             if (inference == null) {
                 Log.w(TAG, "smoke skipped: inference service unavailable")
-                return@launch
+                return@withContext
             }
             val bitmap = createTestBitmap()
             val text = withContext(Dispatchers.Default) {

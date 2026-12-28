@@ -54,6 +54,7 @@ val GestureActionType.hasInlineDetailSettings: Boolean
         GestureActionType.CYCLE_INPUT_METHOD,
         GestureActionType.SWITCH_INPUT_METHOD,
         GestureActionType.CIRCLE_TO_SEARCH,
+        GestureActionType.MUSIC_RECOGNITION,
         -> true
         else -> false
     }

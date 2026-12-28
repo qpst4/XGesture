@@ -13,9 +13,9 @@ import kotlinx.coroutines.withContext
 
 object PickerAppIconBitmap {
     // 挑应用网格里的图标按 58dp 渲染，3x 屏是 174px，这里取 176px 留余量。
-    // 单条约 124KB（176² × 4B），统一按字节淘汰，上限 16MB。
+    // 单条约 124KB（176² × 4B），统一按字节淘汰，上限 8MB（可存 ~66 张高清图标）。
     private const val ICON_SIZE_PX = 176
-    private const val MAX_CACHE_BYTES = 16 * 1024 * 1024
+    private const val MAX_CACHE_BYTES = 8 * 1024 * 1024
 
     private val cache = object : LruCache<String, ImageBitmap>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ImageBitmap): Int =

@@ -2930,7 +2930,21 @@
     <string name="gesture_action_media_play_pause">Play/Pause</string>
     <string name="gesture_action_media_previous">Previous track</string>
     <string name="gesture_action_media_next">Next track</string>
+    <string name="gesture_action_media_mute">Mute media</string>
+    <string name="gesture_action_media_mute_desc">Toggle mute for media volume</string>
+    <string name="gesture_action_music_recognition">Music recognition</string>
+    <string name="gesture_action_music_recognition_desc">Identify playing music via Shazam background tile or Google Sound Search</string>
+    <string name="gesture_action_music_recognition_unavailable">Shazam or Google Sound Search is not installed</string>
+    <string name="music_recognition_engine_title">Recognition engine</string>
+    <string name="music_recognition_engine_desc">Choose whether to trigger Shazam background tile or Google Sound Search</string>
+    <string name="music_recognition_engine_auto">Auto (prefer Shazam background tile)</string>
+    <string name="music_recognition_engine_shazam_single">Shazam background (single)</string>
+    <string name="music_recognition_engine_shazam_auto">Shazam Auto (continuous)</string>
+    <string name="music_recognition_engine_google">Google Sound Search</string>
+    <string name="music_recognition_shazam_requires_privilege">Requires Shazam installed and Shizuku/Root enabled</string>
     <string name="gesture_action_previous_app">Previous app</string>
+    <string name="previous_app_small_window_title">Open in small window</string>
+    <string name="previous_app_small_window_desc">Launch the previous app in a floating small window instead of full screen</string>
     <string name="gesture_action_open_notifications">Open notification shade</string>
     <string name="gesture_action_read_message">Read message</string>
     <string name="gesture_action_read_message_desc">Open the latest notification</string>
@@ -3645,6 +3659,8 @@
     <string name="action_icon_text_hint">1-4 characters</string>
     <string name="quick_launcher_appearance_section">Appearance</string>
     <string name="quick_launcher_icon_size">Icon size</string>
+    <string name="quick_launcher_icon_spacing">Column spacing</string>
+    <string name="quick_launcher_row_spacing">Row spacing</string>
     <string name="quick_launcher_icon_size_value">%1$d dp</string>
     <string name="quick_launcher_icon_shape_section">Icon shape</string>
     <string name="quick_launcher_icon_shape_default">Default</string>
@@ -3683,6 +3699,8 @@
     <string name="widget_panel_settings_title">Widget panel</string>
     <string name="widget_panel_list_subtitle">Pick a panel to edit, or create a new one</string>
     <string name="widget_panel_edit">Edit</string>
+    <string name="widget_panel_duplicate">Duplicate layout</string>
+    <string name="widget_panel_apply_layout_all">Apply size &amp; position to all</string>
     <string name="widget_panel_manage">Manage</string>
     <string name="widget_panel_delete">Delete panel</string>
     <string name="widget_panel_delete_confirm_named">Delete “%1$s”? Gestures bound to this panel will open the first remaining panel instead.</string>
@@ -7184,6 +7202,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_capsule_width_label">Width</string>
     <string name="dock_capsule_thickness_label">Thickness</string>
     <string name="dock_capsule_edge_margin_label">Edge Margin</string>
+    <string name="dock_capsule_along_position_label">Position along edge</string>
     <string name="dock_pinned_actions_title">Pinned Actions</string>
     <string name="dock_pinned_actions_summary">Show pinned actions on the Dock</string>
     <string name="dock_manage_pinned_actions_title">Action List</string>
@@ -7213,6 +7232,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_hide_landscape_subtitle">Automatically hide the Dock when the screen rotates to landscape</string>
     <string name="dock_hide_ime_title">Hide When Keyboard Opens</string>
     <string name="dock_hide_ime_subtitle">Temporarily hide the Dock while the soft keyboard is active</string>
+    <string name="dock_hide_lock_screen_title">Hide on lock screen</string>
+    <string name="dock_hide_lock_screen_subtitle">Hide automatically while the device is locked and restore after unlock</string>
     <string name="dock_reset_appearance">Reset</string>
     <string name="dock_reset_appearance_summary">Restore default appearance, layout counts, and capsule settings</string>
     <string name="dock_reset_appearance_confirm">Restore default Dock theme, icon size, opacity, section counts, and capsule style? Your pinned actions will remain unchanged.</string>
