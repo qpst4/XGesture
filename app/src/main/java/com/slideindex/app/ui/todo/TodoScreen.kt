@@ -31,7 +31,12 @@ import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -489,6 +494,7 @@ fun TodoScreen(
     val taskRow: @Composable (TodoItem) -> Unit = { item ->
         TodoRow(
             item = item,
+            compactReminder = sidebarMode,
             tagNames = item.tagIds.map(tagNameOf).filter { it.isNotBlank() },
             onToggle = { checked ->
                 TodoStore.toggleCompleted(context, item.id, checked)
@@ -630,6 +636,8 @@ fun TodoScreen(
         }
     }.joinToString(" · ")
     val sidebarControlsAtBottom = sidebarMode && sidebarTagsSearchAtBottom
+    var sidebarControlsHeight by remember { mutableStateOf(112.dp) }
+    val density = LocalDensity.current
 
     CompositionLocalProvider(
         LocalTodoPriorityColors provides priorityColorScheme,
@@ -811,6 +819,7 @@ fun TodoScreen(
             if (view != TodoView.QUADRANT) {
                 item(key = "todo-sidebar-tags") {
                     TodoTagsRow(
+                        compact = true,
                         items = items,
                         tags = visibleTags,
                         selectedTagId = selectedTagId,
@@ -1257,7 +1266,7 @@ fun TodoScreen(
             Spacer(
                 Modifier.height(
                     when {
-                        sidebarControlsAtBottom && !selectionMode -> 280.dp
+                        sidebarControlsAtBottom && !selectionMode -> sidebarControlsHeight + 12.dp
                         selectionMode -> 12.dp
                         else -> MiuixSettingsFabInset + 12.dp
                     },
@@ -1272,20 +1281,20 @@ fun TodoScreen(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth(),
         ) {
-            TodoViewTabs(
+            TodoSidebarViewSwitcher(
                 view = view,
                 onViewChange = updateView,
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .heightIn(min = 48.dp),
+                    .align(Alignment.CenterStart)
+                    .padding(start = 12.dp),
             )
         }
     }
     if (sidebarControlsAtBottom && !selectionMode) {
         TodoSidebarBottomControls(
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged {
+                sidebarControlsHeight = with(density) { it.height.toDp() }
+            },
             items = items,
             tags = visibleTags,
             selectedTagId = selectedTagId,
@@ -1649,6 +1658,7 @@ private fun TodoTagsRow(
     onSelectTag: (String?) -> Unit,
     onManageTags: () -> Unit,
     wrap: Boolean = false,
+    compact: Boolean = false,
 ) {
     val counts = remember(items) {
         items.filterNot { it.completed }.flatMap { it.tagIds }.groupingBy { it }.eachCount()
@@ -1656,6 +1666,7 @@ private fun TodoTagsRow(
     val allCount = items.count { !it.completed }
     val allChip: @Composable () -> Unit = {
         TodoChip(
+            compact = compact,
             selected = selectedTagId == null,
             onClick = { onSelectTag(null) },
             label = {
@@ -1669,6 +1680,7 @@ private fun TodoTagsRow(
     val tagChip: @Composable (TodoTag) -> Unit = { tag ->
         val count = counts[tag.id] ?: 0
         TodoChip(
+            compact = compact,
             selected = selectedTagId == tag.id,
             onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
             label = {
@@ -1710,7 +1722,7 @@ private fun TodoTagsRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 52.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 item { allChip() }
@@ -1752,6 +1764,7 @@ internal fun TodoTagBadge(name: String) {
 private fun TodoRow(
     item: TodoItem,
     tagNames: List<String>,
+    compactReminder: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     selectionMode: Boolean = false,
@@ -1964,15 +1977,16 @@ private fun TodoRow(
                             )
                         }
                     } else {
+                        val reminderModifier = if (compactReminder) Modifier else Modifier
+                            .clip(RoundedCornerShape(50))
+                            .border(
+                                1.dp,
+                                MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.35f),
+                                RoundedCornerShape(50),
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                         Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .border(
-                                    1.dp,
-                                    MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.35f),
-                                    RoundedCornerShape(50),
-                                )
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = reminderModifier,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             MiuixSymbolIcon(MiuixIcons.Symbol.Alarm.at(SymbolWeights.Medium), contentDescription = null,
@@ -2372,12 +2386,6 @@ private fun TodoViewSwitcher(
         TodoView.CALENDAR -> stringResource(R.string.todo_calendar_short)
         TodoView.QUADRANT -> stringResource(R.string.todo_view_quadrant)
     }
-    val viewOptions = listOf(
-        TodoView.LIST to R.string.todo_view_list,
-        TodoView.TIMELINE to R.string.todo_view_timeline,
-        TodoView.CALENDAR to R.string.todo_view_calendar,
-        TodoView.QUADRANT to R.string.todo_view_quadrant,
-    )
     val icon = when (view) {
         TodoView.LIST -> MiuixIcons.Symbol.ListView.toImageVector(SymbolWeights.Normal)
         TodoView.TIMELINE -> MiuixIcons.Symbol.IcSplitScreenVertical.toImageVector(SymbolWeights.Normal)
@@ -2389,63 +2397,50 @@ private fun TodoViewSwitcher(
         icon = icon,
         contentDescription = viewLabel,
         entries = listOf(DropdownEntry(
-            items = viewOptions.map { (value, titleRes) ->
-                DropdownItem(
-                    text = stringResource(titleRes),
-                    selected = view == value,
-                    onClick = { onViewChange(value) },
-                )
-            },
+            items = todoViewOptions(view, onViewChange),
         )),
     )
 }
 
 @Composable
-private fun TodoViewTabs(
-    view: TodoView,
-    onViewChange: (TodoView) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun todoViewOptions(view: TodoView, onViewChange: (TodoView) -> Unit): List<DropdownItem> {
     val options = listOf(
         TodoView.LIST to R.string.todo_view_list,
         TodoView.TIMELINE to R.string.todo_view_timeline,
         TodoView.CALENDAR to R.string.todo_view_calendar,
         TodoView.QUADRANT to R.string.todo_view_quadrant,
     )
-    Row(
+    return options.map { (value, titleRes) ->
+        DropdownItem(
+            text = stringResource(titleRes),
+            selected = view == value,
+            onClick = { onViewChange(value) },
+        )
+    }
+}
+
+@Composable
+private fun TodoSidebarViewSwitcher(
+    view: TodoView,
+    onViewChange: (TodoView) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options = todoViewOptions(view, onViewChange)
+    MiuixGlassDropdownMenu(
+        entry = DropdownEntry(items = options),
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        options.forEach { (value, titleRes) ->
-            val selected = view == value
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (selected) MiuixTheme.colorScheme.primary
-                        else MiuixTheme.colorScheme.surfaceContainer,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (selected) MiuixTheme.colorScheme.primary.copy(alpha = 0.55f)
-                        else MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.18f),
-                        shape = RoundedCornerShape(10.dp),
-                    )
-                    .clickable { onViewChange(value) }
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(titleRes),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = if (selected) MiuixTheme.colorScheme.onPrimary
-                    else MiuixTheme.colorScheme.onSurfaceSecondary,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = options.first { it.selected }.text,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.primary,
+            )
+            SymbolsIcon("ExpandMore", modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -2460,14 +2455,14 @@ private fun TodoSidebarSearchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (showAdd) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onAdd),
@@ -2481,16 +2476,37 @@ private fun TodoSidebarSearchRow(
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f)) {
-            MiuixLabeledTextField(
-                state = searchField,
-                label = stringResource(R.string.todo_sidebar_search_hint),
-                modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
+        val colors = MiuixTheme.colorScheme
+        val style = MiuixTheme.textStyles.footnote2
+        BasicTextField(
+            state = searchField,
+            modifier = Modifier.weight(1f),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = style.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.primary),
+            decorator = { innerTextField ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp)
+                        .background(colors.surfaceContainer, RoundedCornerShape(16.dp))
+                        .padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        if (searchField.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.todo_sidebar_search_hint),
+                                style = style,
+                                color = colors.onSurfaceSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(onClick = onFilterClick),
+                        modifier = Modifier.size(40.dp).clickable(onClick = onFilterClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         MiuixSymbolIcon(
@@ -2499,9 +2515,9 @@ private fun TodoSidebarSearchRow(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                },
-            )
-        }
+                }
+            },
+        )
     }
 }
 
@@ -2570,7 +2586,7 @@ private fun TodoSidebarBottomControls(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 6.dp, bottom = 8.dp + imeInset),
+                .padding(top = 2.dp, bottom = 8.dp + imeInset),
         ) {
             TodoTagsRow(
                 items = items,
@@ -2578,7 +2594,7 @@ private fun TodoSidebarBottomControls(
                 selectedTagId = selectedTagId,
                 onSelectTag = onSelectTag,
                 onManageTags = onManageTags,
-                wrap = false,
+                compact = true,
             )
             TodoSidebarSearchRow(
                 searchField = searchField,

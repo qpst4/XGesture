@@ -29,6 +29,7 @@ internal fun TodoChip(
     label: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -51,11 +52,12 @@ internal fun TodoChip(
                 .clip(RoundedCornerShape(50))
                 .background(fill, RoundedCornerShape(50))
                 .indication(interaction, indication)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = if (compact) 4.dp else 7.dp),
             contentAlignment = Alignment.Center,
         ) {
             CompositionLocalProvider(LocalContentColor provides if (selected) colors.primary else colors.onSurfaceSecondary) {
-                androidx.compose.material3.ProvideTextStyle(MiuixTheme.textStyles.body2) { label() }
+                val style = if (compact) MiuixTheme.textStyles.footnote2 else MiuixTheme.textStyles.body2
+                androidx.compose.material3.ProvideTextStyle(style) { label() }
             }
         }
     }

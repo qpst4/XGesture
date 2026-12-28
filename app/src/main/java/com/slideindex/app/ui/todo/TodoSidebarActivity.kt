@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Binder
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -17,14 +17,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,8 +32,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,17 +45,22 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -68,25 +73,24 @@ import com.slideindex.app.todo.TodoSidebarBlurScope
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.todo.resolveSidebarBackgroundArgb
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
-import java.io.File
-import java.io.FileOutputStream
-import kotlinx.coroutines.delay
+import com.slideindex.app.ui.miuix.MiuixTopLayerRoot
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.roundToInt
 
 /**
- * 待办侧边栏：复用完整待办页，只把窗口收窄并贴在屏幕右侧。
+ * 待办侧边栏：复用完整待办页，在一个透明窗口中绘制遮罩和右侧面板。
  * 通过独立 Activity 承载，图片选择、AI 识别配置、日历权限、新建/编辑弹窗全部沿用待办页实现；
  * TodoScreen(sidebarMode = true) 会隐藏顶栏的全局设置入口，并把四象限改成纵向排列。
  */
 class TodoSidebarActivity : ComponentActivity() {
     private val dismissRequest = mutableIntStateOf(0)
     private val imeBottomPx = mutableIntStateOf(0)
-    private var panelOnlyWindow = false
     private var panelTopPx = 0
-    private var panelBottomPx = 0
     private var panelLeftPx = 0
-    private var screenHeightPx = 0
-    private var blurBackdrop: ImageBitmap? = null
     private var swipeDownX = 0f
     private var swipeDownY = 0f
     private var swipeEligible = false
@@ -108,63 +112,47 @@ class TodoSidebarActivity : ComponentActivity() {
         val storedPrefs = TodoStore.loadPreferences(this)
         val systemDark = (resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val background = storedPrefs.resolveSidebarBackgroundArgb(systemDark)
         val prefs = storedPrefs.copy(
-            sidebarBackgroundArgb = storedPrefs.resolveSidebarBackgroundArgb(systemDark),
+            sidebarBackgroundArgb = if (storedPrefs.sidebarBlurEnabled && storedPrefs.sidebarBackgroundFollowSystem) {
+                // 默认玻璃提高遮盖度，保留用户指定的更高不透明度。
+                val alpha = maxOf(background ushr 24, 0x94)
+                (background and 0x00FFFFFF) or (alpha shl 24)
+            } else background,
         )
-        panelOnlyWindow = intent.getBooleanExtra(EXTRA_PANEL_ONLY, false)
-        if (panelOnlyWindow) {
-            blurBackdrop = loadPanelBackdrop(intent.getStringExtra(EXTRA_BLUR_IMAGE_PATH), prefs)
+        val capture = intent.extras?.getBinder(EXTRA_CAPTURE) as? SidebarCapture
+        val dm = resources.displayMetrics
+        val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
+        val panelWidthPx = (dm.widthPixels * prefs.sidebarWidthPercent / 100f).roundToInt()
+        panelTopPx = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
+        panelLeftPx = (dm.widthPixels - endMarginPx - panelWidthPx).coerceAtLeast(0)
+        window.attributes = window.attributes.apply {
+            gravity = Gravity.TOP or Gravity.END
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+            dimAmount = 0f
         }
-        if (panelOnlyWindow) {
-            configurePanelWindow(prefs)
-        } else {
-            val dm = resources.displayMetrics
-            val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
-            val panelWidthPx = (dm.widthPixels * prefs.sidebarWidthPercent / 100f).roundToInt()
-            panelTopPx = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
-            panelLeftPx = (dm.widthPixels - endMarginPx - panelWidthPx).coerceAtLeast(0)
-            window.attributes = window.attributes.apply {
-                gravity = Gravity.TOP or Gravity.END
-                width = WindowManager.LayoutParams.MATCH_PARENT
-                height = WindowManager.LayoutParams.MATCH_PARENT
-                softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                configureBlurBehind(
-                    prefs.sidebarBlurEnabled,
-                    prefs.sidebarBlurRadiusDp,
-                )
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            prefs.sidebarBlurEnabled && prefs.sidebarBlurScope == TodoSidebarBlurScope.SCREEN
+        ) {
+            configureBlurBehind(prefs.sidebarBlurRadiusDp)
         }
         setContent {
-            OverlayAwareModuleTheme {
-                TodoSidebarHost(
-                    prefs = prefs,
-                    panelOnlyWindow = panelOnlyWindow,
-                    blurBackdrop = blurBackdrop,
-                    dismissRequest = dismissRequest.intValue,
-                    imeBottomPx = imeBottomPx.intValue,
-                    onFinish = { finish() },
-                    onOpenTodoPage = { openTodoPage() },
-                )
-            }
+            TodoSidebarHost(
+                prefs = prefs,
+                capture = capture,
+                dismissRequest = dismissRequest.intValue,
+                imeBottomPx = imeBottomPx.intValue,
+                onFinish = { finish() },
+                onOpenTodoPage = { openTodoPage() },
+            )
         }
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
             imeBottomPx.intValue = imeInsets.bottom
-            if (panelOnlyWindow) {
-                updatePanelHeightForIme(insets.isVisible(WindowInsetsCompat.Type.ime()))
-            }
             insets
         }
         ViewCompat.requestApplyInsets(window.decorView)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.action == ACTION_DISMISS) {
-            dismissRequest.intValue += 1
-        }
     }
 
     /**
@@ -209,79 +197,21 @@ class TodoSidebarActivity : ComponentActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    private fun configurePanelWindow(prefs: TodoPreferences) {
-        val dm = resources.displayMetrics
-        screenHeightPx = dm.heightPixels
-        val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
-        panelTopPx = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
-        panelBottomPx = (prefs.sidebarBottomInsetDp * dm.density).roundToInt()
-        val width = (dm.widthPixels * prefs.sidebarWidthPercent / 100f).roundToInt().coerceAtLeast(1)
-        val height = (screenHeightPx - panelTopPx - panelBottomPx).coerceAtLeast(1)
-        panelLeftPx = (dm.widthPixels - endMarginPx - width).coerceAtLeast(0)
-        window.attributes = window.attributes.apply {
-            gravity = Gravity.TOP or Gravity.END
-            this.width = width
-            this.height = height
-            x = endMarginPx
-            y = panelTopPx
-            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-            dimAmount = 0f
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-        }
-    }
-
-    /** 仅侧边栏窗口模式：输入法弹出时临时去掉底部距离，收起后恢复。 */
-    private fun updatePanelHeightForIme(imeVisible: Boolean) {
-        if (!panelOnlyWindow) return
-        val targetHeight = (screenHeightPx - panelTopPx -
-            if (imeVisible) 0 else panelBottomPx).coerceAtLeast(1)
-        if (window.attributes.height != targetHeight) {
-            window.attributes = window.attributes.apply { height = targetHeight }
-        }
-    }
-
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun configureBlurBehind(enabled: Boolean, radiusDp: Float) {
+    private fun configureBlurBehind(radiusDp: Float) {
         val radius = (radiusDp * resources.displayMetrics.density).roundToInt()
         window.attributes = window.attributes.apply {
-            if (enabled) {
-                flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                blurBehindRadius = radius
-            } else {
-                flags = flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
-                blurBehindRadius = 0
-            }
+            flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            blurBehindRadius = radius
         }
         // DecorView 在 onCreate 早期可能尚未创建；post 到首帧后再安全设置背景模糊半径。
         window.decorView.post {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 runCatching {
-                    window.setBackgroundBlurRadius(if (enabled) radius else 0)
+                    window.setBackgroundBlurRadius(radius)
                 }
             }
         }
-    }
-
-    private fun loadPanelBackdrop(path: String?, prefs: TodoPreferences): ImageBitmap? {
-        if (path.isNullOrBlank()) return null
-        val source = runCatching { BitmapFactory.decodeFile(path) }.getOrNull() ?: return null
-        return runCatching {
-            val dm = resources.displayMetrics
-            val screenW = dm.widthPixels
-            val screenH = dm.heightPixels
-            val panelW = (screenW * prefs.sidebarWidthPercent / 100f).roundToInt()
-            val top = (prefs.sidebarTopInsetDp * dm.density).roundToInt()
-            val bottom = (prefs.sidebarBottomInsetDp * dm.density).roundToInt()
-            val panelH = (screenH - top - bottom).coerceAtLeast(1)
-            val sx = source.width / screenW.toFloat()
-            val sy = source.height / screenH.toFloat()
-            val endMarginPx = (PANEL_END_MARGIN_DP * dm.density).roundToInt()
-            val left = ((screenW - panelW - endMarginPx) * sx).roundToInt().coerceIn(0, source.width - 1)
-            val topPx = (top * sy).roundToInt().coerceIn(0, source.height - 1)
-            val w = (panelW * sx).roundToInt().coerceAtLeast(1).coerceAtMost(source.width - left)
-            val h = (panelH * sy).roundToInt().coerceAtLeast(1).coerceAtMost(source.height - topPx)
-            Bitmap.createBitmap(source, left, topPx, w, h).asImageBitmap()
-        }.getOrNull()
     }
 
     private fun openTodoPage() {
@@ -294,62 +224,41 @@ class TodoSidebarActivity : ComponentActivity() {
     }
 
     companion object {
-        const val ACTION_DISMISS = "com.slideindex.app.action.TODO_SIDEBAR_DISMISS"
-        const val EXTRA_PANEL_ONLY = "todo_sidebar_panel_only"
-        private const val PANEL_END_MARGIN_DP = 10
-
-        /** 根据毛玻璃作用范围选择单窗口或“全屏遮罩 + 侧边栏窗口”。 */
-        const val EXTRA_BLUR_IMAGE_PATH = "todo_sidebar_blur_image_path"
+        internal const val PANEL_END_MARGIN_DP = 10
+        private const val EXTRA_CAPTURE = "todo_sidebar_capture"
 
         fun launch(context: Context) {
             val prefs = TodoStore.loadPreferences(context)
-            val panelOnly = prefs.sidebarBlurEnabled &&
-                prefs.sidebarBlurScope == TodoSidebarBlurScope.SIDEBAR
-            val needsScreenshot = panelOnly
-            val startPanel: (String?) -> Unit = { path ->
-                val target = if (panelOnly) {
-                    TodoSidebarScrimActivity::class.java
-                } else {
-                    TodoSidebarActivity::class.java
-                }
-                val intent = Intent(context, target).apply {
-                    // 放进独立任务，避免复用主 App 的任务把 MainActivity 一并带到前台。
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-                    if (path != null) putExtra(EXTRA_BLUR_IMAGE_PATH, path)
-                }
-                runCatching { context.startActivity(intent) }
+            val intent = Intent(context, TodoSidebarActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             }
-            if (!needsScreenshot) {
-                startPanel(null)
-                return
+            if (prefs.sidebarBlurEnabled && prefs.sidebarBlurScope == TodoSidebarBlurScope.SIDEBAR) {
+                // 先请求底层画面，再立即启动窗口。每次启动只持有自己的截图。
+                val capture = SidebarCapture()
+                val started = runCatching {
+                    SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
+                        val bitmap = (outcome as? ScreenshotCaptureOutcome.Success)?.bitmap
+                        capture.result.complete(bitmap)
+                    }
+                }.getOrDefault(false)
+                if (started) intent.putExtras(Bundle().apply { putBinder(EXTRA_CAPTURE, capture) })
             }
-            val started = runCatching {
-                SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
-                    val bitmap = (outcome as? ScreenshotCaptureOutcome.Success)?.bitmap
-                    val path = bitmap?.let { saveBlurBackdrop(context, it) }
-                    runCatching { bitmap?.recycle() }
-                    startPanel(path)
-                }
-            }.getOrDefault(false)
-            // 无障碍截图不可用时仍然打开侧边栏，只是没有背景图模糊。
-            if (!started) startPanel(null)
+            runCatching { context.startActivity(intent) }
         }
-
-        private fun saveBlurBackdrop(context: Context, bitmap: Bitmap): String? = runCatching {
-            val file = File(context.cacheDir, "todo_sidebar_blur.jpg")
-            FileOutputStream(file).use { out ->
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)) return null
-            }
-            file.absolutePath
-        }.getOrNull()
     }
+}
+
+// 仅在同进程内传递本次启动的截图，避免 JPEG 编解码和大位图跨 Binder 复制。
+private const val BACKDROP_SCALE = 4
+
+private class SidebarCapture : Binder() {
+    val result = CompletableDeferred<Bitmap?>()
 }
 
 @Composable
 private fun TodoSidebarHost(
     prefs: TodoPreferences,
-    panelOnlyWindow: Boolean,
-    blurBackdrop: ImageBitmap?,
+    capture: SidebarCapture?,
     dismissRequest: Int,
     imeBottomPx: Int,
     onFinish: () -> Unit,
@@ -362,55 +271,62 @@ private fun TodoSidebarHost(
         WindowInsets.statusBars.getTop(density).toDp()
     }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val panelWidth = if (panelOnlyWindow) {
-            maxWidth
-        } else {
-            maxWidth * (prefs.sidebarWidthPercent / 100f)
-        }
+        val margin = TodoSidebarActivity.PANEL_END_MARGIN_DP.dp
+        val panelWidth = maxWidth * (prefs.sidebarWidthPercent / 100f)
         val imeVisible = WindowInsets.ime.getBottom(density) > 0
-        // 输入法弹出时搜索框已经随 IME 抬高，不再额外保留“距屏幕底部距离”。
-        val bottomInset = if (imeVisible || panelOnlyWindow) 0.dp else prefs.sidebarBottomInsetDp.dp
-        val topInset = if (panelOnlyWindow) {
-            statusTopDp
-        } else {
-            prefs.sidebarTopInsetDp.dp + statusTopDp
+        val bottomInset = if (imeVisible) 0.dp else prefs.sidebarBottomInsetDp.dp
+        val topInset = maxOf(prefs.sidebarTopInsetDp.dp, statusTopDp)
+        val panelHeight = (maxHeight - topInset - bottomInset).coerceAtLeast(0.dp)
+        val travel = with(density) { (panelWidth + margin).toPx() }
+        val screenSize = with(density) {
+            IntSize((maxWidth / BACKDROP_SCALE).roundToPx(), (maxHeight / BACKDROP_SCALE).roundToPx())
         }
-        val panelHeight = if (panelOnlyWindow) {
-            (maxHeight - statusTopDp).coerceAtLeast(0.dp)
-        } else {
-            (maxHeight - topInset - bottomInset).coerceAtLeast(0.dp)
+        val screenOffset = with(density) {
+            IntOffset((travel / BACKDROP_SCALE - screenSize.width).roundToInt(), -(topInset / BACKDROP_SCALE).roundToPx())
         }
-        val panelWidthPx = with(density) { panelWidth.toPx() }
-        var offsetPx by remember { mutableFloatStateOf(panelWidthPx) }
-        var dragging by remember { mutableStateOf(false) }
-        val animatedOffset by animateFloatAsState(
-            targetValue = offsetPx,
-            animationSpec = if (dragging) snap() else tween(220),
-            label = "todoSidebarSlide",
-        )
-        LaunchedEffect(panelWidthPx) {
-            if (!closed) offsetPx = 0f
+        var progress by remember { mutableFloatStateOf(0f) }
+        var contentLaidOut by remember { mutableStateOf(false) }
+        var blurBackdrop by remember { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(capture) {
+            val bitmap = capture?.result?.await() ?: return@LaunchedEffect
+            val backdrop = withContext(Dispatchers.Default) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width / BACKDROP_SCALE).coerceAtLeast(1),
+                    (bitmap.height / BACKDROP_SCALE).coerceAtLeast(1),
+                    true,
+                ).asImageBitmap()
+            }
+            // 迟到的截图不在面板滑入时突然替换底色。
+            if (progress == 0f) blurBackdrop = backdrop
         }
         LaunchedEffect(closed) {
-            if (closed) {
-                delay(230)
+            if (!closed) {
+                snapshotFlow { contentLaidOut }.first { it }
+                // 首次绘制可能遇到纹理上传或日历初始化，限制单帧追赶的距离。
+                var lastFrame = withFrameNanos { it }
+                var elapsedMs = 0f
+                while (elapsedMs < 260f) {
+                    val frame = withFrameNanos { it }
+                    elapsedMs += ((frame - lastFrame) / 1_000_000f).coerceIn(0f, 24f)
+                    lastFrame = frame
+                    val fraction = FastOutSlowInEasing.transform((elapsedMs / 260f).coerceAtMost(1f))
+                    progress = fraction
+                }
+            } else {
+                animate(progress, 0f, animationSpec = tween(180, easing = FastOutLinearInEasing)) { value, _ ->
+                    progress = value
+                }
                 onFinish()
             }
         }
-        val dismiss: () -> Unit = {
-            if (!closed) {
-                closed = true
-                dragging = false
-                offsetPx = panelWidthPx
-            }
-        }
+        val dismiss: () -> Unit = { closed = true }
         LaunchedEffect(dismissRequest) {
             if (dismissRequest > 0 && !closed) dismiss()
         }
         BackHandler(enabled = !closed) { dismiss() }
 
         // 手势留给内容区自己的列表滚动；侧边栏关闭仍由点击遮罩/返回/顶部区域处理。
-        val dragModifier = Modifier
         val content: @Composable () -> Unit = {
             TodoScreen(
                 onBack = dismiss,
@@ -429,57 +345,56 @@ private fun TodoSidebarHost(
 
         val panelShape = RoundedCornerShape(24.dp)
         val panelBorderColor = ComposeColor.White.copy(alpha = 0.25f)
-        if (panelOnlyWindow) {
-            // 这个 Activity 的窗口本身就是侧边栏区域，外层 Scrim 由 TodoSidebarScrimActivity 提供。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .offset { IntOffset(animatedOffset.roundToInt(), 0) }
-                    .clip(panelShape)
-                    .border(1.dp, panelBorderColor, panelShape)
-                    .then(dragModifier),
-            ) {
-                if (blurBackdrop != null) {
-                    Image(
-                        bitmap = blurBackdrop,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .blur(prefs.sidebarBlurRadiusDp.dp),
-                        contentScale = ContentScale.Crop,
-                    )
+        // 面板尚未就绪时先轻微压暗背景，随后跟随滑动进度渐变。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    alpha = if (closed) progress else 0.25f + 0.75f * progress
                 }
+                .background(ComposeColor.Black.copy(alpha = 0.28f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { dismiss() },
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = topInset, end = margin)
+                .width(panelWidth)
+                .height(panelHeight)
+                .graphicsLayer { translationX = (1f - progress) * travel }
+                .clip(panelShape)
+                .border(1.dp, panelBorderColor, panelShape),
+        ) {
+            blurBackdrop?.let { backdrop ->
+                // 在面板边界内绘制屏幕对应区域，保持原画面的空间位置。
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = statusTopDp),
-                ) {
-                    content()
-                }
+                    Modifier.size(panelWidth / BACKDROP_SCALE, panelHeight / BACKDROP_SCALE)
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(0f, 0f)
+                            scaleX = BACKDROP_SCALE.toFloat()
+                            scaleY = BACKDROP_SCALE.toFloat()
+                        }
+                        .blur((prefs.sidebarBlurRadiusDp / BACKDROP_SCALE).dp)
+                        .drawWithCache {
+                            onDrawBehind { drawImage(backdrop, dstOffset = screenOffset, dstSize = screenSize) }
+                        },
+                )
             }
-        } else {
-            // 全屏透明窗口：点击侧边栏以外的空白区域关闭。
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ComposeColor.Black.copy(alpha = 0.28f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { dismiss() },
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = topInset, end = 10.dp)
-                    .width(panelWidth)
-                    .height(panelHeight)
-                    .offset { IntOffset(animatedOffset.roundToInt(), 0) }
-                    .clip(panelShape)
-                    .border(1.dp, panelBorderColor, panelShape)
-                    .then(dragModifier),
+                modifier = Modifier.fillMaxSize()
+                    .onGloballyPositioned { contentLaidOut = true }
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                        val reveal = (progress / 0.65f).coerceIn(0f, 1f)
+                        alpha = LinearOutSlowInEasing.transform(reveal)
+                        translationX = (1f - reveal) * 12.dp.toPx()
+                    },
             ) {
-                content()
+                OverlayAwareModuleTheme { MiuixTopLayerRoot { content() } }
             }
         }
     }

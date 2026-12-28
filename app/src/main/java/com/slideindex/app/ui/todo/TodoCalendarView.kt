@@ -21,7 +21,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.*
-import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.*
@@ -290,15 +293,14 @@ internal fun TodoCalendarScaffold(
                                             selectedDate, today, byDate, showLunar, preferred, mode, height, listState,
                                             cache = almanacCache,
                                             showAgenda = detailP == 0f,
-                                            onSelectedNumberBounds = { bounds ->
-                                                if (dayNumberBounds != bounds) dayNumberBounds = bounds
-                                            },
                                             openYear = { year = it.year; yearView = true },
                                             setMode = { setCalendarMode(it) },
                                             select = select, jump = jump,
-                                            onDate = { date ->
-                                                if (date == selectedDate) detail = true
-                                                else {
+                                            onDate = { date, numberBounds ->
+                                                if (date == selectedDate) {
+                                                    dayNumberBounds = numberBounds
+                                                    detail = true
+                                                } else {
                                                     preferred = date.dayOfMonth
                                                     select(date)
                                                 }
@@ -316,7 +318,8 @@ internal fun TodoCalendarScaffold(
                                     date = selectedDate,
                                     today = today,
                                     onDayBounds = { detailTitleBounds = it },
-                                    dayAlpha = if (detail && detailP >= 1f) 1f else 0f,
+                                    dayAlpha = if (dayNumberBounds == null || detail && detailP >= 1f) 1f else 0f,
+                                    festival = if (showLunar) almanacCache[selectedDate]?.takeIf { it.festival }?.text else null,
                                 )
                                 LazyColumn(
                                     modifier = Modifier.fillMaxWidth().weight(1f).graphicsLayer {
@@ -373,6 +376,7 @@ private fun DetailDayHeading(
     today: LocalDate,
     onDayBounds: (Rect) -> Unit,
     dayAlpha: Float,
+    festival: String?,
 ) {
     val colors = MiuixTheme.colorScheme
     val title = if (date.year == today.year) {
@@ -403,7 +407,14 @@ private fun DetailDayHeading(
                 color = colors.onSurface,
                 modifier = Modifier
                     .graphicsLayer { alpha = dayAlpha }
-                    .onGloballyPositioned { onDayBounds(it.boundsInWindow()) },
+                    .onGloballyPositioned { onDayBounds(it.numberBounds()) },
+            )
+            if (festival != null) Text(
+                festival,
+                modifier = Modifier.padding(start = 8.dp),
+                color = colors.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -411,7 +422,7 @@ private fun DetailDayHeading(
 
 /**
  * The selected day number flies from its calendar cell into the detail heading.
- * Bounds are window coordinates (captured with boundsInWindow) so the overlay
+ * Bounds are window coordinates so the overlay
  * can translate them into its own local coordinate space.
  */
 @Composable
@@ -549,8 +560,7 @@ private fun ColumnScope.TodoCalendarView(
     preferred: Int, mode: Int, height: Dp, listState: LazyListState, openYear: (LocalDate) -> Unit,
     cache: java.util.concurrent.ConcurrentHashMap<LocalDate, Almanac>,
     showAgenda: Boolean = true,
-    onSelectedNumberBounds: (Rect) -> Unit = {},
-    setMode: (Int) -> Unit, select: (LocalDate) -> Unit, jump: (LocalDate) -> Unit, onDate: (LocalDate) -> Unit,
+    setMode: (Int) -> Unit, select: (LocalDate) -> Unit, jump: (LocalDate) -> Unit, onDate: (LocalDate, Rect?) -> Unit,
     transitionActive: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
@@ -625,6 +635,7 @@ private fun ColumnScope.TodoCalendarView(
         }
     }
     val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    val textMeasurer = rememberTextMeasurer(cacheSize = 64)
     val names = androidx.compose.ui.res.stringArrayResource(R.array.todo_lunar_day_names)
     val months = androidx.compose.ui.res.stringArrayResource(R.array.todo_lunar_month_names)
     val month = YearMonth.from(shown)
@@ -696,12 +707,12 @@ private fun ColumnScope.TodoCalendarView(
                                 val outside = !single && value.month != date.month
                                 DayCell(value, value == today, selected == value, outside, lunar,
                                     byDate[value].orEmpty(), stretch, cell, Modifier.weight(1f),
-                                    onNumberBounds = if (selected == value) onSelectedNumberBounds else null,
-                                    hideNumber = transitionActive && selected == value) {
+                                    textMeasurer = textMeasurer,
+                                    hideNumber = transitionActive && selected == value && !outside) { bounds ->
                                     when {
                                         outside -> jump(value)
                                         weekly && value != selected -> jump(value)
-                                        else -> onDate(value)
+                                        else -> onDate(value, bounds)
                                     }
                                 }
                             }
@@ -721,12 +732,18 @@ private fun ColumnScope.TodoCalendarView(
     }
 }
 
+// Use the tapped glyph's unclipped layout, even when the pager clips an edge row.
+private fun LayoutCoordinates.numberBounds(): Rect =
+    Rect(positionInWindow(), size.toSize())
+
 @Composable
 private fun DayCell(
     date: LocalDate, today: Boolean, selected: Boolean, outside: Boolean, lunar: Boolean,
     entries: List<TodoItem>, stretch: Float, height: Dp, modifier: Modifier,
-    onNumberBounds: ((Rect) -> Unit)? = null, hideNumber: Boolean = false, onClick: () -> Unit,
+    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+    hideNumber: Boolean = false, onClick: (Rect?) -> Unit,
 ) {
+    var numberCoordinates by remember(date) { mutableStateOf<LayoutCoordinates?>(null) }
     val colors = MiuixTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val accent = colors.primary
@@ -737,13 +754,14 @@ private fun DayCell(
     val outline by animateFloatAsState(if (selected && !today) 1f else 0f, tween(160), label = "dayOutline")
     val contrast = if (today) colors.onPrimary else colors.onSurfaceSecondary
     val description = stringResource(R.string.todo_calendar_day_header, date.monthValue, date.dayOfMonth,
-        stringResource(weekdays[date.dayOfWeek.value - 1]), entries.size)
+        stringResource(weekdays[date.dayOfWeek.value - 1]), entries.size) +
+        if (label?.festival == true) " ${label.text}" else ""
     Box(modifier.fillMaxHeight().padding(3.dp).graphicsLayer { alpha = if (outside) .34f else 1f }
         .clip(shape).background(if (today) accent else Color.Transparent)
         .semantics { contentDescription = description }
         .selectable(selected = selected, onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onClick()
+            onClick(numberCoordinates?.takeIf { it.isAttached }?.numberBounds())
         }), contentAlignment = Alignment.Center) {
         if (outline > 0f) Box(Modifier.matchParentSize().graphicsLayer {
             scaleX = .88f + .12f * outline
@@ -753,17 +771,31 @@ private fun DayCell(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(date.dayOfMonth.toString(), fontSize = 18.sp, lineHeight = 22.sp,
                 fontWeight = if (today || selected) FontWeight.SemiBold else FontWeight.Medium,
-                modifier = (if (onNumberBounds != null) {
-                    Modifier.onGloballyPositioned { onNumberBounds(it.boundsInWindow()) }
-                } else Modifier).graphicsLayer { alpha = if (hideNumber) 0f else 1f },
+                modifier = Modifier
+                    .onGloballyPositioned { numberCoordinates = it }
+                    .graphicsLayer { alpha = if (hideNumber) 0f else 1f },
                 color = when {
                     today -> colors.onPrimary
                     !outside && date.dayOfWeek.value >= 6 -> accent
                     else -> colors.onSurface
                 })
             if (lunar && height >= 46.dp) {
-                Text(label?.text.orEmpty(), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
-                    color = if (!today && label?.festival == true) accent else contrast)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val fullName = label?.text.orEmpty()
+                    val style = TextStyle(fontSize = 11.sp, lineHeight = 14.sp)
+                    val displayName = if (label?.festival == true && fullName.length > 2 &&
+                        textMeasurer.measure(fullName, style, maxLines = 1).size.width > constraints.maxWidth
+                    ) fullName.take(2) else fullName
+                    Text(
+                        displayName,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = style,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (!today && label?.festival == true) accent else contrast,
+                    )
+                }
             }
             if (stretch > .5f && height >= 76.dp && entries.isNotEmpty()) {
                 val count = if (height >= 96.dp) 2 else 1

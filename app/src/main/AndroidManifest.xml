@@ -1245,11 +1245,5 @@
             android:windowSoftInputMode="adjustNothing"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.SlideIndex.Transparent" />
-        <activity
-            android:name=".ui.todo.TodoSidebarScrimActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:excludeFromRecents="true"
-            android:theme="@style/Theme.SlideIndex.Transparent" />
     </application>
 </manifest>
