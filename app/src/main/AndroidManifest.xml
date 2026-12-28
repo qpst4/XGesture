@@ -1241,7 +1241,8 @@
         <activity
             android:name=".ui.todo.TodoSidebarActivity"
             android:exported="false"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.slideindex.app.todo_sidebar"
             android:windowSoftInputMode="adjustNothing"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.SlideIndex.Transparent" />
