@@ -210,7 +210,8 @@ class SettingsModuleRegistryTest {
         // 883 = 882 + 1：取词面板「文本区优先扫码」`float_ball_pick_barcode_first`（FLOAT_BALL +1）。
         // 884 = 883 + 1：离线语音模型档位 `stt_model_pack_id`（GENERAL +1）。
         // 885 = 884 + 1：搜索匹配特性 `search_match_feature`（`search_` 前缀，落 SEARCH）。
-        const val EXPECTED_TOTAL_KEYS = 885
+        // 889 = 885 + 4：上一个应用小窗、音乐识别方式（GENERAL），快捷启动器图标和行间距（QUICK_LAUNCHER）。
+        const val EXPECTED_TOTAL_KEYS = 889
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 86,
@@ -219,7 +220,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.FLOAT_BALL to 86,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
-            SettingsModule.QUICK_LAUNCHER to 113,
+            SettingsModule.QUICK_LAUNCHER to 115,
             SettingsModule.WIDGET_PANEL to 12,
             SettingsModule.MESSAGE to 81,
             SettingsModule.OTP to 24,
@@ -233,7 +234,7 @@ class SettingsModuleRegistryTest {
             SettingsModule.SHELL to 1,
             SettingsModule.ACTIVITY_SHORTCUTS to 3,
             SettingsModule.THEME_UI to 23,
-            SettingsModule.GENERAL to 87,
+            SettingsModule.GENERAL to 89,
         )
     }
 }
