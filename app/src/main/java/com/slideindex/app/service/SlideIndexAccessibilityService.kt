@@ -362,10 +362,20 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             return host.isForwardingCapable(side)
         }
 
+        private val _dockTakeoverRevision = kotlinx.coroutines.flow.MutableStateFlow(0)
+        val dockTakeoverRevision: kotlinx.coroutines.flow.StateFlow<Int> = _dockTakeoverRevision
+
+        fun notifyDockTakeoverHitBoxChanged() {
+            _dockTakeoverRevision.value = _dockTakeoverRevision.value + 1
+        }
+
+        fun currentDockTakeoverHitBox(): com.slideindex.app.overlay.dock.DockTakeoverHitBox? =
+            instance?.edgeOverlayHost?.currentDockTakeoverHitBox()
+
         /**
-         * 触钮之外的接管目标（角轮盘；悬浮球线条待下一步）的实时命中复核。
+         * 触钮之外的接管目标（角轮盘、悬浮球/线条、Dock）的实时命中复核。
          *
-         * 由 system_server 的 binder 线程调用，因此只读各宿主维护的 volatile 快照，
+         * 由 system_server 的 binder 线程或原生接管读取线程调用，因此只读各宿主维护的 volatile 快照，
          * 不触碰 Compose/UI 状态；命中区随设置或旋转变化时，宿主会刷新该快照。
          */
         fun canHandleForwardedTargetAt(target: Int, x: Float, y: Float): Boolean {
@@ -379,6 +389,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                     CornerGestureHost.canAcceptForwardedTouchAt(CornerAnchor.LEFT, x, y)
                 ModuleHookBridgeContract.TARGET_CORNER_RIGHT ->
                     CornerGestureHost.canAcceptForwardedTouchAt(CornerAnchor.RIGHT, x, y)
+                ModuleHookBridgeContract.TARGET_DOCK ->
+                    instance?.edgeOverlayHost?.canAcceptForwardedDockTouchAt(x, y) == true
                 else -> canHandleForwardedSide(target)
             }
         }
@@ -403,7 +415,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             val cornerAnchor = if (side == null) sideId.toCornerAnchorOrNull() else null
             val cornerHost = if (cornerAnchor != null) CornerGestureHost.instanceOrNull() else null
             val floatBallTarget = sideId.isFloatBallTarget()
-            if (side != null) {
+            val dockTarget = sideId == ModuleHookBridgeContract.TARGET_DOCK
+            if (side != null || dockTarget) {
                 service.edgeOverlayHost ?: return false
             } else if (cornerHost == null && !floatBallTarget) {
                 return false
@@ -441,6 +454,8 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                         cornerHost?.handleForwardedTouch(cornerAnchor, event)
                     } else if (floatBallTarget) {
                         com.slideindex.app.overlay.FloatBallOverlay.handleForwardedTouch(sideId, event)
+                    } else if (dockTarget) {
+                        service.edgeOverlayHost?.handleForwardedDockTouch(event)
                     }
                 } finally {
                     event.recycle()
@@ -560,10 +575,12 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             // 悬浮球 / 角轮盘的 cancelForwardedTouch 还负责把展开成全屏的触摸窗收回来
             // （collapseBallTouchHostFromFullscreen / overlayView.cancelSession），
             // 一起跳过会让整屏触摸被窗吃掉。
-            if (side != null && gracefulEnd) return
+            if ((side != null || target == ModuleHookBridgeContract.TARGET_DOCK) && gracefulEnd) return
             mainHandler.post {
                 if (side != null) {
                     service.edgeOverlayHost?.cancelForwardedTouch(side)
+                } else if (target == ModuleHookBridgeContract.TARGET_DOCK) {
+                    service.edgeOverlayHost?.cancelForwardedDockTouch()
                 } else if (cornerAnchor != null) {
                     // 正常松手 ≠ 关轮盘：已钉住的角轮盘要留住，否则「滑到圆心 / edit 按钮松手」会在 1ms 后消失。
                     CornerGestureHost.instanceOrNull()?.cancelForwardedTouch(cornerAnchor, keepPinned = gracefulEnd)

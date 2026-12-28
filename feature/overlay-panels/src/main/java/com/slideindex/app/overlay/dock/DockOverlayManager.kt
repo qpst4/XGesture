@@ -63,6 +63,15 @@ internal interface DockHostCallbacks {
     fun toggleAutoBrightness(): Boolean?
 }
 
+/** Dock 当前在屏幕坐标系下的触摸热区，供输入层原生接管构建 gate 表。 */
+data class DockTakeoverHitBox(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val edge: DockEdge,
+)
+
 /**
  * Dock 栏双窗口管理器（Visual 不可触摸 + Touch 透明动态命中盒）与 6 状态手势/物理驱动引擎。
  */
@@ -70,6 +79,7 @@ internal class DockOverlayManager(
     private val hostContext: Context,
     private val scope: CoroutineScope,
     private val callbacks: DockHostCallbacks,
+    private val onTakeoverHitBoxChanged: () -> Unit = {},
 ) {
     private val windowManager: WindowManager =
         hostContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -121,6 +131,8 @@ internal class DockOverlayManager(
     private var overlayActive: Boolean = false
     private var collapsed: Boolean = false
     private var lastHitBoxCollapsedState: Boolean = false
+    @Volatile
+    private var currentTakeoverHitBox: DockTakeoverHitBox? = null
     private var hideTimerJob: Job? = null
     private var recentTargets: List<AppTarget> = emptyList()
     private var foregroundTarget: AppTarget? = null
@@ -271,8 +283,43 @@ internal class DockOverlayManager(
         ensureAnimatorRunning()
     }
 
+    fun currentTakeoverHitBox(): DockTakeoverHitBox? =
+        if (overlayActive && windowsAttached) currentTakeoverHitBox else null
+
+    fun canAcceptForwardedTouchAt(x: Float, y: Float): Boolean {
+        val box = currentTakeoverHitBox() ?: return false
+        val tView = touchView ?: return false
+        if (tView.visibility != View.VISIBLE) return false
+        return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+    }
+
+    fun handleForwardedTouch(event: MotionEvent): Boolean {
+        val tView = touchView ?: return false
+        if (!overlayActive || !windowsAttached || tView.visibility != View.VISIBLE) return false
+        return tView.onTouchEvent(event)
+    }
+
+    fun cancelForwardedTouch() {
+        val tView = touchView ?: return
+        val now = SystemClock.uptimeMillis()
+        val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+        try {
+            tView.onTouchEvent(cancel)
+        } finally {
+            cancel.recycle()
+        }
+    }
+
+    private fun publishTakeoverHitBox(box: DockTakeoverHitBox?) {
+        if (currentTakeoverHitBox != box) {
+            currentTakeoverHitBox = box
+            onTakeoverHitBoxChanged()
+        }
+    }
+
     fun hide(removeWindow: Boolean, animated: Boolean) {
         overlayActive = false
+        publishTakeoverHitBox(null)
         longPressJob?.cancel()
         longPressJob = null
         dismissAppMenu()
@@ -925,6 +972,20 @@ internal class DockOverlayManager(
             ViewCompat.setSystemGestureExclusionRects(tView, listOf(Rect(0, 0, w, h)))
         } else {
             ViewCompat.setSystemGestureExclusionRects(tView, emptyList())
+        }
+
+        if (overlayActive && windowsAttached && tView.visibility == View.VISIBLE && w > 0 && h > 0) {
+            publishTakeoverHitBox(
+                DockTakeoverHitBox(
+                    left = box.left,
+                    top = box.top,
+                    right = box.left + w,
+                    bottom = box.top + h,
+                    edge = geom.edge,
+                ),
+            )
+        } else {
+            publishTakeoverHitBox(null)
         }
     }
 

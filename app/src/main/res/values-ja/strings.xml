@@ -941,6 +941,8 @@
     <string name="native_touch_takeover_enable_title">ネイティブ入力層引き継ぎを有効にする</string>
     <string name="native_touch_takeover_enable_desc">Shizuku または Root で選択した端のトリガーを引き継ぎ、システムジェスチャを遮断します</string>
     <string name="native_touch_takeover_sides_title">左右</string>
+    <string name="native_touch_takeover_dock_title">Dock バーを引き継ぐ</string>
+    <string name="native_touch_takeover_dock_desc">Dock 配置端のシステムジェスチャを上書きします（上で対応する左右または下部を有効にする必要があります）</string>
     <string name="native_touch_takeover_status_title">ネイティブ引き継ぎ状態</string>
     <string name="native_touch_takeover_pill_off">オフ</string>
     <string name="native_touch_takeover_pill_no_group">端未選択</string>

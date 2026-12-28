@@ -69,6 +69,8 @@ data class EdgeTriggerSettings(
     val nativeTouchTakeoverSides: Boolean = false,
     /** 原生触摸接管：底部触钮区域。 */
     val nativeTouchTakeoverBottom: Boolean = false,
+    /** 原生触摸接管：Dock 栏区域（默认关闭，仅在对应边缘开关已勾选时生效）。 */
+    val nativeTouchTakeoverDock: Boolean = false,
     val triggerLayoutPreviewEnabled: Boolean = false,
     val limitMaxInterceptLength: Boolean = false,
     val leftDefaultTriggerMode: GestureTriggerMode = GestureTriggerMode.ON_RELEASE,

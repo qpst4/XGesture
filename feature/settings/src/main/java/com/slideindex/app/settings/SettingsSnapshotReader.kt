@@ -218,6 +218,7 @@ internal object SettingsSnapshotReader {
             nativeTouchTakeoverTop = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_TOP] ?: false,
             nativeTouchTakeoverSides = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_SIDES] ?: false,
             nativeTouchTakeoverBottom = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_BOTTOM] ?: false,
+            nativeTouchTakeoverDock = prefs[SettingsPreferenceKeys.NATIVE_TOUCH_TAKEOVER_DOCK] ?: false,
             limitMaxInterceptLength = prefs[SettingsPreferenceKeys.LIMIT_MAX_INTERCEPT_LENGTH] ?: false,
             leftDefaultTriggerMode = GestureTriggerMode.fromId(
                 prefs[SettingsPreferenceKeys.LEFT_DEFAULT_TRIGGER_MODE] ?: GestureTriggerMode.ON_RELEASE.id,

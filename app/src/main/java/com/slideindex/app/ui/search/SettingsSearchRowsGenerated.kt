@@ -430,6 +430,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.system_gesture_takeover_top,
         R.string.native_touch_takeover_sides_title,
         R.string.system_gesture_takeover_bottom,
+        R.string.native_touch_takeover_dock_title,
         R.string.native_touch_takeover_status_title,
         R.string.native_touch_takeover_release_title,
         R.string.system_gesture_takeover_sides,

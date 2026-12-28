@@ -645,6 +645,8 @@
     <string name="native_touch_takeover_enable_title">Enable native input takeover</string>
     <string name="native_touch_takeover_enable_desc">Use Shizuku or Root to take over selected edge trigger handles and block system gestures</string>
     <string name="native_touch_takeover_sides_title">Sides</string>
+    <string name="native_touch_takeover_dock_title">Take over Dock</string>
+    <string name="native_touch_takeover_dock_desc">Override system gestures on the Dock edge (requires Sides or Bottom enabled above)</string>
     <string name="native_touch_takeover_status_title">Native takeover status</string>
     <string name="native_touch_takeover_pill_off">Off</string>
     <string name="native_touch_takeover_pill_no_group">No edge</string>

@@ -543,6 +543,10 @@ class HomeDetailSettingsViewModel @Inject constructor(
         settingsRepository.setNativeTouchTakeoverBottom(enabled)
     }
 
+    fun setNativeTouchTakeoverDock(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setNativeTouchTakeoverDock(enabled)
+    }
+
     fun refreshNativeTouchTakeoverStatus() {
         nativeTouchTakeoverCoordinator.refreshStatus()
     }

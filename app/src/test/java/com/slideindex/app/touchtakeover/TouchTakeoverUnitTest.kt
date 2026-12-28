@@ -124,4 +124,35 @@ class TouchTakeoverUnitTest {
             ),
         )
     }
+
+    @Test
+    fun resolveDockTakeoverRectRespectsEdgeGroupMapping() {
+        val bottomDock = com.slideindex.app.overlay.dock.DockTakeoverHitBox(
+            left = 200,
+            top = 2280,
+            right = 880,
+            bottom = 2340,
+            edge = com.slideindex.app.settings.DockEdge.BOTTOM,
+        )
+        // Only SIDES enabled -> bottom Dock should not be included
+        assertEquals(
+            null,
+            TouchTakeoverRectBuilder.resolveDockTakeoverRect(
+                dockHitBox = bottomDock,
+                groups = ModuleHookBridgeContract.GROUP_SIDES,
+                screenW = 1080,
+                screenH = 2340,
+            ),
+        )
+        // BOTTOM enabled -> bottom Dock included with TARGET_DOCK
+        val resolved = TouchTakeoverRectBuilder.resolveDockTakeoverRect(
+            dockHitBox = bottomDock,
+            groups = ModuleHookBridgeContract.GROUP_BOTTOM,
+            screenW = 1080,
+            screenH = 2340,
+        )
+        assertEquals(ModuleHookBridgeContract.TARGET_DOCK, resolved?.sideId)
+        assertEquals(200f, resolved?.left)
+        assertEquals(2280f, resolved?.top)
+    }
 }

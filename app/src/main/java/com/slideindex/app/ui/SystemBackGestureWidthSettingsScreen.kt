@@ -55,11 +55,13 @@ fun SystemBackGestureWidthSettingsScreen(
     nativeTakeoverTop: Boolean = false,
     nativeTakeoverSides: Boolean = false,
     nativeTakeoverBottom: Boolean = false,
+    nativeTakeoverDock: Boolean = false,
     nativeTakeoverStatus: NativeTouchTakeoverStatus = NativeTouchTakeoverStatus(),
     onNativeTakeoverEnabledChange: (Boolean) -> Unit = {},
     onNativeTakeoverTopChange: (Boolean) -> Unit = {},
     onNativeTakeoverSidesChange: (Boolean) -> Unit = {},
     onNativeTakeoverBottomChange: (Boolean) -> Unit = {},
+    onNativeTakeoverDockChange: (Boolean) -> Unit = {},
     onRefreshNativeTakeoverStatus: () -> Unit = {},
     onEmergencyReleaseNativeTakeover: () -> Unit = {},
     writeSecureSettingsGranted: Boolean,
@@ -317,6 +319,17 @@ fun SystemBackGestureWidthSettingsScreen(
                             checked = nativeTakeoverBottom,
                             enabled = nativeTakeoverEnabled && !nativeBlockedByLsposed,
                             onCheckedChange = onNativeTakeoverBottomChange,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("native-dock") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.native_touch_takeover_dock_title),
+                            subtitle = stringResource(R.string.native_touch_takeover_dock_desc),
+                            checked = nativeTakeoverDock,
+                            enabled = nativeTakeoverEnabled && !nativeBlockedByLsposed,
+                            onCheckedChange = onNativeTakeoverDockChange,
                         )
                     },
                 )

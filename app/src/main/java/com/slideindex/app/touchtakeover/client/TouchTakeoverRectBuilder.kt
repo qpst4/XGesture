@@ -1,7 +1,9 @@
 package com.slideindex.app.touchtakeover.client
 
 import android.content.Context
+import com.slideindex.app.overlay.dock.DockTakeoverHitBox
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.touchtakeover.service.TouchTakeoverNative
 import com.slideindex.app.xposed.bridge.ModuleHookBridgeContract
 import com.slideindex.app.xposed.bridge.ModuleHookConfigWriter
@@ -11,8 +13,10 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * 把 XGesture 四边触钮（首期只覆盖左/右/上/下触钮）的屏幕像素热区，
+ * 把 XGesture 四边触钮、悬浮球/悬浮线、边角轮盘与 Dock 的屏幕像素热区，
  * 换算为原生层所需的「旋转后面板坐标」6-int gate 数组。
+ *
+ * 优先级（排在前的先命中）：Dock → 悬浮球/悬浮线 & 边角轮盘 → 四边触钮。
  */
 internal object TouchTakeoverRectBuilder {
 
@@ -40,6 +44,7 @@ internal object TouchTakeoverRectBuilder {
         screenW: Int,
         screenH: Int,
         rotation: Int,
+        dockHitBox: DockTakeoverHitBox? = null,
     ): GatePayload? {
         val rangeX = (panelMaxX - panelMinX).coerceAtLeast(1)
         val rangeY = (panelMaxY - panelMinY).coerceAtLeast(1)
@@ -52,19 +57,18 @@ internal object TouchTakeoverRectBuilder {
 
         val snapshot = ModuleHookConfigWriter.buildSnapshot(context, settings).copy(
             takeoverGroups = groups,
-            // 首期只覆盖四边触钮，不包含边角轮盘与悬浮球扩展矩形
-            extraRects = emptyList(),
         )
-        val rects = if (groups == 0) {
+        val baseRects = if (groups == 0) {
             emptyList()
         } else {
-            TakeoverGeometry.rectsForGroups(snapshot, screenW, screenH).filter { rect ->
-                rect.sideId == ModuleHookBridgeContract.SIDE_LEFT ||
-                    rect.sideId == ModuleHookBridgeContract.SIDE_RIGHT ||
-                    rect.sideId == ModuleHookBridgeContract.SIDE_TOP ||
-                    rect.sideId == ModuleHookBridgeContract.SIDE_BOTTOM
-            }
+            TakeoverGeometry.rectsForGroups(snapshot, screenW, screenH)
         }
+        val dockRect = if (settings.nativeTouchTakeoverDock) {
+            resolveDockTakeoverRect(dockHitBox, groups, screenW, screenH)
+        } else {
+            null
+        }
+        val rects = if (dockRect != null) listOf(dockRect) + baseRects else baseRects
 
         val dm = context.resources.displayMetrics
         val rotW = if ((rotation and 1) == 1) rangeY else rangeX
@@ -95,6 +99,32 @@ internal object TouchTakeoverRectBuilder {
             rotation = rotation and 3,
             edgeX = edgeX,
             edgeY = edgeY,
+        )
+    }
+
+    internal fun resolveDockTakeoverRect(
+        dockHitBox: DockTakeoverHitBox?,
+        groups: Int,
+        screenW: Int,
+        screenH: Int,
+    ): TakeoverRect? {
+        val box = dockHitBox ?: return null
+        val requiredGroup = when (box.edge) {
+            DockEdge.LEFT, DockEdge.RIGHT -> ModuleHookBridgeContract.GROUP_SIDES
+            DockEdge.BOTTOM -> ModuleHookBridgeContract.GROUP_BOTTOM
+        }
+        if ((groups and requiredGroup) == 0) return null
+        val left = box.left.coerceIn(0, screenW).toFloat()
+        val top = box.top.coerceIn(0, screenH).toFloat()
+        val right = box.right.coerceIn(0, screenW).toFloat()
+        val bottom = box.bottom.coerceIn(0, screenH).toFloat()
+        if (right <= left || bottom <= top) return null
+        return TakeoverRect(
+            sideId = ModuleHookBridgeContract.TARGET_DOCK,
+            left = left,
+            top = top,
+            right = right,
+            bottom = bottom,
         )
     }
 

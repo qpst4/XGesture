@@ -624,6 +624,8 @@
     <string name="native_touch_takeover_enable_title">Activar control nativo de entrada</string>
     <string name="native_touch_takeover_enable_desc">Usa Shizuku o Root para interceptar los bordes seleccionados y bloquear gestos del sistema</string>
     <string name="native_touch_takeover_sides_title">Laterales</string>
+    <string name="native_touch_takeover_dock_title">Controlar barra Dock</string>
+    <string name="native_touch_takeover_dock_desc">Cubre los gestos del sistema en el borde del Dock (requiere activar Laterales o Inferior arriba)</string>
     <string name="native_touch_takeover_status_title">Estado del control nativo</string>
     <string name="native_touch_takeover_pill_off">Desactivado</string>
     <string name="native_touch_takeover_pill_no_group">Sin bordes</string>

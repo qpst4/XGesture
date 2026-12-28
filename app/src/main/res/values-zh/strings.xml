@@ -1034,6 +1034,8 @@
     <string name="native_touch_takeover_enable_title">启用原生输入层接管</string>
     <string name="native_touch_takeover_enable_desc">使用 Shizuku 或 Root 接管所选边缘触钮，屏蔽对应系统手势</string>
     <string name="native_touch_takeover_sides_title">两侧</string>
+    <string name="native_touch_takeover_dock_title">接管 Dock 栏</string>
+    <string name="native_touch_takeover_dock_desc">覆盖 Dock 停靠边缘的系统手势（需勾选上方对应两侧或底部）</string>
     <string name="native_touch_takeover_status_title">原生接管状态</string>
     <string name="native_touch_takeover_pill_off">未启用</string>
     <string name="native_touch_takeover_pill_no_group">未选边缘</string>

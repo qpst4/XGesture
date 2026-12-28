@@ -139,6 +139,7 @@ object ModuleHookBridgeContract {
   const val TARGET_FLOAT_LINE = 17
   const val TARGET_CORNER_LEFT = 18
   const val TARGET_CORNER_RIGHT = 19
+  const val TARGET_DOCK = 20
 
   /** 边角轮盘两条触发带的编号，用于区分同一角落的竖条与横条。 */
   const val CORNER_STRIP_VERTICAL = 0

@@ -5027,6 +5027,8 @@
     <string name="native_touch_takeover_enable_title">تفعيل الاستحواذ الأصلي لطبقة الإدخال</string>
     <string name="native_touch_takeover_enable_desc">استخدام Shizuku أو Root للاستحواذ على أزرار الحافة المحددة وحجب إيماءات النظام</string>
     <string name="native_touch_takeover_sides_title">الجانبان</string>
+    <string name="native_touch_takeover_dock_title">الاستحواذ على شريط Dock</string>
+    <string name="native_touch_takeover_dock_desc">تغطية إيماءات النظام على حافة Dock (يتطلب تفعيل الجانبين أو الأسفل أعلاه)</string>
     <string name="native_touch_takeover_status_title">حالة الاستحواذ الأصلي</string>
     <string name="native_touch_takeover_pill_off">متوقف</string>
     <string name="native_touch_takeover_pill_no_group">بلا حافة</string>

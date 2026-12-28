@@ -243,6 +243,9 @@ class EdgeOverlayHost(
             readAutoBrightnessEnabled = { com.slideindex.app.util.BrightnessControlHelper.readAutoBrightnessEnabled(context) },
             toggleAutoBrightness = { com.slideindex.app.util.BrightnessControlHelper.toggleAutoBrightness(context) },
             notEnabledToastText = { context.getString(com.slideindex.app.R.string.dock_not_enabled) },
+            onTakeoverHitBoxChanged = {
+                com.slideindex.app.service.SlideIndexAccessibilityService.notifyDockTakeoverHitBoxChanged()
+            },
         ).also { it.start() }
         dragDropFlowController = DragDropFlowController(context, scope, deps.settingsRepository).also { it.start() }
         val service = context as? android.accessibilityservice.AccessibilityService
@@ -656,6 +659,19 @@ class EdgeOverlayHost(
 
     fun toggleDock() {
         dockController?.handleGlobalToggleDock()
+    }
+
+    fun currentDockTakeoverHitBox(): com.slideindex.app.overlay.dock.DockTakeoverHitBox? =
+        dockController?.currentTakeoverHitBox()
+
+    fun canAcceptForwardedDockTouchAt(x: Float, y: Float): Boolean =
+        dockController?.canAcceptForwardedTouchAt(x, y) == true
+
+    fun handleForwardedDockTouch(event: android.view.MotionEvent): Boolean =
+        dockController?.handleForwardedTouch(event) == true
+
+    fun cancelForwardedDockTouch() {
+        dockController?.cancelForwardedTouch()
     }
 
     fun recreateDockForLocaleChange() {

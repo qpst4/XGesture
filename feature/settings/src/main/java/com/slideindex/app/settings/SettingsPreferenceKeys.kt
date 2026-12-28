@@ -47,6 +47,7 @@ internal object SettingsPreferenceKeys {
     val NATIVE_TOUCH_TAKEOVER_TOP = booleanPreferencesKey("native_touch_takeover_top")
     val NATIVE_TOUCH_TAKEOVER_SIDES = booleanPreferencesKey("native_touch_takeover_sides")
     val NATIVE_TOUCH_TAKEOVER_BOTTOM = booleanPreferencesKey("native_touch_takeover_bottom")
+    val NATIVE_TOUCH_TAKEOVER_DOCK = booleanPreferencesKey("native_touch_takeover_dock")
     val LIMIT_MAX_INTERCEPT_LENGTH = booleanPreferencesKey("limit_max_intercept_length")
     val LEFT_DEFAULT_TRIGGER_MODE = intPreferencesKey("left_default_trigger_mode")
     val RIGHT_DEFAULT_TRIGGER_MODE = intPreferencesKey("right_default_trigger_mode")

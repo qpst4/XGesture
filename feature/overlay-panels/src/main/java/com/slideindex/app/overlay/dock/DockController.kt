@@ -39,10 +39,12 @@ class DockController(
     private val readAutoBrightnessEnabled: () -> Boolean = { false },
     private val toggleAutoBrightness: () -> Boolean? = { null },
     private val notEnabledToastText: () -> String,
+    private val onTakeoverHitBoxChanged: () -> Unit = {},
 ) {
     private val manager = DockOverlayManager(
         hostContext = hostContext,
         scope = scope,
+        onTakeoverHitBoxChanged = onTakeoverHitBoxChanged,
         callbacks = object : DockHostCallbacks {
             override fun executeAction(action: GestureAction, rawX: Float, rawY: Float) {
                 onExecuteAction(action, rawX, rawY)
@@ -225,6 +227,14 @@ class DockController(
             evaluateVisibility()
         }
     }
+
+    fun currentTakeoverHitBox(): DockTakeoverHitBox? = manager.currentTakeoverHitBox()
+
+    fun canAcceptForwardedTouchAt(x: Float, y: Float): Boolean = manager.canAcceptForwardedTouchAt(x, y)
+
+    fun handleForwardedTouch(event: android.view.MotionEvent): Boolean = manager.handleForwardedTouch(event)
+
+    fun cancelForwardedTouch() = manager.cancelForwardedTouch()
 
     private fun evaluateVisibility() {
         if (!started) return

@@ -139,6 +139,13 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                 syncState(settings)
             }
         }
+        applicationScope.launch(Dispatchers.IO) {
+            SlideIndexAccessibilityService.dockTakeoverRevision.collect {
+                if (activeService != null && panelBounds != null) {
+                    pushGateConfiguration()
+                }
+            }
+        }
     }
 
     fun refreshStatus() {
@@ -458,9 +465,9 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
         when (action) {
             MotionEvent.ACTION_DOWN -> {
                 endForwardedSessionIfActive(TakeoverSessionPolicy.REASON_STALE_STREAM)
-                val canAccept = SlideIndexAccessibilityService.canHandleForwardedSide(sideId)
+                val canAccept = SlideIndexAccessibilityService.canHandleForwardedTargetAt(sideId, x, y)
                 if (!canAccept) {
-                    // 宿主未就绪或该边不可用：立刻释放门控，让原生层把事件回放到 uinput
+                    // 宿主未就绪或该目标不可用：立刻释放门控，让原生层把事件回放到 uinput
                     runCatching { service.releaseNativeTouchGate(sess, gen, 1) }
                     return
                 }
@@ -555,6 +562,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
             screenW = screenW,
             screenH = screenH,
             rotation = rotation,
+            dockHitBox = SlideIndexAccessibilityService.currentDockTakeoverHitBox(),
         ) ?: return
 
         val gen = configGenCounter.incrementAndGet()

@@ -615,6 +615,8 @@
     <string name="native_touch_takeover_enable_title">Включить нативный перехват ввода</string>
     <string name="native_touch_takeover_enable_desc">Использовать Shizuku или Root для перехвата выбранных краевых триггеров и блокировки системных жестов</string>
     <string name="native_touch_takeover_sides_title">Боковые края</string>
+    <string name="native_touch_takeover_dock_title">Перехватывать панель Dock</string>
+    <string name="native_touch_takeover_dock_desc">Перекрывать системные жесты на краю Dock (требуется включить Боковые края или Низ выше)</string>
     <string name="native_touch_takeover_status_title">Статус нативного перехвата</string>
     <string name="native_touch_takeover_pill_off">Выкл</string>
     <string name="native_touch_takeover_pill_no_group">Нет краёв</string>

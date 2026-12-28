@@ -253,6 +253,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setNativeTouchTakeoverSides(enabled: Boolean) = edge.setNativeTouchTakeoverSides(enabled)
 
     suspend fun setNativeTouchTakeoverBottom(enabled: Boolean) = edge.setNativeTouchTakeoverBottom(enabled)
+
+    suspend fun setNativeTouchTakeoverDock(enabled: Boolean) = edge.setNativeTouchTakeoverDock(enabled)
     suspend fun setLimitMaxInterceptLength(enabled: Boolean) = edge.setLimitMaxInterceptLength(enabled)
     suspend fun setDefaultTriggerMode(
         side: PanelSide,
