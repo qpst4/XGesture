@@ -2282,6 +2282,11 @@
     <string name="native_engine_packs_title">محركات وقت التشغيل</string>
     <string name="native_engine_packs_subtitle">إدارة التعرّف على النصوص والترجمة والكلام</string>
     <string name="native_engine_packs_section">المحركات والنماذج</string>
+    <string name="native_engine_section_engines">محركات التشغيل</string>
+    <string name="native_engine_section_stt_models">نماذج الكلام بلا إنترنت</string>
+    <string name="native_engine_section_handwriting_model">نموذج الكتابة اليدوية</string>
+    <string name="native_engine_delete_confirm_title">حذف \"%1$s\"؟</string>
+    <string name="native_engine_delete_confirm_message">ستحتاج إلى إعادة تنزيله لاحقًا إذا استخدمت هذه الميزة مجددًا.</string>
     <string name="native_engine_packs_hint">يحتاج التعرّف على الكلام بلا إنترنت إلى المحرك والنموذج معًا. يتم تنزيل الملفات المشتركة مع OCR مرة واحدة. يظهر حجم التنزيل المتبقي فقط.</string>
     <string name="native_engine_pack_ocr">محرك OCR</string>
     <string name="native_engine_pack_translate">محرك الترجمة بدون إنترنت</string>
@@ -7411,8 +7416,8 @@ RAM</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">محرك التعرّف على الكلام بلا إنترنت</string>
-    <string name="native_engine_pack_stt_model">نموذج التعرّف على الكلام بلا إنترنت</string>
-    <string name="native_engine_pack_stt_model_sensevoice">نموذج الكلام بلا إنترنت (متعدد اللغات)</string>
+    <string name="native_engine_pack_stt_model">صينية خفيفة (Zipformer)</string>
+    <string name="native_engine_pack_stt_model_sensevoice">متعدد اللغات · ترقيم (SenseVoice)</string>
     <string name="native_engine_pack_stt_active">قيد الاستخدام</string>
     <string name="native_engine_pack_stt_inactive">مثبّت · اضغط للاستخدام</string>
     <string name="native_engine_pack_use">استخدام</string>

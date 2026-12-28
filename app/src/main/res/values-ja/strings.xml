@@ -2306,6 +2306,11 @@
     <string name="native_engine_packs_title">ランタイムエンジン</string>
     <string name="native_engine_packs_subtitle">OCR、翻訳、音声認識を管理</string>
     <string name="native_engine_packs_section">エンジンとモデル</string>
+    <string name="native_engine_section_engines">実行エンジン</string>
+    <string name="native_engine_section_stt_models">オフライン音声モデル</string>
+    <string name="native_engine_section_handwriting_model">手書き認識モデル</string>
+    <string name="native_engine_delete_confirm_title">「%1$s」を削除しますか？</string>
+    <string name="native_engine_delete_confirm_message">削除後に該当機能を使用する場合は、再度ダウンロードが必要です。</string>
     <string name="native_engine_packs_hint">オフライン音声認識にはエンジンとモデルが必要です。OCR との共有ファイルは一度だけダウンロードされます。表示は今回必要な容量です。</string>
     <string name="native_engine_pack_ocr">OCR エンジン</string>
     <string name="native_engine_pack_translate">オフライン翻訳エンジン</string>
@@ -7406,8 +7411,8 @@
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">オフライン音声認識エンジン</string>
-    <string name="native_engine_pack_stt_model">オフライン音声認識モデル</string>
-    <string name="native_engine_pack_stt_model_sensevoice">オフライン音声モデル（多言語）</string>
+    <string name="native_engine_pack_stt_model">軽量中国語（Zipformer）</string>
+    <string name="native_engine_pack_stt_model_sensevoice">多言語・句読点（SenseVoice）</string>
     <string name="native_engine_pack_stt_active">使用中</string>
     <string name="native_engine_pack_stt_inactive">インストール済み · タップして使用</string>
     <string name="native_engine_pack_use">使用</string>

@@ -2681,6 +2681,11 @@
     <string name="native_engine_packs_title">运行时引擎</string>
     <string name="native_engine_packs_subtitle">管理 OCR、翻译和语音识别资源</string>
     <string name="native_engine_packs_section">引擎与模型</string>
+    <string name="native_engine_section_engines">运行引擎</string>
+    <string name="native_engine_section_stt_models">离线语音模型</string>
+    <string name="native_engine_section_handwriting_model">手写识别模型</string>
+    <string name="native_engine_delete_confirm_title">删除「%1$s」？</string>
+    <string name="native_engine_delete_confirm_message">删除后若再次使用对应功能，需要重新下载。</string>
     <string name="native_engine_packs_hint">离线语音识别需要引擎和模型。OCR 与语音共用的文件只下载一次，下面显示本次需下载的大小。</string>
     <string name="native_engine_pack_ocr">OCR 引擎</string>
     <string name="native_engine_pack_translate">离线翻译引擎</string>
@@ -7453,8 +7458,8 @@ RAM</string>
     <string name="todo_voice_action_finish">结束录音</string>
     <string name="todo_voice_action_failed">语音转待办失败</string>
     <string name="native_engine_pack_stt">离线语音识别引擎</string>
-    <string name="native_engine_pack_stt_model">离线语音识别模型（轻量中文）</string>
-    <string name="native_engine_pack_stt_model_sensevoice">离线语音识别模型（多语种·标点）</string>
+    <string name="native_engine_pack_stt_model">轻量中文（Zipformer）</string>
+    <string name="native_engine_pack_stt_model_sensevoice">多语种 · 标点（SenseVoice）</string>
     <string name="native_engine_pack_stt_active">当前使用中</string>
     <string name="native_engine_pack_stt_inactive">已安装 · 点击设为默认</string>
     <string name="native_engine_pack_use">使用</string>

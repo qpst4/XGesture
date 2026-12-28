@@ -421,9 +421,7 @@ fun RingLauncherSettingsScreen(
                                 title = stringResource(R.string.native_engine_handwriting_model_title),
                                 state = handwritingModelState,
                                 onDownload = {
-                                    scope.launch {
-                                        RingHandwritingRecognizer.ensureReady(context, force = true)
-                                    }
+                                    RingHandwritingRecognizer.launchDownload(context)
                                 },
                             )
                         },

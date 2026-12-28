@@ -1343,6 +1343,11 @@
     <string name="native_engine_packs_title">Motores de ejecución</string>
     <string name="native_engine_packs_subtitle">Gestiona OCR, traducción y reconocimiento de voz</string>
     <string name="native_engine_packs_section">Motores y modelos</string>
+    <string name="native_engine_section_engines">Motores de ejecución</string>
+    <string name="native_engine_section_stt_models">Modelos de voz sin conexión</string>
+    <string name="native_engine_section_handwriting_model">Modelo de escritura a mano</string>
+    <string name="native_engine_delete_confirm_title">¿Eliminar \"%1$s\"?</string>
+    <string name="native_engine_delete_confirm_message">Tendrás que descargarlo de nuevo si vuelves a usar esta función.</string>
     <string name="native_engine_packs_hint">El reconocimiento de voz sin conexión requiere el motor y el modelo. Los archivos compartidos con OCR se descargan una sola vez. Se indica el tamaño pendiente.</string>
     <string name="native_engine_pack_ocr">Motor OCR</string>
     <string name="native_engine_pack_translate">Motor de traducción Offline</string>
@@ -7418,8 +7423,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="todo_voice_action_finish">Finish recording</string>
     <string name="todo_voice_action_failed">Voice-to-to-do failed</string>
     <string name="native_engine_pack_stt">Motor de voz sin conexión</string>
-    <string name="native_engine_pack_stt_model">Modelo de voz sin conexión</string>
-    <string name="native_engine_pack_stt_model_sensevoice">Modelo de voz sin conexión (Multilingüe)</string>
+    <string name="native_engine_pack_stt_model">Chino ligero (Zipformer)</string>
+    <string name="native_engine_pack_stt_model_sensevoice">Multilingüe · Puntuación (SenseVoice)</string>
     <string name="native_engine_pack_stt_active">En uso</string>
     <string name="native_engine_pack_stt_inactive">Instalado · Pulsa para usar</string>
     <string name="native_engine_pack_use">Usar</string>

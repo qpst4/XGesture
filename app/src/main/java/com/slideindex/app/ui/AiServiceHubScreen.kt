@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.slideindex.app.R
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.MiuixTopBarContentDefaults
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -27,7 +28,11 @@ fun AiServiceHubScreen(
     onOpenOcrRules: () -> Unit,
 ) {
     val title = stringResource(R.string.ai_service_section_title)
-    SettingsScreenScaffold(title = title, onBack = onBack) {
+    SettingsScreenScaffold(
+        title = title,
+        onBack = onBack,
+        contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
+    ) {
         groupedCardItems(
             keyPrefix = "ai_service_hub",
             items = buildList {

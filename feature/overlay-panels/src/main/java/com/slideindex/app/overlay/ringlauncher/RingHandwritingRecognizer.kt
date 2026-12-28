@@ -14,11 +14,15 @@ import com.google.mlkit.vision.digitalink.recognition.Ink
 import com.slideindex.app.diagnostic.EdgeDiag
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,6 +68,8 @@ object RingHandwritingRecognizer {
     private const val RETRY_AFTER_MS = 60_000L
 
     private val initMutex = Mutex()
+    /** 供设置页触发下载/删除使用，脱离单个页面的生命周期，避免退页取消协程误判下载失败。 */
+    private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _modelState = MutableStateFlow(HandwritingModelState())
 
@@ -142,6 +148,17 @@ object RingHandwritingRecognizer {
         return ok
     }
 
+    /** 在进程级作用域触发模型下载，退出设置页不会中断状态更新。 */
+    fun launchDownload(context: Context) {
+        val appContext = context.applicationContext
+        processScope.launch { ensureReady(appContext, force = true) }
+    }
+
+    /** 在进程级作用域触发模型删除，退出设置页不会中断删除。 */
+    fun launchDelete() {
+        processScope.launch { deleteModel() }
+    }
+
     /**
      * 确保识别器可用：创建客户端 → 检查模型 → 必要时下载。
      *
@@ -155,9 +172,10 @@ object RingHandwritingRecognizer {
             recognizer?.let { return@withLock true }
             withContext(Dispatchers.Default) {
                 runCatching { initInternal(context) }
-                    .getOrElse {
-                        Log.w(TAG, "ensureReady failed", it)
-                        EdgeDiag.log(DIAG_TAG, "ensureReady failed: ${it.javaClass.simpleName}: ${it.message}")
+                    .getOrElse { error ->
+                        if (error is CancellationException) throw error
+                        Log.w(TAG, "ensureReady failed", error)
+                        EdgeDiag.log(DIAG_TAG, "ensureReady failed: ${error.javaClass.simpleName}: ${error.message}")
                         lastFailureAt = System.currentTimeMillis()
                         _modelState.update {
                             it.copy(downloading = false, failure = HandwritingModelFailure.DOWNLOAD)
@@ -194,7 +212,15 @@ object RingHandwritingRecognizer {
                 runCatching {
                     manager.download(inkModel, DownloadConditions.Builder().build()).awaitTaskDone()
                     true
-                }.getOrDefault(false)
+                }.getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    Log.w(TAG, "handwriting model download failed", error)
+                    EdgeDiag.log(
+                        DIAG_TAG,
+                        "handwriting model download failed: ${error.javaClass.simpleName}: ${error.message}",
+                    )
+                    false
+                }
             } ?: false
             if (!downloadedOk) {
                 Log.w(TAG, "handwriting model download failed or timed out")

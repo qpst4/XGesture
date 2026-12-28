@@ -37,11 +37,13 @@ import com.slideindex.app.ocr.vlm.VlmOcrConfigManager
 import com.slideindex.app.ocr.vlm.VlmProvider
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.CardItem
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixFormDialog
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixListSettingsCard
-import com.slideindex.app.ui.miuix.MiuixProgressCard
 import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.miuix.miuixGroupedRowInsets
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import com.slideindex.app.ui.settings.components.LazySettingsItem
@@ -50,16 +52,19 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import com.slideindex.app.ui.settings.components.settingsLazyHint
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 import kotlin.math.roundToInt
+
+private data class PendingOcrModelDelete(
+    val modelId: String,
+    val title: String,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -117,6 +122,8 @@ fun OcrModelSettingsScreen(
     var editingPrompt by remember(showPromptDialog) {
         mutableStateOf(vlmConfigManager?.commonPrompt ?: defaultSystemPrompt)
     }
+    var pendingDelete by remember { mutableStateOf<PendingOcrModelDelete?>(null) }
+    var lastPendingDelete by remember { mutableStateOf<PendingOcrModelDelete?>(null) }
 
     val tabs = listOf(
         stringResource(R.string.ocr_tab_local),
@@ -170,34 +177,38 @@ fun OcrModelSettingsScreen(
                 ),
             )
 
-            downloadState?.let { state ->
-                if (state.phase != OcrModelDownloadPhase.READY && state.modelId != "vlm-formula-qwen") {
-                    LazySettingsItem(key = "ocr-download-progress") {
-                        OcrModelDownloadProgressCard(state = state)
-                    }
-                }
-            }
-
             settingsLazySmallTitle(
                 key = "ocr-local-models-section",
                 title = localSectionTitle,
             )
 
+            val anyDownloading = downloadState != null &&
+                downloadState.modelId != "vlm-formula-qwen" &&
+                downloadState.phase != OcrModelDownloadPhase.READY &&
+                downloadState.phase != OcrModelDownloadPhase.FAILED &&
+                downloadState.phase != OcrModelDownloadPhase.CANCELLED
+
             groupedCardItems(
                 keyPrefix = "ocr-local-models",
-                items = localModels.map { model ->
+                items = localModels.mapIndexed { index, model ->
                     CardItem("local-model-${model.id}") {
+                        val modelTitle = ocrModelDisplayName(model.id)
                         OcrModelRow(
                             model = model,
+                            title = modelTitle,
+                            index = index,
+                            count = localModels.size,
                             installed = model.id in installedModelIds,
                             selected = settings.floatBallOcrModelId == model.id,
-                            downloading = downloadState?.modelId == model.id &&
-                                downloadState.phase != OcrModelDownloadPhase.READY &&
-                                downloadState.phase != OcrModelDownloadPhase.FAILED &&
-                                downloadState.phase != OcrModelDownloadPhase.CANCELLED,
+                            downloadState = downloadState?.takeIf { it.modelId == model.id },
+                            anyDownloading = anyDownloading,
                             onSelect = { onSelectModel(model.id) },
                             onDownload = { onDownloadModel(model.id) },
-                            onDelete = { onDeleteModel(model.id) },
+                            onRequestDelete = {
+                                val target = PendingOcrModelDelete(modelId = model.id, title = modelTitle)
+                                pendingDelete = target
+                                lastPendingDelete = target
+                            },
                         )
                     }
                 },
@@ -318,29 +329,31 @@ fun OcrModelSettingsScreen(
             )
         }
     }
-}
 
-@Composable
-private fun OcrModelDownloadProgressCard(state: OcrModelDownloadState) {
-    MiuixProgressCard {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val fraction = state.progress
-            if (fraction != null) {
-                LinearProgressIndicator(
-                    progress = fraction.coerceIn(0f, 1f),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                CircularProgressIndicator(modifier = Modifier.padding(4.dp))
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = ocrDownloadProgressLabel(state),
-                style = MiuixTheme.textStyles.body1,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    val deleteTarget = pendingDelete ?: lastPendingDelete
+    if (deleteTarget != null) {
+        MiuixAdaptiveDialog(
+            show = pendingDelete != null,
+            title = stringResource(R.string.native_engine_delete_confirm_title, deleteTarget.title),
+            summary = stringResource(R.string.native_engine_delete_confirm_message),
+            onDismissRequest = { pendingDelete = null },
+            onDismissFinished = { lastPendingDelete = null },
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(R.string.cancel),
+                    onClick = { pendingDelete = null },
+                ),
+                MiuixDialogAction(
+                    text = stringResource(R.string.ocr_model_delete),
+                    destructive = true,
+                    onClick = {
+                        onDeleteModel(deleteTarget.modelId)
+                        pendingDelete = null
+                    },
+                ),
+            ),
+            content = {},
+        )
     }
 }
 
@@ -409,22 +422,15 @@ private fun OcrEngineStatusRow(
                 color = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
         }
-        Button(
-            onClick = onOpenEngineManagement,
-            colors = if (ocrEngineInstalled) {
-                ButtonDefaults.buttonColors()
+        EngineActionPillButton(
+            label = if (ocrEngineInstalled) {
+                stringResource(R.string.ocr_engine_manage)
             } else {
-                ButtonDefaults.buttonColorsPrimary()
+                stringResource(R.string.ocr_engine_install)
             },
-        ) {
-            Text(
-                if (ocrEngineInstalled) {
-                    stringResource(R.string.ocr_engine_manage)
-                } else {
-                    stringResource(R.string.ocr_engine_install)
-                },
-            )
-        }
+            primary = !ocrEngineInstalled,
+            onClick = onOpenEngineManagement,
+        )
     }
 }
 
@@ -453,86 +459,100 @@ private fun OcrCommonPromptRow(
                 color = MiuixTheme.colorScheme.onSurfaceSecondary,
             )
         }
-        Button(onClick = onEdit) {
-            Text(stringResource(R.string.ocr_edit))
-        }
+        EngineActionPillButton(
+            label = stringResource(R.string.ocr_edit),
+            primary = false,
+            onClick = onEdit,
+        )
     }
 }
 
 @Composable
 private fun OcrModelRow(
     model: OcrModelEntry,
+    title: String,
+    index: Int,
+    count: Int,
     installed: Boolean,
     selected: Boolean,
-    downloading: Boolean,
+    downloadState: OcrModelDownloadState?,
+    anyDownloading: Boolean,
     onSelect: () -> Unit,
     onDownload: () -> Unit,
-    onDelete: () -> Unit,
+    onRequestDelete: () -> Unit,
 ) {
-    val rowClickableModifier = if (installed) {
-        Modifier.clickable { onSelect() }
-    } else if (!downloading) {
-        Modifier.clickable { onDownload() }
-    } else {
-        Modifier
+    val rowDownloading = downloadState != null &&
+        downloadState.phase != OcrModelDownloadPhase.READY &&
+        downloadState.phase != OcrModelDownloadPhase.FAILED &&
+        downloadState.phase != OcrModelDownloadPhase.CANCELLED
+    val rowError = downloadState?.takeIf { it.phase == OcrModelDownloadPhase.FAILED }
+    val desc = ocrModelDisplayDescription(model.id)
+    val summary = when {
+        rowError != null -> ocrDownloadProgressLabel(rowError)
+        rowDownloading -> ocrDownloadProgressLabel(downloadState)
+        selected -> "✓ ${stringResource(R.string.ocr_model_status_selected)} · $desc"
+        installed -> "${stringResource(R.string.native_engine_pack_stt_inactive)} · $desc"
+        else -> desc
+    }
+    val summaryColor = when {
+        rowError != null -> BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.error)
+        selected && !rowDownloading -> BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.primary)
+        else -> BasicComponentDefaults.summaryColor()
+    }
+    val rowOnClick: (() -> Unit)? = when {
+        rowDownloading -> null
+        installed && !selected -> onSelect
+        !installed && !anyDownloading -> onDownload
+        else -> null
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(rowClickableModifier)
-            .miuixGroupedRowInsets(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            enabled = installed,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = ocrModelDisplayName(model.id),
-                style = MiuixTheme.textStyles.title4,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(
-                    R.string.ocr_model_meta,
-                    formatMegabytes(model.totalDownloadBytes),
-                    ocrModelDisplayDescription(model.id),
-                ),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = when {
-                    selected -> stringResource(R.string.ocr_model_status_selected)
-                    installed -> stringResource(R.string.ocr_model_status_installed)
-                    downloading -> stringResource(R.string.ocr_model_status_downloading)
-                    else -> stringResource(R.string.ocr_model_status_not_installed)
-                },
-                style = MiuixTheme.textStyles.body2,
-                color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceSecondary,
-            )
-        }
-        if (installed) {
-            Button(
-                onClick = onDelete,
-            ) {
-                Text(stringResource(R.string.ocr_model_delete))
+    BasicComponent(
+        modifier = Modifier.miuixGroupedCardItem(index, count, outerHorizontalPadding = 0.dp),
+        insideMargin = BasicComponentDefaults.InsideMargin,
+        title = title,
+        summary = summary,
+        summaryColor = summaryColor,
+        onClick = rowOnClick,
+        endActions = {
+            when {
+                rowDownloading -> {
+                    val pctText = downloadState.progress?.let { "${(it.coerceIn(0f, 1f) * 100f).roundToInt()}%" } ?: "…"
+                    EngineStatusPill(text = pctText, active = true)
+                }
+                installed -> {
+                    EngineDeleteIconButton(
+                        onClick = onRequestDelete,
+                        enabled = !anyDownloading,
+                    )
+                }
+                else -> {
+                    EngineDownloadPillButton(
+                        label = formatCompactMegabytes(model.totalDownloadBytes),
+                        enabled = !anyDownloading,
+                        onClick = onDownload,
+                    )
+                }
+            }
+        },
+        bottomAction = if (rowDownloading) {
+            {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val progress = downloadState.progress
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = progress.coerceIn(0f, 1f),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
             }
         } else {
-            Button(
-                onClick = onDownload,
-                enabled = !downloading,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(stringResource(R.string.ocr_model_download))
-            }
-        }
-    }
+            null
+        },
+    )
 }
 
 @Composable
@@ -560,11 +580,6 @@ private fun OcrCloudProviderRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RadioButton(
-            selected = isActive,
-            onClick = null,
-            enabled = isConfigured,
-        )
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -615,20 +630,15 @@ private fun OcrCloudProviderRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (isConfigured) {
-            Button(
-                onClick = onOpenSettings,
-            ) {
-                Text(stringResource(R.string.ocr_settings))
-            }
-        } else {
-            Button(
-                onClick = onOpenSettings,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(stringResource(R.string.ocr_configure))
-            }
-        }
+        EngineActionPillButton(
+            label = if (isConfigured) {
+                stringResource(R.string.ocr_settings)
+            } else {
+                stringResource(R.string.ocr_configure)
+            },
+            primary = !isConfigured,
+            onClick = onOpenSettings,
+        )
     }
 }
 

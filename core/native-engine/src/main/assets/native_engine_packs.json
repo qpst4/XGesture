@@ -23,7 +23,7 @@
     },
     {
       "id": "translate-engine",
-      "sizeBytes": 7216845,
+      "sizeBytes": 7217385,
       "url": "https://github.com/qpst4/XGesture/releases/download/v1.6.0/translate-engine-arm64-v1.zip",
       "mirrorUrls": [
         "https://gh-proxy.com/https://github.com/qpst4/XGesture/releases/download/v1.6.0/translate-engine-arm64-v1.zip"

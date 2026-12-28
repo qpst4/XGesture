@@ -1,51 +1,71 @@
 package com.slideindex.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
 import com.slideindex.app.nativeengine.NativeEnginePackDownloadPhase
 import com.slideindex.app.nativeengine.NativeEnginePackDownloadState
-import com.slideindex.app.ui.viewmodel.NativeEnginePackRowState
 import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.CardItem
-import com.slideindex.app.ui.miuix.MiuixProgressCard
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogAction
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import com.slideindex.app.ui.settings.components.LazySettingsItem
-import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import com.slideindex.app.ui.viewmodel.NativeEnginePackRowState
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private data class PendingEngineDelete(
+    val title: String,
+    val onConfirm: () -> Unit,
+)
 
 @Composable
 fun NativeEnginePackSettingsScreen(
@@ -59,18 +79,30 @@ fun NativeEnginePackSettingsScreen(
     onSelectSttModel: (String) -> Unit,
     onWifiOnlyChange: (Boolean) -> Unit,
 ) {
-    val packsSectionTitle = stringResource(R.string.native_engine_packs_section)
+    val enginesSectionTitle = stringResource(R.string.native_engine_section_engines)
+    val sttModelsSectionTitle = stringResource(R.string.native_engine_section_stt_models)
+    val handwritingSectionTitle = stringResource(R.string.native_engine_section_handwriting_model)
     val packsHint = stringResource(R.string.native_engine_packs_hint)
+    val handwritingTitle = stringResource(R.string.native_engine_handwriting_model_title)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val handwritingModelState by RingHandwritingRecognizer.modelState.collectAsStateWithLifecycle()
+    var pendingDelete by remember { mutableStateOf<PendingEngineDelete?>(null) }
+    var lastPendingDelete by remember { mutableStateOf<PendingEngineDelete?>(null) }
+
+    fun requestDelete(title: String, onConfirm: () -> Unit) {
+        val target = PendingEngineDelete(title = title, onConfirm = onConfirm)
+        pendingDelete = target
+        lastPendingDelete = target
+    }
+
     LifecycleResumeEffect(Unit) {
         onRefresh()
         scope.launch { RingHandwritingRecognizer.refreshModelState() }
         onPauseOrDispose { }
     }
 
-    val downloadHeaderCard = settingsCardItems(settings.ocrDownloadWifiOnly, downloadState) {
+    val downloadHeaderCard = settingsCardItems(settings.ocrDownloadWifiOnly) {
         SettingSwitchRow(
             title = stringResource(R.string.ocr_download_wifi_only),
             subtitle = stringResource(R.string.ocr_download_wifi_only_desc),
@@ -86,23 +118,15 @@ fun NativeEnginePackSettingsScreen(
         onBack = onBack,
     ) {
         LazySettingsItem(key = "native-engine-download-header") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                downloadHeaderCard.RenderRows()
-
-                downloadState?.let { state ->
-                    if (state.phase != NativeEnginePackDownloadPhase.READY) {
-                        NativeEnginePackDownloadProgressCard(state = state)
-                    }
-                }
-            }
+            downloadHeaderCard.RenderRows()
         }
 
-        settingsLazySmallTitle(key = "native-engine-packs-section", title = packsSectionTitle)
+        settingsLazySmallTitle(key = "native-engine-packs-section", title = enginesSectionTitle)
 
         settingsLazyTipCard(key = "native-engine-packs-tip", text = packsHint)
 
         val (models, engines) = packRows.partition { it.isSttModel }
-        val downloading = downloadState != null &&
+        val anyDownloading = downloadState != null &&
             downloadState.phase != NativeEnginePackDownloadPhase.READY &&
             downloadState.phase != NativeEnginePackDownloadPhase.FAILED &&
             downloadState.phase != NativeEnginePackDownloadPhase.CANCELLED
@@ -110,13 +134,18 @@ fun NativeEnginePackSettingsScreen(
         fun packItems(rows: List<NativeEnginePackRowState>, count: Int): List<CardItem> =
             rows.mapIndexed { index, row ->
                 CardItem("pack-${row.entry.id}") {
+                    val title = packTitle(row.entry.id)
                     NativeEnginePackRow(
                         row = row,
+                        title = title,
                         index = index,
                         count = count,
-                        downloading = downloading,
+                        downloadState = downloadState?.takeIf { it.packId == row.entry.id },
+                        anyDownloading = anyDownloading,
                         onDownload = { onDownloadPack(row.entry.id) },
-                        onDelete = { onDeletePack(row.entry.id) },
+                        onRequestDelete = {
+                            requestDelete(title = title) { onDeletePack(row.entry.id) }
+                        },
                         onSelectSttModel = { onSelectSttModel(row.entry.id) },
                     )
                 }
@@ -127,23 +156,58 @@ fun NativeEnginePackSettingsScreen(
             items = packItems(engines, engines.size),
         )
 
+        settingsLazySmallTitle(key = "native-engine-stt-models-section", title = sttModelsSectionTitle)
+
+        groupedCardItems(
+            keyPrefix = "native-engine-stt-models",
+            items = packItems(models, models.size),
+        )
+
+        settingsLazySmallTitle(key = "native-engine-handwriting-section", title = handwritingSectionTitle)
+
         val handwriting = CardItem("handwriting-model-row") {
             HandwritingModelRow(
-                title = stringResource(R.string.native_engine_handwriting_model_title),
+                title = handwritingTitle,
                 state = handwritingModelState,
                 onDownload = {
-                    scope.launch {
-                        RingHandwritingRecognizer.ensureReady(context, force = true)
-                    }
+                    RingHandwritingRecognizer.launchDownload(context)
                 },
                 onDelete = {
-                    scope.launch { RingHandwritingRecognizer.deleteModel() }
+                    requestDelete(title = handwritingTitle) {
+                        RingHandwritingRecognizer.launchDelete()
+                    }
                 },
             )
         }
         groupedCardItems(
             keyPrefix = "handwriting-model",
-            items = packItems(models, models.size + 1) + handwriting,
+            items = listOf(handwriting),
+        )
+    }
+
+    val dialogTarget = pendingDelete ?: lastPendingDelete
+    if (dialogTarget != null) {
+        MiuixAdaptiveDialog(
+            show = pendingDelete != null,
+            title = stringResource(R.string.native_engine_delete_confirm_title, dialogTarget.title),
+            summary = stringResource(R.string.native_engine_delete_confirm_message),
+            onDismissRequest = { pendingDelete = null },
+            onDismissFinished = { lastPendingDelete = null },
+            actions = listOf(
+                MiuixDialogAction(
+                    text = stringResource(R.string.cancel),
+                    onClick = { pendingDelete = null },
+                ),
+                MiuixDialogAction(
+                    text = stringResource(R.string.native_engine_pack_delete),
+                    destructive = true,
+                    onClick = {
+                        dialogTarget.onConfirm()
+                        pendingDelete = null
+                    },
+                ),
+            ),
+            content = {},
         )
     }
 }
@@ -151,14 +215,21 @@ fun NativeEnginePackSettingsScreen(
 @Composable
 private fun NativeEnginePackRow(
     row: NativeEnginePackRowState,
+    title: String,
     index: Int,
     count: Int,
-    downloading: Boolean,
+    downloadState: NativeEnginePackDownloadState?,
+    anyDownloading: Boolean,
     onDownload: () -> Unit,
-    onDelete: () -> Unit,
+    onRequestDelete: () -> Unit,
     onSelectSttModel: () -> Unit,
 ) {
     val pack = row.entry
+    val rowDownloading = downloadState != null &&
+        downloadState.phase != NativeEnginePackDownloadPhase.READY &&
+        downloadState.phase != NativeEnginePackDownloadPhase.FAILED &&
+        downloadState.phase != NativeEnginePackDownloadPhase.CANCELLED
+    val rowError = downloadState?.takeIf { it.phase == NativeEnginePackDownloadPhase.FAILED }?.errorMessage
     val version = nativeEnginePackVersionStatusText(
         installed = row.installed,
         installedRevision = row.installedRevision,
@@ -168,98 +239,190 @@ private fun NativeEnginePackRow(
         updateAvailable = row.updateAvailable,
     )
     val localInstall = !row.installed && row.downloadBytes == 0L
+    val isActiveStt = row.isSttModel && row.installed && row.isActiveSttModel
     val canSwitchSttModel = row.isSttModel && row.installed && !row.isActiveSttModel
+    val installedVersionShort = formatNativeEnginePackVersion(
+        revision = row.installedRevision ?: pack.packRevision,
+        displayVersion = row.installedDisplayVersion ?: pack.displayVersion,
+    )
     val summary = when {
-        row.installed && row.isSttModel && row.isActiveSttModel ->
-            stringResource(R.string.native_engine_pack_stt_active) + "\n" + version
-        canSwitchSttModel ->
-            stringResource(R.string.native_engine_pack_stt_inactive) + "\n" + version
-        row.installed -> version
+        rowError != null -> rowError
+        rowDownloading -> {
+            val pct = downloadState.progress?.let { "${(it * 100f).roundToInt()}%" }
+            if (pct != null) "$version · $pct" else version
+        }
+        isActiveStt -> "✓ ${stringResource(R.string.native_engine_pack_stt_active)} · $installedVersionShort"
+        canSwitchSttModel -> "${stringResource(R.string.native_engine_pack_stt_inactive)} · $installedVersionShort"
         localInstall -> stringResource(R.string.native_engine_pack_bundled)
-        else -> stringResource(R.string.native_engine_pack_required, formatMegabytes(row.downloadBytes)) + "\n" + version
+        else -> version
     }
+    val summaryColor = when {
+        rowError != null -> BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.error)
+        isActiveStt && !rowDownloading -> BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.primary)
+        else -> BasicComponentDefaults.summaryColor()
+    }
+
     BasicComponent(
         // 分组已提供页面的 12dp，行只负责内部边距。
         modifier = Modifier.miuixGroupedCardItem(index, count, outerHorizontalPadding = 0.dp),
         insideMargin = BasicComponentDefaults.InsideMargin,
-        title = packTitle(pack.id),
+        title = title,
         summary = summary,
-        onClick = if (canSwitchSttModel && !downloading) onSelectSttModel else null,
+        summaryColor = summaryColor,
+        onClick = if (canSwitchSttModel && !anyDownloading) onSelectSttModel else null,
         endActions = {
-            if (row.installed) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (canSwitchSttModel) {
-                        Button(
-                            onClick = onSelectSttModel,
-                            minWidth = 48.dp,
-                            insideMargin = PaddingValues(horizontal = 10.dp),
-                            enabled = !downloading,
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(stringResource(R.string.native_engine_pack_use))
-                        }
-                    }
-                    EngineDeleteButton(onClick = onDelete, enabled = !downloading)
+            when {
+                rowDownloading -> {
+                    val pctText = downloadState.progress?.let { "${(it * 100f).roundToInt()}%" } ?: "…"
+                    EngineStatusPill(text = pctText, active = true)
                 }
-            } else {
-                Button(
-                    onClick = onDownload,
-                    enabled = !downloading,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    Text(stringResource(if (localInstall) R.string.native_engine_pack_install else R.string.native_engine_pack_download))
+                row.installed -> {
+                    EngineDeleteIconButton(
+                        onClick = onRequestDelete,
+                        enabled = !anyDownloading,
+                    )
+                }
+                else -> {
+                    val label = if (localInstall) {
+                        stringResource(R.string.native_engine_pack_install)
+                    } else {
+                        formatCompactMegabytes(row.downloadBytes)
+                    }
+                    EngineDownloadPillButton(
+                        label = label,
+                        enabled = !anyDownloading,
+                        onClick = onDownload,
+                    )
                 }
             }
+        },
+        bottomAction = if (rowDownloading) {
+            {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val progress = downloadState.progress
+                    if (progress != null) {
+                        LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        } else {
+            null
         },
     )
 }
 
 @Composable
-internal fun EngineDeleteButton(onClick: () -> Unit, enabled: Boolean) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        minWidth = 48.dp,
-        insideMargin = PaddingValues(horizontal = 8.dp),
-        colors = ButtonDefaults.buttonColors(
-            color = Color.Transparent,
-            disabledColor = Color.Transparent,
-            contentColor = MiuixTheme.colorScheme.onSurfaceSecondary,
-        ),
+internal fun EngineDownloadPillButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val primary = MiuixTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(primary.copy(alpha = 0.12f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.native_engine_pack_delete))
+        MiuixSymbolIcon(
+            icon = MiuixIcons.Symbol.Download.at(330f),
+            contentDescription = null,
+            tint = primary,
+            modifier = Modifier.size(15.dp),
+        )
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = FontWeight.Medium,
+            color = primary,
+        )
     }
 }
 
 @Composable
-private fun NativeEnginePackDownloadProgressCard(state: NativeEnginePackDownloadState) {
-    MiuixProgressCard {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = packTitle(state.packId),
-                style = MiuixTheme.textStyles.title4,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val progress = state.progress
-            if (progress != null) {
-                LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
-                Text(
-                    text = "${(progress * 100f).roundToInt()}%",
-                    style = MiuixTheme.textStyles.subtitle,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            state.errorMessage?.let { message ->
-                Text(
-                    text = message,
-                    style = MiuixTheme.textStyles.subtitle,
-                    color = MiuixTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
+internal fun EngineDeleteIconButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        MiuixSymbolIcon(
+            icon = MiuixIcons.Symbol.Delete.at(330f),
+            contentDescription = stringResource(R.string.native_engine_pack_delete),
+            tint = MiuixTheme.colorScheme.error,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+internal fun EngineActionPillButton(
+    label: String,
+    primary: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val bg = if (primary) {
+        MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
+    } else {
+        MiuixTheme.colorScheme.surfaceContainerHigh
+    }
+    val fg = if (primary) {
+        MiuixTheme.colorScheme.primary
+    } else {
+        MiuixTheme.colorScheme.onSurface
+    }
+    Box(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(bg)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = FontWeight.Medium,
+            color = fg,
+        )
+    }
+}
+
+@Composable
+internal fun EngineStatusPill(text: String, active: Boolean) {
+    val primary = MiuixTheme.colorScheme.primary
+    val bg = if (active) primary.copy(alpha = 0.12f) else MiuixTheme.colorScheme.surfaceContainerHigh
+    val fg = if (active) primary else MiuixTheme.colorScheme.onSurfaceSecondary
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = FontWeight.Medium,
+            color = fg,
+        )
     }
 }
 
@@ -273,7 +436,11 @@ private fun packTitle(packId: String): String = when (packId) {
     else -> packId
 }
 
-private fun formatMegabytes(bytes: Long): String {
+internal fun formatCompactMegabytes(bytes: Long): String {
     val mb = bytes.toDouble() / 1_000_000.0
-    return String.format(Locale.getDefault(), "%.2f MB", mb)
+    return if (mb >= 100.0) {
+        String.format(Locale.getDefault(), "%.0f MB", mb)
+    } else {
+        String.format(Locale.getDefault(), "%.1f MB", mb)
+    }
 }

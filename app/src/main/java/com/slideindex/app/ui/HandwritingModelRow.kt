@@ -15,8 +15,6 @@ import com.slideindex.app.R
 import com.slideindex.app.overlay.ringlauncher.HandwritingModelFailure
 import com.slideindex.app.overlay.ringlauncher.HandwritingModelState
 import com.slideindex.app.ui.miuix.miuixGroupedRowInsets
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -70,21 +68,20 @@ internal fun HandwritingModelRow(
                 },
             )
             if (busy) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 // RemoteModelManager 只回调成功/失败，没有百分比进度；用不确定进度条给出反馈。
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
         when {
-            state.downloaded != true -> Button(
+            busy -> EngineStatusPill(text = "…", active = true)
+            state.downloaded != true -> EngineDownloadPillButton(
+                label = stringResource(R.string.native_engine_handwriting_model_download),
+                enabled = true,
                 onClick = onDownload,
-                enabled = !busy,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(stringResource(R.string.native_engine_handwriting_model_download))
-            }
+            )
 
-            onDelete != null -> EngineDeleteButton(onClick = onDelete, enabled = !busy)
+            onDelete != null -> EngineDeleteIconButton(onClick = onDelete, enabled = true)
         }
     }
 }
