@@ -267,9 +267,6 @@ class SideOverlayController(
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             return false
         }
-        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            windowManager.ensurePresentationVisible()
-        }
         return view.handleForwardedTouch(event)
     }
 
