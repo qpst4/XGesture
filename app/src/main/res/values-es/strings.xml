@@ -673,6 +673,14 @@
     <string name="trigger_collection_top">Mangos superiores</string>
     <string name="trigger_collection_add_bottom">Añadir el mango inferior</string>
     <string name="trigger_collection_add_top">Añadir el mango superior</string>
+    <string name="trigger_collection_portrait_tab">Vertical</string>
+    <string name="trigger_collection_landscape_tab">Horizontal</string>
+    <string name="trigger_collection_overview_title">Vista general de mandos</string>
+    <string name="trigger_collection_overview_hint">Toca un mando del borde para editar · Gris=inactivo · Discontinuo=transparente</string>
+    <string name="trigger_summary_count_and_actions">%1$d config. · %2$s</string>
+    <string name="trigger_summary_count_only">%1$d config.</string>
+    <string name="trigger_summary_mirrored_from_left">Espejo de la izquierda</string>
+    <string name="trigger_collection_not_configured">Sin configurar</string>
     <string name="corner_wheel_home_title">Rueda de esquina</string>
     <string name="corner_wheel_home_desc">Menú radial desde las esquinas inferior izquierda y inferior derecha</string>
     <string name="corner_gesture_settings_title">Rueda de esquina</string>
@@ -7475,6 +7483,12 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="side_gestures_dial_dir_in">Adentro</string>
     <string name="side_gestures_dial_dir_down_in">Abajo-int.</string>
     <string name="side_gestures_dial_dir_down">Abajo</string>
+    <string name="side_gestures_dial_dir_left">Izquierda</string>
+    <string name="side_gestures_dial_dir_right">Derecha</string>
+    <string name="side_gestures_dial_dir_down_left">Abajo izq.</string>
+    <string name="side_gestures_dial_dir_down_right">Abajo der.</string>
+    <string name="side_gestures_dial_dir_up_left">Arriba izq.</string>
+    <string name="side_gestures_dial_dir_up_right">Arriba der.</string>
     <string name="side_gestures_compound_group_up_first">Deslizar arriba primero</string>
     <string name="side_gestures_compound_group_down_first">Deslizar abajo primero</string>
 </resources>

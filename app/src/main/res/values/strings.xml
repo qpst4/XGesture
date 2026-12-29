@@ -694,6 +694,14 @@
     <string name="trigger_collection_top">Top handles</string>
     <string name="trigger_collection_add_bottom">Add bottom handle</string>
     <string name="trigger_collection_add_top">Add top handle</string>
+    <string name="trigger_collection_portrait_tab">Portrait</string>
+    <string name="trigger_collection_landscape_tab">Landscape</string>
+    <string name="trigger_collection_overview_title">Trigger overview</string>
+    <string name="trigger_collection_overview_hint">Tap an edge handle to edit · Gray = off · Dashed = passthrough</string>
+    <string name="trigger_summary_count_and_actions">%1$d set · %2$s</string>
+    <string name="trigger_summary_count_only">%1$d set</string>
+    <string name="trigger_summary_mirrored_from_left">Mirrored from left</string>
+    <string name="trigger_collection_not_configured">Not configured</string>
     <string name="corner_wheel_home_title">Corner wheel</string>
     <string name="corner_wheel_home_desc">Radial menu from bottom-left and bottom-right corners</string>
     <string name="corner_gesture_settings_title">Corner wheel</string>
@@ -2508,6 +2516,12 @@
     <string name="side_gestures_dial_dir_in">In</string>
     <string name="side_gestures_dial_dir_down_in">Down-in</string>
     <string name="side_gestures_dial_dir_down">Down</string>
+    <string name="side_gestures_dial_dir_left">Left</string>
+    <string name="side_gestures_dial_dir_right">Right</string>
+    <string name="side_gestures_dial_dir_down_left">Down-left</string>
+    <string name="side_gestures_dial_dir_down_right">Down-right</string>
+    <string name="side_gestures_dial_dir_up_left">Up-left</string>
+    <string name="side_gestures_dial_dir_up_right">Up-right</string>
     <string name="trigger_handles_add">Add handle</string>
     <string name="trigger_handles_restore_opposite">Restore opposite handle</string>
     <string name="trigger_collection_title">Handle sets</string>

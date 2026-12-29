@@ -530,6 +530,14 @@
     <string name="trigger_collection_top">مقابض اللمس العلوية</string>
     <string name="trigger_collection_add_bottom">إضافة مقابض لمس سفلية</string>
     <string name="trigger_collection_add_top">إضافة مقابض لمس علوية</string>
+    <string name="trigger_collection_portrait_tab">عمودي</string>
+    <string name="trigger_collection_landscape_tab">أفقي</string>
+    <string name="trigger_collection_overview_title">نظرة عامة على المقابض</string>
+    <string name="trigger_collection_overview_hint">انقر على مقبض الحافة للتعديل · رمادي=متوقف · متقطع=تمرير</string>
+    <string name="trigger_summary_count_and_actions">%1$d مُعدّ · %2$s</string>
+    <string name="trigger_summary_count_only">%1$d مُعدّ</string>
+    <string name="trigger_summary_mirrored_from_left">معكوس من اليسار</string>
+    <string name="trigger_collection_not_configured">غير مُعدّ</string>
     <string name="corner_wheel_home_title">عجلة الزوايا</string>
     <string name="corner_wheel_home_desc">اسحب من الزاوية اليسرى/اليمنى السفلية لإخراج عجلة مروحية</string>
     <string name="corner_gesture_settings_title">عجلة الزوايا</string>
@@ -7468,6 +7476,12 @@ RAM</string>
     <string name="side_gestures_dial_dir_in">للداخل</string>
     <string name="side_gestures_dial_dir_down_in">أسفل للداخل</string>
     <string name="side_gestures_dial_dir_down">أسفل</string>
+    <string name="side_gestures_dial_dir_left">يسار</string>
+    <string name="side_gestures_dial_dir_right">يمين</string>
+    <string name="side_gestures_dial_dir_down_left">أسفل اليسار</string>
+    <string name="side_gestures_dial_dir_down_right">أسفل اليمين</string>
+    <string name="side_gestures_dial_dir_up_left">أعلى اليسار</string>
+    <string name="side_gestures_dial_dir_up_right">أعلى اليمين</string>
     <string name="side_gestures_compound_group_up_first">السحب لأعلى أولاً</string>
     <string name="side_gestures_compound_group_down_first">السحب لأسفل أولاً</string>
 </resources>

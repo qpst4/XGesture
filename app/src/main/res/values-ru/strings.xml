@@ -664,6 +664,14 @@
     <string name="trigger_collection_top">Верхние маркеры</string>
     <string name="trigger_collection_add_bottom">Добавить нижний маркер</string>
     <string name="trigger_collection_add_top">Добавить верхний маркер</string>
+    <string name="trigger_collection_portrait_tab">Портретная</string>
+    <string name="trigger_collection_landscape_tab">Альбомная</string>
+    <string name="trigger_collection_overview_title">Обзор маркеров</string>
+    <string name="trigger_collection_overview_hint">Нажмите на маркер для настройки · Серый=выкл · Пунктир=сквозной</string>
+    <string name="trigger_summary_count_and_actions">%1$d настр. · %2$s</string>
+    <string name="trigger_summary_count_only">%1$d настр.</string>
+    <string name="trigger_summary_mirrored_from_left">Зеркало слева</string>
+    <string name="trigger_collection_not_configured">Не настроено</string>
     <string name="corner_wheel_home_title">Угловое колесо</string>
     <string name="corner_wheel_home_desc">Радиальное меню из левого и правого нижних углов</string>
     <string name="corner_gesture_settings_title">Угловое колесо</string>
@@ -7495,6 +7503,12 @@ RAM</string>
     <string name="side_gestures_dial_dir_in">Внутрь</string>
     <string name="side_gestures_dial_dir_down_in">Вниз-вн.</string>
     <string name="side_gestures_dial_dir_down">Вниз</string>
+    <string name="side_gestures_dial_dir_left">Влево</string>
+    <string name="side_gestures_dial_dir_right">Вправо</string>
+    <string name="side_gestures_dial_dir_down_left">Вниз-влево</string>
+    <string name="side_gestures_dial_dir_down_right">Вниз-вправо</string>
+    <string name="side_gestures_dial_dir_up_left">Вверх-влево</string>
+    <string name="side_gestures_dial_dir_up_right">Вверх-вправо</string>
     <string name="side_gestures_compound_group_up_first">Сначала вверх</string>
     <string name="side_gestures_compound_group_down_first">Сначала вниз</string>
 </resources>

@@ -552,6 +552,12 @@
     <string name="side_gestures_dial_dir_in">向内</string>
     <string name="side_gestures_dial_dir_down_in">斜下</string>
     <string name="side_gestures_dial_dir_down">下滑</string>
+    <string name="side_gestures_dial_dir_left">左滑</string>
+    <string name="side_gestures_dial_dir_right">右滑</string>
+    <string name="side_gestures_dial_dir_down_left">左下</string>
+    <string name="side_gestures_dial_dir_down_right">右下</string>
+    <string name="side_gestures_dial_dir_up_left">左上</string>
+    <string name="side_gestures_dial_dir_up_right">右上</string>
     <string name="trigger_handles_add">添加触钮</string>
     <string name="trigger_handles_restore_opposite">补齐对侧触钮</string>
     <string name="trigger_collection_title">触钮集合</string>
@@ -574,6 +580,14 @@
     <string name="trigger_collection_top">顶部触钮</string>
     <string name="trigger_collection_add_bottom">添加底部触钮</string>
     <string name="trigger_collection_add_top">添加顶部触钮</string>
+    <string name="trigger_collection_portrait_tab">竖屏</string>
+    <string name="trigger_collection_landscape_tab">横屏</string>
+    <string name="trigger_collection_overview_title">触钮分布总览</string>
+    <string name="trigger_collection_overview_hint">点击边缘触钮直达编辑 · 灰=停用 · 虚线=透传</string>
+    <string name="trigger_summary_count_and_actions">已配 %1$d 项 · %2$s</string>
+    <string name="trigger_summary_count_only">已配 %1$d 项</string>
+    <string name="trigger_summary_mirrored_from_left">镜像自左侧</string>
+    <string name="trigger_collection_not_configured">未配置</string>
     <string name="corner_wheel_home_title">边角轮盘</string>
     <string name="corner_wheel_home_desc">左下/右下角滑出扇形轮盘</string>
     <string name="corner_gesture_settings_title">边角轮盘</string>

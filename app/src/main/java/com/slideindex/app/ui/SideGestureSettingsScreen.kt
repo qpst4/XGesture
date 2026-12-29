@@ -6,7 +6,9 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.pager.HorizontalPager
@@ -837,12 +839,31 @@ private fun SwipeDirection.toFamily(): SwipeDirectionFamily = when (this) {
 }
 
 @Composable
-private fun dialDirectionLabel(direction: SwipeDirection): String = when (direction) {
-    SwipeDirection.UP -> stringResource(R.string.side_gestures_dial_dir_up)
-    SwipeDirection.UP_RIGHT -> stringResource(R.string.side_gestures_dial_dir_up_in)
-    SwipeDirection.IN -> stringResource(R.string.side_gestures_dial_dir_in)
-    SwipeDirection.DOWN_RIGHT -> stringResource(R.string.side_gestures_dial_dir_down_in)
-    SwipeDirection.DOWN -> stringResource(R.string.side_gestures_dial_dir_down)
+private fun dialDirectionLabel(
+    direction: SwipeDirection,
+    side: PanelSide = PanelSide.LEFT,
+): String = when (side) {
+    PanelSide.TOP -> when (direction) {
+        SwipeDirection.UP -> stringResource(R.string.side_gestures_dial_dir_left)
+        SwipeDirection.UP_RIGHT -> stringResource(R.string.side_gestures_dial_dir_down_left)
+        SwipeDirection.IN -> stringResource(R.string.side_gestures_dial_dir_in)
+        SwipeDirection.DOWN_RIGHT -> stringResource(R.string.side_gestures_dial_dir_down_right)
+        SwipeDirection.DOWN -> stringResource(R.string.side_gestures_dial_dir_right)
+    }
+    PanelSide.BOTTOM -> when (direction) {
+        SwipeDirection.UP -> stringResource(R.string.side_gestures_dial_dir_left)
+        SwipeDirection.UP_RIGHT -> stringResource(R.string.side_gestures_dial_dir_up_left)
+        SwipeDirection.IN -> stringResource(R.string.side_gestures_dial_dir_in)
+        SwipeDirection.DOWN_RIGHT -> stringResource(R.string.side_gestures_dial_dir_up_right)
+        SwipeDirection.DOWN -> stringResource(R.string.side_gestures_dial_dir_right)
+    }
+    PanelSide.LEFT, PanelSide.RIGHT -> when (direction) {
+        SwipeDirection.UP -> stringResource(R.string.side_gestures_dial_dir_up)
+        SwipeDirection.UP_RIGHT -> stringResource(R.string.side_gestures_dial_dir_up_in)
+        SwipeDirection.IN -> stringResource(R.string.side_gestures_dial_dir_in)
+        SwipeDirection.DOWN_RIGHT -> stringResource(R.string.side_gestures_dial_dir_down_in)
+        SwipeDirection.DOWN -> stringResource(R.string.side_gestures_dial_dir_down)
+    }
 }
 
 @Composable
@@ -1164,37 +1185,65 @@ private fun HorizontalEdgeDialContent(
         }
     }
     val directionsGrid: @Composable () -> Unit = {
+        val dirGroup: @Composable (SwipeDirection, Modifier) -> Unit = { dir, groupModifier ->
+            val index = directions.indexOf(dir).coerceAtLeast(0)
+            val family = dir.toFamily()
+            DialDirectionGroup(
+                side = side,
+                direction = dir,
+                accent = DialSectorColors[index % DialSectorColors.size],
+                slotSide = slotSide,
+                handleId = handleId,
+                settings = settings,
+                hoverMode = hoverMode,
+                shortTrigger = family.shortTrigger,
+                longTrigger = family.longTrigger,
+                hoverTrigger = family.hoverTrigger,
+                shortBadge = shortBadge,
+                longBadge = longBadge,
+                modifier = groupModifier,
+                onOpenSlotConfig = onOpenSlotConfig,
+                onLongPressSlot = onLongPressSlot,
+            )
+        }
+        val wingRow: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                dirGroup(SwipeDirection.UP, Modifier.weight(1f))
+                dirGroup(SwipeDirection.DOWN, Modifier.weight(1f))
+            }
+        }
+        val diagRow: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                dirGroup(SwipeDirection.UP_RIGHT, Modifier.weight(1f))
+                dirGroup(SwipeDirection.DOWN_RIGHT, Modifier.weight(1f))
+            }
+        }
+        val inwardRow: @Composable () -> Unit = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(modifier = Modifier.weight(0.45f))
+                dirGroup(SwipeDirection.IN, Modifier.weight(1.1f))
+                Spacer(modifier = Modifier.weight(0.45f))
+            }
+        }
+        // 对称 2 + 2 + 1 居中布局：顶边向内朝下，底边向内朝上。
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            directions.chunked(2).forEach { rowDirs ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    rowDirs.forEach { dir ->
-                        val index = directions.indexOf(dir)
-                        val family = dir.toFamily()
-                        DialDirectionGroup(
-                            side = side,
-                            direction = dir,
-                            accent = DialSectorColors[index % DialSectorColors.size],
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            settings = settings,
-                            hoverMode = hoverMode,
-                            shortTrigger = family.shortTrigger,
-                            longTrigger = family.longTrigger,
-                            hoverTrigger = family.hoverTrigger,
-                            shortBadge = shortBadge,
-                            longBadge = longBadge,
-                            modifier = Modifier.weight(1f),
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = onLongPressSlot,
-                        )
-                    }
-                    if (rowDirs.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
+            if (isTop) {
+                wingRow()
+                diagRow()
+                inwardRow()
+            } else {
+                inwardRow()
+                diagRow()
+                wingRow()
             }
         }
     }
@@ -1246,14 +1295,15 @@ private fun DialDirectionGroup(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            val dirLabel = dialDirectionLabel(direction, side)
             GestureTriggerIcon(
                 side = side,
                 trigger = if (hoverMode) hoverTrigger else shortTrigger,
-                contentDescription = dialDirectionLabel(direction),
+                contentDescription = dirLabel,
                 modifier = Modifier.size(13.dp),
             )
             Text(
-                text = dialDirectionLabel(direction),
+                text = dirLabel,
                 style = MiuixTheme.textStyles.footnote1,
                 fontWeight = FontWeight.Medium,
                 color = labelColor,
@@ -1782,7 +1832,13 @@ internal fun DialSlotChip(
                         fontWeight = FontWeight.Medium,
                         color = onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            animationMode = MarqueeAnimationMode.Immediately,
+                            initialDelayMillis = 2000,
+                            repeatDelayMillis = 2500,
+                            velocity = 20.dp,
+                        ),
                     )
                 }
             }
@@ -1821,7 +1877,18 @@ internal fun DialSlotChip(
                     fontWeight = if (isBound) FontWeight.Medium else FontWeight.Normal,
                     color = if (isBound) onSurface else muted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = if (isBound) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (isBound) {
+                        Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            animationMode = MarqueeAnimationMode.Immediately,
+                            initialDelayMillis = 2000,
+                            repeatDelayMillis = 2500,
+                            velocity = 20.dp,
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }
