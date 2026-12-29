@@ -185,8 +185,8 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 - **Copyright:** fan / oxohang and contributors
 - **License:** [GNU General Public License v3.0](app/src/main/assets/licenses/GPL-3.0.txt)
 - **Source:** https://github.com/oxohang/EdgeX
-- **Used in:** 应用冻结室（Freezer）核心逻辑与 Shizuku / Root 冻结解冻调度（`FreezerBootstrap`、`FreezerOperations`、`FreezerAppsScreen`）
-- **Modifications:** 以 Miuix / Compose 风格重写设置与列表界面；集成至 XGesture ExtensionHub 与手势系统
+- **Used in:** 应用冻结室（Freezer）核心逻辑与 Shizuku / Root 冻结解冻调度（`FreezerBootstrap`、`FreezerOperations`、`FreezerAppsScreen`）；触钮集合页（`TriggerCollectionScreen`）的整页大屏边缘分布预览与行内迷你手机边缘图标视觉/交互灵感参考
+- **Modifications:** 以 Miuix / Compose 风格重写设置与列表界面；集成至 XGesture ExtensionHub 与手势系统；触钮集合页大屏预览与动态迷你手机图标均为本项目独立 Compose `Canvas` 实现
 
 ---
 

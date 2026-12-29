@@ -697,7 +697,7 @@
     <string name="trigger_collection_portrait_tab">Portrait</string>
     <string name="trigger_collection_landscape_tab">Landscape</string>
     <string name="trigger_collection_overview_title">Trigger overview</string>
-    <string name="trigger_collection_overview_hint">Tap an edge handle to edit · Gray = off · Dashed = passthrough</string>
+    <string name="trigger_collection_overview_hint">Tap edge · Gray=off · Dashed=pass</string>
     <string name="trigger_summary_count_and_actions">%1$d set · %2$s</string>
     <string name="trigger_summary_count_only">%1$d set</string>
     <string name="trigger_summary_mirrored_from_left">Mirrored from left</string>

@@ -133,18 +133,6 @@ private class TriggerLayoutDrawable(private val decor: View) : Drawable() {
             zone.set(band.left, band.top, band.right, band.bottom)
             TriggerZonePreviewRenderer.drawLayoutBounds(canvas, zone, density, triggerPairColor(band.colorIndex).toArgb())
         }
-        val radius = 5f * density
-        val baselineOffset = (textPaint.ascent() + textPaint.descent()) / 2f
-        for ((band, label) in labels) {
-            labelPaint.style = Paint.Style.FILL
-            labelPaint.color = android.graphics.Color.rgb(22, 29, 39)
-            canvas.drawRoundRect(label, radius, radius, labelPaint)
-            labelPaint.style = Paint.Style.STROKE
-            labelPaint.strokeWidth = density
-            labelPaint.color = triggerPairColor(band.colorIndex).toArgb()
-            canvas.drawRoundRect(label, radius, radius, labelPaint)
-            canvas.drawText(band.configurationNumber.toString(), label.centerX(), label.centerY() - baselineOffset, textPaint)
-        }
     }
 
     override fun setAlpha(alpha: Int) = Unit

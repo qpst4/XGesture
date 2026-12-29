@@ -1,5 +1,11 @@
 package com.slideindex.app.ui
 
+/**
+ * Note: The full-width edge-zone overview layout and mini phone-edge row icons are
+ * visually inspired by EdgeX (GPLv3). All Canvas drawing code here is an independent
+ * Jetpack Compose implementation for this project.
+ */
+
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -48,10 +55,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,7 +97,6 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -218,6 +224,19 @@ fun TriggerCollectionScreen(
         pageHint = pageHint,
         onBack = onBack,
         actions = {
+            MiuixTopBarIconButton(
+                onClick = { onLayoutPreviewEnabledChange(!settings.triggerLayoutPreviewEnabled) },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_eye_preview),
+                    contentDescription = stringResource(R.string.trigger_layout_preview_title),
+                    tint = if (settings.triggerLayoutPreviewEnabled) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.onSurface
+                    },
+                )
+            }
             if (landscapeMode) {
                 MiuixTopBarIconButton(onClick = { showCopyPortraitConfirm = true }) {
                     MiuixSymbolIcon(
@@ -338,7 +357,7 @@ fun TriggerCollectionScreen(
             }
         }
 
-        // ── 总览示意图卡（含位置预览开关，点击边缘色条直达编辑） ──
+        // ── 总览示意图（含位置预览开关已移至顶栏右上角） ──
         LazySettingsItem(key = "trigger-overview-card") {
             TriggerCollectionOverviewCard(
                 entries = entries,
@@ -346,8 +365,6 @@ fun TriggerCollectionScreen(
                 topHandles = topHandles,
                 colorIndices = colorIndices,
                 landscape = landscapeMode,
-                previewEnabled = settings.triggerLayoutPreviewEnabled,
-                onPreviewEnabledChange = onLayoutPreviewEnabledChange,
                 onSelectHandle = { side, handleId ->
                     when (side) {
                         PanelSide.LEFT -> openLeftTrigger(handleId)
@@ -366,10 +383,7 @@ fun TriggerCollectionScreen(
         }
         val sideItems = buildList {
             entries.forEachIndexed { entryIndex, entry ->
-                val dotColor = triggerPairColor(
-                    triggerColorIndexOf(colorIndices, PanelSide.LEFT, entry.handleId, entryIndex),
-                )
-                val pairIndex = if (entries.size > 1) entryIndex + 1 else null
+                val colorIndex = triggerColorIndexOf(colorIndices, PanelSide.LEFT, entry.handleId, entryIndex)
                 entry.left?.let { left ->
                     add(
                         settingsCardScopeItem("side-left-${entry.handleId}") {
@@ -383,11 +397,10 @@ fun TriggerCollectionScreen(
                                 )
                             }
                             TriggerHandleRow(
-                                indicatorColor = dotColor,
-                                title = formatSideHandleTitle(
-                                    stringResource(R.string.trigger_side_left_item),
-                                    pairIndex,
-                                ),
+                                side = PanelSide.LEFT,
+                                handle = left,
+                                colorIndex = colorIndex,
+                                title = stringResource(R.string.trigger_side_left_item),
                                 summary = summary,
                                 handleEnabled = left.enabled,
                                 enabled = serviceEnabled,
@@ -424,11 +437,10 @@ fun TriggerCollectionScreen(
                                 )
                             }
                             TriggerHandleRow(
-                                indicatorColor = dotColor,
-                                title = formatSideHandleTitle(
-                                    stringResource(R.string.trigger_side_right_item),
-                                    pairIndex,
-                                ),
+                                side = PanelSide.RIGHT,
+                                handle = right,
+                                colorIndex = colorIndex,
+                                title = stringResource(R.string.trigger_side_right_item),
                                 summary = summary,
                                 handleEnabled = right.enabled,
                                 enabled = serviceEnabled,
@@ -488,15 +500,10 @@ fun TriggerCollectionScreen(
                             triggerHandleActionSummary(displaySettings, PanelSide.BOTTOM, handle.id)
                         }
                         TriggerHandleRow(
-                            indicatorColor = triggerPairColor(
-                                triggerColorIndexOf(colorIndices, PanelSide.BOTTOM, handle.id, index),
-                            ),
-                            title = triggerCollectionHandleTitle(
-                                PanelSide.BOTTOM,
-                                handle.id,
-                                index,
-                                bottomHandles.size,
-                            ),
+                            side = PanelSide.BOTTOM,
+                            handle = handle,
+                            colorIndex = triggerColorIndexOf(colorIndices, PanelSide.BOTTOM, handle.id, index),
+                            title = stringResource(R.string.trigger_bottom_default_title),
                             summary = summary,
                             handleEnabled = handle.enabled,
                             enabled = serviceEnabled,
@@ -549,15 +556,10 @@ fun TriggerCollectionScreen(
                             triggerHandleActionSummary(displaySettings, PanelSide.TOP, handle.id)
                         }
                         TriggerHandleRow(
-                            indicatorColor = triggerPairColor(
-                                triggerColorIndexOf(colorIndices, PanelSide.TOP, handle.id, index),
-                            ),
-                            title = triggerCollectionHandleTitle(
-                                PanelSide.TOP,
-                                handle.id,
-                                index,
-                                topHandles.size,
-                            ),
+                            side = PanelSide.TOP,
+                            handle = handle,
+                            colorIndex = triggerColorIndexOf(colorIndices, PanelSide.TOP, handle.id, index),
+                            title = stringResource(R.string.trigger_top_default_title),
                             summary = summary,
                             handleEnabled = handle.enabled,
                             enabled = serviceEnabled,
@@ -651,279 +653,287 @@ private fun TriggerCollectionOverviewCard(
     topHandles: List<TriggerHandle>,
     colorIndices: Map<String, Int>,
     landscape: Boolean,
-    previewEnabled: Boolean,
-    onPreviewEnabledChange: (Boolean) -> Unit,
     onSelectHandle: (PanelSide, String) -> Unit,
 ) {
-    val outlineColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f)
-    val screenTopColor = MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
-    val screenBottomColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.92f)
-    val disabledColor = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
+    // 随深浅色主题自适应的现代通透手机屏（浅色陶瓷白灰渐变 / 深色柔和石墨渐变）。
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val screenTopColor = if (isDark) Color(0xFF262930) else Color(0xFFFFFFFF)
+    val screenBottomColor = if (isDark) Color(0xFF1B1E24) else Color(0xFFEEF2F7)
+    val screenHairline = if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFF1A2230).copy(alpha = 0.07f)
+    val skeletonColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFF1A2230).copy(alpha = 0.045f)
+    val bezelStroke = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF1A2230).copy(alpha = 0.12f)
+    val disabledColor = if (isDark) Color.White.copy(alpha = 0.28f) else Color(0xFF8A93A0).copy(alpha = 0.45f)
+    val decorColor = if (isDark) Color.White.copy(alpha = 0.22f) else Color(0xFF1A2230).copy(alpha = 0.16f)
     val labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val hitTargets = remember { mutableListOf<OverviewHitTarget>() }
-    val badgeTextPaint = remember {
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = android.graphics.Paint.Align.CENTER
-            typeface = android.graphics.Typeface.create(
-                android.graphics.Typeface.DEFAULT,
-                android.graphics.Typeface.BOLD,
-            )
-        }
-    }
 
-    CardSegment(
-        isFirst = true,
-        isLast = true,
-        outerHorizontalPadding = 12.dp,
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.trigger_collection_overview_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.trigger_layout_preview_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = labelColor,
-                    )
-                    Switch(
-                        checked = previewEnabled,
-                        onCheckedChange = onPreviewEnabledChange,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            val canvasWidth = if (landscape) 276.dp else 164.dp
-            val canvasHeight = if (landscape) 152.dp else 264.dp
-            Canvas(
-                modifier = Modifier
-                    .width(canvasWidth)
-                    .height(canvasHeight)
-                    .pointerInput(entries, bottomHandles, topHandles, landscape, colorIndices) {
-                        detectTapGestures { offset ->
-                            val hit = hitTargets.lastOrNull { it.bounds.contains(offset) }
-                            if (hit != null) {
-                                onSelectHandle(hit.side, hit.handleId)
-                            }
-                        }
-                    },
-            ) {
-                hitTargets.clear()
-                val padX = 8.dp.toPx()
-                val padY = 6.dp.toPx()
-                val phoneLeft = padX
-                val phoneTop = padY
-                val phoneW = (size.width - padX * 2).coerceAtLeast(1f)
-                val phoneH = (size.height - padY * 2).coerceAtLeast(1f)
-                val cornerPx = 22.dp.toPx()
-                val corner = CornerRadius(cornerPx, cornerPx)
-                val phonePath = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            left = phoneLeft,
-                            top = phoneTop,
-                            right = phoneLeft + phoneW,
-                            bottom = phoneTop + phoneH,
-                            cornerRadius = corner,
-                        ),
-                    )
-                }
-
-                // 屏幕渐变底色
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(screenTopColor, screenBottomColor),
-                        startY = phoneTop,
-                        endY = phoneTop + phoneH,
-                    ),
-                    topLeft = Offset(phoneLeft, phoneTop),
-                    size = Size(phoneW, phoneH),
-                    cornerRadius = corner,
-                )
-
-                val bandThickness = 14.dp.toPx()
-                val hitPad = 10.dp.toPx()
-                val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
-                val minBarLen = 20.dp.toPx()
-                val strokeWidth = 1.5.dp.toPx()
-                val badgeRadius = 6.5.dp.toPx()
-                badgeTextPaint.textSize = 8.5.dp.toPx()
-
-                // 所有触钮色带均裁剪在手机圆角内部，既准确反映 0..1 长度又绝不戳出圆角。
-                clipPath(phonePath) {
-                    // 极简顶部摄像头/灵动岛 & 底部导航条装饰
-                    if (landscape) {
-                        drawRoundRect(
-                            color = outlineColor.copy(alpha = 0.25f),
-                            topLeft = Offset(phoneLeft + 10.dp.toPx(), phoneTop + phoneH * 0.42f),
-                            size = Size(4.dp.toPx(), phoneH * 0.16f),
-                            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                        )
-                    } else {
-                        val islandW = 28.dp.toPx()
-                        val islandH = 5.dp.toPx()
-                        drawRoundRect(
-                            color = outlineColor.copy(alpha = 0.25f),
-                            topLeft = Offset(
-                                phoneLeft + (phoneW - islandW) / 2f,
-                                phoneTop + 10.dp.toPx(),
-                            ),
-                            size = Size(islandW, islandH),
-                            cornerRadius = CornerRadius(islandH / 2f, islandH / 2f),
-                        )
-                    }
-                    val pillW = phoneW * (if (landscape) 0.24f else 0.34f)
-                    val pillH = 3.dp.toPx()
-                    drawRoundRect(
-                        color = outlineColor.copy(alpha = 0.35f),
-                        topLeft = Offset(
-                            phoneLeft + (phoneW - pillW) / 2f,
-                            phoneTop + phoneH - 10.dp.toPx(),
-                        ),
-                        size = Size(pillW, pillH),
-                        cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
-                    )
-
-                    fun drawEdgeBand(
-                        side: PanelSide,
-                        handle: TriggerHandle,
-                        colorIndex: Int,
-                    ) {
-                        val baseColor = triggerPairColor(colorIndex)
-                        val color = if (handle.enabled) baseColor else disabledColor
-                        val fillAlpha = if (handle.enabled) {
-                            if (handle.passthrough) 0.12f else 0.28f
-                        } else {
-                            0.14f
-                        }
-                        val startFrac = handle.topFraction.coerceIn(0f, 1f)
-                        val endFrac = handle.bottomFraction.coerceIn(startFrac, 1f)
-                        val rect: Rect
-                        when (side) {
-                            PanelSide.LEFT, PanelSide.RIGHT -> {
-                                val top = phoneTop + phoneH * startFrac
-                                val h = (phoneH * (endFrac - startFrac))
-                                    .coerceAtLeast(minBarLen)
-                                    .coerceAtMost(phoneH)
-                                val clampedTop = top.coerceAtMost(phoneTop + phoneH - h)
-                                val left = if (side == PanelSide.LEFT) {
-                                    phoneLeft
-                                } else {
-                                    phoneLeft + phoneW - bandThickness
-                                }
-                                rect = Rect(left, clampedTop, left + bandThickness, clampedTop + h)
-                            }
-                            PanelSide.TOP, PanelSide.BOTTOM -> {
-                                val left = phoneLeft + phoneW * startFrac
-                                val w = (phoneW * (endFrac - startFrac))
-                                    .coerceAtLeast(minBarLen)
-                                    .coerceAtMost(phoneW)
-                                val clampedLeft = left.coerceAtMost(phoneLeft + phoneW - w)
-                                val top = if (side == PanelSide.TOP) {
-                                    phoneTop
-                                } else {
-                                    phoneTop + phoneH - bandThickness
-                                }
-                                rect = Rect(clampedLeft, top, clampedLeft + w, top + bandThickness)
-                            }
-                        }
-
-                        drawRect(
-                            color = color.copy(alpha = fillAlpha),
-                            topLeft = rect.topLeft,
-                            size = rect.size,
-                        )
-                        drawRect(
-                            color = color,
-                            topLeft = rect.topLeft,
-                            size = rect.size,
-                            style = Stroke(
-                                width = strokeWidth,
-                                pathEffect = if (handle.passthrough) dash else null,
-                            ),
-                        )
-
-                        if (handle.enabled) {
-                            val cx = rect.center.x
-                            val cy = rect.center.y
-                            drawCircle(
-                                color = baseColor,
-                                radius = badgeRadius,
-                                center = Offset(cx, cy),
-                            )
-                            badgeTextPaint.color = android.graphics.Color.WHITE
-                            val fm = badgeTextPaint.fontMetrics
-                            val baseline = cy - (fm.ascent + fm.descent) / 2f
-                            drawContext.canvas.nativeCanvas.drawText(
-                                (colorIndex + 1).toString(),
-                                cx,
-                                baseline,
-                                badgeTextPaint,
-                            )
-                        }
-
-                        hitTargets.add(
-                            OverviewHitTarget(
-                                side = side,
-                                handleId = handle.id,
-                                bounds = Rect(
-                                    left = rect.left - hitPad,
-                                    top = rect.top - hitPad,
-                                    right = rect.right + hitPad,
-                                    bottom = rect.bottom + hitPad,
-                                ),
-                            ),
-                        )
-                    }
-
-                    entries.forEachIndexed { index, entry ->
-                        val sideColorIdx = triggerColorIndexOf(colorIndices, PanelSide.LEFT, entry.handleId, index)
-                        entry.left?.let { drawEdgeBand(PanelSide.LEFT, it, sideColorIdx) }
-                        entry.right?.let { drawEdgeBand(PanelSide.RIGHT, it, sideColorIdx) }
-                    }
-                    bottomHandles.forEachIndexed { index, handle ->
-                        val bottomColorIdx = triggerColorIndexOf(colorIndices, PanelSide.BOTTOM, handle.id, index)
-                        drawEdgeBand(PanelSide.BOTTOM, handle, bottomColorIdx)
-                    }
-                    topHandles.forEachIndexed { index, handle ->
-                        val topColorIdx = triggerColorIndexOf(colorIndices, PanelSide.TOP, handle.id, index)
-                        drawEdgeBand(PanelSide.TOP, handle, topColorIdx)
-                    }
-                }
-
-                // 最外层手机圆角边框压在色带上方，收口利落。
-                drawRoundRect(
-                    color = outlineColor,
-                    topLeft = Offset(phoneLeft, phoneTop),
-                    size = Size(phoneW, phoneH),
-                    cornerRadius = corner,
-                    style = Stroke(width = 1.75.dp.toPx()),
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.trigger_collection_overview_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.onSurface,
+            )
             Text(
                 text = stringResource(R.string.trigger_collection_overview_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = labelColor,
+                maxLines = 1,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        val phoneModifier = if (landscape) {
+            Modifier
+                .fillMaxWidth(0.94f)
+                .aspectRatio(1.92f)
+        } else {
+            Modifier
+                .fillMaxWidth(0.82f)
+                .aspectRatio(0.56f)
+        }
+
+        Canvas(
+            modifier = phoneModifier
+                .pointerInput(entries, bottomHandles, topHandles, landscape, colorIndices) {
+                    detectTapGestures { offset ->
+                        val hit = hitTargets.lastOrNull { it.bounds.contains(offset) }
+                        if (hit != null) {
+                            onSelectHandle(hit.side, hit.handleId)
+                        }
+                    }
+                },
+        ) {
+            hitTargets.clear()
+            val phoneW = size.width
+            val phoneH = size.height
+            val cornerPx = 30.dp.toPx()
+            val corner = CornerRadius(cornerPx, cornerPx)
+            val phonePath = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = phoneW,
+                        bottom = phoneH,
+                        cornerRadius = corner,
+                    ),
+                )
+            }
+
+            // 现代通透手机屏幕渐变底
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(screenTopColor, screenBottomColor),
+                    startY = 0f,
+                    endY = phoneH,
+                ),
+                topLeft = Offset.Zero,
+                size = size,
+                cornerRadius = corner,
+            )
+
+            val bandThickness = if (landscape) 18.dp.toPx() else 20.dp.toPx()
+            val hitPad = 14.dp.toPx()
+            val dash = PathEffect.dashPathEffect(floatArrayOf(9f, 6f), 0f)
+            val minBarLen = 28.dp.toPx()
+            val strokeWidth = 1.5.dp.toPx()
+
+            // 所有触钮色带与细分隔线均裁剪在手机圆角内部，绝不戳出圆角。
+            clipPath(phonePath) {
+                // 内边缘导轨细线
+                drawLine(
+                    color = screenHairline,
+                    start = Offset(bandThickness, 0f),
+                    end = Offset(bandThickness, phoneH),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                drawLine(
+                    color = screenHairline,
+                    start = Offset(phoneW - bandThickness, 0f),
+                    end = Offset(phoneW - bandThickness, phoneH),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                drawLine(
+                    color = screenHairline,
+                    start = Offset(0f, bandThickness),
+                    end = Offset(phoneW, bandThickness),
+                    strokeWidth = 1.dp.toPx(),
+                )
+                drawLine(
+                    color = screenHairline,
+                    start = Offset(0f, phoneH - bandThickness),
+                    end = Offset(phoneW, phoneH - bandThickness),
+                    strokeWidth = 1.dp.toPx(),
+                )
+
+                // 极淡桌面骨架剪影，让预览屏显得通透有生命感而不抢色带焦点
+                if (!landscape) {
+                    val contentLeft = bandThickness + 16.dp.toPx()
+                    val contentW = (phoneW - contentLeft * 2).coerceAtLeast(1f)
+                    val cardCorner = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                    // 顶部时间/天气条剪影
+                    drawRoundRect(
+                        color = skeletonColor,
+                        topLeft = Offset(contentLeft, bandThickness + 28.dp.toPx()),
+                        size = Size(contentW * 0.52f, 20.dp.toPx()),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = skeletonColor,
+                        topLeft = Offset(contentLeft, bandThickness + 56.dp.toPx()),
+                        size = Size(contentW * 0.34f, 10.dp.toPx()),
+                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                    )
+                    // 卡片骨架
+                    drawRoundRect(
+                        color = skeletonColor,
+                        topLeft = Offset(contentLeft, phoneH * 0.30f),
+                        size = Size(contentW, phoneH * 0.16f),
+                        cornerRadius = cardCorner,
+                    )
+                    drawRoundRect(
+                        color = skeletonColor,
+                        topLeft = Offset(contentLeft, phoneH * 0.50f),
+                        size = Size(contentW, phoneH * 0.12f),
+                        cornerRadius = cardCorner,
+                    )
+                    drawRoundRect(
+                        color = skeletonColor,
+                        topLeft = Offset(contentLeft, phoneH * 0.66f),
+                        size = Size(contentW, phoneH * 0.12f),
+                        cornerRadius = cardCorner,
+                    )
+                }
+
+                // 极简听筒/摄像头条 + 底部指示条
+                if (landscape) {
+                    val slotW = 3.5.dp.toPx()
+                    val slotH = 26.dp.toPx()
+                    drawRoundRect(
+                        color = decorColor,
+                        topLeft = Offset(bandThickness / 2f - slotW / 2f, (phoneH - slotH) / 2f),
+                        size = Size(slotW, slotH),
+                        cornerRadius = CornerRadius(slotW / 2f, slotW / 2f),
+                    )
+                } else {
+                    val slotW = 28.dp.toPx()
+                    val slotH = 3.5.dp.toPx()
+                    drawRoundRect(
+                        color = decorColor,
+                        topLeft = Offset((phoneW - slotW) / 2f, bandThickness / 2f - slotH / 2f),
+                        size = Size(slotW, slotH),
+                        cornerRadius = CornerRadius(slotH / 2f, slotH / 2f),
+                    )
+                    val homeW = phoneW * 0.30f
+                    val homeH = 3.dp.toPx()
+                    drawRoundRect(
+                        color = decorColor,
+                        topLeft = Offset((phoneW - homeW) / 2f, phoneH - bandThickness / 2f - homeH / 2f),
+                        size = Size(homeW, homeH),
+                        cornerRadius = CornerRadius(homeH / 2f, homeH / 2f),
+                    )
+                }
+
+                fun drawEdgeBand(
+                    side: PanelSide,
+                    handle: TriggerHandle,
+                    colorIndex: Int,
+                ) {
+                    val baseColor = triggerPairColor(colorIndex)
+                    val color = if (handle.enabled) baseColor else disabledColor
+                    val fillAlpha = if (handle.enabled) {
+                        if (handle.passthrough) 0.10f else if (isDark) 0.28f else 0.19f
+                    } else {
+                        if (isDark) 0.10f else 0.12f
+                    }
+                    val startFrac = handle.topFraction.coerceIn(0f, 1f)
+                    val endFrac = handle.bottomFraction.coerceIn(startFrac, 1f)
+                    val rect: Rect
+                    when (side) {
+                        PanelSide.LEFT, PanelSide.RIGHT -> {
+                            val top = phoneH * startFrac
+                            val h = (phoneH * (endFrac - startFrac))
+                                .coerceAtLeast(minBarLen)
+                                .coerceAtMost(phoneH)
+                            val clampedTop = top.coerceAtMost(phoneH - h)
+                            val left = if (side == PanelSide.LEFT) 0f else phoneW - bandThickness
+                            rect = Rect(left, clampedTop, left + bandThickness, clampedTop + h)
+                        }
+                        PanelSide.TOP, PanelSide.BOTTOM -> {
+                            val left = phoneW * startFrac
+                            val w = (phoneW * (endFrac - startFrac))
+                                .coerceAtLeast(minBarLen)
+                                .coerceAtMost(phoneW)
+                            val clampedLeft = left.coerceAtMost(phoneW - w)
+                            val top = if (side == PanelSide.TOP) 0f else phoneH - bandThickness
+                            rect = Rect(clampedLeft, top, clampedLeft + w, top + bandThickness)
+                        }
+                    }
+
+                    drawRect(
+                        color = color.copy(alpha = fillAlpha),
+                        topLeft = rect.topLeft,
+                        size = rect.size,
+                    )
+                    drawRect(
+                        color = color,
+                        topLeft = rect.topLeft,
+                        size = rect.size,
+                        style = Stroke(
+                            width = strokeWidth,
+                            pathEffect = if (handle.passthrough) dash else null,
+                        ),
+                    )
+
+                    hitTargets.add(
+                        OverviewHitTarget(
+                            side = side,
+                            handleId = handle.id,
+                            bounds = Rect(
+                                left = rect.left - hitPad,
+                                top = rect.top - hitPad,
+                                right = rect.right + hitPad,
+                                bottom = rect.bottom + hitPad,
+                            ),
+                        ),
+                    )
+                }
+
+                entries.forEachIndexed { index, entry ->
+                    val sideColorIdx = triggerColorIndexOf(colorIndices, PanelSide.LEFT, entry.handleId, index)
+                    entry.left?.let { drawEdgeBand(PanelSide.LEFT, it, sideColorIdx) }
+                    entry.right?.let { drawEdgeBand(PanelSide.RIGHT, it, sideColorIdx) }
+                }
+                bottomHandles.forEachIndexed { index, handle ->
+                    val bottomColorIdx = triggerColorIndexOf(colorIndices, PanelSide.BOTTOM, handle.id, index)
+                    drawEdgeBand(PanelSide.BOTTOM, handle, bottomColorIdx)
+                }
+                topHandles.forEachIndexed { index, handle ->
+                    val topColorIdx = triggerColorIndexOf(colorIndices, PanelSide.TOP, handle.id, index)
+                    drawEdgeBand(PanelSide.TOP, handle, topColorIdx)
+                }
+            }
+
+            // 外层极细边框收口
+            drawRoundRect(
+                color = bezelStroke,
+                topLeft = Offset.Zero,
+                size = size,
+                cornerRadius = corner,
+                style = Stroke(width = 1.dp.toPx()),
             )
         }
     }
@@ -970,8 +980,111 @@ private fun TriggerProfileOverrideBadge(
 }
 
 @Composable
+private fun TriggerHandleMiniIcon(
+    side: PanelSide,
+    handle: TriggerHandle,
+    colorIndex: Int,
+) {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val baseColor = triggerPairColor(colorIndex)
+    val activeColor = if (handle.enabled) {
+        baseColor
+    } else {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f)
+    }
+    val containerColor = if (handle.enabled) {
+        baseColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+    } else {
+        MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.45f else 0.7f)
+    }
+    val phoneOutline = if (isDark) {
+        Color.White.copy(alpha = 0.35f)
+    } else {
+        Color(0xFF1A2230).copy(alpha = 0.30f)
+    }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(containerColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(width = 16.dp, height = 24.dp)) {
+            val w = size.width
+            val h = size.height
+            val corner = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            drawRoundRect(
+                color = phoneOutline,
+                topLeft = Offset.Zero,
+                size = size,
+                cornerRadius = corner,
+                style = Stroke(width = 1.2.dp.toPx()),
+            )
+            val barT = 2.6.dp.toPx()
+            val startFrac = handle.topFraction.coerceIn(0f, 1f)
+            val endFrac = handle.bottomFraction.coerceIn(startFrac, 1f)
+            val minLen = 5.dp.toPx()
+            val dash = PathEffect.dashPathEffect(floatArrayOf(4f, 3f), 0f)
+            val strokeStyle = if (handle.passthrough) {
+                Stroke(width = 1.3.dp.toPx(), pathEffect = dash)
+            } else {
+                null
+            }
+            when (side) {
+                PanelSide.LEFT, PanelSide.RIGHT -> {
+                    val segH = (h * (endFrac - startFrac)).coerceAtLeast(minLen).coerceAtMost(h)
+                    val top = (h * startFrac).coerceAtMost(h - segH)
+                    val left = if (side == PanelSide.LEFT) -barT / 2f else w - barT / 2f
+                    val r = CornerRadius(barT / 2f, barT / 2f)
+                    if (strokeStyle != null) {
+                        drawRoundRect(
+                            color = activeColor,
+                            topLeft = Offset(left, top),
+                            size = Size(barT, segH),
+                            cornerRadius = r,
+                            style = strokeStyle,
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = activeColor,
+                            topLeft = Offset(left, top),
+                            size = Size(barT, segH),
+                            cornerRadius = r,
+                        )
+                    }
+                }
+                PanelSide.TOP, PanelSide.BOTTOM -> {
+                    val segW = (w * (endFrac - startFrac)).coerceAtLeast(minLen).coerceAtMost(w)
+                    val left = (w * startFrac).coerceAtMost(w - segW)
+                    val top = if (side == PanelSide.TOP) -barT / 2f else h - barT / 2f
+                    val r = CornerRadius(barT / 2f, barT / 2f)
+                    if (strokeStyle != null) {
+                        drawRoundRect(
+                            color = activeColor,
+                            topLeft = Offset(left, top),
+                            size = Size(segW, barT),
+                            cornerRadius = r,
+                            style = strokeStyle,
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = activeColor,
+                            topLeft = Offset(left, top),
+                            size = Size(segW, barT),
+                            cornerRadius = r,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TriggerHandleRow(
-    indicatorColor: Color,
+    side: PanelSide,
+    handle: TriggerHandle,
+    colorIndex: Int,
     title: String,
     summary: String,
     handleEnabled: Boolean,
@@ -981,6 +1094,11 @@ private fun TriggerHandleRow(
     onLongClick: (() -> Unit)?,
     onHandleEnabledChange: (Boolean) -> Unit,
 ) {
+    val badgeColor = if (handleEnabled) {
+        triggerPairColor(colorIndex)
+    } else {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
+    }
     val rowModifier = Modifier
         .fillMaxWidth()
         .then(
@@ -991,38 +1109,60 @@ private fun TriggerHandleRow(
                     onLongClick = onLongClick,
                 )
             } else {
-                Modifier
+                Modifier.clickable(enabled = enabled, onClick = onClick)
             },
         )
-    BasicComponent(
+        .padding(horizontal = 16.dp, vertical = 14.dp)
+
+    Row(
         modifier = rowModifier,
-        insideMargin = BasicComponentDefaults.InsideMargin,
-        title = title,
-        summary = summary,
-        enabled = enabled,
-        onClick = if (onLongClick == null) onClick else null,
-        startAction = {
-            val dotColor = if (handleEnabled) {
-                indicatorColor
-            } else {
-                MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TriggerHandleMiniIcon(
+            side = side,
+            handle = handle,
+            colorIndex = colorIndex,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) {
+                        MiuixTheme.colorScheme.onSurface
+                    } else {
+                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                    },
+                )
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor),
+                )
             }
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(dotColor),
+            Text(
+                text = summary,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-        },
-        endActions = {
-            overrideBadge?.invoke()
-            SwitchNavigationTrailingContent(
-                checked = handleEnabled,
-                enabled = enabled,
-                onCheckedChange = onHandleEnabledChange,
-            )
-        },
-    )
+        }
+        Spacer(Modifier.width(12.dp))
+        overrideBadge?.invoke()
+        SwitchNavigationTrailingContent(
+            checked = handleEnabled,
+            enabled = enabled,
+            onCheckedChange = onHandleEnabledChange,
+        )
+    }
 }
 
 @Composable
