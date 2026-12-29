@@ -58,8 +58,8 @@ class TriggerLayoutPreviewTest {
         for (side in listOf(PanelSide.LEFT, PanelSide.RIGHT)) {
             assertEquals(listOf(1, 3, 4), bands.filter { it.side == side }.map { it.configurationNumber })
         }
-        assertEquals(1, bands.single { it.side == PanelSide.TOP }.configurationNumber)
-        assertEquals(1, bands.single { it.side == PanelSide.BOTTOM }.configurationNumber)
+        assertEquals(5, bands.single { it.side == PanelSide.BOTTOM }.configurationNumber)
+        assertEquals(6, bands.single { it.side == PanelSide.TOP }.configurationNumber)
     }
 
     @Test
