@@ -4,18 +4,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
-import kotlin.math.roundToInt
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 
 import android.os.Build
@@ -844,41 +847,77 @@ fun PickResultInteractiveTextSection(
                         PickResultTranslateLoadingBody()
                     }
                     else -> {
-                        PickResultTextBody(
-                            textMode = textMode,
-                            textFieldValue = textFieldValue,
-                            wordTokens = effectiveWordTokens,
-                            selectedWordIndices = selectedWordIndices,
-                            selectAllRequest = selectAllRequest,
-                            deselectAllRequest = deselectAllRequest,
-                            textSizeSp = textSizeSp,
-                            bodyMaxHeight = if (fillTextBlock) constrainedHeight else maxBodyHeight,
-                            expandToFill = expandToFill,
-                            useInternalScroll = true,
-                            autoSelectAll = effectiveAutoSelectAll,
-                            hapticEnabled = appSettings.floatBallPickHapticEnabled,
-                            onTextFieldValueChange = { updated ->
-                                textFieldValue = updated
-                                onTextChange(updated.text)
-                            },
-                            onSelectionChanged = { start, end ->
-                                selectionStart = start
-                                selectionEnd = end
-                            },
-                            onWordSelectionChange = { selectedWordIndices = it },
-                            onWordLongPress = ::splitWordAt,
-                            wordTapChipFree = wordTapGranularity ==
-                                com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
-                            onZoomText = onZoomText,
-                            onExitEditMode = ::exitEditMode,
-                            selectionToolbarActions = selectionToolbarActions.takeIf {
-                                textMode != PickResultTextMode.SELECT
-                            },
-                            onWordTapScrollableChange = { wordTapScrollable = it },
-                        )
+                        val sourceSnapshots = remember {
+                            mutableStateMapOf<PickResultTextSource, Pair<TextFieldValue, List<String>>>()
+                        }
+                        if (effectiveWordTokens.isNotEmpty() || textFieldValue.text.isBlank()) {
+                            sourceSnapshots[textSource] = textFieldValue to effectiveWordTokens
+                        }
+                        Crossfade(
+                            targetState = textSource,
+                            animationSpec = tween(durationMillis = 150),
+                            label = "pick-text-source-fade",
+                        ) { targetSource ->
+                            val isActiveLayer = targetSource == textSource
+                            val snapshot = sourceSnapshots[targetSource]
+                            val layerFieldValue = if (isActiveLayer) {
+                                textFieldValue
+                            } else {
+                                snapshot?.first ?: textFieldValue
+                            }
+                            val layerTokens = if (isActiveLayer) {
+                                effectiveWordTokens
+                            } else {
+                                snapshot?.second ?: emptyList()
+                            }
+                            PickResultTextBody(
+                                textMode = textMode,
+                                textFieldValue = layerFieldValue,
+                                wordTokens = layerTokens,
+                                selectedWordIndices = if (isActiveLayer) selectedWordIndices else emptySet(),
+                                selectAllRequest = if (isActiveLayer) selectAllRequest else 0,
+                                deselectAllRequest = if (isActiveLayer) deselectAllRequest else 0,
+                                textSizeSp = textSizeSp,
+                                bodyMaxHeight = if (fillTextBlock) constrainedHeight else maxBodyHeight,
+                                expandToFill = expandToFill,
+                                useInternalScroll = true,
+                                autoSelectAll = if (isActiveLayer) effectiveAutoSelectAll else false,
+                                hapticEnabled = appSettings.floatBallPickHapticEnabled,
+                                onTextFieldValueChange = { updated ->
+                                    if (isActiveLayer) {
+                                        textFieldValue = updated
+                                        onTextChange(updated.text)
+                                    }
+                                },
+                                onSelectionChanged = { start, end ->
+                                    if (isActiveLayer) {
+                                        selectionStart = start
+                                        selectionEnd = end
+                                    }
+                                },
+                                onWordSelectionChange = {
+                                    if (isActiveLayer) selectedWordIndices = it
+                                },
+                                onWordLongPress = { idx ->
+                                    if (isActiveLayer) splitWordAt(idx)
+                                },
+                                wordTapChipFree = wordTapGranularity ==
+                                    com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
+                                onZoomText = onZoomText,
+                                onExitEditMode = ::exitEditMode,
+                                selectionToolbarActions = selectionToolbarActions.takeIf {
+                                    isActiveLayer && textMode != PickResultTextMode.SELECT
+                                },
+                                onWordTapScrollableChange = {
+                                    if (isActiveLayer) wordTapScrollable = it
+                                },
+                            )
+                        }
                     }
                 }
             }
+            // 保持单一调用点，避免 WORD_TAP ↔ SELECT/EDIT 时切换 Column / BoxWithConstraints 分支
+            // 导致内层 Crossfade 被整个销毁重建、永远不触发模式切换动画。
             if (fillTextBlock) {
                 BoxWithConstraints(
                     modifier = Modifier
@@ -886,28 +925,19 @@ fun PickResultInteractiveTextSection(
                         .fillMaxWidth(),
                 ) {
                     val availableHeight = maxHeight
-                    if (bodyScrollEnabled) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(bodyScrollState),
-                        ) {
-                            bodyContent(false, availableHeight)
-                        }
-                    } else {
-                        bodyContent(true, availableHeight)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (bodyScrollEnabled) {
+                                    Modifier.verticalScroll(bodyScrollState)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        bodyContent(!bodyScrollEnabled, availableHeight)
                     }
-                }
-                actionBar()
-            } else if (bodyScrollEnabled) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight)
-                        .animateContentSize(animationSpec = tween(durationMillis = 200))
-                        .verticalScroll(bodyScrollState),
-                ) {
-                    bodyContent(false, maxBodyHeight)
                 }
                 actionBar()
             } else {
@@ -917,7 +947,20 @@ fun PickResultInteractiveTextSection(
                         .heightIn(min = 40.dp, max = maxBodyHeight)
                         .animateContentSize(animationSpec = tween(durationMillis = 200)),
                 ) {
-                    bodyContent(false, maxHeight)
+                    val constrainedHeight = maxHeight
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (bodyScrollEnabled) {
+                                    Modifier.verticalScroll(bodyScrollState)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        bodyContent(false, constrainedHeight)
+                    }
                 }
                 actionBar()
             }
@@ -1046,62 +1089,54 @@ fun PickResultTextToolbar(
             val indicatorX by animateFloatAsState(
                 targetValue = activeBounds?.first ?: 0f,
                 animationSpec = spring(
-                    dampingRatio = 0.85f,
-                    stiffness = Spring.StiffnessLow,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
                 ),
                 label = "pick-source-indicator-x",
             )
             val indicatorW by animateFloatAsState(
                 targetValue = activeBounds?.second ?: 0f,
                 animationSpec = spring(
-                    dampingRatio = 0.85f,
-                    stiffness = Spring.StiffnessLow,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
                 ),
                 label = "pick-source-indicator-w",
             )
-            val density = androidx.compose.ui.platform.LocalDensity.current
             val primaryColor = MaterialTheme.colorScheme.primary
             Box(
                 modifier = Modifier
                     .height(36.dp)
-                    .then(sourceRowChrome),
+                    .then(sourceRowChrome)
+                    .drawBehind {
+                        if (indicatorReady && indicatorW > 0f) {
+                            if (isPlain) {
+                                val insetPx = 8.dp.toPx()
+                                val uw = (indicatorW - insetPx * 2f).coerceAtLeast(10.dp.toPx())
+                                val uh = 2.5.dp.toPx()
+                                drawRoundRect(
+                                    color = primaryColor,
+                                    topLeft = Offset(
+                                        indicatorX + insetPx,
+                                        size.height - uh - 3.dp.toPx(),
+                                    ),
+                                    size = Size(uw, uh),
+                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                                    style = Fill,
+                                )
+                            } else {
+                                val pillH = 28.dp.toPx()
+                                drawRoundRect(
+                                    color = primaryColor,
+                                    topLeft = Offset(indicatorX, (size.height - pillH) / 2f),
+                                    size = Size(indicatorW, pillH),
+                                    cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
+                                    style = Fill,
+                                )
+                            }
+                        }
+                    },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (indicatorReady && indicatorW > 0f) {
-                    val widthDp = with(density) { indicatorW.toDp() }
-                    if (isPlain) {
-                        val underlineInset = 8.dp
-                        val underlineW = (widthDp - underlineInset * 2).coerceAtLeast(10.dp)
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(bottom = 3.dp)
-                                .offset {
-                                    IntOffset(
-                                        (indicatorX + with(density) { underlineInset.toPx() }).roundToInt(),
-                                        0,
-                                    )
-                                }
-                                .width(underlineW)
-                                .height(2.5.dp)
-                                .background(
-                                    color = primaryColor,
-                                    shape = RoundedCornerShape(2.dp),
-                                ),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .offset { IntOffset(indicatorX.roundToInt(), 0) }
-                                .width(widthDp)
-                                .height(28.dp)
-                                .background(
-                                    color = primaryColor,
-                                    shape = RoundedCornerShape(14.dp),
-                                ),
-                        )
-                    }
-                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1235,12 +1270,12 @@ private fun PickResultSourceChip(
     }
     val background by animateColorAsState(
         targetValue = targetBackground,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 140),
         label = "pick-source-chip-bg",
     )
     val contentColor by animateColorAsState(
         targetValue = targetContentColor,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = tween(durationMillis = 140),
         label = "pick-source-chip-fg",
     )
     val chipStyle = MaterialTheme.typography.labelSmall.copy(
@@ -1252,11 +1287,17 @@ private fun PickResultSourceChip(
         },
     )
     val shape = RoundedCornerShape(14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
     val chipModifier = modifier
         .height(28.dp)
         .clip(shape)
         .background(background)
-        .clickable(enabled = enabled, onClick = onClick)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
+        )
         .padding(horizontal = 11.dp)
 
     Box(
@@ -1281,11 +1322,16 @@ private fun PickResultTitleIcon(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val tint = if (selected) {
+    val targetTint = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val tint by animateColorAsState(
+        targetValue = targetTint,
+        animationSpec = tween(durationMillis = 140),
+        label = "pick-title-icon-tint",
+    )
     val iconContent: @Composable () -> Unit = {
         Icon(
             imageVector = icon,
@@ -1483,12 +1529,17 @@ fun PickResultTextBody(
         return
     }
 
-    when (textMode) {
-        PickResultTextMode.EDIT -> {
+    Crossfade(
+        targetState = textMode,
+        animationSpec = tween(durationMillis = 220),
+        label = "pick-text-mode-fade",
+    ) { activeMode ->
+        when (activeMode) {
+            PickResultTextMode.EDIT -> {
             val editOuterModifier = when {
                 expandToFill -> paddedModifier.fillMaxHeight()
                 useInternalScroll -> paddedModifier.heightIn(
-                    min = effectiveMaxHeight,
+                    min = 40.dp,
                     max = effectiveMaxHeight,
                 )
                 else -> paddedModifier
@@ -1858,6 +1909,7 @@ fun PickResultTextBody(
                 }
             }
         }
+    }
     }
 }
 
