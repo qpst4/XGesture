@@ -1717,15 +1717,16 @@ object FloatBallPickResultPanel {
                         }
                         session.textSourceChosenByUser = true
                         clearTranslateState()
-                        textSourceHolder.value = source
                         val switched = textForSource(
                             source = source,
                             a11yText = a11yTextHolder.value,
                             ocrText = ocrTextHolder.value,
                             barcodeResults = barcodeResultsHolder.value
                         )
+                        // 先更新正文再切来源，避免单帧出现 (OCR, text="") 闪出假加载转圈。
                         textHolder.value = switched
                         activeTextHolder.value = switched
+                        textSourceHolder.value = source
                         if (source == PickResultTextSource.OCR &&
                             contentOriginHolder.value == PickResultContentOrigin.STASH_CLIPBOARD
                         ) {

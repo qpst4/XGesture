@@ -4,6 +4,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 
 import android.os.Build
@@ -257,13 +269,19 @@ fun PickResultInteractiveTextSection(
     }
     /** 分词时把网址收成一个词块（设置里可关）；关掉后仍按标点拆开。 */
     val wordTapMergeLinks = appSettings.floatBallPickMergeLinks
-    var wordTokens by remember(text) {
-        mutableStateOf<List<String>>(emptyList())
+    val tokenCacheKey = "${wordTapGranularity.storageKey}:$wordTapMergeLinks:$text"
+    val initialCachedTokens = remember(tokenCacheKey, text) {
+        if (text.isBlank()) emptyList() else pickResultTokenCache.get(tokenCacheKey)
+    }
+    var wordTokens by remember(tokenCacheKey, text) {
+        mutableStateOf<List<String>>(initialCachedTokens.orEmpty())
     }
     var wordTokenOverride by remember(text) { mutableStateOf<List<String>?>(null) }
     /** 当前 wordTokens 对应的（文本, 分词模式）；自动全选必须等它匹配当前模式后才能执行。 */
-    var tokensReadyKey by remember(text) {
-        mutableStateOf<Pair<String, com.slideindex.app.settings.PickResultWordTapGranularity>?>(null)
+    var tokensReadyKey by remember(tokenCacheKey, text) {
+        mutableStateOf<Pair<String, com.slideindex.app.settings.PickResultWordTapGranularity>?>(
+            if (initialCachedTokens != null) text to wordTapGranularity else null,
+        )
     }
     var autoSelectedKey by remember {
         mutableStateOf<PickResultAutoSelectKey?>(null)
@@ -272,21 +290,20 @@ fun PickResultInteractiveTextSection(
 
     fun currentWordTokens(): List<String> = wordTokenOverride ?: wordTokens
 
-    LaunchedEffect(text, wordTapGranularity, wordTapMergeLinks) {
+    LaunchedEffect(tokenCacheKey, text, wordTapGranularity, wordTapMergeLinks) {
         wordTokenOverride = null
-        tokensReadyKey = null
         if (text.isBlank()) {
             wordTokens = emptyList()
             tokensReadyKey = text to wordTapGranularity
             return@LaunchedEffect
         }
-        val cacheKey = "${wordTapGranularity.storageKey}:$wordTapMergeLinks:$text"
-        val cached = pickResultTokenCache.get(cacheKey)
+        val cached = pickResultTokenCache.get(tokenCacheKey)
         if (cached != null) {
             wordTokens = cached
             tokensReadyKey = text to wordTapGranularity
             return@LaunchedEffect
         }
+        tokensReadyKey = null
         val newTokens = withContext(Dispatchers.Default) {
             if (wordTapGranularity ==
                 com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER
@@ -299,7 +316,7 @@ fun PickResultInteractiveTextSection(
                 )
             }
         }
-        pickResultTokenCache.put(cacheKey, newTokens)
+        pickResultTokenCache.put(tokenCacheKey, newTokens)
         wordTokens = newTokens
         tokensReadyKey = text to wordTapGranularity
     }
@@ -887,6 +904,7 @@ fun PickResultInteractiveTextSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 40.dp, max = maxBodyHeight)
+                        .animateContentSize(animationSpec = tween(durationMillis = 200))
                         .verticalScroll(bodyScrollState),
                 ) {
                     bodyContent(false, maxBodyHeight)
@@ -896,7 +914,8 @@ fun PickResultInteractiveTextSection(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight),
+                        .heightIn(min = 40.dp, max = maxBodyHeight)
+                        .animateContentSize(animationSpec = tween(durationMillis = 200)),
                 ) {
                     bodyContent(false, maxHeight)
                 }
@@ -1011,9 +1030,9 @@ fun PickResultTextToolbar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else if (hasVisibleSources) {
-            val sourceRowChrome = if (sourceChipStyle ==
-                com.slideindex.app.settings.PickResultSourceChipStyle.PILL
-            ) {
+            val isPlain = sourceChipStyle ==
+                com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN
+            val sourceRowChrome = if (!isPlain) {
                 Modifier
                     .background(color = microBg, shape = RoundedCornerShape(18.dp))
                     .border(0.5.dp, microBorder, RoundedCornerShape(18.dp))
@@ -1021,53 +1040,120 @@ fun PickResultTextToolbar(
             } else {
                 Modifier.padding(horizontal = 4.dp)
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            val chipBounds = remember { mutableStateMapOf<PickResultTextSource, Pair<Float, Float>>() }
+            val activeBounds = chipBounds[activeSource]
+            val indicatorReady = activeBounds != null
+            val indicatorX by animateFloatAsState(
+                targetValue = activeBounds?.first ?: 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.85f,
+                    stiffness = Spring.StiffnessLow,
+                ),
+                label = "pick-source-indicator-x",
+            )
+            val indicatorW by animateFloatAsState(
+                targetValue = activeBounds?.second ?: 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.85f,
+                    stiffness = Spring.StiffnessLow,
+                ),
+                label = "pick-source-indicator-w",
+            )
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val primaryColor = MaterialTheme.colorScheme.primary
+            Box(
+                modifier = Modifier
+                    .height(36.dp)
+                    .then(sourceRowChrome),
+                contentAlignment = Alignment.CenterStart,
             ) {
+                if (indicatorReady && indicatorW > 0f) {
+                    val widthDp = with(density) { indicatorW.toDp() }
+                    if (isPlain) {
+                        val underlineInset = 8.dp
+                        val underlineW = (widthDp - underlineInset * 2).coerceAtLeast(10.dp)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(bottom = 3.dp)
+                                .offset {
+                                    IntOffset(
+                                        (indicatorX + with(density) { underlineInset.toPx() }).roundToInt(),
+                                        0,
+                                    )
+                                }
+                                .width(underlineW)
+                                .height(2.5.dp)
+                                .background(
+                                    color = primaryColor,
+                                    shape = RoundedCornerShape(2.dp),
+                                ),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset(indicatorX.roundToInt(), 0) }
+                                .width(widthDp)
+                                .height(28.dp)
+                                .background(
+                                    color = primaryColor,
+                                    shape = RoundedCornerShape(14.dp),
+                                ),
+                        )
+                    }
+                }
                 Row(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .then(sourceRowChrome),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                if (showA11yChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_a11y),
-                        selected = activeSource == PickResultTextSource.A11Y,
-                        // 以前写死 true：单颗来源时这颗不会出现所以看不出来，常驻后必须跟随可用性置灰。
-                        enabled = a11yAvailable,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = { onSourceChange(PickResultTextSource.A11Y) },
-                    )
-                }
-                if (showOcrChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_ocr),
-                        selected = activeSource == PickResultTextSource.OCR,
-                        enabled = ocrAvailable || ocrLoading,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = {
-                            if (ocrAvailable || ocrLoading) onSourceChange(PickResultTextSource.OCR)
-                        },
-                    )
-                }
-                if (showBarcodeChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_barcode),
-                        selected = activeSource == PickResultTextSource.BARCODE,
-                        enabled = true,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = { onSourceChange(PickResultTextSource.BARCODE) },
-                    )
-                }
+                    if (showA11yChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_a11y),
+                            selected = activeSource == PickResultTextSource.A11Y,
+                            // 以前写死 true：单颗来源时这颗不会出现所以看不出来，常驻后必须跟随可用性置灰。
+                            enabled = a11yAvailable,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.A11Y] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = { onSourceChange(PickResultTextSource.A11Y) },
+                        )
+                    }
+                    if (showOcrChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_ocr),
+                            selected = activeSource == PickResultTextSource.OCR,
+                            enabled = ocrAvailable || ocrLoading,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.OCR] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = {
+                                if (ocrAvailable || ocrLoading) onSourceChange(PickResultTextSource.OCR)
+                            },
+                        )
+                    }
+                    if (showBarcodeChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_barcode),
+                            selected = activeSource == PickResultTextSource.BARCODE,
+                            enabled = true,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.BARCODE] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = { onSourceChange(PickResultTextSource.BARCODE) },
+                        )
+                    }
                 }
             }
         } else {
@@ -1132,20 +1218,31 @@ private fun PickResultSourceChip(
     compact: Boolean = false,
     /** 极简：不铺胶囊底，选中态只换文字颜色/字重。 */
     plain: Boolean = false,
+    drawOwnBackground: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = when {
-        !enabled -> androidx.compose.ui.graphics.Color.Transparent
-        plain -> androidx.compose.ui.graphics.Color.Transparent
+    val targetBackground = when {
+        !enabled || plain || !drawOwnBackground -> androidx.compose.ui.graphics.Color.Transparent
         selected -> colors.primary
         else -> androidx.compose.ui.graphics.Color.Transparent
     }
-    val contentColor = when {
+    val targetContentColor = when {
         !enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
         selected -> if (plain) colors.primary else colors.onPrimary
         else -> colors.onSurfaceVariant
     }
+    val background by animateColorAsState(
+        targetValue = targetBackground,
+        animationSpec = tween(durationMillis = 180),
+        label = "pick-source-chip-bg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = targetContentColor,
+        animationSpec = tween(durationMillis = 180),
+        label = "pick-source-chip-fg",
+    )
     val chipStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 13.sp,
         fontWeight = if (plain && selected) {
@@ -1155,11 +1252,12 @@ private fun PickResultSourceChip(
         },
     )
     val shape = RoundedCornerShape(14.dp)
-    val chipModifier = Modifier
+    val chipModifier = modifier
+        .height(28.dp)
         .clip(shape)
         .background(background)
         .clickable(enabled = enabled, onClick = onClick)
-        .padding(horizontal = 11.dp, vertical = 5.dp)
+        .padding(horizontal = 11.dp)
 
     Box(
         modifier = chipModifier,
