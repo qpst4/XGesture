@@ -933,6 +933,30 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                     ),
                 )
             },
+            onTriggerModeChange = { tierTrigger, mode ->
+                val configSide = settings.gestureConfigSide(side, key.handleId)
+                val currentAction = settings.slotAction(configSide, tierTrigger, key.handleId)
+                triggerScope.mutate(
+                    optimistic = true,
+                    global = {
+                        viewModel.setSlotConfig(side, tierTrigger, currentAction, mode, key.handleId)
+                    },
+                ) {
+                    it.withSlotConfigSynced(side, tierTrigger, currentAction, mode, key.handleId)
+                }
+            },
+            onClearAction = { tierTrigger ->
+                val noneAction = GestureAction.None
+                val releaseMode = GestureTriggerMode.ON_RELEASE
+                triggerScope.mutate(
+                    optimistic = true,
+                    global = {
+                        viewModel.setSlotConfig(side, tierTrigger, noneAction, releaseMode, key.handleId)
+                    },
+                ) {
+                    it.withSlotConfigSynced(side, tierTrigger, noneAction, releaseMode, key.handleId)
+                }
+            },
             onOpenShellCommand = { tierTrigger, command ->
                 ctx.navigate(
                     AppNavKey.HomeSideGestureSlotShellCommand(

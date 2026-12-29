@@ -4,7 +4,31 @@ package com.slideindex.app.ui
 
 import androidx.compose.foundation.layout.size
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.slideindex.app.gesture.isEffective
+import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 
@@ -97,7 +121,11 @@ fun SideGestureSlotConfigScreen(
 
     onOpenActionPick: (GestureTriggerType) -> Unit,
 
-    onOpenModePick: (GestureTriggerType) -> Unit,
+    onOpenModePick: (GestureTriggerType) -> Unit = {},
+
+    onTriggerModeChange: (GestureTriggerType, GestureTriggerMode) -> Unit = { _, _ -> },
+
+    onClearAction: (GestureTriggerType) -> Unit = {},
 
     onOpenShellCommand: (GestureTriggerType, String) -> Unit,
 
@@ -169,67 +197,137 @@ fun SideGestureSlotConfigScreen(
 
         title = screenTitle,
 
-        pageHint = stringResource(R.string.side_gestures_desc),
-
         onBack = onBack,
 
     ) {
 
-        if (tierTriggers.size > 1) {
-            item(key = "slot-tier-tabs") {
-                MiuixTabSettingsCard(
-                    tabs = tierTriggers.map { tier ->
-                        if (tier.isLongDistance) longTierLabel else shortTierLabel
-                    },
-                    selectedTabIndex = tierTriggers.indexOf(selectedTrigger).coerceAtLeast(0),
-                    onTabSelected = { index -> selectedTrigger = tierTriggers[index] },
-                    contentTopPadding = 0.dp,
-                ) {}
+        item(key = "slot-hero-card") {
+            val isBound = selectedAction.isEffective()
+            CardSegment(
+                isFirst = true,
+                isLast = true,
+                outerHorizontalPadding = 12.dp,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (tierTriggers.size > 1) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                        ) {
+                            MiuixGlassSegmentedTabRow(
+                                tabs = tierTriggers.map { tier ->
+                                    if (tier.isLongDistance) longTierLabel else shortTierLabel
+                                },
+                                selectedTabIndex = tierTriggers.indexOf(selectedTrigger).coerceAtLeast(0),
+                                onTabSelected = { index -> selectedTrigger = tierTriggers[index] },
+                                verticalPadding = 0.dp,
+                            )
+                        }
+                    }
+
+                    // 上半：轨迹示意 + 当前槽位说明
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selectedTrigger.isCompoundSwipe) {
+                                CompoundTrajectoryIcon(
+                                    side = side,
+                                    trigger = selectedTrigger,
+                                    color = MiuixTheme.colorScheme.primary,
+                                    modifier = Modifier.size(width = 36.dp, height = 28.dp),
+                                )
+                            } else {
+                                GestureTriggerIcon(
+                                    side = side,
+                                    trigger = selectedTrigger,
+                                    contentDescription = screenTitle,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = screenTitle,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+
+                    // 细分隔线
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .size(width = 0.dp, height = 0.5.dp)
+                            .background(MiuixTheme.colorScheme.dividerLine),
+                    )
+
+                    // 下半：大图标 + 当前动作 + 清除 + 更换箭头
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenActionPick(selectedTrigger) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        com.slideindex.app.ui.ActionIconSlot(
+                            action = selectedAction,
+                            sizeDp = 32,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = gestureActionLabel(selectedAction, settings),
+                                style = MiuixTheme.textStyles.headline1,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.slot_pick_action),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                            )
+                        }
+                        if (isBound) {
+                            Text(
+                                text = stringResource(R.string.link_disp_fallback_clear),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.error,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onClearAction(selectedTrigger) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
         }
-
-        settingsLazySmallTitle(
-
-            key = "slot-action-section",
-
-            title = actionSectionTitle,
-
-        )
-
-        groupedCardItems(
-
-            keyPrefix = "side-gesture-action",
-
-            items = buildList {
-
-                add(
-
-                    settingsCardScopeItem("slot-action") {
-
-                        SettingNavigationRow(
-
-                            icon = { _ ->
-                                com.slideindex.app.ui.ActionIconSlot(
-                                    action = selectedAction,
-                                    sizeDp = 24,
-                                )
-                            },
-
-                            title = gestureActionLabel(selectedAction, settings),
-
-                            subtitle = stringResource(R.string.slot_pick_action),
-
-                            onClick = { onOpenActionPick(selectedTrigger) },
-
-                        )
-
-                    },
-
-                )
-
-            },
-
-        )
 
 
 
@@ -530,43 +628,37 @@ fun SideGestureSlotConfigScreen(
 
         // 单击/双击固定松手触发（见 GestureTriggerType.isTapFixedOnRelease），不提供触发模式选择。
         if (!selectedTrigger.isTapFixedOnRelease) {
+            val continuousUsable = !selectedTrigger.isSingleTap && !selectedTrigger.isDoubleTap
+            val inlineModes = listOf(
+                GestureTriggerMode.ON_RELEASE,
+                GestureTriggerMode.CONTINUOUS,
+                GestureTriggerMode.IMMEDIATE,
+            ).filter { it != GestureTriggerMode.CONTINUOUS || continuousUsable }
 
             settingsLazySmallTitle(
-
                 key = "slot-trigger-mode-section",
-
                 title = triggerModeSectionTitle,
-
             )
 
             groupedCardItems(
-
                 keyPrefix = "side-gesture-trigger-mode",
-
-                items = buildList {
-
-                    add(
-
-                        settingsCardScopeItem("slot-trigger-mode") {
-
-                            MiuixNavigationRow(
-
-                                title = slotTriggerModeTitle(selectedMode, sideDefaultMode),
-
-                                summary = slotTriggerModeSubtitle(selectedMode, sideDefaultMode),
-
-                                onClick = { onOpenModePick(selectedTrigger) },
-
-                            )
-
-                        },
-
-                    )
-
+                items = inlineModes.map { mode ->
+                    settingsCardScopeItem("slot-trigger-mode-${mode.name}") {
+                        val modeEnabled = mode.supportsAction(selectedAction, selectedTrigger)
+                        SettingRadioRow(
+                            title = triggerModeLabel(mode, includeDefault = false),
+                            subtitle = triggerModeDescription(mode),
+                            selected = selectedMode == mode,
+                            enabled = modeEnabled,
+                            onClick = {
+                                if (modeEnabled) {
+                                    onTriggerModeChange(selectedTrigger, mode)
+                                }
+                            },
+                        )
+                    }
                 },
-
             )
-
         }
 
     }
@@ -967,17 +1059,14 @@ fun triggerSlotLabel(side: PanelSide, trigger: GestureTriggerType): String {
         return triggerLabel(side, trigger)
     }
     val path = triggerLabel(side, trigger)
-    if (trigger.isCompoundSwipe) {
-        val distanceLabel = stringResource(
-            if (trigger.isLongDistance) {
-                R.string.side_gestures_direction_long_slot
-            } else {
-                R.string.side_gestures_direction_short_slot
-            },
-        )
-        return stringResource(R.string.side_gestures_compound_slot_title, path, distanceLabel)
-    }
-    return path
+    val distanceLabel = stringResource(
+        if (trigger.isLongDistance) {
+            R.string.side_gestures_direction_long_slot
+        } else {
+            R.string.side_gestures_direction_short_slot
+        },
+    )
+    return stringResource(R.string.side_gestures_compound_slot_title, path, distanceLabel)
 }
 
 
