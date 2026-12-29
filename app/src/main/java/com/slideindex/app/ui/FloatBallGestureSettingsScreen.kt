@@ -213,7 +213,7 @@ fun FloatBallGestureSettingsScreen(
         item(key = "float-ball-gesture-tab-card") {
             MiuixTabSettingsCard(
                 tabs = dialTabs,
-                selectedTabIndex = pagerState.currentPage,
+                selectedTabIndex = pagerState.targetPage,
                 onTabSelected = { index ->
                     pagerScope.launch {
                         pagerState.springAnimateToPage(index)

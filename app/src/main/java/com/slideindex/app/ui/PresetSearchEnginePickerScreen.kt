@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,13 +54,16 @@ import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.SearchIconType
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
-import com.slideindex.app.ui.miuix.MiuixTabRowWithContour
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.slideindex.app.ui.miuix.CardSegment
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,6 +169,15 @@ fun PresetSearchEnginePickerScreen(
     }
 
     val addedToastTemplate = stringResource(R.string.search_engine_preset_single_added_toast)
+    val emptyText = stringResource(R.string.search_engine_settings_empty)
+    val pagerState = rememberPagerState(
+        initialPage = selectedCategoryIndex,
+        pageCount = { categories.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedCategoryIndex = pagerState.settledPage
+    }
 
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.search_engine_preset_picker_title),
@@ -182,58 +199,91 @@ fun PresetSearchEnginePickerScreen(
                 focusRequester = searchFocusRequester,
                 hintResId = R.string.search_engine_preset_picker_search_hint,
                 tabContent = {
-                    MiuixTabRowWithContour(
-                        tabs = categories.map { stringResource(it.second) },
-                        selectedTabIndex = selectedCategoryIndex,
-                        onTabSelected = { selectedCategoryIndex = it },
+                    MiuixGlassGroupTabRow(
+                        labels = categories.map { stringResource(it.second) },
+                        selectedIndex = pagerState.targetPage,
+                        onSelect = { index ->
+                            pagerScope.launch {
+                                pagerState.springAnimateToPage(index)
+                            }
+                        },
                     )
                 },
             )
         },
     ) {
-        if (filteredPresets.isEmpty()) {
-            item(key = "empty") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.search_engine_settings_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        item(key = "preset-engines-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillParentMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                val pagePresets = remember(page, searchQuery, allPresets, context) {
+                    val cat = categories[page].first
+                    val query = searchQuery.trim().lowercase()
+                    allPresets.filter { preset ->
+                        val matchCategory = (cat == PresetSearchCategory.All || preset.category == cat)
+                        val matchQuery = query.isEmpty() ||
+                            preset.localizedName(context).lowercase().contains(query) ||
+                            preset.localizedDescription(context).lowercase().contains(query) ||
+                            preset.targetPackage?.lowercase()?.contains(query) == true ||
+                            preset.searchLink?.lowercase()?.contains(query) == true
+                        matchCategory && matchQuery
+                    }
+                }
+                LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                    if (pagePresets.isEmpty()) {
+                        item(key = "empty-$page") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = emptyText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        val lastIdx = pagePresets.lastIndex
+                        itemsIndexed(
+                            items = pagePresets,
+                            key = { _, item -> "$page-${item.presetId}" },
+                        ) { index, preset ->
+                            val alreadyAdded = isAlreadyAdded(preset)
+                            PresetEngineItemRow(
+                                preset = preset,
+                                alreadyAdded = alreadyAdded,
+                                isFirst = index == 0,
+                                isLast = index == lastIdx,
+                                onAddSingle = {
+                                    val config = instantiatePreset(preset, currentEngines.size)
+                                    onAddEngines(listOf(config))
+                                    Toast.makeText(
+                                        context,
+                                        String.format(addedToastTemplate, preset.localizedName(context)),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            )
+                        }
+                    }
+                    item(key = "bottom_spacer-$page") {
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
             }
-        } else {
-            val lastIdx = filteredPresets.lastIndex
-            itemsIndexed(
-                items = filteredPresets,
-                key = { _, item -> item.presetId },
-            ) { index, preset ->
-                val alreadyAdded = isAlreadyAdded(preset)
-
-                PresetEngineItemRow(
-                    preset = preset,
-                    alreadyAdded = alreadyAdded,
-                    isFirst = index == 0,
-                    isLast = index == lastIdx,
-                    onAddSingle = {
-                        val config = instantiatePreset(preset, currentEngines.size)
-                        onAddEngines(listOf(config))
-                        Toast.makeText(
-                            context,
-                            String.format(addedToastTemplate, preset.localizedName(context)),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    },
-                )
-            }
-        }
-
-        item(key = "bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

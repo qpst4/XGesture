@@ -25,8 +25,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +42,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -421,6 +429,16 @@ fun GestureActionPickerScreen(
     }
 
     androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
+        val pagerState = rememberPagerState(
+            initialPage = selectedTab,
+            pageCount = { ActionPickerTab.entries.size },
+        )
+        val pagerScope = rememberCoroutineScope()
+        val appsListState = rememberLazyListState()
+        val shortcutsListState = rememberLazyListState()
+        LaunchedEffect(pagerState.settledPage) {
+            selectedTab = pagerState.settledPage
+        }
         SettingsLazyScreenScaffold(
             title = stringResource(R.string.slot_pick_action),
             onBack = handleBack,
@@ -450,8 +468,12 @@ fun GestureActionPickerScreen(
                                     stringResource(R.string.action_picker_tab_apps),
                                     stringResource(R.string.action_picker_tab_shortcuts)
                                 ),
-                                selectedTabIndex = selectedTab,
-                                onTabSelected = { selectedTab = it }
+                                selectedTabIndex = pagerState.targetPage,
+                                onTabSelected = { index ->
+                                    pagerScope.launch {
+                                        pagerState.springAnimateToPage(index)
+                                    }
+                                }
                             )
                             if (showGroupTabs) {
                                 // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
@@ -472,132 +494,158 @@ fun GestureActionPickerScreen(
                 )
             }
         ) {
-            when (ActionPickerTab.entries[selectedTab]) {
-                ActionPickerTab.ACTIONS -> {
-                    actionPickerActionItems(
-                        filtered = filteredActions,
-                        current = current,
-                        libraryTab = if (showGroupTabs) resolvedGroupTab else null,
-                        onSelect = { picked ->
-                            if (picked is GestureAction.Composite) {
-                                compositePickVisible = true
-                            } else if (picked is GestureAction.InjectText) {
-                                injectPickVisible = true
-                            } else if (picked is GestureAction.XiaomiMiniWindow) {
-                                xiaomiMiniWindowConfigVisible = true
-                            } else {
-                                safeSelect(picked)
-                            }
-                        },
-                        onOpenExecuteShellCommand = {
-                            onOpenExecuteShellCommand(shellConfigInitialCommand)
-                        },
-                        onOpenOpenLink = { openLinkConfigVisible = true },
-                        onOpenSimulateKeyEvent = {
-                            val initial = current as? GestureAction.SimulateKeyEvent
-                                ?: GestureAction.SimulateKeyEvent()
-                            val hostHandler = onOpenSimulateKeyEvent
-                            val nav = mainNav
-                            when {
-                                hostHandler != null -> hostHandler(initial)
-                                nav != null -> nav.navigate(
-                                    AppNavKey.SimulateKeyEventActionConfig(
-                                        keyCode = initial.keyCode,
-                                        keyName = initial.keyName,
-                                        isLongPress = initial.isLongPress,
-                                    ),
+            item(key = "action-picker-pager") {
+                val flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = PagerNavigationSpringSpec,
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillParentMaxSize(),
+                    userScrollEnabled = true,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = 12.dp,
+                    flingBehavior = flingBehavior,
+                    key = { it },
+                ) { page ->
+                    when (ActionPickerTab.entries[page]) {
+                        ActionPickerTab.ACTIONS -> {
+                            LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                                actionPickerActionItems(
+                                    filtered = filteredActions,
+                                    current = current,
+                                    libraryTab = if (showGroupTabs) resolvedGroupTab else null,
+                                    onSelect = { picked ->
+                                        if (picked is GestureAction.Composite) {
+                                            compositePickVisible = true
+                                        } else if (picked is GestureAction.InjectText) {
+                                            injectPickVisible = true
+                                        } else if (picked is GestureAction.XiaomiMiniWindow) {
+                                            xiaomiMiniWindowConfigVisible = true
+                                        } else {
+                                            safeSelect(picked)
+                                        }
+                                    },
+                                    onOpenExecuteShellCommand = {
+                                        onOpenExecuteShellCommand(shellConfigInitialCommand)
+                                    },
+                                    onOpenOpenLink = { openLinkConfigVisible = true },
+                                    onOpenSimulateKeyEvent = {
+                                        val initial = current as? GestureAction.SimulateKeyEvent
+                                            ?: GestureAction.SimulateKeyEvent()
+                                        val hostHandler = onOpenSimulateKeyEvent
+                                        val nav = mainNav
+                                        when {
+                                            hostHandler != null -> hostHandler(initial)
+                                            nav != null -> nav.navigate(
+                                                AppNavKey.SimulateKeyEventActionConfig(
+                                                    keyCode = initial.keyCode,
+                                                    keyName = initial.keyName,
+                                                    isLongPress = initial.isLongPress,
+                                                ),
+                                            )
+                                            else -> openFallbackActionConfig(initial)
+                                        }
+                                    },
+                                    onOpenQuickWheel = {
+                                        val nav = mainNav
+                                        if (nav != null) {
+                                            nav.navigate(
+                                                AppNavKey.QuickWheelActionConfig(
+                                                    wheelId = quickWheelInitial.first,
+                                                    shape = quickWheelInitial.second.name,
+                                                    sectorMask = quickWheelInitial.third ?: 0,
+                                                    anchorMode = quickWheelInitialAnchorMode.name,
+                                                ),
+                                            )
+                                        } else {
+                                            openFallbackActionConfig(
+                                                current as? GestureAction.QuickWheel ?: GestureAction.QuickWheel(),
+                                            )
+                                        }
+                                    },
+                                    onOpenQuickLauncher = {
+                                        val nav = mainNav
+                                        if (nav != null) {
+                                            nav.navigate(
+                                                AppNavKey.QuickLauncherActionConfig(
+                                                    panelId = quickLauncherInitial.first,
+                                                    pinned = quickLauncherInitial.second,
+                                                    pinCurrentApp = quickLauncherInitial.third,
+                                                ),
+                                            )
+                                        } else {
+                                            openFallbackActionConfig(
+                                                current as? GestureAction.QuickLauncher
+                                                    ?: GestureAction.QuickLauncher(),
+                                            )
+                                        }
+                                    },
+                                    onOpenWidgetPanel = {
+                                        val only = widgetPanelPages.singleOrNull()
+                                        if (only != null) {
+                                            safeSelect(GestureAction.WidgetPopupOverlay(only.id.toString()))
+                                        } else {
+                                            widgetPanelPickVisible = true
+                                        }
+                                    },
+                                    highlightPulse = pickerHighlightPulse.value,
+                                    liveRingerMode = liveRingerMode,
+                                    columns = gridColumns,
                                 )
-                                // 独立宿主（ActionConfigNavHost）里没有 MainNav，走本地配置页。
-                                else -> openFallbackActionConfig(initial)
                             }
-                        },
-                        onOpenQuickWheel = {
-                            val nav = mainNav
-                            if (nav != null) {
-                                nav.navigate(
-                                    AppNavKey.QuickWheelActionConfig(
-                                        wheelId = quickWheelInitial.first,
-                                        shape = quickWheelInitial.second.name,
-                                        sectorMask = quickWheelInitial.third ?: 0,
-                                        anchorMode = quickWheelInitialAnchorMode.name,
-                                    ),
-                                )
-                            } else {
-                                openFallbackActionConfig(
-                                    current as? GestureAction.QuickWheel ?: GestureAction.QuickWheel(),
-                                )
-                            }
-                        },
-                        onOpenQuickLauncher = {
-                            val nav = mainNav
-                            if (nav != null) {
-                                nav.navigate(
-                                    AppNavKey.QuickLauncherActionConfig(
-                                        panelId = quickLauncherInitial.first,
-                                        pinned = quickLauncherInitial.second,
-                                        pinCurrentApp = quickLauncherInitial.third,
-                                    ),
-                                )
-                            } else {
-                                openFallbackActionConfig(
-                                    current as? GestureAction.QuickLauncher
-                                        ?: GestureAction.QuickLauncher(),
-                                )
-                            }
-                        },
-                        onOpenWidgetPanel = {
-                            val only = widgetPanelPages.singleOrNull()
-                            if (only != null) {
-                                // 只有一页时不必多问一步，保持「点一下就好」。
-                                safeSelect(GestureAction.WidgetPopupOverlay(only.id.toString()))
-                            } else {
-                                widgetPanelPickVisible = true
-                            }
-                        },
-                        highlightPulse = pickerHighlightPulse.value,
-                        liveRingerMode = liveRingerMode,
-                        columns = gridColumns,
-                    )
-                }
-                ActionPickerTab.APPS -> {
-                    actionPickerAppItems(
-                        filtered = filteredApps,
-                        current = current,
-                        onSelect = { app -> pendingLaunchApp = app },
-                        highlightPulse = pickerHighlightPulse.value,
-                        columns = gridColumns,
-                    )
-                }
-                ActionPickerTab.SHORTCUTS -> {
-                    actionPickerShortcutItems(
-                        appsByPackage = appsByPackage,
-                        searchQuery = searchQuery,
-                        current = current,
-                        onSelect = safeSelect,
-                        activityShortcuts = activityShortcuts,
-                        onOpenMyShortcuts = onOpenMyShortcuts,
-                        onOpenPresetShortcuts = onOpenPresetShortcuts,
-                        onBrowseActivityShortcut = onOpenPickApp,
-                        filtered = filteredShortcuts,
-                        loading = loadedCatalog.loading,
-                        scanProgress = loadedCatalog.scanProgress,
-                        onCreateHostClick = { host ->
-                            pendingCreateHost = host
-                            runCatching { createLauncher.launch(host.createIntent()) }
-                                .onFailure { pendingCreateHost = null }
-                        },
-                        shortcutRowContent = { group, shortcut, segmentIndex, segmentCount ->
-                            ActionPickerShortcutRow(
-                                shortcut = shortcut,
-                                packageName = group.app.packageName,
-                                segmentIndex = segmentIndex,
-                                segmentCount = segmentCount,
-                                current = current,
-                                onSelect = safeSelect,
-                                highlightPulse = pickerHighlightPulse.value,
-                            )
                         }
-                    )
+                        ActionPickerTab.APPS -> {
+                            LazyColumn(
+                                state = appsListState,
+                                modifier = Modifier.fillParentMaxSize(),
+                            ) {
+                                actionPickerAppItems(
+                                    filtered = filteredApps,
+                                    current = current,
+                                    onSelect = { app -> pendingLaunchApp = app },
+                                    highlightPulse = pickerHighlightPulse.value,
+                                    columns = gridColumns,
+                                )
+                            }
+                        }
+                        ActionPickerTab.SHORTCUTS -> {
+                            LazyColumn(
+                                state = shortcutsListState,
+                                modifier = Modifier.fillParentMaxSize(),
+                            ) {
+                                actionPickerShortcutItems(
+                                    appsByPackage = appsByPackage,
+                                    searchQuery = searchQuery,
+                                    current = current,
+                                    onSelect = safeSelect,
+                                    activityShortcuts = activityShortcuts,
+                                    onOpenMyShortcuts = onOpenMyShortcuts,
+                                    onOpenPresetShortcuts = onOpenPresetShortcuts,
+                                    onBrowseActivityShortcut = onOpenPickApp,
+                                    filtered = filteredShortcuts,
+                                    loading = loadedCatalog.loading,
+                                    scanProgress = loadedCatalog.scanProgress,
+                                    onCreateHostClick = { host ->
+                                        pendingCreateHost = host
+                                        runCatching { createLauncher.launch(host.createIntent()) }
+                                            .onFailure { pendingCreateHost = null }
+                                    },
+                                    shortcutRowContent = { group, shortcut, segmentIndex, segmentCount ->
+                                        ActionPickerShortcutRow(
+                                            shortcut = shortcut,
+                                            packageName = group.app.packageName,
+                                            segmentIndex = segmentIndex,
+                                            segmentCount = segmentCount,
+                                            current = current,
+                                            onSelect = safeSelect,
+                                            highlightPulse = pickerHighlightPulse.value,
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

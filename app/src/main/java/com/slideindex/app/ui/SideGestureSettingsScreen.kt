@@ -276,7 +276,7 @@ fun SideGestureSettingsScreen(
         item(key = "swipe-distance-tab-card") {
             MiuixTabSettingsCard(
                 tabs = distanceTabs,
-                selectedTabIndex = pagerState.currentPage,
+                selectedTabIndex = pagerState.targetPage,
                 onTabSelected = { index ->
                     pagerScope.launch {
                         pagerState.springAnimateToPage(index)

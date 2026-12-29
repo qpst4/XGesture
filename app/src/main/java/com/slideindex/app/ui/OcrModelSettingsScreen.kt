@@ -1,5 +1,6 @@
 package com.slideindex.app.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +12,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,6 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import com.slideindex.app.R
 import com.slideindex.app.nativeengine.NativeEnginePackVersionState
 import com.slideindex.app.ocr.OcrModelDownloadPhase
@@ -37,6 +46,7 @@ import com.slideindex.app.ocr.vlm.VlmOcrConfigManager
 import com.slideindex.app.ocr.vlm.VlmProvider
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.CardItem
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixFormDialog
@@ -135,6 +145,18 @@ fun OcrModelSettingsScreen(
     }
 
     val cloudCommonConfigTitle = stringResource(R.string.ocr_common_config_title)
+    val wifiOnlyTitle = stringResource(R.string.ocr_download_wifi_only)
+    val wifiOnlyDesc = stringResource(R.string.ocr_download_wifi_only_desc)
+    val commonPromptCustomized = stringResource(R.string.ocr_common_prompt_customized)
+    val commonPromptDefault = stringResource(R.string.ocr_common_prompt_default)
+    val pagerState = rememberPagerState(
+        initialPage = selectedTabIndex,
+        pageCount = { tabs.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedTabIndex = pagerState.settledPage
+    }
 
     SettingsScreenScaffold(
         title = stringResource(R.string.ocr_models_title),
@@ -144,157 +166,156 @@ fun OcrModelSettingsScreen(
         bottomContent = {
             MiuixGlassSegmentedTabRow(
                 tabs = tabs,
-                selectedTabIndex = selectedTabIndex,
-                onTabSelected = { selectedTabIndex = it },
+                selectedTabIndex = pagerState.targetPage,
+                onTabSelected = { index ->
+                    pagerScope.launch {
+                        pagerState.springAnimateToPage(index)
+                    }
+                },
                 contentHorizontalPadding = 12.dp,
                 verticalPadding = 6.dp,
             )
         },
     ) {
-
-        if (selectedTabIndex == 0) {
-            // ==================== 本地 (离线) TAB ====================
-            MiuixListSettingsCard(
-                keyPrefix = "ocr-local-download",
-                items = listOf(
-                    CardItem("wifi-only") {
-                        SwitchPreference(
-                            title = stringResource(R.string.ocr_download_wifi_only),
-                            summary = stringResource(R.string.ocr_download_wifi_only_desc),
-                            checked = settings.ocrDownloadWifiOnly,
-                            enabled = true,
-                            onCheckedChange = onWifiOnlyChange,
-                        )
-                    },
-                    CardItem("ocr-engine") {
-                        OcrEngineStatusRow(
-                            ocrEngineInstalled = ocrEngineInstalled,
-                            ocrEngineSizeBytes = ocrEngineSizeBytes,
-                            ocrEngineVersionState = ocrEngineVersionState,
-                            onOpenEngineManagement = onOpenEngineManagement,
-                        )
-                    },
-                ),
+        item(key = "ocr-models-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
             )
-
-            settingsLazySmallTitle(
-                key = "ocr-local-models-section",
-                title = localSectionTitle,
-            )
-
-            val anyDownloading = downloadState != null &&
-                downloadState.modelId != "vlm-formula-qwen" &&
-                downloadState.phase != OcrModelDownloadPhase.READY &&
-                downloadState.phase != OcrModelDownloadPhase.FAILED &&
-                downloadState.phase != OcrModelDownloadPhase.CANCELLED
-
-            groupedCardItems(
-                keyPrefix = "ocr-local-models",
-                items = localModels.mapIndexed { index, model ->
-                    CardItem("local-model-${model.id}") {
-                        val modelTitle = ocrModelDisplayName(model.id)
-                        OcrModelRow(
-                            model = model,
-                            title = modelTitle,
-                            index = index,
-                            count = localModels.size,
-                            installed = model.id in installedModelIds,
-                            selected = settings.floatBallOcrModelId == model.id,
-                            downloadState = downloadState?.takeIf { it.modelId == model.id },
-                            anyDownloading = anyDownloading,
-                            onSelect = { onSelectModel(model.id) },
-                            onDownload = { onDownloadModel(model.id) },
-                            onRequestDelete = {
-                                val target = PendingOcrModelDelete(modelId = model.id, title = modelTitle)
-                                pendingDelete = target
-                                lastPendingDelete = target
-                            },
-                        )
-                    }
-                },
-            )
-
-            if (settings.floatBallOcrModelId.isNotBlank() && !isVlmSelected) {
-                LazySettingsItem(key = "ocr-local-clear-selection") {
-                    TextButton(
-                        text = clearSelectionText,
-                        onClick = onClearSelectedModel,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                }
-            }
-
-            settingsLazyTipCard(key = "ocr-local-models-hint",
-                text = localHint,
-            )
-        } else {
-            // ==================== 云端 (多厂商大模型) TAB ====================
-            settingsLazySmallTitle(
-                key = "ocr-cloud-providers-section",
-                title = cloudSectionTitle,
-            )
-
-            groupedCardItems(
-                keyPrefix = "ocr-cloud-providers",
-                items = VlmProvider.entries.map { provider ->
-                    val isProviderConfigured = vlmConfigManager?.isProviderConfigured(provider) == true
-                    val isProviderActive = isVlmSelected && activeProviderId == provider.id
-                    val currentProviderModel = vlmConfigManager?.getModel(provider) ?: provider.defaultModel
-                    val isCustomPromptEnabled = vlmConfigManager?.isProviderPromptEnabled(provider) == true
-
-                    CardItem("cloud-provider-${provider.id}") {
-                        OcrCloudProviderRow(
-                            provider = provider,
-                            isConfigured = isProviderConfigured,
-                            isActive = isProviderActive,
-                            currentModel = currentProviderModel,
-                            isCustomPromptEnabled = isCustomPromptEnabled,
-                            onSelect = { onSelectProviderAndModel(provider) },
-                            onOpenSettings = { onNavigateToVlmSettings(provider.id) },
-                        )
-                    }
-                },
-            )
-
-            if (isVlmSelected) {
-                LazySettingsItem(key = "ocr-cloud-clear-selection") {
-                    TextButton(
-                        text = clearSelectionText,
-                        onClick = onClearSelectedModel,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                }
-            }
-
-            settingsLazySmallTitle(
-                key = "ocr-cloud-prompt-section",
-                title = cloudCommonConfigTitle,
-            )
-
-            MiuixListSettingsCard(
-                keyPrefix = "ocr-cloud-prompt",
-                items = listOf(
-                    CardItem("common-prompt") {
-                        val commonPromptSummary = if (vlmConfigManager?.isCommonPromptCustomized() == true) {
-                            stringResource(R.string.ocr_common_prompt_customized)
-                        } else {
-                            stringResource(R.string.ocr_common_prompt_default)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                if (page == 0) {
+                    // ==================== 本地 (离线) TAB ====================
+                    val anyDownloading = downloadState != null &&
+                        downloadState.modelId != "vlm-formula-qwen" &&
+                        downloadState.phase != OcrModelDownloadPhase.READY &&
+                        downloadState.phase != OcrModelDownloadPhase.FAILED &&
+                        downloadState.phase != OcrModelDownloadPhase.CANCELLED
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        CardSegment(isFirst = true, isLast = false) {
+                            SwitchPreference(
+                                title = wifiOnlyTitle,
+                                summary = wifiOnlyDesc,
+                                checked = settings.ocrDownloadWifiOnly,
+                                enabled = true,
+                                onCheckedChange = onWifiOnlyChange,
+                            )
                         }
-                        OcrCommonPromptRow(
-                            summary = commonPromptSummary,
-                            onEdit = {
-                                editingPrompt = vlmConfigManager?.commonPrompt ?: defaultSystemPrompt
-                                showPromptDialog = true
-                            },
+                        CardSegment(isFirst = false, isLast = true, outerBottomPadding = 12.dp) {
+                            OcrEngineStatusRow(
+                                ocrEngineInstalled = ocrEngineInstalled,
+                                ocrEngineSizeBytes = ocrEngineSizeBytes,
+                                ocrEngineVersionState = ocrEngineVersionState,
+                                onOpenEngineManagement = onOpenEngineManagement,
+                            )
+                        }
+                        top.yukonga.miuix.kmp.basic.SmallTitle(text = localSectionTitle)
+                        localModels.forEachIndexed { index, model ->
+                            val modelTitle = ocrModelDisplayName(model.id)
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == localModels.lastIndex,
+                                outerBottomPadding = if (index == localModels.lastIndex) 12.dp else 0.dp,
+                            ) {
+                                OcrModelRow(
+                                    model = model,
+                                    title = modelTitle,
+                                    index = index,
+                                    count = localModels.size,
+                                    installed = model.id in installedModelIds,
+                                    selected = settings.floatBallOcrModelId == model.id,
+                                    downloadState = downloadState?.takeIf { it.modelId == model.id },
+                                    anyDownloading = anyDownloading,
+                                    onSelect = { onSelectModel(model.id) },
+                                    onDownload = { onDownloadModel(model.id) },
+                                    onRequestDelete = {
+                                        val target = PendingOcrModelDelete(modelId = model.id, title = modelTitle)
+                                        pendingDelete = target
+                                        lastPendingDelete = target
+                                    },
+                                )
+                            }
+                        }
+                        if (settings.floatBallOcrModelId.isNotBlank() && !isVlmSelected) {
+                            TextButton(
+                                text = clearSelectionText,
+                                onClick = onClearSelectedModel,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                        Text(
+                            text = localHint,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                    },
-                ),
-            )
-
-            settingsLazyHint(
-                key = "ocr-cloud-models-hint",
-                text = cloudHint,
-            )
+                    }
+                } else {
+                    // ==================== 云端 (多厂商大模型) TAB ====================
+                    val providers = VlmProvider.entries
+                    val commonPromptSummary = if (vlmConfigManager?.isCommonPromptCustomized() == true) {
+                        commonPromptCustomized
+                    } else {
+                        commonPromptDefault
+                    }
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        top.yukonga.miuix.kmp.basic.SmallTitle(text = cloudSectionTitle)
+                        providers.forEachIndexed { index, provider ->
+                            val isProviderConfigured = vlmConfigManager?.isProviderConfigured(provider) == true
+                            val isProviderActive = isVlmSelected && activeProviderId == provider.id
+                            val currentProviderModel = vlmConfigManager?.getModel(provider) ?: provider.defaultModel
+                            val isCustomPromptEnabled = vlmConfigManager?.isProviderPromptEnabled(provider) == true
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == providers.lastIndex,
+                                outerBottomPadding = if (index == providers.lastIndex) 12.dp else 0.dp,
+                            ) {
+                                OcrCloudProviderRow(
+                                    provider = provider,
+                                    isConfigured = isProviderConfigured,
+                                    isActive = isProviderActive,
+                                    currentModel = currentProviderModel,
+                                    isCustomPromptEnabled = isCustomPromptEnabled,
+                                    onSelect = { onSelectProviderAndModel(provider) },
+                                    onOpenSettings = { onNavigateToVlmSettings(provider.id) },
+                                )
+                            }
+                        }
+                        if (isVlmSelected) {
+                            TextButton(
+                                text = clearSelectionText,
+                                onClick = onClearSelectedModel,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                        }
+                        top.yukonga.miuix.kmp.basic.SmallTitle(text = cloudCommonConfigTitle)
+                        CardSegment(isFirst = true, isLast = true, outerBottomPadding = 12.dp) {
+                            OcrCommonPromptRow(
+                                summary = commonPromptSummary,
+                                onEdit = {
+                                    editingPrompt = vlmConfigManager?.commonPrompt ?: defaultSystemPrompt
+                                    showPromptDialog = true
+                                },
+                            )
+                        }
+                        Text(
+                            text = cloudHint,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 
