@@ -7481,4 +7481,20 @@ RAM</string>
     <string name="dock_capsule_along_position_label">Положение вдоль края</string>
     <string name="dock_hide_lock_screen_title">Скрывать на экране блокировки</string>
     <string name="dock_hide_lock_screen_subtitle">Автоматически скрывать при блокировке устройства и показывать после разблокировки</string>
+    <string name="side_gestures_tab_direct_dial">Диск</string>
+    <string name="side_gestures_tab_hover">Удерж.</string>
+    <string name="side_gestures_dial_short_badge">К</string>
+    <string name="side_gestures_dial_long_badge">Д</string>
+    <string name="side_gestures_dial_hint">Нажмите слот для назначения; удерживайте для копирования/вставки</string>
+    <string name="side_gestures_dial_mirror_hint">Синхр. с другой стороной · Нажмите для настройки, удерживайте для копир./вставки</string>
+    <string name="side_gestures_dial_tap_single">Тап</string>
+    <string name="side_gestures_dial_tap_double">Двойной</string>
+    <string name="side_gestures_dial_tap_long">Долго</string>
+    <string name="side_gestures_dial_dir_up">Вверх</string>
+    <string name="side_gestures_dial_dir_up_in">Вверх-вн.</string>
+    <string name="side_gestures_dial_dir_in">Внутрь</string>
+    <string name="side_gestures_dial_dir_down_in">Вниз-вн.</string>
+    <string name="side_gestures_dial_dir_down">Вниз</string>
+    <string name="side_gestures_compound_group_up_first">Сначала вверх</string>
+    <string name="side_gestures_compound_group_down_first">Сначала вниз</string>
 </resources>

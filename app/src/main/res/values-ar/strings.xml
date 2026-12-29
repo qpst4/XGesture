@@ -7454,4 +7454,20 @@ RAM</string>
     <string name="dock_capsule_along_position_label">الموضع على طول الحافة</string>
     <string name="dock_hide_lock_screen_title">إخفاء على شاشة القفل</string>
     <string name="dock_hide_lock_screen_subtitle">إخفاء تلقائي عند قفل الجهاز وإعادة الإظهار بعد فتح القفل</string>
+    <string name="side_gestures_tab_direct_dial">القرص</string>
+    <string name="side_gestures_tab_hover">تحويم</string>
+    <string name="side_gestures_dial_short_badge">قصير</string>
+    <string name="side_gestures_dial_long_badge">طويل</string>
+    <string name="side_gestures_dial_hint">اضغط على خانة للتعيين؛ اضغط مطولاً للنسخ أو اللصق</string>
+    <string name="side_gestures_dial_mirror_hint">متزامن مع الجانب المقابل · اضغط للتعيين، واضغط مطولاً للنسخ/اللصق</string>
+    <string name="side_gestures_dial_tap_single">نقر</string>
+    <string name="side_gestures_dial_tap_double">مزدوج</string>
+    <string name="side_gestures_dial_tap_long">مطول</string>
+    <string name="side_gestures_dial_dir_up">أعلى</string>
+    <string name="side_gestures_dial_dir_up_in">أعلى للداخل</string>
+    <string name="side_gestures_dial_dir_in">للداخل</string>
+    <string name="side_gestures_dial_dir_down_in">أسفل للداخل</string>
+    <string name="side_gestures_dial_dir_down">أسفل</string>
+    <string name="side_gestures_compound_group_up_first">السحب لأعلى أولاً</string>
+    <string name="side_gestures_compound_group_down_first">السحب لأسفل أولاً</string>
 </resources>

@@ -4,17 +4,28 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,11 +38,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -42,10 +66,13 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.gesture.GestureAngle
 import com.slideindex.app.gesture.GestureSlotClipboardCodec
 import com.slideindex.app.gesture.GestureTriggerMode
 import com.slideindex.app.gesture.GestureTriggerType
+import com.slideindex.app.gesture.SwipeDirection
 import com.slideindex.app.gesture.SwipeDirectionFamily
+import com.slideindex.app.gesture.forSide
 import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SwipeHoverDurationLimits
@@ -66,6 +93,8 @@ import com.slideindex.app.ui.miuix.MiuixDialogActionButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.MiuixNavigationRow
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
@@ -74,11 +103,13 @@ import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private enum class SideGestureDistanceTab {
-    Short,
-    Long,
+    Dial,
+    Hover,
     Compound,
 }
 
@@ -149,7 +180,7 @@ fun SideGestureSettingsScreen(
     }
     var showMirrorDirectionDialog by remember { mutableStateOf(false) }
     // 进子页再返回要停留原 tab：用 rememberSaveable，随返回栈条目一起保留。
-    var selectedTab by rememberSaveable { mutableStateOf(SideGestureDistanceTab.Short) }
+    var selectedTab by rememberSaveable { mutableStateOf(SideGestureDistanceTab.Dial) }
     val showAlignGesturesSwitch = side.isHorizontalEdge &&
         settings.triggerHandle(PanelSide.LEFT, handleId) != null &&
         settings.triggerHandle(PanelSide.RIGHT, handleId) != null
@@ -157,9 +188,6 @@ fun SideGestureSettingsScreen(
     val triggerModeSectionTitle = stringResource(R.string.side_gestures_trigger_mode_section)
     val behaviorSectionTitle = stringResource(R.string.side_gestures_behavior_section)
     val swipeDirectionsSectionTitle = stringResource(R.string.side_gestures_swipe_directions_section)
-    val pressTapSectionTitle = stringResource(R.string.side_gestures_press_tap)
-    val straightSectionTitle = stringResource(R.string.side_gestures_direction_straight_section)
-    val hoverSectionTitle = stringResource(R.string.side_gestures_direction_pause_section)
     val hoverDurationSummary = stringResource(R.string.side_gestures_hover_duration_desc)
     val compoundHint = stringResource(R.string.side_gestures_inward_branch_hint)
     val compoundInwardGroupTitle = stringResource(R.string.side_gestures_compound_group_inward)
@@ -168,23 +196,12 @@ fun SideGestureSettingsScreen(
     val distanceTabs = SideGestureDistanceTab.entries.map { tab ->
         stringResource(
             when (tab) {
-                SideGestureDistanceTab.Short -> R.string.side_gestures_tab_short_distance
-                SideGestureDistanceTab.Long -> R.string.side_gestures_tab_long_distance
+                SideGestureDistanceTab.Dial -> R.string.side_gestures_tab_direct_dial
+                SideGestureDistanceTab.Hover -> R.string.side_gestures_tab_hover
                 SideGestureDistanceTab.Compound -> R.string.side_gestures_tab_compound
             },
         )
     }
-
-    val pressTapItems = sideGestureSlotCardItems(
-        settings = settings,
-        slotSide = slotSide,
-        handleId = handleId,
-        side = side,
-        triggers = GestureTriggerType.pressTapEntries(),
-        titleStyle = SideGestureSlotTitleStyle.TriggerLabel,
-        onOpenSlotConfig = onOpenSlotConfig,
-        onLongPressSlot = openSlotMenu,
-    )
 
     if (layoutPreviewVisible) {
         if (settings.triggerLayoutPreviewEnabled) {
@@ -193,33 +210,36 @@ fun SideGestureSettingsScreen(
         val focusedSettings = settings.takeIf { !it.triggerLayoutPreviewEnabled && (onPassthroughChange != null || selectedHandle.passthrough) }
         FocusedSideTriggerLayoutPreview(focusedSettings, side, handleId)
     }
+    val showPassthroughRow = onPassthroughChange != null &&
+        passthroughVisibility != PassthroughRowVisibility.Hidden
+    val passthroughSubtitle = when {
+        passthroughVisibility == PassthroughRowVisibility.Disabled ->
+            stringResource(R.string.trigger_passthrough_module_checking)
+        moduleReady == false && selectedHandle.passthrough ->
+            stringResource(R.string.trigger_passthrough_module_inactive)
+        else -> stringResource(R.string.trigger_passthrough_desc)
+    }
+
     SettingsLazyScreenScaffold(
         title = title,
         onBack = onBack,
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (onPassthroughChange != null && passthroughVisibility != PassthroughRowVisibility.Hidden) {
-            groupedCardItems(
-                keyPrefix = "trigger-passthrough",
-                items = listOf(settingsCardScopeItem("enabled") {
-                    val passthroughSubtitle = when {
-                        passthroughVisibility == PassthroughRowVisibility.Disabled ->
-                            stringResource(R.string.trigger_passthrough_module_checking)
-                        moduleReady == false && selectedHandle.passthrough ->
-                            stringResource(R.string.trigger_passthrough_module_inactive)
-                        else -> stringResource(R.string.trigger_passthrough_desc)
-                    }
-                    SettingSwitchRow(
-                        title = stringResource(R.string.trigger_passthrough_title),
-                        subtitle = passthroughSubtitle,
-                        checked = selectedHandle.passthrough,
-                        enabled = serviceEnabled && passthroughVisibility == PassthroughRowVisibility.Enabled,
-                        onCheckedChange = onPassthroughChange,
-                    )
-                }),
-            )
-        }
         if (selectedHandle.passthrough) {
+            if (showPassthroughRow) {
+                groupedCardItems(
+                    keyPrefix = "trigger-passthrough",
+                    items = listOf(settingsCardScopeItem("enabled") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.trigger_passthrough_title),
+                            subtitle = passthroughSubtitle,
+                            checked = selectedHandle.passthrough,
+                            enabled = serviceEnabled && passthroughVisibility == PassthroughRowVisibility.Enabled,
+                            onCheckedChange = onPassthroughChange!!,
+                        )
+                    }),
+                )
+            }
             groupedCardItems(
                 keyPrefix = "passthrough-layout",
                 items = listOf(settingsCardScopeItem("layout") {
@@ -238,52 +258,66 @@ fun SideGestureSettingsScreen(
             title = swipeDirectionsSectionTitle,
         )
 
+        val mirrorActive = showAlignGesturesSwitch && selectedHandle.alignOppositeGestures
         val currentTabItems = buildList {
             when (selectedTab) {
-                SideGestureDistanceTab.Short -> {
+                SideGestureDistanceTab.Dial -> {
                     add(
-                        CardItem("short-straight-title") {
-                            SmallTitle(
-                                text = straightSectionTitle,
-                                insideMargin = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp),
+                        CardItem("dial-board") {
+                            SideGestureDialBoard(
+                                side = side,
+                                slotSide = slotSide,
+                                handleId = handleId,
+                                settings = settings,
+                                angle = settings.gestureAngles.forSide(side),
+                                hoverMode = false,
+                                mirrorActive = mirrorActive,
+                                onOpenSlotConfig = onOpenSlotConfig,
+                                onLongPressSlot = openSlotMenu,
                             )
                         },
                     )
-                    addAll(
-                        sideGestureSlotCardItems(
-                            settings = settings,
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            side = side,
-                            triggers = SwipeDirectionFamily.orderedEntries().map { it.shortTrigger },
-                            titleStyle = SideGestureSlotTitleStyle.SlotLabel,
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = openSlotMenu,
-                        ),
-                    )
                     add(
-                        CardItem("short-hover-title") {
-                            SmallTitle(
-                                text = hoverSectionTitle,
-                                insideMargin = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
+                        CardItem("dial-long-press-ms") {
+                            MiuixSliderRow(
+                                title = stringResource(R.string.side_gestures_long_press_duration),
+                                summary = stringResource(R.string.side_gestures_long_press_duration_summary),
+                                value = settings.edgeLongPressMs.toFloat(),
+                                valueRange = 200f..1200f,
+                                steps = 9,
+                                enabled = serviceEnabled,
+                                insideMargin = BasicComponentDefaults.InsideMargin,
+                                commitOnFinish = true,
+                                formatLabel = { ms ->
+                                    resources.getString(
+                                        R.string.side_gestures_long_press_duration_value,
+                                        ms.roundToInt(),
+                                    )
+                                },
+                                onValueChange = { onEdgeLongPressChange(it.roundToInt()) },
                             )
                         },
                     )
-                    addAll(
-                        sideGestureSlotCardItems(
-                            settings = settings,
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            side = side,
-                            triggers = SwipeDirectionFamily.orderedEntries().map { it.hoverTrigger },
-                            titleStyle = SideGestureSlotTitleStyle.TriggerLabel,
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = openSlotMenu,
-                        ),
-                    )
-                    // 悬停时长滑条放到卡片最底部，避免把「直向」和「悬停」两组槽位夹断。
+                }
+
+                SideGestureDistanceTab.Hover -> {
                     add(
-                        CardItem("short-hover-duration") {
+                        CardItem("hover-dial-board") {
+                            SideGestureDialBoard(
+                                side = side,
+                                slotSide = slotSide,
+                                handleId = handleId,
+                                settings = settings,
+                                angle = settings.gestureAngles.forSide(side),
+                                hoverMode = true,
+                                mirrorActive = mirrorActive,
+                                onOpenSlotConfig = onOpenSlotConfig,
+                                onLongPressSlot = openSlotMenu,
+                            )
+                        },
+                    )
+                    add(
+                        CardItem("hover-duration") {
                             MiuixSliderRow(
                                 title = stringResource(R.string.side_gestures_hover_duration),
                                 summary = hoverDurationSummary,
@@ -307,68 +341,23 @@ fun SideGestureSettingsScreen(
                     )
                 }
 
-                SideGestureDistanceTab.Long -> {
-                    addAll(
-                        sideGestureSlotCardItems(
-                            settings = settings,
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            side = side,
-                            triggers = SwipeDirectionFamily.orderedEntries().map { it.longTrigger },
-                            titleStyle = SideGestureSlotTitleStyle.SlotLabel,
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = openSlotMenu,
-                        ),
-                    )
-                }
-
                 SideGestureDistanceTab.Compound -> {
                     add(
-                        CardItem("compound-hint") {
-                            MiuixHintText(
-                                text = compoundHint,
-                                horizontalPadding = 16.dp,
-                                modifier = Modifier.padding(bottom = 8.dp),
+                        CardItem("compound-dial-board") {
+                            CompoundGestureDialBoard(
+                                side = side,
+                                slotSide = slotSide,
+                                handleId = handleId,
+                                settings = settings,
+                                compoundHint = compoundHint,
+                                inwardGroupTitle = compoundInwardGroupTitle,
+                                upFirstGroupTitle = stringResource(R.string.side_gestures_compound_group_up_first),
+                                downFirstGroupTitle = stringResource(R.string.side_gestures_compound_group_down_first),
+                                mirrorActive = mirrorActive,
+                                onOpenSlotConfig = onOpenSlotConfig,
+                                onLongPressSlot = openSlotMenu,
                             )
                         },
-                    )
-                    add(
-                        CardItem("compound-inward-title") {
-                            SmallTitle(
-                                text = compoundInwardGroupTitle,
-                                insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 4.dp),
-                            )
-                        },
-                    )
-                    addAll(
-                        sideGestureCompoundPathItems(
-                            settings = settings,
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            side = side,
-                            paths = inwardCompoundPaths(),
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = openSlotMenu,
-                        ),
-                    )
-                    add(
-                        CardItem("compound-along-title") {
-                            SmallTitle(
-                                text = compoundAlongGroupTitle,
-                                insideMargin = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
-                            )
-                        },
-                    )
-                    addAll(
-                        sideGestureCompoundPathItems(
-                            settings = settings,
-                            slotSide = slotSide,
-                            handleId = handleId,
-                            side = side,
-                            paths = alongCompoundPaths(),
-                            onOpenSlotConfig = onOpenSlotConfig,
-                            onLongPressSlot = openSlotMenu,
-                        ),
                     )
                 }
             }
@@ -381,68 +370,52 @@ fun SideGestureSettingsScreen(
             items = currentTabItems,
         )
 
-        settingsLazySmallTitle(
-            key = "section-press-tap",
-            title = pressTapSectionTitle,
-        )
-        groupedCardItems(
-            keyPrefix = "side-gesture-press-tap",
-            items = pressTapItems + listOf(
-                // 触钮「按住不动」多久算长按：和点击/长按槽位放在同一张卡片里。
-                // 注意 insideMargin 用 BasicComponentDefaults.InsideMargin（横向有 16dp）；
-                // MiuixInsetCardComponentMargin 只有纵向间距，横向是 0，会把文字顶到卡片边缘。
-                CardItem("edge-long-press-ms") {
-                    MiuixSliderRow(
-                        title = stringResource(R.string.side_gestures_long_press_duration),
-                        summary = stringResource(R.string.side_gestures_long_press_duration_summary),
-                        value = settings.edgeLongPressMs.toFloat(),
-                        valueRange = 200f..1200f,
-                        steps = 9,
-                        enabled = serviceEnabled,
-                        insideMargin = BasicComponentDefaults.InsideMargin,
-                        commitOnFinish = true,
-                        formatLabel = { ms ->
-                            resources.getString(
-                                R.string.side_gestures_long_press_duration_value,
-                                ms.roundToInt(),
-                            )
-                        },
-                        onValueChange = { onEdgeLongPressChange(it.roundToInt()) },
-                    )
-                },
-            ),
-        )
-
         // 触发模式与「布局与行为」都不属于槽位本身：前者是设一次就不动的全局缺省，
         // 后者全是跳转子页的入口，一并放在槽位之后，让首屏直接给出槽位动作列表。
-        settingsLazySmallTitle(
-            key = "section-trigger-mode",
-            title = triggerModeSectionTitle,
-        )
-        groupedCardItems(
-            keyPrefix = "side-gesture-trigger-mode",
-            items = buildList {
-                if (showAlignGesturesSwitch) {
-                    add(
-                        settingsCardScopeItem("align-opposite-gestures") {
-                            SettingSwitchRow(
-                                title = stringResource(R.string.align_opposite_gestures),
-                                subtitle = stringResource(R.string.align_opposite_gestures_desc),
-                                checked = selectedHandle.alignOppositeGestures,
-                                enabled = serviceEnabled,
-                                onCheckedChange = { checked ->
-                                    if (checked) {
-                                        showMirrorDirectionDialog = true
-                                    } else {
-                                        onAlignOppositeGesturesChange(false, null)
-                                    }
-                                },
-                            )
-                        },
-                    )
-                }
-            },
-        )
+        val triggerModeItems = buildList {
+            if (showAlignGesturesSwitch) {
+                add(
+                    settingsCardScopeItem("align-opposite-gestures") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.align_opposite_gestures),
+                            subtitle = stringResource(R.string.align_opposite_gestures_desc),
+                            checked = selectedHandle.alignOppositeGestures,
+                            enabled = serviceEnabled,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    showMirrorDirectionDialog = true
+                                } else {
+                                    onAlignOppositeGesturesChange(false, null)
+                                }
+                            },
+                        )
+                    },
+                )
+            }
+            if (showPassthroughRow) {
+                add(
+                    settingsCardScopeItem("trigger-passthrough") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.trigger_passthrough_title),
+                            subtitle = passthroughSubtitle,
+                            checked = selectedHandle.passthrough,
+                            enabled = serviceEnabled && passthroughVisibility == PassthroughRowVisibility.Enabled,
+                            onCheckedChange = onPassthroughChange!!,
+                        )
+                    },
+                )
+            }
+        }
+        if (triggerModeItems.isNotEmpty()) {
+            settingsLazySmallTitle(
+                key = "section-trigger-mode",
+                title = triggerModeSectionTitle,
+            )
+            groupedCardItems(
+                keyPrefix = "side-gesture-trigger-mode",
+                items = triggerModeItems,
+            )
+        }
 
         settingsLazySmallTitle(
             key = "section-behavior",
@@ -626,77 +599,6 @@ private fun alongCompoundPaths(): List<CompoundSlotPath> = listOf(
 private enum class SideGestureSlotTitleStyle {
     SlotLabel,
     TriggerLabel,
-}
-
-/** 组合页一行 = 一条路径，副标题同时给出短滑/长滑两档的动作摘要。 */
-private fun sideGestureCompoundPathItems(
-    settings: AppSettings,
-    slotSide: PanelSide,
-    handleId: String,
-    side: PanelSide,
-    paths: List<CompoundSlotPath>,
-    onOpenSlotConfig: (GestureTriggerType) -> Unit,
-    onLongPressSlot: (GestureTriggerType) -> Unit,
-): List<CardItem> = buildList {
-    paths.forEach { path ->
-        add(
-            settingsCardScopeItem("compound-path-${path.shortTrigger.name}") {
-                val actions = path.tiers.associateWith { settings.slotAction(slotSide, it, handleId) }
-                // 默认打开已配置的那一档；两档都空则打开短滑档。
-                val target = path.tiers.firstOrNull { actions[it] !is GestureAction.None }
-                    ?: path.shortTrigger
-                val summaries = path.tiers.map { tier ->
-                    val summary = compoundTierSummary(settings, slotSide, tier, handleId)
-                    if (path.tiers.size > 1) {
-                        stringResource(
-                            R.string.side_gestures_compound_tier_line,
-                            stringResource(
-                                if (tier.isLongDistance) {
-                                    R.string.side_gestures_direction_long_slot
-                                } else {
-                                    R.string.side_gestures_direction_short_slot
-                                },
-                            ),
-                            summary,
-                        )
-                    } else {
-                        summary
-                    }
-                }
-                val compoundSeparator =
-                    stringResource(R.string.side_gestures_compound_summary_separator)
-                val subtitle = summaries.joinToString(" $compoundSeparator ")
-                GestureSlotRow(
-                    side = side,
-                    trigger = target,
-                    label = triggerLabel(side, path.shortTrigger),
-                    action = actions[target] ?: GestureAction.None,
-                    modeLabel = null,
-                    subtitleOverride = subtitle,
-                    onClick = { onOpenSlotConfig(target) },
-                    // 组合路径里复制/粘贴作用在"点开时打开的那一档"（target），与行的点击语义一致。
-                    onLongPress = { onLongPressSlot(target) },
-                    insideMargin = MiuixInsetCardComponentMargin,
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun compoundTierSummary(
-    settings: AppSettings,
-    slotSide: PanelSide,
-    trigger: GestureTriggerType,
-    handleId: String,
-): String {
-    val actionText = gestureActionSettingSubtitle(settings.slotAction(slotSide, trigger, handleId), settings)
-    val mode = settings.slotTriggerMode(slotSide, trigger, handleId)
-    return if (mode == com.slideindex.app.gesture.GestureTriggerMode.DEFAULT) {
-        actionText
-    } else {
-        "$actionText · ${triggerModeLabel(mode, includeDefault = false)}"
-    }
 }
 
 private fun sideGestureSlotCardItems(
@@ -907,4 +809,903 @@ fun SettingsCardScope.SideGesturesEntryCard(onOpenLeft: () -> Unit, onOpenRight:
         subtitle = stringResource(R.string.side_gestures_entry_desc),
         onClick = onOpenRight,
     )
+}
+
+private fun SwipeDirection.toFamily(): SwipeDirectionFamily = when (this) {
+    SwipeDirection.IN -> SwipeDirectionFamily.IN
+    SwipeDirection.UP_RIGHT -> SwipeDirectionFamily.UP_RIGHT
+    SwipeDirection.DOWN_RIGHT -> SwipeDirectionFamily.DOWN_RIGHT
+    SwipeDirection.UP -> SwipeDirectionFamily.UP
+    SwipeDirection.DOWN -> SwipeDirectionFamily.DOWN
+}
+
+@Composable
+private fun dialDirectionLabel(direction: SwipeDirection): String = when (direction) {
+    SwipeDirection.UP -> stringResource(R.string.side_gestures_dial_dir_up)
+    SwipeDirection.UP_RIGHT -> stringResource(R.string.side_gestures_dial_dir_up_in)
+    SwipeDirection.IN -> stringResource(R.string.side_gestures_dial_dir_in)
+    SwipeDirection.DOWN_RIGHT -> stringResource(R.string.side_gestures_dial_dir_down_in)
+    SwipeDirection.DOWN -> stringResource(R.string.side_gestures_dial_dir_down)
+}
+
+@Composable
+private fun dialTapLabel(trigger: GestureTriggerType): String = when {
+    trigger.isSingleTap -> stringResource(R.string.side_gestures_dial_tap_single)
+    trigger.isDoubleTap -> stringResource(R.string.side_gestures_dial_tap_double)
+    trigger.isLongPress -> stringResource(R.string.side_gestures_dial_tap_long)
+    else -> trigger.name
+}
+
+private val DialSectorColors = listOf(
+    Color(0xFFB39DDB),
+    Color(0xFFF48FB1),
+    Color(0xFF90CAF9),
+    Color(0xFFA5D6A7),
+    Color(0xFFFFCC80),
+)
+
+@Composable
+private fun SideGestureDialBoard(
+    side: PanelSide,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    angle: GestureAngle,
+    hoverMode: Boolean,
+    mirrorActive: Boolean,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val primary = MiuixTheme.colorScheme.primary
+    val outline = MiuixTheme.colorScheme.outline
+    val surface = MiuixTheme.colorScheme.surfaceContainerHigh
+    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val shortBadge = stringResource(R.string.side_gestures_dial_short_badge)
+    val longBadge = stringResource(R.string.side_gestures_dial_long_badge)
+    val hintText = stringResource(
+        if (mirrorActive) R.string.side_gestures_dial_mirror_hint else R.string.side_gestures_dial_hint,
+    )
+
+    val directions = remember { SwipeDirection.ordered() }
+    val tapTriggers = remember { GestureTriggerType.pressTapEntries() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(surface.copy(alpha = 0.45f)),
+        ) {
+            // 背景层：柔和 5 方向彩色扇环 + 辐射分割线 + 贴边触钮指示条
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize(),
+            ) {
+                val radius = when (side) {
+                    PanelSide.LEFT, PanelSide.RIGHT -> minOf(size.width * 0.92f, size.height * 0.52f)
+                    PanelSide.BOTTOM, PanelSide.TOP -> minOf(size.width * 0.52f, size.height * 0.92f)
+                }
+                val center = when (side) {
+                    PanelSide.LEFT -> Offset(0f, size.height / 2f)
+                    PanelSide.RIGHT -> Offset(size.width, size.height / 2f)
+                    PanelSide.BOTTOM -> Offset(size.width / 2f, size.height)
+                    PanelSide.TOP -> Offset(size.width / 2f, 0f)
+                }
+                val ringRadius = radius * 0.88f
+                val strokeWidth = 10.dp.toPx()
+                val arcTopLeft = Offset(center.x - ringRadius, center.y - ringRadius)
+                val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
+                val boundaries = List(4) { angle.getDegree(it) }
+
+                directions.forEachIndexed { index, _ ->
+                    val startDeg = if (index == 0) 0f else boundaries[index - 1]
+                    val endDeg = if (index == directions.lastIndex) 180f else boundaries[index]
+                    val sweep = (endDeg - startDeg).coerceAtLeast(0f)
+                    val startAngle = gestureDegreeToComposeAngle(side, startDeg)
+                    val sweepAngle = if (side == PanelSide.RIGHT) -sweep else sweep
+                    drawArc(
+                        color = DialSectorColors[index % DialSectorColors.size].copy(alpha = 0.28f),
+                        startAngle = startAngle,
+                        sweepAngle = sweepAngle,
+                        useCenter = false,
+                        topLeft = arcTopLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth),
+                    )
+                    if (index > 0) {
+                        val rad = Math.toRadians(gestureDegreeToComposeAngle(side, startDeg).toDouble())
+                        drawLine(
+                            color = outline.copy(alpha = 0.16f),
+                            start = center,
+                            end = Offset(
+                                x = center.x + (radius * cos(rad)).toFloat(),
+                                y = center.y + (radius * sin(rad)).toFloat(),
+                            ),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                }
+                // 贴边触钮示意条
+                val barThickness = 5.dp.toPx()
+                when (side) {
+                    PanelSide.LEFT -> drawRoundRect(
+                        color = primary.copy(alpha = 0.72f),
+                        topLeft = Offset(0f, size.height * 0.24f),
+                        size = Size(barThickness, size.height * 0.52f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barThickness),
+                    )
+                    PanelSide.RIGHT -> drawRoundRect(
+                        color = primary.copy(alpha = 0.72f),
+                        topLeft = Offset(size.width - barThickness, size.height * 0.24f),
+                        size = Size(barThickness, size.height * 0.52f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barThickness),
+                    )
+                    PanelSide.BOTTOM -> drawRoundRect(
+                        color = primary.copy(alpha = 0.72f),
+                        topLeft = Offset(size.width * 0.24f, size.height - barThickness),
+                        size = Size(size.width * 0.52f, barThickness),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barThickness),
+                    )
+                    PanelSide.TOP -> drawRoundRect(
+                        color = primary.copy(alpha = 0.72f),
+                        topLeft = Offset(size.width * 0.24f, 0f),
+                        size = Size(size.width * 0.52f, barThickness),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barThickness),
+                    )
+                }
+            }
+
+            if (side == PanelSide.BOTTOM || side == PanelSide.TOP) {
+                HorizontalEdgeDialContent(
+                    side = side,
+                    slotSide = slotSide,
+                    handleId = handleId,
+                    settings = settings,
+                    directions = directions,
+                    tapTriggers = tapTriggers,
+                    hoverMode = hoverMode,
+                    shortBadge = shortBadge,
+                    longBadge = longBadge,
+                    onOpenSlotConfig = onOpenSlotConfig,
+                    onLongPressSlot = onLongPressSlot,
+                )
+            } else {
+                VerticalEdgeDialContent(
+                    side = side,
+                    slotSide = slotSide,
+                    handleId = handleId,
+                    settings = settings,
+                    directions = directions,
+                    tapTriggers = tapTriggers,
+                    hoverMode = hoverMode,
+                    shortBadge = shortBadge,
+                    longBadge = longBadge,
+                    onOpenSlotConfig = onOpenSlotConfig,
+                    onLongPressSlot = onLongPressSlot,
+                )
+            }
+        }
+
+        Text(
+            text = hintText,
+            style = MiuixTheme.textStyles.body2,
+            color = summaryColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun VerticalEdgeDialContent(
+    side: PanelSide,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    directions: List<SwipeDirection>,
+    tapTriggers: List<GestureTriggerType>,
+    hoverMode: Boolean,
+    shortBadge: String,
+    longBadge: String,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val isRight = side == PanelSide.RIGHT
+    val tapColumn: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.width(86.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            tapTriggers.forEach { trigger ->
+                DialSlotChip(
+                    label = dialTapLabel(trigger),
+                    action = settings.slotAction(slotSide, trigger, handleId),
+                    settings = settings,
+                    showLabelWhenBound = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpenSlotConfig(trigger) },
+                    onLongPress = { onLongPressSlot(trigger) },
+                )
+            }
+        }
+    }
+    val sectorColumn: @Composable (Modifier) -> Unit = { colModifier ->
+        Column(
+            modifier = colModifier,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            directions.forEachIndexed { index, dir ->
+                val indent = when (dir) {
+                    SwipeDirection.UP, SwipeDirection.DOWN -> 0.dp
+                    SwipeDirection.UP_RIGHT, SwipeDirection.DOWN_RIGHT -> 14.dp
+                    SwipeDirection.IN -> 26.dp
+                }
+                val family = dir.toFamily()
+                val padModifier = if (isRight) {
+                    Modifier.padding(end = indent)
+                } else {
+                    Modifier.padding(start = indent)
+                }
+                DialDirectionGroup(
+                    side = side,
+                    direction = dir,
+                    accent = DialSectorColors[index % DialSectorColors.size],
+                    slotSide = slotSide,
+                    handleId = handleId,
+                    settings = settings,
+                    hoverMode = hoverMode,
+                    shortTrigger = family.shortTrigger,
+                    longTrigger = family.longTrigger,
+                    hoverTrigger = family.hoverTrigger,
+                    shortBadge = shortBadge,
+                    longBadge = longBadge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(padModifier),
+                    onOpenSlotConfig = onOpenSlotConfig,
+                    onLongPressSlot = onLongPressSlot,
+                )
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (isRight) 12.dp else 14.dp,
+                end = if (isRight) 14.dp else 12.dp,
+                top = 14.dp,
+                bottom = 14.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (isRight) {
+            sectorColumn(Modifier.weight(1f))
+            tapColumn()
+        } else {
+            tapColumn()
+            sectorColumn(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HorizontalEdgeDialContent(
+    side: PanelSide,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    directions: List<SwipeDirection>,
+    tapTriggers: List<GestureTriggerType>,
+    hoverMode: Boolean,
+    shortBadge: String,
+    longBadge: String,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val isTop = side == PanelSide.TOP
+    val tapRow: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tapTriggers.forEach { trigger ->
+                DialSlotChip(
+                    label = dialTapLabel(trigger),
+                    action = settings.slotAction(slotSide, trigger, handleId),
+                    settings = settings,
+                    showLabelWhenBound = true,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenSlotConfig(trigger) },
+                    onLongPress = { onLongPressSlot(trigger) },
+                )
+            }
+        }
+    }
+    val directionsGrid: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            directions.chunked(2).forEach { rowDirs ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowDirs.forEach { dir ->
+                        val index = directions.indexOf(dir)
+                        val family = dir.toFamily()
+                        DialDirectionGroup(
+                            side = side,
+                            direction = dir,
+                            accent = DialSectorColors[index % DialSectorColors.size],
+                            slotSide = slotSide,
+                            handleId = handleId,
+                            settings = settings,
+                            hoverMode = hoverMode,
+                            shortTrigger = family.shortTrigger,
+                            longTrigger = family.longTrigger,
+                            hoverTrigger = family.hoverTrigger,
+                            shortBadge = shortBadge,
+                            longBadge = longBadge,
+                            modifier = Modifier.weight(1f),
+                            onOpenSlotConfig = onOpenSlotConfig,
+                            onLongPressSlot = onLongPressSlot,
+                        )
+                    }
+                    if (rowDirs.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (isTop) {
+            tapRow()
+            directionsGrid()
+        } else {
+            directionsGrid()
+            tapRow()
+        }
+    }
+}
+
+@Composable
+private fun DialDirectionGroup(
+    side: PanelSide,
+    direction: SwipeDirection,
+    accent: Color,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    hoverMode: Boolean,
+    shortTrigger: GestureTriggerType,
+    longTrigger: GestureTriggerType,
+    hoverTrigger: GestureTriggerType,
+    shortBadge: String,
+    longBadge: String,
+    modifier: Modifier = Modifier,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(accent.copy(alpha = 0.08f))
+            .border(0.75.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            GestureTriggerIcon(
+                side = side,
+                trigger = if (hoverMode) hoverTrigger else shortTrigger,
+                contentDescription = dialDirectionLabel(direction),
+                modifier = Modifier.size(13.dp),
+            )
+            Text(
+                text = dialDirectionLabel(direction),
+                style = MiuixTheme.textStyles.footnote1,
+                fontWeight = FontWeight.Medium,
+                color = labelColor,
+                maxLines = 1,
+            )
+        }
+        if (hoverMode) {
+            DialSlotChip(
+                label = stringResource(R.string.side_gestures_tab_hover),
+                action = settings.slotAction(slotSide, hoverTrigger, handleId),
+                settings = settings,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onOpenSlotConfig(hoverTrigger) },
+                onLongPress = { onLongPressSlot(hoverTrigger) },
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                DialSlotChip(
+                    label = shortBadge,
+                    action = settings.slotAction(slotSide, shortTrigger, handleId),
+                    settings = settings,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenSlotConfig(shortTrigger) },
+                    onLongPress = { onLongPressSlot(shortTrigger) },
+                )
+                DialSlotChip(
+                    label = longBadge,
+                    action = settings.slotAction(slotSide, longTrigger, handleId),
+                    settings = settings,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenSlotConfig(longTrigger) },
+                    onLongPress = { onLongPressSlot(longTrigger) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompoundGestureDialBoard(
+    side: PanelSide,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    compoundHint: String,
+    inwardGroupTitle: String,
+    upFirstGroupTitle: String,
+    downFirstGroupTitle: String,
+    mirrorActive: Boolean,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val surface = MiuixTheme.colorScheme.surfaceContainerHigh
+    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val shortBadge = stringResource(R.string.side_gestures_dial_short_badge)
+    val longBadge = stringResource(R.string.side_gestures_dial_long_badge)
+    val hintText = stringResource(
+        if (mirrorActive) R.string.side_gestures_dial_mirror_hint else R.string.side_gestures_dial_hint,
+    )
+    val inwardPaths = remember { inwardCompoundPaths() }
+    val alongPaths = remember { alongCompoundPaths() }
+    val upFirstPaths = remember(alongPaths) {
+        listOfNotNull(alongPaths.getOrNull(0), alongPaths.getOrNull(2))
+    }
+    val downFirstPaths = remember(alongPaths) {
+        listOfNotNull(alongPaths.getOrNull(1), alongPaths.getOrNull(3))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(surface.copy(alpha = 0.45f))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = compoundHint,
+                style = MiuixTheme.textStyles.footnote1,
+                color = summaryColor,
+            )
+
+            CompoundStartGroupSection(
+                title = inwardGroupTitle,
+                side = side,
+                slotSide = slotSide,
+                handleId = handleId,
+                settings = settings,
+                paths = inwardPaths,
+                accent = DialSectorColors[2],
+                shortBadge = shortBadge,
+                longBadge = longBadge,
+                onOpenSlotConfig = onOpenSlotConfig,
+                onLongPressSlot = onLongPressSlot,
+            )
+
+            CompoundStartGroupSection(
+                title = upFirstGroupTitle,
+                side = side,
+                slotSide = slotSide,
+                handleId = handleId,
+                settings = settings,
+                paths = upFirstPaths,
+                accent = DialSectorColors[0],
+                shortBadge = shortBadge,
+                longBadge = longBadge,
+                onOpenSlotConfig = onOpenSlotConfig,
+                onLongPressSlot = onLongPressSlot,
+            )
+
+            CompoundStartGroupSection(
+                title = downFirstGroupTitle,
+                side = side,
+                slotSide = slotSide,
+                handleId = handleId,
+                settings = settings,
+                paths = downFirstPaths,
+                accent = DialSectorColors[3],
+                shortBadge = shortBadge,
+                longBadge = longBadge,
+                onOpenSlotConfig = onOpenSlotConfig,
+                onLongPressSlot = onLongPressSlot,
+            )
+        }
+
+        Text(
+            text = hintText,
+            style = MiuixTheme.textStyles.body2,
+            color = summaryColor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun CompoundStartGroupSection(
+    title: String,
+    side: PanelSide,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    paths: List<CompoundSlotPath>,
+    accent: Color,
+    shortBadge: String,
+    longBadge: String,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.primary,
+        )
+        paths.forEach { path ->
+            CompoundPathRowCard(
+                side = side,
+                path = path,
+                accent = accent,
+                slotSide = slotSide,
+                handleId = handleId,
+                settings = settings,
+                shortBadge = shortBadge,
+                longBadge = longBadge,
+                onOpenSlotConfig = onOpenSlotConfig,
+                onLongPressSlot = onLongPressSlot,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompoundPathRowCard(
+    side: PanelSide,
+    path: CompoundSlotPath,
+    accent: Color,
+    slotSide: PanelSide,
+    handleId: String,
+    settings: AppSettings,
+    shortBadge: String,
+    longBadge: String,
+    onOpenSlotConfig: (GestureTriggerType) -> Unit,
+    onLongPressSlot: (GestureTriggerType) -> Unit,
+) {
+    val labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(accent.copy(alpha = 0.08f))
+            .border(0.75.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(
+            modifier = Modifier.width(74.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            CompoundTrajectoryIcon(
+                side = side,
+                trigger = path.shortTrigger,
+                color = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(width = 40.dp, height = 30.dp),
+            )
+            Text(
+                text = triggerLabel(side, path.shortTrigger),
+                style = MiuixTheme.textStyles.footnote2,
+                fontWeight = FontWeight.Medium,
+                color = labelColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            DialSlotChip(
+                label = shortBadge,
+                action = settings.slotAction(slotSide, path.shortTrigger, handleId),
+                settings = settings,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenSlotConfig(path.shortTrigger) },
+                onLongPress = { onLongPressSlot(path.shortTrigger) },
+            )
+            val longTrigger = path.longTrigger
+            if (longTrigger != null) {
+                DialSlotChip(
+                    label = longBadge,
+                    action = settings.slotAction(slotSide, longTrigger, handleId),
+                    settings = settings,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenSlotConfig(longTrigger) },
+                    onLongPress = { onLongPressSlot(longTrigger) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 组合手势迷你轨迹图：起点实心小圆点代表贴边按下的位置，折线/折返箭头直观标示两段滑动方向。
+ * 以 [PanelSide.LEFT] 为基准定义坐标，其余侧边做镜像/旋转变换。
+ */
+@Composable
+private fun CompoundTrajectoryIcon(
+    side: PanelSide,
+    trigger: GestureTriggerType,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val trackMuted = MiuixTheme.colorScheme.outline.copy(alpha = 0.28f)
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = 2.2.dp.toPx()
+        val headLen = 5.5.dp.toPx()
+
+        fun mapPt(nx: Float, ny: Float): Offset {
+            // 基准坐标系：PanelSide.LEFT，nx=0 靠左边缘，ny=0 顶部，ny=1 底部
+            val px = when (side) {
+                PanelSide.LEFT -> nx
+                PanelSide.RIGHT -> 1f - nx
+                PanelSide.BOTTOM -> ny
+                PanelSide.TOP -> 1f - ny
+            }
+            val py = when (side) {
+                PanelSide.LEFT, PanelSide.RIGHT -> ny
+                PanelSide.BOTTOM -> 1f - nx
+                PanelSide.TOP -> nx
+            }
+            return Offset(px * w, py * h)
+        }
+
+        val pts: List<Offset> = when (trigger) {
+            GestureTriggerType.SHORT_SWIPE_IN_UP,
+            GestureTriggerType.LONG_SWIPE_IN_UP,
+            -> listOf(mapPt(0.16f, 0.72f), mapPt(0.68f, 0.72f), mapPt(0.68f, 0.22f))
+
+            GestureTriggerType.SHORT_SWIPE_IN_DOWN,
+            GestureTriggerType.LONG_SWIPE_IN_DOWN,
+            -> listOf(mapPt(0.16f, 0.28f), mapPt(0.68f, 0.28f), mapPt(0.68f, 0.78f))
+
+            GestureTriggerType.SHORT_SWIPE_IN_AND_BACK ->
+                listOf(mapPt(0.16f, 0.36f), mapPt(0.76f, 0.36f), mapPt(0.76f, 0.66f), mapPt(0.22f, 0.66f))
+
+            GestureTriggerType.SHORT_SWIPE_UP_IN,
+            GestureTriggerType.LONG_SWIPE_UP_IN,
+            -> listOf(mapPt(0.24f, 0.78f), mapPt(0.24f, 0.28f), mapPt(0.80f, 0.28f))
+
+            GestureTriggerType.SHORT_SWIPE_DOWN_IN,
+            GestureTriggerType.LONG_SWIPE_DOWN_IN,
+            -> listOf(mapPt(0.24f, 0.22f), mapPt(0.24f, 0.72f), mapPt(0.80f, 0.72f))
+
+            GestureTriggerType.SHORT_SWIPE_UP_AND_BACK ->
+                listOf(mapPt(0.32f, 0.78f), mapPt(0.32f, 0.22f), mapPt(0.62f, 0.22f), mapPt(0.62f, 0.74f))
+
+            GestureTriggerType.SHORT_SWIPE_DOWN_AND_BACK ->
+                listOf(mapPt(0.32f, 0.22f), mapPt(0.32f, 0.78f), mapPt(0.62f, 0.78f), mapPt(0.62f, 0.26f))
+
+            else -> listOf(mapPt(0.18f, 0.5f), mapPt(0.80f, 0.5f))
+        }
+
+        val path = Path().apply {
+            moveTo(pts.first().x, pts.first().y)
+            for (i in 1 until pts.size) {
+                lineTo(pts[i].x, pts[i].y)
+            }
+        }
+        drawPath(
+            path = path,
+            color = trackMuted,
+            style = Stroke(width = stroke + 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        drawPath(
+            path = path,
+            color = color.copy(alpha = 0.9f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+
+        // 终点箭头
+        val end = pts.last()
+        val prev = pts[pts.size - 2]
+        val dx = end.x - prev.x
+        val dy = end.y - prev.y
+        val len = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+        val ux = dx / len
+        val uy = dy / len
+        val nx = -uy
+        val ny = ux
+        val arrowPath = Path().apply {
+            moveTo(end.x - ux * headLen + nx * (headLen * 0.55f), end.y - uy * headLen + ny * (headLen * 0.55f))
+            lineTo(end.x, end.y)
+            lineTo(end.x - ux * headLen - nx * (headLen * 0.55f), end.y - uy * headLen - ny * (headLen * 0.55f))
+        }
+        drawPath(
+            path = arrowPath,
+            color = color,
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+
+        // 起点圆点
+        drawCircle(color = color, radius = 3.2.dp.toPx(), center = pts.first())
+    }
+}
+
+@Composable
+private fun DialSlotChip(
+    label: String,
+    action: GestureAction,
+    settings: AppSettings,
+    modifier: Modifier = Modifier,
+    showLabelWhenBound: Boolean = false,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+) {
+    val isBound = action !is GestureAction.None
+    val primary = MiuixTheme.colorScheme.primary
+    val onSurface = MiuixTheme.colorScheme.onSurface
+    val muted = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val containerColor = if (isBound) {
+        primary.copy(alpha = 0.14f)
+    } else {
+        MiuixTheme.colorScheme.surface.copy(alpha = 0.85f)
+    }
+    val borderColor = if (isBound) {
+        primary.copy(alpha = 0.36f)
+    } else {
+        MiuixTheme.colorScheme.outline.copy(alpha = 0.22f)
+    }
+    val haptics = LocalHapticFeedback.current
+    val actionText = if (isBound) gestureActionLabel(action, settings) else label
+    val chipHeight = if (showLabelWhenBound && isBound) 46.dp else 40.dp
+
+    Box(
+        modifier = modifier
+            .height(chipHeight)
+            .clip(RoundedCornerShape(10.dp))
+            .background(containerColor)
+            .border(0.75.dp, borderColor, RoundedCornerShape(10.dp))
+            .gestureSlotLongPress {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onLongPress()
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isBound && showLabelWhenBound) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = primary.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    GestureActionTargetIcon(
+                        action = action,
+                        activityShortcuts = settings.activityShortcuts,
+                        shellCommands = settings.shellCommands,
+                        size = 14.dp,
+                        contentDescription = actionText,
+                    )
+                    Text(
+                        text = actionText,
+                        style = MiuixTheme.textStyles.footnote1,
+                        fontWeight = FontWeight.Medium,
+                        color = onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                if (isBound) {
+                    GestureActionTargetIcon(
+                        action = action,
+                        activityShortcuts = settings.activityShortcuts,
+                        shellCommands = settings.shellCommands,
+                        size = 15.dp,
+                        contentDescription = actionText,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(muted.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            tint = muted,
+                            modifier = Modifier.size(11.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = actionText,
+                    style = MiuixTheme.textStyles.footnote1,
+                    fontWeight = if (isBound) FontWeight.Medium else FontWeight.Normal,
+                    color = if (isBound) onSurface else muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+private fun gestureDegreeToComposeAngle(side: PanelSide, degree: Float): Float = when (side) {
+    PanelSide.LEFT -> degree - 90f
+    PanelSide.RIGHT -> -90f - degree
+    PanelSide.BOTTOM -> 180f + degree
+    PanelSide.TOP -> degree
 }

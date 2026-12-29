@@ -855,7 +855,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.freezer_import_frozen_apps,
     ),
     AppNavKey.ExtensionHub to listOf(
-        R.string.ai_service_section_title,
         R.string.drag_drop_flow_title,
         R.string.link_dispatch_title,
         R.string.todo_title,
@@ -864,6 +863,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.share_sheet_settings_title,
         R.string.extension_icon_theme_title,
         R.string.extension_icon_library_title,
+        R.string.ai_service_section_title,
         R.string.about_section_title,
         R.string.diagnostic_report_entry_title,
         R.string.extension_native_engine_packs_entry_title,

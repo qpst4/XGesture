@@ -7461,4 +7461,20 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="dock_capsule_along_position_label">Posición a lo largo del borde</string>
     <string name="dock_hide_lock_screen_title">Ocultar en la pantalla de bloqueo</string>
     <string name="dock_hide_lock_screen_subtitle">Se oculta automáticamente al bloquear el dispositivo y vuelve a mostrarse al desbloquearlo</string>
+    <string name="side_gestures_tab_direct_dial">Dial</string>
+    <string name="side_gestures_tab_hover">Mantener</string>
+    <string name="side_gestures_dial_short_badge">C</string>
+    <string name="side_gestures_dial_long_badge">L</string>
+    <string name="side_gestures_dial_hint">Toca una ranura para asignar; mantén pulsado para copiar o pegar</string>
+    <string name="side_gestures_dial_mirror_hint">Sincronizado con el lado opuesto · Toca para asignar, mantén para copiar/pegar</string>
+    <string name="side_gestures_dial_tap_single">Toque</string>
+    <string name="side_gestures_dial_tap_double">Doble</string>
+    <string name="side_gestures_dial_tap_long">Largo</string>
+    <string name="side_gestures_dial_dir_up">Arriba</string>
+    <string name="side_gestures_dial_dir_up_in">Arriba-int.</string>
+    <string name="side_gestures_dial_dir_in">Adentro</string>
+    <string name="side_gestures_dial_dir_down_in">Abajo-int.</string>
+    <string name="side_gestures_dial_dir_down">Abajo</string>
+    <string name="side_gestures_compound_group_up_first">Deslizar arriba primero</string>
+    <string name="side_gestures_compound_group_down_first">Deslizar abajo primero</string>
 </resources>

@@ -7449,4 +7449,20 @@
     <string name="dock_capsule_along_position_label">端に沿った位置</string>
     <string name="dock_hide_lock_screen_title">ロック画面で非表示</string>
     <string name="dock_hide_lock_screen_subtitle">端末のロック中は自動的に非表示になり、ロック解除後に再表示されます</string>
+    <string name="side_gestures_tab_direct_dial">ダイヤル</string>
+    <string name="side_gestures_tab_hover">ホバー</string>
+    <string name="side_gestures_dial_short_badge">短</string>
+    <string name="side_gestures_dial_long_badge">長</string>
+    <string name="side_gestures_dial_hint">スロットをタップして設定、長押しでコピー／貼り付け</string>
+    <string name="side_gestures_dial_mirror_hint">反対側と同期中 · タップで設定、長押しでコピー／貼り付け</string>
+    <string name="side_gestures_dial_tap_single">タップ</string>
+    <string name="side_gestures_dial_tap_double">ダブル</string>
+    <string name="side_gestures_dial_tap_long">長押し</string>
+    <string name="side_gestures_dial_dir_up">上</string>
+    <string name="side_gestures_dial_dir_up_in">上斜め</string>
+    <string name="side_gestures_dial_dir_in">内側</string>
+    <string name="side_gestures_dial_dir_down_in">下斜め</string>
+    <string name="side_gestures_dial_dir_down">下</string>
+    <string name="side_gestures_compound_group_up_first">先に上スワイプ</string>
+    <string name="side_gestures_compound_group_down_first">先に下スワイプ</string>
 </resources>

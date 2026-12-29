@@ -186,13 +186,6 @@ fun MainScreen(
     }
 
     val serviceSectionTitle = stringResource(R.string.settings_section_service)
-    val aiServiceSectionTitle = stringResource(R.string.ai_service_section_title)
-    val aiModelsTitle = stringResource(R.string.ai_service_models_title)
-    val aiModelsSubtitle = stringResource(R.string.ai_service_models_subtitle)
-    val aiRecognitionTitle = stringResource(R.string.ai_service_recognition_title)
-    val aiRecognitionSubtitle = stringResource(R.string.ai_service_recognition_subtitle)
-    val aiOcrRulesTitle = stringResource(R.string.ai_service_ocr_rules_title)
-    val aiOcrRulesSubtitle = stringResource(R.string.ai_service_ocr_rules_subtitle)
     val featuresSectionTitle = stringResource(R.string.settings_section_features)
     val gesturesSectionTitle = stringResource(R.string.settings_section_gestures)
     val appsSectionTitle = stringResource(R.string.settings_section_apps)
