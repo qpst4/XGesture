@@ -1875,9 +1875,11 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        // 避开 TRIM_MEMORY_UI_HIDDEN(20)：切后台到别的 App 就会触发，
+        // 不能写成 `>= TRIM_MEMORY_RUNNING_LOW(10)`，否则会把 20 也一并命中导致搜索/取词面板图标缓存全清。
         if (
-            level >= TRIM_MEMORY_RUNNING_LOW ||
-            level >= TRIM_MEMORY_UI_HIDDEN ||
+            level == TRIM_MEMORY_RUNNING_LOW ||
+            level == TRIM_MEMORY_RUNNING_CRITICAL ||
             level >= TRIM_MEMORY_BACKGROUND
         ) {
             trimNonEssentialBitmapCaches()

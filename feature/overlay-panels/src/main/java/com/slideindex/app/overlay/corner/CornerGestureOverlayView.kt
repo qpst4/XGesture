@@ -197,6 +197,8 @@ class CornerGestureOverlayView(
 
     fun isWheelPinned(): Boolean = wheelPinned && activeAnchor != null && !dismissing
 
+    fun isDismissing(): Boolean = dismissing
+
     fun shouldPassthroughTap(): Boolean =
         activeAnchor != null && !wheelPinned && !menuActive && !activated && !dismissing
 

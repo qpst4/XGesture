@@ -619,7 +619,12 @@ object InspireCoordinator {
                 return@launch
             }
             val resolvedOcrReady = ocrReady ?: isOcrReady(context, ocrFallbackEnabled, ocrModelId)
-            val crop = captureCroppedScreenshotCopy(service, dragSelectRect, deferred = true)
+            val crop = captureCroppedScreenshotCopy(
+                service = service,
+                dragSelectRect = dragSelectRect,
+                deferred = true,
+                pickSession = pickSession
+            )
             if (isStalePickSession(pickSession)) {
                 PickPerf.mark("screenshot_deferred_dropped", "reason=stale_after_capture session=$pickSession")
                 crop?.bitmap?.recycle()
@@ -711,7 +716,8 @@ object InspireCoordinator {
     private suspend fun captureCroppedScreenshotCopy(
         service: AccessibilityService,
         dragSelectRect: Rect,
-        deferred: Boolean
+        deferred: Boolean,
+        pickSession: Int = 0
     ): RegionalScreenshotCrop? {
         var crop: RegionalScreenshotCrop? = null
         PickPerf.mark("overlays_hide_start")
@@ -724,7 +730,17 @@ object InspireCoordinator {
             val captured = RegionalScreenshotOcr.captureRectBitmap(
                 service = service,
                 screenRect = dragSelectRect,
-                edgePaddingPx = 0
+                edgePaddingPx = 0,
+                onRawCaptured = if (deferred) {
+                    {
+                        if (!isStalePickSession(pickSession)) {
+                            PickPerf.mark("${stepPrefix}_raw_captured")
+                            FloatBallPickResultPanel.finishDeferredScreenshot()
+                        }
+                    }
+                } else {
+                    null
+                }
             )
             PickPerf.markStepDuration(
                 "${stepPrefix}_crop_done",
@@ -732,11 +748,8 @@ object InspireCoordinator {
                 "cropped=${captured != null}"
             )
             if (captured != null) {
-                val copy = captured.bitmap.copy(captured.bitmap.config ?: Bitmap.Config.ARGB_8888, false)
-                captured.bitmap.recycle()
-                if (copy != null) {
-                    crop = RegionalScreenshotCrop(copy, captured.layoutMeta)
-                }
+                // captureRectBitmap 返回的已是独占位图（非原图或未回收），无需再全图 copy 一次。
+                crop = captured
                 PickPerf.markStepDuration("${stepPrefix}_end", shotStart)
             } else {
                 PickPerf.markStepDuration("${stepPrefix}_end", shotStart, "no_bitmap")
