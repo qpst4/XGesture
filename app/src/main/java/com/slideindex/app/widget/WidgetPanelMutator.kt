@@ -135,6 +135,8 @@ object WidgetPanelMutator {
       spanX = spanX,
       spanY = spanY,
       label = label,
+      packageName = info.provider.packageName,
+      className = info.provider.className,
     )
     val updatedPage = upsertWithAutoExpandRows(page, item)
     return effective.toMutableList().also { it[index] = updatedPage }

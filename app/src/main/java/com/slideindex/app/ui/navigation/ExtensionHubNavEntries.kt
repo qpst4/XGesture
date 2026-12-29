@@ -106,6 +106,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
+            onOpenMasterCloak = { ctx.navigate(AppNavKey.MasterCloakSettings) },
             onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenTodoReminders = { ctx.navigate(AppNavKey.TodoReminders) },
   onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
@@ -116,6 +117,32 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenIconLibrary = { ctx.navigate(AppNavKey.GlobalIconLibrary) },
             onOpenIconTheme = { ctx.navigate(AppNavKey.IconThemeSettings) },
             onOpenAbout = { ctx.navigate(AppNavKey.ExtensionAbout) },
+        )
+    }
+
+    hiltEntry<AppNavKey.MasterCloakSettings> {
+        com.slideindex.app.ui.MasterCloakSettingsScreen(
+            onBack = { ctx.navigateBack() },
+        )
+    }
+
+    hiltEntry<AppNavKey.DualRingLauncherSettings> {
+        val appSettings = remember { ctx.deps.settingsRepository.readSnapshot() }
+        val context = LocalContext.current
+        com.slideindex.app.ui.DualRingLauncherSettingsScreen(
+            settings = appSettings,
+            onBack = { ctx.navigateBack() },
+            onExecuteAction = { action ->
+                val metrics = context.resources.displayMetrics
+                com.slideindex.app.overlay.panels.PanelRuntimeHooks.defaultGestureRunner?.run(
+                    action = action,
+                    settings = appSettings,
+                    longPressArmed = false,
+                    anchorRawX = metrics.widthPixels / 2f,
+                    anchorRawY = metrics.heightPixels / 2f,
+                    panelSide = null,
+                )
+            },
         )
     }
 
@@ -1075,6 +1102,8 @@ internal fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (ty
     GestureActionType.HONEYCOMB_LAUNCHER -> AppNavKey.HoneycombLauncher
     GestureActionType.APP_RING_LAUNCHER -> AppNavKey.RingLauncherSettings
     GestureActionType.HOLOGRAPHIC_LAUNCHER -> AppNavKey.HolographicLauncherSettings
+    GestureActionType.DUAL_RING_LAUNCHER -> AppNavKey.DualRingLauncherSettings
+    GestureActionType.MASTER_CLOAK -> AppNavKey.MasterCloakSettings
     GestureActionType.WIDGET_POPUP_OVERLAY -> AppNavKey.WidgetPanel
     GestureActionType.FLOAT_COMPONENT -> AppNavKey.HotNewsSettings
     GestureActionType.QUICK_WHEEL -> AppNavKey.QuickWheelList

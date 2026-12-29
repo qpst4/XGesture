@@ -266,6 +266,17 @@ fun VolumePanelContent(
                     Text(
                         text = stringResource(R.string.gesture_action_volume_panel),
                         style = MiuixTheme.textStyles.title4,
+                        modifier = Modifier.clickable {
+                            onDismiss()
+                            actionExecutor?.run(
+                                com.slideindex.app.gesture.GestureAction.AvControlCenter(),
+                                appSettings,
+                                false,
+                                overlayContext.resources.displayMetrics.widthPixels / 2f,
+                                overlayContext.resources.displayMetrics.heightPixels / 2f,
+                                null,
+                            )
+                        },
                     )
                     ExpandPanelSlidersSection()
                     Spacer(modifier = Modifier.height(12.dp))

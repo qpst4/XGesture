@@ -960,6 +960,17 @@
         </service>
 
         <service
+            android:name=".service.MasterCloakTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_sidebar_tile"
+            android:label="@string/tile_master_cloak"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".service.OverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

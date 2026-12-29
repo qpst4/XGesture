@@ -38,6 +38,7 @@ internal class SlideIndexAccessibilityWatchdog(
                 Intent.ACTION_SCREEN_OFF -> {
                     TriggerEnvironmentState.lockScreenActive = true
                     com.slideindex.app.overlay.OverlayStatePort.publish(service, "screenOff")
+                    com.slideindex.app.display.DisplayEyeCareEngine.onScreenOff(service)
                     GlobalOverlayDismissHelper.dismissAllPanels(lockScreenBoundary = true)
                     // 熄屏是硬边界：无条件收掉侧边会话/全屏直触，避免丢 UP 后整屏被浮层吃掉。
                     runCatching { overlayHost()?.forceRecoverInteractionState() }

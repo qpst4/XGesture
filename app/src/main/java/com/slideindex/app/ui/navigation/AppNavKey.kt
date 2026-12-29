@@ -974,6 +974,9 @@ sealed interface AppNavKey : NavKey {
         val itemId: String? = null,
         val initialCommand: String = "",
     ) : AppNavKey
+
+    @Serializable data object MasterCloakSettings : AppNavKey
+    @Serializable data object DualRingLauncherSettings : AppNavKey
 }
 
 @Serializable

@@ -107,8 +107,12 @@ internal class SlideIndexAccessibilityForegroundTracker(
             -> return
             WindowStatePackageUpdate.SamePackage -> onMaybeOtp()
             is WindowStatePackageUpdate.Tracked -> {
+                val changedPackage = update.currPackageName != currPackageName
                 prevPackageName = update.prevPackageName
                 currPackageName = update.currPackageName
+                if (changedPackage) {
+                    com.slideindex.app.display.DisplayEyeCareEngine.onAppSwitch(service)
+                }
                 onMaybeOtp()
             }
         }

@@ -150,6 +150,7 @@ private val ControlsGroups: List<Pair<Int, List<GestureActionType>>> = listOf(
     R.string.action_group_ctrl_volume to listOf(
         GestureActionType.ADJUST_VOLUME, GestureActionType.VOLUME_UP, GestureActionType.VOLUME_DOWN,
         GestureActionType.OPEN_VOLUME_SLIDER, GestureActionType.OPEN_VOLUME_PANEL,
+        GestureActionType.AV_CONTROL_CENTER,
         GestureActionType.TOGGLE_MUTE, GestureActionType.RINGER_RING,
         GestureActionType.RINGER_VIBRATE, GestureActionType.RINGER_SILENT,
         GestureActionType.MICROPHONE_MENU, GestureActionType.MEDIA_PLAY_PAUSE,

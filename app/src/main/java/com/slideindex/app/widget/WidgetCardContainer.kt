@@ -51,6 +51,7 @@ class WidgetCardContainer(
   var onDelete: (() -> Unit)? = null
   var onResize: ((spanX: Int, spanY: Int) -> Unit)? = null
   var onConfigure: (() -> Unit)? = null
+  var onRestoreWidget: ((WidgetPanelItem) -> Unit)? = null
   var onEditItem: (() -> Unit)? = null
   var onStackManage: ((stackId: String) -> Unit)? = null
   var onCycleStack: (() -> Unit)? = null
@@ -548,6 +549,13 @@ class WidgetCardContainer(
         scalableFrame.commitHostLayout()
       } else {
         loadingPlaceholder.visibility = VISIBLE
+        if (item.packageName.isNotBlank() && item.className.isNotBlank()) {
+          loadingPlaceholder.showRestorePrompt(item.label) {
+            if (!editModeEnabled) {
+              onRestoreWidget?.invoke(this.item)
+            }
+          }
+        }
       }
     }
 

@@ -40,6 +40,9 @@ object WidgetPickerTrampoline {
   private var onResult: ((Int) -> Unit)? = null
 
   @Volatile
+  private var rebindOnlyCallback: ((Int) -> Unit)? = null
+
+  @Volatile
   private var onAppResult: ((String, String, String, Int) -> Unit)? = null
 
   @Volatile
@@ -116,8 +119,27 @@ object WidgetPickerTrampoline {
     appContext.startActivity(intent)
   }
 
+  fun startRebindFlow(
+    context: Context,
+    provider: ComponentName,
+    onRebound: (Int) -> Unit,
+    onCancelled: () -> Unit = {},
+  ) {
+    clear()
+    rebindOnlyCallback = onRebound
+    onCancel = onCancelled
+    startBindFlow(context, provider)
+  }
+
   fun deliverSuccess(appWidgetId: Int) {
     Log.d(TAG, "deliverSuccess: id=$appWidgetId")
+    val rebindCb = rebindOnlyCallback
+    if (rebindCb != null) {
+      WidgetPopupOverlayWindow.setWidgetAddFlowActive(false)
+      clear()
+      rebindCb.invoke(appWidgetId)
+      return
+    }
     persistWidgetAdd(appWidgetId)
     WidgetPopupOverlayWindow.setWidgetAddFlowActive(false)
     val callback = onResult
@@ -328,6 +350,7 @@ object WidgetPickerTrampoline {
   private fun clear() {
     panelAddContext = null
     onResult = null
+    rebindOnlyCallback = null
     onAppResult = null
     onShortcutResult = null
     onActionResult = null

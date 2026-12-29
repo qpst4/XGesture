@@ -219,8 +219,27 @@ internal class ActionExecutorLaunch(
     }
 
     fun closeCurrentApp() {
-        if (!TaskManagerUtil.hasPermission()) return
-        Thread { TaskManagerUtil.removeCurrentFrontAppTask() }.start()
+        if (TaskManagerUtil.hasPermission()) {
+            Thread { TaskManagerUtil.removeCurrentFrontAppTask() }.start()
+            return
+        }
+        // 纯无障碍兜底：无 Shizuku/Root 时尝试唤起最近任务并模拟上滑关闭当前卡片。
+        val service = com.slideindex.app.service.SlideIndexAccessibilityService.overlayHostContext()
+            as? android.accessibilityservice.AccessibilityService ?: return
+        com.slideindex.app.service.AccessibilityFlagCoordinator.acquireDeepScanLease(3_000L)
+        service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+        mainHandler.postDelayed({
+            val dm = service.resources.displayMetrics
+            val cx = dm.widthPixels / 2f
+            val path = android.graphics.Path().apply {
+                moveTo(cx, dm.heightPixels * 0.56f)
+                lineTo(cx, dm.heightPixels * 0.14f)
+            }
+            val gesture = android.accessibilityservice.GestureDescription.Builder()
+                .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0L, 180L))
+                .build()
+            service.dispatchGesture(gesture, null, null)
+        }, 420L)
     }
 
     /** 强行停止当前前台应用（真杀进程），与 [closeCurrentApp] 的「移除最近任务卡片」语义不同。 */

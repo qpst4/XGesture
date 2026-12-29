@@ -119,6 +119,11 @@ object OverlayServiceLifecycle {
      * 只要手势总开关开着且系统里已开启无障碍但实际未连接，就尝试 nudge 抖动重绑。
      */
     suspend fun recoverAccessibilityBinding(context: Context, settings: AppSettings): AccessibilityRecoverOutcome {
+        if (com.slideindex.app.cloak.MasterCloakController.isWatchdogSuspended() ||
+            com.slideindex.app.cloak.MasterCloakController.isCloaked(context)
+        ) {
+            return AccessibilityRecoverOutcome.NotNeeded
+        }
         val appContextForState = context.applicationContext
         if (!settings.serviceEnabled) return AccessibilityRecoverOutcome.NotNeeded
         val appContext = context.applicationContext

@@ -277,6 +277,8 @@ internal object SettingsSearchIndex {
         page(R.string.action_icon_library_title, MainBottomNavDestination.Extension, AppNavKey.GlobalIconLibrary)
         page(R.string.holographic_apps_entry_title, MainBottomNavDestination.Library, AppNavKey.HolographicLauncherApps, parent = AppNavKey.HolographicLauncherSettings)
         page(R.string.holographic_launcher_entry_title, MainBottomNavDestination.Library, AppNavKey.HolographicLauncherSettings, parent = AppNavKey.LibraryHub)
+        page(R.string.dual_ring_launcher_title, MainBottomNavDestination.Library, AppNavKey.DualRingLauncherSettings, parent = AppNavKey.LibraryHub)
+        page(R.string.master_cloak_title, MainBottomNavDestination.Extension, AppNavKey.MasterCloakSettings)
         page(R.string.hidden_apps_title, MainBottomNavDestination.Library, AppNavKey.HomeHiddenApps, parent = AppNavKey.HomeLayout)
         page(R.string.layout_settings_title, MainBottomNavDestination.Library, AppNavKey.HomeLayout, parent = AppNavKey.LibraryHub)
         page(R.string.honeycomb_display_settings_entry, MainBottomNavDestination.Library, AppNavKey.HoneycombDisplaySettings, parent = AppNavKey.HoneycombLauncher)

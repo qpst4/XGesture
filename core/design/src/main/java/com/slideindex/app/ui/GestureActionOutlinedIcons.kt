@@ -140,6 +140,9 @@ fun gestureActionTypeOutlinedIcon(type: GestureActionType): ImageVector = when (
     GestureActionType.MEDIA_NEXT -> ThinActionIcons.SkipNext
     GestureActionType.MEDIA_MUTE -> ThinActionIcons.VolumeOff
     GestureActionType.MUSIC_RECOGNITION -> ThinActionIcons.MusicSearch
+    GestureActionType.AV_CONTROL_CENTER -> MaterialSymbolThinIcons.Tune
+    GestureActionType.DUAL_RING_LAUNCHER -> ThinActionIcons.RingLauncher
+    GestureActionType.MASTER_CLOAK -> ThinActionIcons.VisibilityOff
     GestureActionType.PREVIOUS_APP -> ThinActionIcons.Restore
     GestureActionType.OPEN_NOTIFICATIONS -> ThinActionIcons.Notifications
     GestureActionType.READ_LATEST_MESSAGE -> ThinActionIcons.ChatBubble
@@ -314,6 +317,9 @@ fun gestureActionTypeThinIcon(type: GestureActionType): ImageVector = when (type
     GestureActionType.MEDIA_NEXT -> ThinActionIcons.SkipNext
     GestureActionType.MEDIA_MUTE -> ThinActionIcons.VolumeOff
     GestureActionType.MUSIC_RECOGNITION -> ThinActionIcons.MusicSearch
+    GestureActionType.AV_CONTROL_CENTER -> MaterialSymbolThinIcons.Tune
+    GestureActionType.DUAL_RING_LAUNCHER -> ThinActionIcons.RingLauncher
+    GestureActionType.MASTER_CLOAK -> ThinActionIcons.VisibilityOff
     GestureActionType.PREVIOUS_APP -> ThinActionIcons.Restore
     GestureActionType.OPEN_NOTIFICATIONS -> ThinActionIcons.Notifications
     GestureActionType.READ_LATEST_MESSAGE -> ThinActionIcons.ChatBubble

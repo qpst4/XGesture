@@ -922,6 +922,21 @@ class ActionExecutor(
             GestureAction.MediaNext -> SystemGestureActions.dispatchMediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
             is GestureAction.MediaMute -> SystemGestureActions.applyMediaMute(context, action.mode)
             GestureAction.MusicRecognition -> com.slideindex.app.util.MusicRecognitionLauncher.launch(context, settings)
+            is GestureAction.AvControlCenter -> com.slideindex.app.overlay.avcenter.AvCenterOverlayWindow.show(
+                context,
+                com.slideindex.app.overlay.avcenter.AvCenterTab.fromIndex(action.initialTab),
+            )
+            GestureAction.DualRingLauncher -> com.slideindex.app.duallauncher.DualRingOverlayWindow.show(
+                context = context,
+                settings = settings,
+                executeAction = { target ->
+                    execute(target, settings)
+                },
+            )
+            GestureAction.MasterCloak -> {
+                com.slideindex.app.cloak.MasterCloakController.toggle(context)
+                true
+            }
             GestureAction.OpenInternetPanel -> SystemGestureActions.openNativeInternetPanel(context)
             GestureAction.OpenVolumePanel -> SystemGestureActions.openNativeVolumePanel(context)
             GestureAction.OpenVolumeSlider -> SystemGestureActions.openNativeVolumeHud(context)

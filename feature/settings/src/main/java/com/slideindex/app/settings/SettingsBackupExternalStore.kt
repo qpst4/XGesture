@@ -193,6 +193,41 @@ enum class SettingsBackupExternalStore(
 
     /** 待办提醒：待办、标签、图片路径与提醒配置；`todo_prefs`。 */
     TODO("todo", SettingsModule.GENERAL, "todo_prefs"),
+
+    /** 宿主微件（AppWidget）provider 清单，用于换机/重装后静默或一键重绑；`hosted_widget_manifest.json`。 */
+    HOSTED_WIDGET_MANIFEST(
+        "hosted_widget_manifest",
+        SettingsModule.GENERAL,
+        "hosted_widget_manifest.json",
+    ),
+
+    /** 音视控制中心「显示与护眼」偏好（自动恢复自动亮度、更暗、护眼、Smart Pixels、跌破 0% 目标）；`display_optics_prefs`。 */
+    DISPLAY_OPTICS(
+        "display_optics",
+        SettingsModule.GENERAL,
+        "display_optics_prefs",
+    ),
+
+    /** 分应用音量（0%–200%）偏好；`per_app_volume_prefs`。 */
+    PER_APP_VOLUME(
+        "per_app_volume",
+        SettingsModule.GENERAL,
+        "per_app_volume_prefs",
+    ),
+
+    /** 一键隐身（Master Cloak）配置与服务快照；`master_cloak_prefs`。 */
+    MASTER_CLOAK(
+        "master_cloak",
+        SettingsModule.GENERAL,
+        "master_cloak_prefs",
+    ),
+
+    /** 双环齿轮启动器配置与多组槽位；`dual_ring_launcher_prefs`。 */
+    DUAL_RING_LAUNCHER(
+        "dual_ring_launcher",
+        SettingsModule.GENERAL,
+        "dual_ring_launcher_prefs",
+    ),
     ;
 
     companion object {

@@ -71,6 +71,7 @@ class SettingsBackupExternalStores @Inject constructor(
     private val stashRepository: StashRepository,
     private val physicalKeySettingsStore: PhysicalKeySettingsStore,
     private val updatePreferencesStore: UpdatePreferencesStore,
+    private val settingsRepository: com.slideindex.app.settings.SettingsRepository,
 ) {
 
     suspend fun export(includeSensitive: Boolean): Map<String, String> {
@@ -140,6 +141,19 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(DockSettingsStore.PREFS_NAME)
         SettingsBackupExternalStore.AI_SERVICE -> prefs(AiServiceStore.PREFS_NAME)
         SettingsBackupExternalStore.TODO -> prefs(TodoStore.PREFS_NAME)
+        SettingsBackupExternalStore.HOSTED_WIDGET_MANIFEST ->
+            com.slideindex.app.widget.HostedWidgetBackupHelper.exportManifestJson(
+                context,
+                settingsRepository.readSnapshot().widgetPanelPages,
+            )
+        SettingsBackupExternalStore.DISPLAY_OPTICS ->
+            prefs(com.slideindex.app.display.DisplayOpticsStore.PREFS_NAME)
+        SettingsBackupExternalStore.PER_APP_VOLUME ->
+            prefs(com.slideindex.app.audio.PerAppVolumeStore.PREFS_NAME)
+        SettingsBackupExternalStore.MASTER_CLOAK ->
+            prefs(com.slideindex.app.cloak.MasterCloakStore.PREFS_NAME)
+        SettingsBackupExternalStore.DUAL_RING_LAUNCHER ->
+            prefs(com.slideindex.app.duallauncher.DualRingLauncherStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -319,6 +333,49 @@ class SettingsBackupExternalStores @Inject constructor(
                 SharedPreferencesBackupCodec.import(context, AiServiceStore.PREFS_NAME, raw)
             SettingsBackupExternalStore.TODO ->
                 SharedPreferencesBackupCodec.import(context, TodoStore.PREFS_NAME, raw)
+            SettingsBackupExternalStore.HOSTED_WIDGET_MANIFEST -> {
+                val pages = settingsRepository.readFreshSnapshot().widgetPanelPages
+                val rebound = com.slideindex.app.widget.HostedWidgetBackupHelper.rebindPagesAfterImport(
+                    context = context,
+                    pages = pages,
+                    manifestRaw = raw,
+                )
+                if (rebound != pages) {
+                    settingsRepository.setWidgetPanelPages(rebound)
+                }
+            }
+            SettingsBackupExternalStore.DISPLAY_OPTICS -> {
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.display.DisplayOpticsStore.PREFS_NAME,
+                    raw,
+                )
+                com.slideindex.app.display.DisplayOpticsStore.reload(context)
+            }
+            SettingsBackupExternalStore.PER_APP_VOLUME -> {
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.audio.PerAppVolumeStore.PREFS_NAME,
+                    raw,
+                )
+                com.slideindex.app.audio.PerAppVolumeStore.refreshAfterImport()
+            }
+            SettingsBackupExternalStore.MASTER_CLOAK -> {
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.cloak.MasterCloakStore.PREFS_NAME,
+                    raw,
+                )
+                com.slideindex.app.cloak.MasterCloakStore.reload(context)
+            }
+            SettingsBackupExternalStore.DUAL_RING_LAUNCHER -> {
+                SharedPreferencesBackupCodec.import(
+                    context,
+                    com.slideindex.app.duallauncher.DualRingLauncherStore.PREFS_NAME,
+                    raw,
+                )
+                com.slideindex.app.duallauncher.DualRingLauncherStore.reload(context)
+            }
         }
     }
 

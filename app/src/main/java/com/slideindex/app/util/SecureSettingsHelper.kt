@@ -183,7 +183,7 @@ object SecureSettingsHelper {
         return PermissionHelper.isAccessibilityServiceEnabled(context)
     }
 
-    private fun selfServiceId(context: Context): String =
+    internal fun selfServiceId(context: Context): String =
         ComponentName(context, SlideIndexAccessibilityService::class.java).flattenToString()
 
     private fun selfShortServiceId(context: Context): String =

@@ -51,6 +51,7 @@ fun ExtensionHubScreen(
     onOpenIconLibrary: () -> Unit = {},
     onOpenIconTheme: () -> Unit = {},
     onOpenFreezer: () -> Unit = {},
+    onOpenMasterCloak: () -> Unit = {},
     onOpenInjectText: () -> Unit = {},
     onOpenTodoReminders: () -> Unit = {},
     onOpenSettingsBackup: () -> Unit,
@@ -191,6 +192,16 @@ fun ExtensionHubScreen(
                             title = stringResource(R.string.extension_freezer_title),
                             subtitle = stringResource(R.string.extension_freezer_subtitle),
                             onClick = onOpenFreezer
+                        )
+                    }
+                )
+                add(
+                    settingsCardScopeItem("master-cloak") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.VisibilityOff, contentDescription = label) },
+                            title = stringResource(R.string.master_cloak_title),
+                            subtitle = stringResource(R.string.master_cloak_subtitle),
+                            onClick = onOpenMasterCloak
                         )
                     }
                 )

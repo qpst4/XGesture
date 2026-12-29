@@ -522,6 +522,32 @@ class WidgetCanvasLayout(context: Context) : ViewGroup(context) {
         }
       }
       onConfigure = { onConfigureWidget?.invoke(item.appWidgetId) }
+      onRestoreWidget = { brokenItem ->
+        val pkg = brokenItem.packageName
+        val cls = brokenItem.className
+        if (pkg.isNotBlank() && cls.isNotBlank()) {
+          val provider = android.content.ComponentName(pkg, cls)
+          com.slideindex.app.service.WidgetPickerTrampoline.startRebindFlow(
+            context = hostContext,
+            provider = provider,
+            onRebound = { newWidgetId ->
+              post {
+                val page = canvasPage ?: return@post
+                val replacedItems = page.items.map { existing ->
+                  if (existing.appWidgetId == brokenItem.appWidgetId) {
+                    existing.copy(appWidgetId = newWidgetId)
+                  } else {
+                    existing
+                  }
+                }
+                val updatedPage = page.copy(items = replacedItems)
+                WidgetCanvasLayoutGeometry.applyPageItems(this@WidgetCanvasLayout, updatedPage, hostContext)
+                commitPageChange(updatedPage)
+              }
+            },
+          )
+        }
+      }
       onEditItem = { onItemEditRequested?.invoke(this.item) }
       onStackManage = { stackId -> onStackManageRequested?.invoke(stackId) }
       onCycleStack = { if (this.item.isStacked) cycleStack(this.item.stackId, 1) }

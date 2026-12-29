@@ -43,6 +43,7 @@ class ContinuousAdjustController(
     private val pendingBrightness = AtomicReference<BrightnessRequest?>(null)
     private val brightnessWriteRunning = AtomicBoolean(false)
     private var lastBrightnessWriteAtMs = 0L
+    private var belowZeroActive = false
 
     /** 音量写入：单线程 + 最新值优先（这是把主线程从 binder 里救出来的关键）。 */
     private val volumeWriteExecutor = Executors.newSingleThreadExecutor()
@@ -57,6 +58,7 @@ class ContinuousAdjustController(
         if (activeMode != mode) {
             activeMode = mode
             anchorRawY = rawY
+            belowZeroActive = false
             lastCommittedFraction = Float.NaN
             baselineFraction = readCurrentFraction(mode)
             lastFraction = baselineFraction
@@ -73,7 +75,15 @@ class ContinuousAdjustController(
 
     fun update(mode: Mode, rawY: Float) {
         if (activeMode != mode) return
-        applyFraction(mode, fractionFor(rawY))
+        val rawFraction = rawFractionFor(rawY)
+        if (mode == Mode.BRIGHTNESS) {
+            val triggerBelowZero = rawFraction <= -BELOW_ZERO_SCRUB_THRESHOLD
+            if (triggerBelowZero != belowZeroActive) {
+                belowZeroActive = triggerBelowZero
+                com.slideindex.app.display.DisplayEyeCareEngine.handleBelowZeroTarget(appContext, triggerBelowZero)
+            }
+        }
+        applyFraction(mode, rawFraction.coerceIn(0f, 1f))
     }
 
     fun applyOnce(mode: Mode, anchorRawY: Float, targetRawY: Float): Float? {
@@ -88,6 +98,7 @@ class ContinuousAdjustController(
         val mode = activeMode ?: return
         val fraction = lastFraction
         activeMode = null
+        belowZeroActive = false
         anchorRawY = Float.NaN
         lastFraction = Float.NaN
         lastCommittedFraction = Float.NaN
@@ -155,7 +166,7 @@ class ContinuousAdjustController(
         Mode.BRIGHTNESS -> BrightnessControlHelper.describeScale(appContext)
     }
 
-    private fun fractionFor(rawY: Float): Float {
+    private fun rawFractionFor(rawY: Float): Float {
         if (anchorRawY.isNaN()) return baselineFraction
         // 新算法开关：开 = 音量按条长行程；关 = 原版半屏固定行程（原逻辑不动）。
         val span = if (activeMode == Mode.VOLUME && VolumeSyncAlgorithmStore.isEnabled(appContext)) {
@@ -164,8 +175,10 @@ class ContinuousAdjustController(
             appContext.resources.displayMetrics.heightPixels
                 .coerceAtLeast(1) * DRAG_SPAN_SCREEN_FRACTION
         }
-        return (baselineFraction + (anchorRawY - rawY) / span).coerceIn(0f, 1f)
+        return baselineFraction + (anchorRawY - rawY) / span
     }
+
+    private fun fractionFor(rawY: Float): Float = rawFractionFor(rawY).coerceIn(0f, 1f)
 
     private fun applyFraction(mode: Mode, fraction: Float) {
         lastFraction = fraction.coerceIn(0f, 1f)
@@ -325,5 +338,6 @@ class ContinuousAdjustController(
 
         /** 预览写入的最小间隔：Settings 快路 1~3ms，30Hz 足够跟手且不浪费。 */
         private const val PREVIEW_WRITE_MIN_INTERVAL_MS = 33L
+        private const val BELOW_ZERO_SCRUB_THRESHOLD = 0.08f
     }
 }

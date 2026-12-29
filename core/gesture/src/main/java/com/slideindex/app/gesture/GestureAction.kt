@@ -425,6 +425,15 @@ enum class GestureActionType(val id: Int) {
 
     /** 「音乐识别」：优先通过 Shazam 后台磁贴静默识曲，否则小窗唤起 Google 听歌识曲。 */
     MUSIC_RECOGNITION(177),
+
+    /** 「音视控制中心」：居中双 Tab 悬浮大面板（声音 / 显示）。 */
+    AV_CONTROL_CENTER(178),
+
+    /** 「双环齿轮启动器」：双同心圆环旋转启动器（支持多组齿轮与动作槽位）。 */
+    DUAL_RING_LAUNCHER(179),
+
+    /** 「一键隐身」：挂起看门狗并临时停用无障碍服务，避开银行/风控检测。 */
+    MASTER_CLOAK(180),
     ;
 
     companion object {
@@ -850,6 +859,29 @@ sealed class GestureAction {
 
     data object MusicRecognition : GestureAction() {
         override val type = GestureActionType.MUSIC_RECOGNITION
+        override val payload = ""
+    }
+
+    /** 音视控制中心大面板；[initialTab]：0=声音，1=显示。 */
+    data class AvControlCenter(val initialTab: Int = 0) : GestureAction() {
+        override val type = GestureActionType.AV_CONTROL_CENTER
+        override val payload: String get() = initialTab.toString()
+
+        companion object {
+            fun fromPayload(raw: String): AvControlCenter =
+                AvControlCenter(raw.toIntOrNull()?.coerceIn(0, 1) ?: 0)
+        }
+    }
+
+    /** 双环齿轮启动器。 */
+    data object DualRingLauncher : GestureAction() {
+        override val type = GestureActionType.DUAL_RING_LAUNCHER
+        override val payload = ""
+    }
+
+    /** 一键隐身 / 银行风控避嫌模式。 */
+    data object MasterCloak : GestureAction() {
+        override val type = GestureActionType.MASTER_CLOAK
         override val payload = ""
     }
 
@@ -1999,6 +2031,9 @@ sealed class GestureAction {
                 GestureActionType.MEDIA_NEXT -> MediaNext
                 GestureActionType.MEDIA_MUTE -> MediaMute(ToggleMode.decode(payload))
                 GestureActionType.MUSIC_RECOGNITION -> MusicRecognition
+                GestureActionType.AV_CONTROL_CENTER -> AvControlCenter.fromPayload(payload)
+                GestureActionType.DUAL_RING_LAUNCHER -> DualRingLauncher
+                GestureActionType.MASTER_CLOAK -> MasterCloak
                 GestureActionType.PREVIOUS_APP -> PreviousApp
                 GestureActionType.OPEN_NOTIFICATIONS -> OpenNotifications
                 GestureActionType.READ_LATEST_MESSAGE -> ReadLatestMessage
