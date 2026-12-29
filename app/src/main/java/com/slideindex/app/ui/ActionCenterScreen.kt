@@ -74,10 +74,10 @@ import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixCardSpacing
 import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.miuix.MiuixSectionSpacing
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixSectionTitle
 import com.slideindex.app.ui.picker.GestureActionCategory
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -348,16 +348,14 @@ private fun ActionCenterTabRow(
 ) {
     val backdrop = LocalMiuixScreenBackdrop.current
     if (backdrop != null) {
-        GlassScrollableTabRow(
+        MiuixGlassCapsuleTabRow(
             tabs = labels,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             backdrop = backdrop,
-            surfaceAlpha = if (LocalMiuixContentUnderBar.current.value) 1f else 0f,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp),
         )
         return
     }

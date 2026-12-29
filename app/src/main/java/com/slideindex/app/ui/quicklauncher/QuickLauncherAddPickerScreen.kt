@@ -49,6 +49,8 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -195,8 +197,9 @@ fun QuickLauncherAddPickerScreen(
     val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
     val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-    val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() && groupKeys.size > 1
+    val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+    val actionsLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
+    val showGroupTabs = tabs[pagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS && hasGroupTabs
     val groupLabels = groupTabs.map { tab ->
         stringResource(tab.labelRes)
     }
@@ -274,11 +277,22 @@ fun QuickLauncherAddPickerScreen(
                                 topPadding = 12.dp,
                                 bottomPadding = 0.dp,
                             ) {
-                                MiuixGlassGroupTabRow(
-                                    labels = groupLabels,
-                                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                                )
+                                val barBackdrop = LocalMiuixScreenBackdrop.current
+                                if (barBackdrop != null) {
+                                    MiuixGlassCapsuleTabRow(
+                                        tabs = groupLabels,
+                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                        backdrop = barBackdrop,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    MiuixGlassGroupTabRow(
+                                        labels = groupLabels,
+                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                    )
+                                }
                             }
                         }
                     }
@@ -313,7 +327,7 @@ fun QuickLauncherAddPickerScreen(
                         QuickLauncherEditorAddTab.ACTIONS -> {
                             quickLauncherAddPickerActionItems(
                                 filtered = filteredActions,
-                                libraryTab = if (showGroupTabs) resolvedGroupTab else null,
+                                libraryTab = actionsLibraryTab,
                                 configuredActionKeys = configuredActionKeys,
                                 onToggleItem = { item, added ->
                                     if (!added) {
@@ -506,8 +520,9 @@ fun QuickLauncherCreateFolderScreen(
     val folderGroupKeys = remember(folderGroupTabs) { folderGroupTabs.map { it.name } }
     val folderResolvedGroupKey = folderSelectedGroupKey.takeIf { it in folderGroupKeys } ?: folderGroupKeys.firstOrNull()
     val folderResolvedGroupTab = folderGroupTabs.firstOrNull { it.name == folderResolvedGroupKey }
-    val showFolderGroupTabs = tabs[folderSelectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() && folderGroupKeys.size > 1
+    val hasFolderGroupTabs = searchQuery.isBlank() && folderGroupKeys.size > 1
+    val folderActionsLibraryTab = if (hasFolderGroupTabs) folderResolvedGroupTab else null
+    val showFolderGroupTabs = tabs[folderPagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS && hasFolderGroupTabs
     val folderGroupLabels = folderGroupTabs.map { tab ->
         stringResource(tab.labelRes)
     }
@@ -582,11 +597,22 @@ fun QuickLauncherCreateFolderScreen(
                                 topPadding = 12.dp,
                                 bottomPadding = 0.dp,
                             ) {
-                                MiuixGlassGroupTabRow(
-                                    labels = folderGroupLabels,
-                                    selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
-                                    onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
-                                )
+                                val barBackdrop = LocalMiuixScreenBackdrop.current
+                                if (barBackdrop != null) {
+                                    MiuixGlassCapsuleTabRow(
+                                        tabs = folderGroupLabels,
+                                        selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
+                                        onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
+                                        backdrop = barBackdrop,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    MiuixGlassGroupTabRow(
+                                        labels = folderGroupLabels,
+                                        selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
+                                        onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
+                                    )
+                                }
                             }
                         }
                     }
@@ -649,7 +675,7 @@ fun QuickLauncherCreateFolderScreen(
                         QuickLauncherEditorAddTab.ACTIONS -> {
                             quickLauncherAddPickerActionItems(
                                 filtered = filteredActions,
-                                libraryTab = if (showFolderGroupTabs) folderResolvedGroupTab else null,
+                                libraryTab = folderActionsLibraryTab,
                                 configuredActionKeys = configuredFolderActionKeys,
                                 onToggleItem = { item, added ->
                                     if (!added) {

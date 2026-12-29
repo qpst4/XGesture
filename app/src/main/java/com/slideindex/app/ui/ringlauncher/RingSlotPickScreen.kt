@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,6 +60,8 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
@@ -191,14 +194,14 @@ fun RingSlotPickScreen(
         ?: defaultGroupKey.takeIf { it in groupKeys }
         ?: groupKeys.firstOrNull()
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-    val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() &&
-        groupKeys.size > 1
+    val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+    val showGroupTabs = tabs[pagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS &&
+        hasGroupTabs
     val groupLabels = groupTabs.map { tab ->
         stringResource(tab.labelRes)
     }
-    // 分类行只在「有这一行」时才真正按分类过滤；否则列表仍按旧的全量分类展示。
-    val activeLibraryTab = if (showGroupTabs) resolvedGroupTab else null
+    // 动作页始终按当前分类过滤（避免切页动画期间先出全量再跳变）；搜词时才展示全量匹配。
+    val activeLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
     val filteredApps = rememberQuickLauncherFilteredApps(
         apps = apps,
         searchQuery = searchQuery,
@@ -387,11 +390,22 @@ fun RingSlotPickScreen(
                                         topPadding = 12.dp,
                                         bottomPadding = 0.dp,
                                     ) {
-                                        MiuixGlassGroupTabRow(
-                                            labels = groupLabels,
-                                            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                            onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                                        )
+                                        val barBackdrop = LocalMiuixScreenBackdrop.current
+                                        if (barBackdrop != null) {
+                                            MiuixGlassCapsuleTabRow(
+                                                tabs = groupLabels,
+                                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                                backdrop = barBackdrop,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        } else {
+                                            MiuixGlassGroupTabRow(
+                                                labels = groupLabels,
+                                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                            )
+                                        }
                                     }
                                 }
                             }

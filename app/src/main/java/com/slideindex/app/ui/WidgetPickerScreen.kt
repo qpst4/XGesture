@@ -76,9 +76,11 @@ import com.slideindex.app.overlay.CloneAppsIndex
 import com.slideindex.app.launcher.QuickLauncherItemCodec
 import com.slideindex.app.ui.compose.rememberAppRepository
 import com.slideindex.app.ui.picker.AppPickerTabRow
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.miuixPagerListScroll
@@ -536,7 +538,9 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
   val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
   val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-  val showGroupTabs = selectedTab == 3 && searchQuery.isBlank() && groupKeys.size > 1
+  val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+  val actionsLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
+  val showGroupTabs = pagerState.targetPage == 3 && hasGroupTabs
   val groupLabels = groupTabs.map { tab ->
     stringResource(tab.labelRes)
   }
@@ -584,38 +588,61 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
         hintResId = R.string.widget_picker_search_hint,
         tabContent = {
           Column {
-            AppPickerTabRow(
-              tabs = listOf(
-                stringResource(R.string.widget_tab_widgets),
-                stringResource(R.string.widget_tab_apps),
-                stringResource(R.string.widget_tab_shortcuts),
-                stringResource(R.string.action_picker_tab_actions),
-              ),
-              selectedTabIndex = pagerState.targetPage,
-              onTabSelected = { index ->
-                pagerScope.launch {
-                  pagerState.springAnimateToPage(index)
-                }
-              },
-              // 页面级选择器统一走玻璃分段行；无背板/关模糊时组件自动退回轮廓胶囊。
-              // 代价：玻璃行等宽不滚，4 个 tab 下的长译文/大字号会压成省略号。
-              scrollable = false,
-              // 胶囊：40dp 行高、上下各 5dp 内边距 → 内块 30dp，半径 15 = 30/2；
-              // 外层轨道 15 + 5 = 20 = 40/2。
-              height = 40.dp,
-              cornerRadius = 15.dp,
+            val mainTabs = listOf(
+              stringResource(R.string.widget_tab_widgets),
+              stringResource(R.string.widget_tab_apps),
+              stringResource(R.string.widget_tab_shortcuts),
+              stringResource(R.string.action_picker_tab_actions),
             )
+            val barBackdrop = LocalMiuixScreenBackdrop.current
+            if (barBackdrop != null) {
+              MiuixGlassCapsuleTabRow(
+                tabs = mainTabs,
+                selectedIndex = pagerState.targetPage,
+                onSelect = { index ->
+                  pagerScope.launch {
+                    pagerState.springAnimateToPage(index)
+                  }
+                },
+                backdrop = barBackdrop,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              )
+            } else {
+              AppPickerTabRow(
+                tabs = mainTabs,
+                selectedTabIndex = pagerState.targetPage,
+                onTabSelected = { index ->
+                  pagerScope.launch {
+                    pagerState.springAnimateToPage(index)
+                  }
+                },
+                scrollable = false,
+                height = 40.dp,
+                cornerRadius = 15.dp,
+              )
+            }
             if (showGroupTabs) {
               MiuixTabRowBottomContent(
                 horizontalPadding = 0.dp,
                 topPadding = 12.dp,
                 bottomPadding = 0.dp,
               ) {
-                MiuixGlassGroupTabRow(
-                  labels = groupLabels,
-                  selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                  onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                )
+                val barBackdrop = LocalMiuixScreenBackdrop.current
+                if (barBackdrop != null) {
+                  MiuixGlassCapsuleTabRow(
+                    tabs = groupLabels,
+                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                    backdrop = barBackdrop,
+                    modifier = Modifier.fillMaxWidth(),
+                  )
+                } else {
+                  MiuixGlassGroupTabRow(
+                    labels = groupLabels,
+                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                  )
+                }
               }
             }
           }
@@ -871,7 +898,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
             page == 3 -> {
               quickLauncherAddPickerActionItems(
                 filtered = filteredActions,
-                libraryTab = if (showGroupTabs) resolvedGroupTab else null,
+                libraryTab = actionsLibraryTab,
                 configuredActionKeys = addedActionKeys,
                 onToggleItem = { item, added ->
                   val action = QuickLauncherItemCodec.parseActionPayload(item.payload)

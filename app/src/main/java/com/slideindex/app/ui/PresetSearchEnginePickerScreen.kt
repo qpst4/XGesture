@@ -55,7 +55,9 @@ import com.slideindex.app.settings.PresetSearchEngineCatalog
 import com.slideindex.app.settings.SearchEngineConfig
 import com.slideindex.app.settings.SearchEngineType
 import com.slideindex.app.settings.SearchIconType
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
@@ -205,15 +207,31 @@ fun PresetSearchEnginePickerScreen(
                 focusRequester = searchFocusRequester,
                 hintResId = R.string.search_engine_preset_picker_search_hint,
                 tabContent = {
-                    MiuixGlassGroupTabRow(
-                        labels = categories.map { stringResource(it.second) },
-                        selectedIndex = pagerState.targetPage,
-                        onSelect = { index ->
-                            pagerScope.launch {
-                                pagerState.springAnimateToPage(index)
-                            }
-                        },
-                    )
+                    val presetTabs = categories.map { stringResource(it.second) }
+                    val barBackdrop = LocalMiuixScreenBackdrop.current
+                    if (barBackdrop != null) {
+                        MiuixGlassCapsuleTabRow(
+                            tabs = presetTabs,
+                            selectedIndex = pagerState.targetPage,
+                            onSelect = { index ->
+                                pagerScope.launch {
+                                    pagerState.springAnimateToPage(index)
+                                }
+                            },
+                            backdrop = barBackdrop,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        MiuixGlassGroupTabRow(
+                            labels = presetTabs,
+                            selectedIndex = pagerState.targetPage,
+                            onSelect = { index ->
+                                pagerScope.launch {
+                                    pagerState.springAnimateToPage(index)
+                                }
+                            },
+                        )
+                    }
                 },
             )
         },

@@ -109,6 +109,8 @@ import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
@@ -274,9 +276,8 @@ fun GestureActionPickerScreen(
         ?: defaultGroupKey.takeIf { it != null && it in groupKeys }
         ?: groupKeys.firstOrNull()
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-    val showGroupTabs = ActionPickerTab.entries[selectedTab] == ActionPickerTab.ACTIONS &&
-        searchQuery.isBlank() &&
-        groupKeys.size > 1
+    val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+    val actionsLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
     val groupLabels = groupTabs.map { tab ->
         stringResource(tab.labelRes)
     }
@@ -482,18 +483,29 @@ fun GestureActionPickerScreen(
                                     }
                                 }
                             )
-                            if (showGroupTabs) {
+                            if (ActionPickerTab.entries[pagerState.targetPage] == ActionPickerTab.ACTIONS && hasGroupTabs) {
                                 // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
                                 MiuixTabRowBottomContent(
                                     horizontalPadding = 0.dp,
                                     topPadding = 12.dp,
                                     bottomPadding = 0.dp,
                                 ) {
-                                    MiuixGlassGroupTabRow(
-                                        labels = groupLabels,
-                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                                    )
+                                    val barBackdrop = LocalMiuixScreenBackdrop.current
+                                    if (barBackdrop != null) {
+                                        MiuixGlassCapsuleTabRow(
+                                            tabs = groupLabels,
+                                            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                            onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                            backdrop = barBackdrop,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    } else {
+                                        MiuixGlassGroupTabRow(
+                                            labels = groupLabels,
+                                            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                            onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -529,7 +541,7 @@ fun GestureActionPickerScreen(
                                 actionPickerActionItems(
                                     filtered = filteredActions,
                                     current = current,
-                                    libraryTab = if (showGroupTabs) resolvedGroupTab else null,
+                                    libraryTab = actionsLibraryTab,
                                     onSelect = { picked ->
                                         if (picked is GestureAction.Composite) {
                                             compositePickVisible = true
