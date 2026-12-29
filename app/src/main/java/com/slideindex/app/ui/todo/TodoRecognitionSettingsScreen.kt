@@ -3,7 +3,15 @@ package com.slideindex.app.ui.todo
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -149,21 +157,50 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
             }
         }
         settingsLazySmallTitle(key = "todo-recognition-settings", title = settingsSection)
-        MiuixGroupedTabSettingsCard(
-            keyPrefix = "todo-recognition-settings-card",
-            tabs = listOf(ocrLabel, aiLabel),
-            selectedTabIndex = if (mode == TodoRecognitionMode.OCR) 0 else 1,
-            onTabSelected = {
-                mode = if (it == 0) TodoRecognitionMode.OCR else TodoRecognitionMode.AI
-                TodoStore.saveRecognitionMode(context, mode)
-            },
-            items = listOf(CardItem("mode") {
-                top.yukonga.miuix.kmp.basic.BasicComponent(
-                    title = modeTitle,
-                    summary = if (mode == TodoRecognitionMode.OCR) ocrSub else aiSub,
+        item(key = "todo-recognition-settings-card") {
+            val pagerState = rememberPagerState(
+                initialPage = if (mode == TodoRecognitionMode.OCR) 0 else 1,
+                pageCount = { 2 },
+            )
+            LaunchedEffect(pagerState.settledPage) {
+                val targetMode = if (pagerState.settledPage == 0) TodoRecognitionMode.OCR else TodoRecognitionMode.AI
+                if (targetMode != mode) {
+                    mode = targetMode
+                    TodoStore.saveRecognitionMode(context, mode)
+                }
+            }
+            com.slideindex.app.ui.miuix.MiuixTabSettingsCard(
+                tabs = listOf(ocrLabel, aiLabel),
+                selectedTabIndex = pagerState.currentPage,
+                onTabSelected = { index ->
+                    scope.launch {
+                        pagerState.springAnimateToPage(index)
+                    }
+                },
+            ) {
+                val flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = PagerNavigationSpringSpec,
                 )
-            }),
-        )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(),
+                    userScrollEnabled = true,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = 12.dp,
+                    flingBehavior = flingBehavior,
+                    key = { it },
+                ) { page ->
+                    top.yukonga.miuix.kmp.basic.BasicComponent(
+                        title = modeTitle,
+                        summary = if (page == 0) ocrSub else aiSub,
+                        insideMargin = PaddingValues(vertical = 8.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

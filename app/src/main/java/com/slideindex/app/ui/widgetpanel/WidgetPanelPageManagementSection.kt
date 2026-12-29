@@ -1,6 +1,11 @@
 package com.slideindex.app.ui.widgetpanel
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -126,46 +131,69 @@ fun WidgetPanelPageManagementSection(
             selectedTabIndex = safeIndex,
             onTabSelected = onSelectedIndexChange,
         ) {
-            Row(
+            val pagePagerState = rememberPagerState(
+                initialPage = safeIndex,
+                pageCount = { pages.size.coerceAtLeast(1) },
+            )
+            LaunchedEffect(safeIndex, pages.size) {
+                if (pagePagerState.currentPage != safeIndex && safeIndex in 0 until pagePagerState.pageCount) {
+                    pagePagerState.springAnimateToPage(safeIndex)
+                }
+            }
+            HorizontalPager(
+                state = pagePagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
+                    .animateContentSize(),
+                userScrollEnabled = false,
                 verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = displayName,
+                key = { pages.getOrNull(it)?.id ?: it },
+            ) { pageIndex ->
+                val activePage = pages.getOrNull(pageIndex) ?: currentPage
+                val activeName = activePage.name.ifBlank {
+                    stringResource(R.string.quick_launcher_panel_default_name, pageIndex + 1)
+                }
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clickable {
-                            renameTarget = currentPage
-                            renameText = currentPage.name
-                        }
-                        .padding(vertical = 8.dp),
-                    style = MiuixTheme.textStyles.title4,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                IconButton(
-                    enabled = pages.size < QuickLauncherPanelDefaults.MAX_PANELS,
-                    onClick = {
-                        val added = WidgetPanelMutator.addPage(latestPages)
-                        onPagesChange(added)
-                        onSelectedIndexChange(added.lastIndex)
-                    },
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MiuixSymbolIcon(
-                        MiuixIcons.Symbol.Add.at(430f),
-                        contentDescription = stringResource(R.string.widget_panel_add_page),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(
+                        text = activeName,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                renameTarget = activePage
+                                renameText = activePage.name
+                            }
+                            .padding(vertical = 8.dp),
+                        style = MiuixTheme.textStyles.title4,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        enabled = pages.size < QuickLauncherPanelDefaults.MAX_PANELS,
+                        onClick = {
+                            val added = WidgetPanelMutator.addPage(latestPages)
+                            onPagesChange(added)
+                            onSelectedIndexChange(added.lastIndex)
+                        },
+                    ) {
+                        MiuixSymbolIcon(
+                            MiuixIcons.Symbol.Add.at(430f),
+                            contentDescription = stringResource(R.string.widget_panel_add_page),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MiuixGlassIconDropdown(
+                        entries = listOf(panelMenuEntry),
+                        icon = materialSymbol("MoreVert"),
+                        contentDescription = renameLabel,
+                        capsule = false,
                     )
                 }
-                MiuixGlassIconDropdown(
-                    entries = listOf(panelMenuEntry),
-                    icon = materialSymbol("MoreVert"),
-                    contentDescription = renameLabel,
-                    capsule = false,
-                )
             }
         }
     }

@@ -1,5 +1,11 @@
 package com.slideindex.app.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -609,16 +615,37 @@ private fun WidgetPanelGridEditor(
             modifier = Modifier.fillMaxWidth(),
           )
         }
-        if (!isPortraitTab) {
-          Text(
-            text = stringResource(R.string.widget_layout_landscape_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-          )
+        val orientationPagerState = rememberPagerState(
+          initialPage = selectedOrientation,
+          pageCount = { 2 },
+        )
+        LaunchedEffect(selectedOrientation) {
+          if (orientationPagerState.currentPage != selectedOrientation) {
+            orientationPagerState.springAnimateToPage(selectedOrientation)
+          }
         }
-        SettingsCardSegmentContent {
-          pageSettingsCard.RenderRows()
+        HorizontalPager(
+          state = orientationPagerState,
+          modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+          userScrollEnabled = false,
+          verticalAlignment = Alignment.Top,
+          key = { it },
+        ) { orientation ->
+          Column(modifier = Modifier.fillMaxWidth()) {
+            if (orientation != 0) {
+              Text(
+                text = stringResource(R.string.widget_layout_landscape_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+              )
+            }
+            SettingsCardSegmentContent {
+              pageSettingsCard.RenderRows()
+            }
+          }
         }
       }
     }

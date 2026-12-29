@@ -4,9 +4,16 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -648,18 +655,51 @@ private fun EditorTypeFields(
         SearchEngineType.SHARE_TO_APP to stringResource(R.string.search_engine_editor_tab_share),
     )
     val selectedIndex = engineTypes.indexOfFirst { it.first == engineType }.coerceAtLeast(0)
+    val pagerState = rememberPagerState(
+        initialPage = selectedIndex,
+        pageCount = { engineTypes.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(selectedIndex) {
+        if (pagerState.currentPage != selectedIndex) {
+            pagerState.springAnimateToPage(selectedIndex)
+        }
+    }
+    LaunchedEffect(pagerState.settledPage) {
+        val settled = engineTypes.getOrNull(pagerState.settledPage)?.first ?: return@LaunchedEffect
+        if (settled != engineType) {
+            onEngineTypeChange(settled)
+        }
+    }
 
     MiuixTabSettingsCard(
         tabs = engineTypes.map { it.second },
-        selectedTabIndex = selectedIndex,
+        selectedTabIndex = pagerState.currentPage,
         onTabSelected = { index ->
             if (index in engineTypes.indices) {
-                onEngineTypeChange(engineTypes[index].first)
+                pagerScope.launch {
+                    pagerState.springAnimateToPage(index)
+                }
             }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            when (engineType) {
+        val flingBehavior = PagerDefaults.flingBehavior(
+            state = pagerState,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+        )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(),
+            userScrollEnabled = true,
+            verticalAlignment = Alignment.Top,
+            pageSpacing = 12.dp,
+            flingBehavior = flingBehavior,
+            key = { it },
+        ) { page ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (engineTypes[page].first) {
         SearchEngineType.DIRECT_LINK -> {
             MiuixLabeledTextField(
                 value = searchLink,
@@ -830,6 +870,7 @@ private fun EditorTypeFields(
         SearchEngineType.SHARE_IMAGE_TO_APP,
         SearchEngineType.SHARE_FILE_TO_APP,
         SearchEngineType.SEARCH_GROUP -> Unit
+                }
             }
         }
     }
