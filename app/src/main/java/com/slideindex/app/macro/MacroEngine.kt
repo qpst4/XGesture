@@ -62,7 +62,7 @@ class MacroEngine(private val context: Context) {
                 // 执行期的意外（例如 startActivity 被拒）不该把线程崩掉，也不该卡住互斥锁。
                 Log.w(TAG, "宏执行中断：${macro.name}", error)
             } finally {
-                indicator.hide()
+                mainHandler.post { indicator.hide() }
                 synchronized(LOCK) {
                     if (runningMacroId == macro.id) runningMacroId = null
                 }
@@ -125,16 +125,24 @@ class MacroEngine(private val context: Context) {
         }
 
         // 回放期间挂起自家的边缘浮层/触钮：全局宏跨界面回放时，它们会盖住点击点。
+        // 浮层增删窗口必须在主线程执行；挂起完成后再开始回放步骤。
         var overlaysSuspended = false
         if (global) {
-            runCatching { SlideIndexAccessibilityService.suspendAllEdgeOverlays() }
+            val suspendLatch = CountDownLatch(1)
+            mainHandler.post {
+                runCatching { SlideIndexAccessibilityService.suspendAllEdgeOverlays() }
+                suspendLatch.countDown()
+            }
+            suspendLatch.await(KEY_ACTION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             overlaysSuspended = true
         }
         try {
             runSteps(macro, global, targetPackage, service, indicator, waitedMs)
         } finally {
             if (overlaysSuspended) {
-                runCatching { SlideIndexAccessibilityService.resumeAllEdgeOverlays() }
+                mainHandler.post {
+                    runCatching { SlideIndexAccessibilityService.resumeAllEdgeOverlays() }
+                }
             }
         }
     }
@@ -173,9 +181,9 @@ class MacroEngine(private val context: Context) {
                 is MacroStep.Tap -> {
                     val (x, y) = MacroPlanner.toPixels(step.x, step.y, screenWidth, screenHeight)
                     val path = Path().apply { moveTo(x, y) }
-                    indicator.pulseAt(x, y)
+                    mainHandler.post { indicator.pulseAt(x, y) }
                     val dispatched = dispatchPath(service, path, MacroLimits.clampTap(step.durationMs))
-                    indicator.hideAfter(INDICATOR_LINGER_MS)
+                    mainHandler.post { indicator.hideAfter(INDICATOR_LINGER_MS) }
                     dispatched
                 }
 
@@ -190,12 +198,16 @@ class MacroEngine(private val context: Context) {
                     }
                     val durationMs = MacroLimits.clampSwipe(step.durationMs)
                     // 只在手势开始前落一次提示，**绝不在手势进行中改动窗口**（会打断注入的手势）。
-                    points.firstOrNull()?.let { indicator.pulseAt(it.first, it.second) }
+                    points.firstOrNull()?.let { start ->
+                        mainHandler.post { indicator.pulseAt(start.first, start.second) }
+                    }
                     val dispatched = dispatchPath(service, path, durationMs)
                     // 手势结束后再标出终点，短暂停留后淡出（不能一直停在终点）。
-                    points.lastOrNull()?.let {
-                        indicator.pulseAt(it.first, it.second)
-                        indicator.hideAfter(INDICATOR_LINGER_MS)
+                    points.lastOrNull()?.let { end ->
+                        mainHandler.post {
+                            indicator.pulseAt(end.first, end.second)
+                            indicator.hideAfter(INDICATOR_LINGER_MS)
+                        }
                     }
                     dispatched
                 }

@@ -3,6 +3,8 @@ package com.slideindex.app.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboard.ClipboardPayload
@@ -77,10 +79,12 @@ class HotspotDebugReceiver : BroadcastReceiver() {
                     val enabled = OverlayDependencyAccess.overlayDependencies(appContext)
                         ?.settingsRepository?.readSnapshot()?.clipboardOverlayEnabled
                     Log.i(TAG, "overlay: lock=$lock host=${host?.javaClass?.simpleName} canDraw=$canDraw enabled=$enabled")
-                    ClipboardOverlayWindow.show(
-                        appContext,
-                        ClipboardPayload(type = ClipboardEntryType.TEXT, text = "浮窗自测 Overlay"), // i18n-ignore
-                    )
+                    Handler(Looper.getMainLooper()).post {
+                        ClipboardOverlayWindow.show(
+                            appContext,
+                            ClipboardPayload(type = ClipboardEntryType.TEXT, text = "浮窗自测 Overlay"), // i18n-ignore
+                        )
+                    }
                     Log.i(TAG, "overlay: show() returned")
                 } catch (t: Throwable) {
                     Log.e(TAG, "overlay failed", t)

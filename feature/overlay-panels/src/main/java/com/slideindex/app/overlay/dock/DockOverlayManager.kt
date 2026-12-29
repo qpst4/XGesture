@@ -133,6 +133,9 @@ internal class DockOverlayManager(
     private var lastHitBoxCollapsedState: Boolean = false
     @Volatile
     private var currentTakeoverHitBox: DockTakeoverHitBox? = null
+
+    @Volatile
+    private var touchViewVisible: Boolean = false
     private var hideTimerJob: Job? = null
     private var recentTargets: List<AppTarget> = emptyList()
     private var foregroundTarget: AppTarget? = null
@@ -276,6 +279,7 @@ internal class DockOverlayManager(
         } else {
             visualRoot?.visibility = View.VISIBLE
             touchView?.visibility = View.VISIBLE
+            touchViewVisible = touchView != null
         }
         updateVisualWindowLayout()
         updateTouchWindowHitBox()
@@ -288,8 +292,7 @@ internal class DockOverlayManager(
 
     fun canAcceptForwardedTouchAt(x: Float, y: Float): Boolean {
         val box = currentTakeoverHitBox() ?: return false
-        val tView = touchView ?: return false
-        if (tView.visibility != View.VISIBLE) return false
+        if (!touchViewVisible) return false
         return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
     }
 
@@ -341,6 +344,7 @@ internal class DockOverlayManager(
             } else {
                 visualRoot?.visibility = View.INVISIBLE
                 touchView?.visibility = View.INVISIBLE
+                touchViewVisible = false
             }
             return
         }
@@ -354,6 +358,7 @@ internal class DockOverlayManager(
                 } else {
                     visualRoot?.visibility = View.INVISIBLE
                     touchView?.visibility = View.INVISIBLE
+                    touchViewVisible = false
                 }
             }
         }
@@ -563,6 +568,7 @@ internal class DockOverlayManager(
             visualRoot = root
             visualParams = vParams
             touchView = tView
+            touchViewVisible = tView.visibility == View.VISIBLE
             touchParams = tParams
             windowsAttached = true
             updateTouchWindowHitBox()
@@ -585,6 +591,7 @@ internal class DockOverlayManager(
         visualOwner = null
         visualParams = null
         touchView = null
+        touchViewVisible = false
         touchParams = null
         windowsAttached = false
 
