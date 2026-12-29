@@ -1263,6 +1263,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
 
         fun collectTextAt(rawX: Float, rawY: Float): String? {
             val service = instance ?: return null
+            AccessibilityFlagCoordinator.acquireDeepScanLease()
             return AccessibilityTextExtractor.collectTextAt(service, rawX, rawY)
         }
 
@@ -1273,6 +1274,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             maxNodes: Int = AccessibilityTextExtractor.DEFAULT_MAX_TRAVERSAL_NODES
         ): Rect? {
             val service = instance ?: return null
+            AccessibilityFlagCoordinator.acquireDeepScanLease()
             return AccessibilityTextExtractor.findControlBoundsAt(
                 service,
                 rawX,
@@ -1284,6 +1286,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
 
         fun collectTextInRect(rect: Rect): String {
             val service = instance ?: return ""
+            AccessibilityFlagCoordinator.acquireDeepScanLease()
             return AccessibilityTextExtractor.collectTextInRect(service, rect)
         }
 
@@ -1393,17 +1396,12 @@ class SlideIndexAccessibilityService : AccessibilityService() {
          */
         fun fillOtpNow(code: String, settings: AppSettings): OtpAutoFillController.FillOutcome? {
             val service = instance ?: return null
+            AccessibilityFlagCoordinator.acquireDeepScanLease()
             return OtpAutoFillController.fillNow(service, settings, code)
         }
 
         fun ensureKeyFilterEnabled() {
-            runCatching {
-                val s = instance ?: return
-                val info = s.serviceInfo ?: return
-                info.flags = info.flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-                s.serviceInfo = info
-                Log.i(TAG, "ensureKeyFilterEnabled: applied FLAG_REQUEST_FILTER_KEY_EVENTS (flags=0x${Integer.toHexString(info.flags)})")
-            }
+            AccessibilityFlagCoordinator.setKeyFilterRequired(true)
         }
 
         private const val TAG = "SlideIndexA11y"
@@ -1426,14 +1424,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
         instance = this
         instanceGeneration++
         AccessibilityLink.noteAlive("onServiceConnected")
-        runCatching {
-            val info = serviceInfo
-            if (info != null) {
-                info.flags = info.flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-                serviceInfo = info
-                Log.i(TAG, "onServiceConnected: applied key filter flags=0x${Integer.toHexString(info.flags)}")
-            }
-        }
+        AccessibilityFlagCoordinator.attach(this)
         // 同一服务实例可能被系统重复回调 onServiceConnected（重绑 / 抖动重绑）。
         // 旧看门狗注册的熄屏广播与唤醒锁必须先解绑：字段被覆盖后旧对象再没人引用，
         // 它注册的接收者会一直留着，每重连一次就多一份。
@@ -1597,6 +1588,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        AccessibilityFlagCoordinator.detach(this)
         textEditing.destroy()
         Log.w(TAG, "onUnbind: accessibility service unbound by system")
         // 心跳先停：之后如果还有窗口没拆掉，OverlayHostLease 会在租约过期时兜底摘除。

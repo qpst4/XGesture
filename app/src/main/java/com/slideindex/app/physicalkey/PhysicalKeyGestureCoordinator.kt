@@ -186,7 +186,9 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
         if (started) return
         started = true
         PhysicalKeyFilterBridge.keyEventFilter = { event -> shouldInterceptKeyEvent(event) }
-        SlideIndexAccessibilityService.ensureKeyFilterEnabled()
+        com.slideindex.app.service.AccessibilityFlagCoordinator.setKeyFilterRequired(
+            settingsStore.state.value.enabled,
+        )
         Log.i(TAG, "PhysicalKeyGestureCoordinator.start() initialized")
 
         if (isMainProcess()) {
@@ -296,12 +298,14 @@ class PhysicalKeyGestureCoordinator @Inject constructor(
                 ?: runCatching { settingsRepository.readSnapshot().serviceEnabled }.getOrDefault(true)
 
             if (!settings.enabled || !serviceEnabled) {
+                com.slideindex.app.service.AccessibilityFlagCoordinator.setKeyFilterRequired(false)
                 _status.value = _status.value.copy(
                     running = false,
                     detail = if (!serviceEnabled) "service-disabled" else "disabled"
                 )
                 return
             }
+            com.slideindex.app.service.AccessibilityFlagCoordinator.setKeyFilterRequired(true)
 
             val privilegeMode = targetPrivilegeMode
                 ?: freshSettings?.privilegeMode

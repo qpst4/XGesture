@@ -2,7 +2,7 @@
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged|typeViewFocused|typeViewLongClicked|typeNotificationStateChanged|typeViewTextChanged"
     android:accessibilityFeedbackType="feedbackGeneric|feedbackSpoken"
-    android:accessibilityFlags="flagInputMethodEditor|flagDefault|flagIncludeNotImportantViews|flagReportViewIds|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
+    android:accessibilityFlags="flagInputMethodEditor|flagDefault|flagRetrieveInteractiveWindows"
     android:canPerformGestures="true"
     android:canTakeScreenshot="true"
     android:canControlMagnification="true"
