@@ -8,6 +8,39 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.99.9] - 2026-12-29
+
+### Added
+- Added To-Do items and a To-Do sidebar with independent task launching, lunar calendar and holiday hot updates, system calendar sync, detailed reminders, quick add and voice-to-todo (thanks @cszcszv163)
+- Added an AI Services hub for connections, recognition scenes and OCR rules, with on-demand runtime engine downloads and dual-tier offline speech recognition models (thanks @cszcszv163)
+- Added Shizuku/Root native touch takeover for edge trigger handles, the floating ball, corner wheel and Dock (with a dedicated Dock switch), keeping trigger regions synced with keyboard offset
+- Added a translucent trigger-collection overview with slot trigger-mode switching and clear actions, and expanded side, top/bottom and floating-ball gesture pads
+- Added horizontal swipe paging across major tabs and glass category pages, and adopted glass capsule tab rows in the preset library, built-in actions and action picker
+- Enhanced pinyin and name search matching for apps and the preset library, extending search support inside the ring launcher and action picker
+- Added a configurable primary-ring dimming level when expanding the second level of the Quick Wheel (thanks @looper-w)
+- Added an opt-in "Direct volume level control" switch for sliding volume adjustments, off by default while preserving existing selections (thanks @fokgaho)
+- Added a music recognition action entry and completed multilingual resources for preset shortcuts
+
+### Changed
+- Moved AI Services settings into the Extensions hub to simplify the home layout
+- Unified the runtime engine and OCR model page design with separate model groups, refined delete controls and consistent spacing
+- Updated the quick-input floating window and flow bar with a top drag handle and touchable bounds restricted to the visible bar
+- Streamlined To-Do sidebar view switching and search, refining glass animations, calendar display and touchpad panel corner rounding
+- Aligned the Dock quick-toolbar bottom gap and upgraded build dependencies and UI components
+
+### Fixed
+- Fixed "Disable triggers" not applying to the bottom trigger while the keyboard is open (thanks @alirexha)
+- Fixed floating widget corner rounding and bottom clipping bleed on carrier usage cards (thanks @4Cwanzi)
+- Fixed UI freezes and ANRs caused by cyclic references in custom widgets
+- Fixed long-pressing the floating ball to open the ring launcher mistakenly entering edit mode when slots are unsaved
+- Fixed adding voice packs removing an already-downloaded OCR engine and runtime conflicts between OCR and speech inference
+- Fixed quick-todo keyboard summoning and refocus recovery issues, and resolved an action ID conflict for voice-to-todo
+- Fixed background clearing of the icon cache, premature panel reveal after the screenshot shutter, and leftover touch interception after closing the corner wheel
+- Fixed fullscreen gesture-layer idle hiding affecting drag-out feel, trigger gates dropping during reconfiguration, and choppy floating-ball dragging
+- Fixed image collage resolution handling, direct image picking without pinned images, and TTS language voice selection
+- Fixed To-Do select-all skipping completed items, cross-year calendar heading alignment, and default AI memo reminder handling
+- Fixed Quick Wheel primary-dim slider missing values and jumping, and registered direct volume control preferences for backup
+
 ## [1.99.7] - 2026-12-25
 
 ### Added
