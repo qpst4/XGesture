@@ -178,6 +178,18 @@ bool releaseGateLocked(TakeoverState& st, bool allowReplay) {
     return ok;
 }
 
+static void emitDirectCaptureCancelLocked(TakeoverState& st, int64_t nowMs) {
+    if (!st.gateActive || !st.gateDirectCapture) return;
+    char line[128];
+    snprintf(line, sizeof(line), "xg-cancel:%lld:%lld:%u:%lld:%lld\n",
+             static_cast<long long>(st.sessionId),
+             static_cast<long long>(st.ownerGeneration.load()),
+             static_cast<unsigned>(st.gateTargetId),
+             static_cast<long long>(nowMs),
+             static_cast<long long>(st.gateDownTimeMs));
+    writeControlLineLocked(st, line);
+}
+
 bool configureGatesLocked(
     TakeoverState& st,
     int64_t session,
@@ -240,7 +252,9 @@ bool configureGatesLocked(
         parsed[i].pointerCount = pointerCount;
     }
 
-    if (st.gateActive) {
+    // 仅打断非直触门控；正在进行的直触手势（悬浮球/触钮/Dock/角轮盘）只更新矩形表供下次按下生效，
+    // 避免键盘弹出/重排触发配置刷新时静默清掉 gateActive 导致松手（ACTION_UP）丢失与画面滞留。
+    if (st.gateActive && !st.gateDirectCapture) {
         releaseGateLocked(st, /*allowReplay=*/true);
     }
 
@@ -320,6 +334,7 @@ bool setForwardingLocked(TakeoverState& st, int64_t session, int64_t ownerGen, b
         if (st.touchForwarded && !st.touchCancelled) {
             sendPalmCancelSequenceLocked(st);
         }
+        emitDirectCaptureCancelLocked(st, nowMonotonicMs());
         resetGateStateLocked(st);
         return true;
     }
@@ -336,6 +351,7 @@ int32_t prepareInputCancellationLocked(TakeoverState& st, int64_t session, int64
         } else {
             result = 2;
         }
+        emitDirectCaptureCancelLocked(st, nowMonotonicMs());
         resetGateStateLocked(st);
     } else {
         if (st.activeSlotCount > 0 && st.inputPipelineClean) {
