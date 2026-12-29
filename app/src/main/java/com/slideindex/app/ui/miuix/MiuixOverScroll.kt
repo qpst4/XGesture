@@ -7,9 +7,22 @@ package com.slideindex.app.ui.miuix
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+/** 当前 [MiuixListScaffold] 的 [ScrollBehavior]，供 `body` 槽里的内层列表复用弹性越界与触感。 */
+val LocalMiuixScrollBehavior = staticCompositionLocalOf<ScrollBehavior?> { null }
+
+/** 给 `HorizontalPager` 内层 `LazyColumn` 补齐与 [MiuixListScaffold] 一致的触感与弹性越界。 */
+@Composable
+fun Modifier.miuixPagerListScroll(): Modifier {
+    val scrollBehavior = LocalMiuixScrollBehavior.current
+    val base = this.scrollEndHaptic()
+    return if (scrollBehavior != null) base.miuixOverScrollVertical(scrollBehavior) else base
+}
 
 /**
  * 带顶栏材质回写的弹性越界：miuix 0.9.5 要求把 overscroll 位移写到

@@ -4,6 +4,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
@@ -12,11 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
@@ -39,6 +47,8 @@ import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
 import com.slideindex.app.ui.requestPermissionForAdjustAction
@@ -46,6 +56,9 @@ import com.slideindex.app.ui.rememberSystemRingerMode
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 private val HoneycombAddPickerTabs = listOf(
     QuickLauncherEditorAddTab.ACTIONS,
@@ -88,6 +101,15 @@ fun HoneycombLauncherAddPickerScreen(
     val allApps by collectLaunchableAppsWithClonesAsState()
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab,
+        pageCount = { HoneycombAddPickerTabs.size },
+    )
+    val pageListStates = remember { List(HoneycombAddPickerTabs.size) { LazyListState() } }
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedTab = pagerState.settledPage
+    }
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
 
@@ -147,7 +169,7 @@ fun HoneycombLauncherAddPickerScreen(
         searchQuery.isBlank() &&
         groupKeys.size > 1
     val groupLabels = groupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+        stringResource(tab.labelRes)
     }
     // 分类行只在「有这一行」时才真正按分类过滤；否则列表仍按旧的全量分类展示。
     val activeLibraryTab = if (showGroupTabs) resolvedGroupTab else null
@@ -180,6 +202,7 @@ fun HoneycombLauncherAddPickerScreen(
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.honeycomb_launcher_add),
         onBack = addPickerBack,
+        listState = pageListStates.getOrNull(pagerState.currentPage),
         modifier = Modifier.fillMaxSize(),
         actions = {
             MiuixExpandableSearchIconAction(
@@ -207,8 +230,12 @@ fun HoneycombLauncherAddPickerScreen(
                                     },
                                 )
                             },
-                            selectedTabIndex = selectedTab,
-                            onTabSelected = { selectedTab = it },
+                            selectedTabIndex = pagerState.targetPage,
+                            onTabSelected = { index ->
+                                pagerScope.launch {
+                                    pagerState.springAnimateToPage(index)
+                                }
+                            },
                         )
                         if (showGroupTabs) {
                             // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
@@ -228,69 +255,95 @@ fun HoneycombLauncherAddPickerScreen(
                 },
             )
         },
-    ) {
-        when (HoneycombAddPickerTabs[selectedTab]) {
-            QuickLauncherEditorAddTab.ACTIONS -> {
-                quickLauncherAddPickerActionItems(
-                    filtered = filteredActions,
-                    libraryTab = activeLibraryTab,
-                    configuredActionKeys = configuredActionKeys,
-                    onToggleItem = { item, added ->
-                        if (!added) {
-                            QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
-                                requestPermissionForAdjustAction(context, action)
-                            }
+        body = { innerPadding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                LazyColumn(
+                    state = pageListStates[page],
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPagerListScroll(),
+                    contentPadding = pageContentPadding,
+                    overscrollEffect = null,
+                ) {
+                    when (HoneycombAddPickerTabs[page]) {
+                        QuickLauncherEditorAddTab.ACTIONS -> {
+                            quickLauncherAddPickerActionItems(
+                                filtered = filteredActions,
+                                libraryTab = activeLibraryTab,
+                                configuredActionKeys = configuredActionKeys,
+                                onToggleItem = { item, added ->
+                                    if (!added) {
+                                        QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
+                                            requestPermissionForAdjustAction(context, action)
+                                        }
+                                    }
+                                    onToggleItem(item, added)
+                                },
+                                onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
+                                onOpenOpenLink = onOpenOpenLink,
+                                onRequestOpenLink = requestOpenLink,
+                                onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                                onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
+                                onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
+                                onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                                onRequestComposite = requestComposite,
+                                onRequestInjectText = requestInjectText,
+                                onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
+                                onRequestWidgetPanel = requestWidgetPanel,
+                                liveRingerMode = liveRingerMode,
+                            )
                         }
-                        onToggleItem(item, added)
-                    },
-                    onOpenExecuteShellCommand = { onOpenExecuteShellCommand("") },
-                    onOpenOpenLink = onOpenOpenLink,
-                    onRequestOpenLink = requestOpenLink,
-                    onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
-                    onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                    onOpenSimulateKeyEvent = onOpenSimulateKeyEvent,
-                    onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-                    onRequestComposite = requestComposite,
-                    onRequestInjectText = requestInjectText,
-                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
-                    onRequestWidgetPanel = requestWidgetPanel,
-                    liveRingerMode = liveRingerMode,
-                )
+                        QuickLauncherEditorAddTab.APPS -> {
+                            quickLauncherAddPickerAppItems(
+                                filtered = filteredApps,
+                                configuredAppPackages = configuredAppPackages,
+                                onToggle = { app, added ->
+                                    onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
+                                },
+                            )
+                        }
+                        QuickLauncherEditorAddTab.SHORTCUTS -> {
+                            quickLauncherAddPickerShortcutItems(
+                                searchQuery = searchQuery,
+                                activityShortcuts = settings.activityShortcuts,
+                                configuredShortcutKeys = configuredShortcutKeys,
+                                filtered = filteredShortcuts,
+                                appsByPackage = appsByPackage,
+                                loading = loadedCatalog.loading,
+                                scanProgress = loadedCatalog.scanProgress,
+                                onCreateHostClick = { host ->
+                                    pendingCreateHost = host
+                                    runCatching { createLauncher.launch(host.createIntent()) }
+                                        .onFailure { pendingCreateHost = null }
+                                },
+                                onToggle = { app, shortcut, added ->
+                                    onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
+                                },
+                                onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
+                                onBrowseActivityShortcut = onPickApp,
+                                onOpenMyShortcuts = onMyShortcuts,
+                                onOpenPresetShortcuts = onPresetShortcuts,
+                            )
+                        }
+                    }
+                }
             }
-            QuickLauncherEditorAddTab.APPS -> {
-                quickLauncherAddPickerAppItems(
-                    filtered = filteredApps,
-                    configuredAppPackages = configuredAppPackages,
-                    onToggle = { app, added ->
-                        onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
-                    },
-                )
-            }
-            QuickLauncherEditorAddTab.SHORTCUTS -> {
-                quickLauncherAddPickerShortcutItems(
-                    searchQuery = searchQuery,
-                    activityShortcuts = settings.activityShortcuts,
-                    configuredShortcutKeys = configuredShortcutKeys,
-                    filtered = filteredShortcuts,
-                    appsByPackage = appsByPackage,
-                    loading = loadedCatalog.loading,
-                    scanProgress = loadedCatalog.scanProgress,
-                    onCreateHostClick = { host ->
-                        pendingCreateHost = host
-                        runCatching { createLauncher.launch(host.createIntent()) }
-                            .onFailure { pendingCreateHost = null }
-                    },
-                    onToggle = { app, shortcut, added ->
-                        onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
-                    },
-                    onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
-                    onBrowseActivityShortcut = onPickApp,
-                    onOpenMyShortcuts = onMyShortcuts,
-                    onOpenPresetShortcuts = onPresetShortcuts,
-                )
-            }
-        }
-    }
+        },
+    )
 
     val macroPick = pendingMacroPick
     MacroPickDialog(

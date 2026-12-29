@@ -112,6 +112,8 @@ import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
@@ -276,7 +278,7 @@ fun GestureActionPickerScreen(
         searchQuery.isBlank() &&
         groupKeys.size > 1
     val groupLabels = groupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+        stringResource(tab.labelRes)
     }
 
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -436,6 +438,11 @@ fun GestureActionPickerScreen(
         val pagerScope = rememberCoroutineScope()
         val appsListState = rememberLazyListState()
         val shortcutsListState = rememberLazyListState()
+        val activeListState = when (ActionPickerTab.entries.getOrNull(pagerState.currentPage)) {
+            ActionPickerTab.APPS -> appsListState
+            ActionPickerTab.SHORTCUTS -> shortcutsListState
+            else -> pickerListState
+        }
         LaunchedEffect(pagerState.settledPage) {
             selectedTab = pagerState.settledPage
         }
@@ -443,7 +450,7 @@ fun GestureActionPickerScreen(
             title = stringResource(R.string.slot_pick_action),
             onBack = handleBack,
             modifier = Modifier.fillMaxSize(),
-            listState = pickerListState,
+            listState = activeListState,
             scrollBehavior = pickerScrollBehavior,
             actions = {
                 MiuixExpandableSearchIconAction(
@@ -492,16 +499,17 @@ fun GestureActionPickerScreen(
                         }
                     }
                 )
-            }
-        ) {
-            item(key = "action-picker-pager") {
+            },
+            body = { innerPadding ->
+                val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+                val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
                 val flingBehavior = PagerDefaults.flingBehavior(
                     state = pagerState,
                     snapAnimationSpec = PagerNavigationSpringSpec,
                 )
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.fillParentMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
                     userScrollEnabled = true,
                     verticalAlignment = Alignment.Top,
                     pageSpacing = 12.dp,
@@ -510,7 +518,14 @@ fun GestureActionPickerScreen(
                 ) { page ->
                     when (ActionPickerTab.entries[page]) {
                         ActionPickerTab.ACTIONS -> {
-                            LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                            LazyColumn(
+                                state = pickerListState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .miuixPagerListScroll(),
+                                contentPadding = pageContentPadding,
+                                overscrollEffect = null,
+                            ) {
                                 actionPickerActionItems(
                                     filtered = filteredActions,
                                     current = current,
@@ -598,7 +613,11 @@ fun GestureActionPickerScreen(
                         ActionPickerTab.APPS -> {
                             LazyColumn(
                                 state = appsListState,
-                                modifier = Modifier.fillParentMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .miuixPagerListScroll(),
+                                contentPadding = pageContentPadding,
+                                overscrollEffect = null,
                             ) {
                                 actionPickerAppItems(
                                     filtered = filteredApps,
@@ -612,7 +631,11 @@ fun GestureActionPickerScreen(
                         ActionPickerTab.SHORTCUTS -> {
                             LazyColumn(
                                 state = shortcutsListState,
-                                modifier = Modifier.fillParentMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .miuixPagerListScroll(),
+                                contentPadding = pageContentPadding,
+                                overscrollEffect = null,
                             ) {
                                 actionPickerShortcutItems(
                                     appsByPackage = appsByPackage,
@@ -647,8 +670,8 @@ fun GestureActionPickerScreen(
                         }
                     }
                 }
-            }
-        }
+            },
+        )
 
         OpenLinkActionDialog(
             show = openLinkConfigVisible,

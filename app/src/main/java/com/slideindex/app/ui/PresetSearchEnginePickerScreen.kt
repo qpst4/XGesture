@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,6 +41,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +59,8 @@ import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -174,6 +178,7 @@ fun PresetSearchEnginePickerScreen(
         initialPage = selectedCategoryIndex,
         pageCount = { categories.size },
     )
+    val pageListStates = remember(categories) { categories.map { LazyListState() } }
     val pagerScope = rememberCoroutineScope()
     LaunchedEffect(pagerState.settledPage) {
         selectedCategoryIndex = pagerState.settledPage
@@ -182,6 +187,7 @@ fun PresetSearchEnginePickerScreen(
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.search_engine_preset_picker_title),
         onBack = handleBack,
+        listState = pageListStates.getOrNull(pagerState.currentPage),
         modifier = Modifier.fillMaxSize(),
         actions = {
             MiuixExpandableSearchIconAction(
@@ -211,15 +217,16 @@ fun PresetSearchEnginePickerScreen(
                 },
             )
         },
-    ) {
-        item(key = "preset-engines-pager") {
+        body = { innerPadding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
             val flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 snapAnimationSpec = PagerNavigationSpringSpec,
             )
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillParentMaxSize(),
+                modifier = Modifier.fillMaxSize(),
                 userScrollEnabled = true,
                 verticalAlignment = Alignment.Top,
                 pageSpacing = 12.dp,
@@ -239,7 +246,14 @@ fun PresetSearchEnginePickerScreen(
                         matchCategory && matchQuery
                     }
                 }
-                LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                LazyColumn(
+                    state = pageListStates[page],
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPagerListScroll(),
+                    contentPadding = pageContentPadding,
+                    overscrollEffect = null,
+                ) {
                     if (pagePresets.isEmpty()) {
                         item(key = "empty-$page") {
                             Box(
@@ -284,8 +298,8 @@ fun PresetSearchEnginePickerScreen(
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable

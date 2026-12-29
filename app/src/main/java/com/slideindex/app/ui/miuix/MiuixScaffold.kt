@@ -143,7 +143,7 @@ internal fun MiuixGlassTopBar(
     }
 }
 
-private fun PaddingValues.withListContentPadding(
+internal fun PaddingValues.withListContentPadding(
     layoutDirection: androidx.compose.ui.unit.LayoutDirection,
     contentTopPadding: Dp = 0.dp,
 ): PaddingValues = PaddingValues(
@@ -218,7 +218,14 @@ fun MiuixListScaffold(
      * （自带 8dp）的页面传 0，避免 12 + 8 = 20。
      */
     contentTopPadding: Dp = 0.dp,
-    content: LazyListScope.() -> Unit,
+    /**
+     * 自定义内容槽：非空时**不再**创建外层 LazyColumn，由 body 自己承担滚动。
+     *
+     * 给「HorizontalPager + 每页独立 LazyColumn」的场景用：避免外层 LazyColumn 把
+     * 内层列表裁剪在顶栏底边以下（导致 barBackdrop 采不到内容、模糊失效）。
+     */
+    body: (@Composable (PaddingValues) -> Unit)? = null,
+    content: LazyListScope.() -> Unit = {},
 ) {
     val resolvedListState = listState ?: rememberLazyListState()
     val resolvedScrollBehavior = scrollBehavior ?: MiuixScrollBehavior()
@@ -233,13 +240,19 @@ fun MiuixListScaffold(
     CompositionLocalProvider(
         LocalMiuixScreenBackdrop provides barBackdrop,
         LocalMiuixContentUnderBar provides contentUnderBar,
+        LocalMiuixScrollBehavior provides resolvedScrollBehavior,
         // 独立 Activity 的页面没有 MainNavHost 的整页背板；把列表这层同时作为
         // page backdrop，确认框/自适应框才会走 GlassDialog（已有则透传，不覆盖）。
         LocalMiuixPageBackdrop provides (LocalMiuixPageBackdrop.current ?: barBackdrop),
     ) {
         Scaffold(
         contentWindowInsets = MiuixScaffoldContentWindowInsets,
-            modifier = modifier.imePadding(),
+            modifier = modifier
+                .then(
+                    if (body != null) Modifier.nestedScroll(resolvedScrollBehavior.nestedScrollConnection)
+                    else Modifier,
+                )
+                .imePadding(),
             topBar = {
                 MiuixGlassTopBar(
                     title = title,
@@ -256,37 +269,49 @@ fun MiuixListScaffold(
             floatingActionButton = floatingActionButton,
             bottomBar = bottomBar,
         ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            LazyColumn(
-                state = resolvedListState,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    // layerBackdrop 必须在 inset/padding 之前（Mishka 迁移指南 §6.1）：
-                    // 放在 horizontalCutoutPadding 之后会把录制的图层缩窄、起点右移，
-                    // 顶栏从 (0,0) 全宽采样，横竖屏/刘海切换就会出现模糊截断错位。
-                    .then(barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-                    .horizontalCutoutPadding()
-                    .scrollEndHaptic()
-                    .miuixOverScrollVertical(resolvedScrollBehavior)
-                    .nestedScroll(resolvedScrollBehavior.nestedScrollConnection),
-                contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
-                overscrollEffect = null,
-                userScrollEnabled = userScrollEnabled,
-            ) {
-                if (showPageHintCard) {
-                    settingsPageHeaderItems(pageHint = pageHint, subtitle = subtitle)
+            if (body != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // layerBackdrop 必须先于 inset/padding（Mishka 迁移指南 §6.1）。
+                        .then(barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
+                        .horizontalCutoutPadding(),
+                ) {
+                    body(innerPadding)
                 }
-                content()
-                if (bottomContentPadding > 0.dp) {
-                    item(key = "list-bottom-inset") {
-                        Spacer(Modifier.height(bottomContentPadding))
+            } else {
+                val layoutDirection = LocalLayoutDirection.current
+                LazyColumn(
+                    state = resolvedListState,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        // layerBackdrop 必须在 inset/padding 之前（Mishka 迁移指南 §6.1）：
+                        // 放在 horizontalCutoutPadding 之后会把录制的图层缩窄、起点右移，
+                        // 顶栏从 (0,0) 全宽采样，横竖屏/刘海切换就会出现模糊截断错位。
+                        .then(barBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
+                        .horizontalCutoutPadding()
+                        .scrollEndHaptic()
+                        .miuixOverScrollVertical(resolvedScrollBehavior)
+                        .nestedScroll(resolvedScrollBehavior.nestedScrollConnection),
+                    contentPadding = innerPadding.withListContentPadding(layoutDirection, contentTopPadding),
+                    overscrollEffect = null,
+                    userScrollEnabled = userScrollEnabled,
+                ) {
+                    if (showPageHintCard) {
+                        settingsPageHeaderItems(pageHint = pageHint, subtitle = subtitle)
                     }
-                }
-                // 悬浮按钮压在内容之上（Scaffold 的 FAB 不参与布局），占满视口的列表项会被它切掉
-                // 一截。这里在列表尾部预留出按钮的高度，滚动到底时最后一行/最后一卡就落在它上面。
-                if (fabInset > 0.dp) {
-                    item(key = "list-fab-inset") {
-                        Spacer(Modifier.height(fabInset))
+                    content()
+                    if (bottomContentPadding > 0.dp) {
+                        item(key = "list-bottom-inset") {
+                            Spacer(Modifier.height(bottomContentPadding))
+                        }
+                    }
+                    // 悬浮按钮压在内容之上（Scaffold 的 FAB 不参与布局），占满视口的列表项会被它切掉
+                    // 一截。这里在列表尾部预留出按钮的高度，滚动到底时最后一行/最后一卡就落在它上面。
+                    if (fabInset > 0.dp) {
+                        item(key = "list-fab-inset") {
+                            Spacer(Modifier.height(fabInset))
+                        }
                     }
                 }
             }
@@ -328,7 +353,7 @@ fun MiuixSettingsScreenScaffold(
      * innerPadding，顶栏折叠仍用 [listState]（把 body 里那条列表的状态一并传进来）。
      */
     body: (@Composable (PaddingValues) -> Unit)? = null,
-    content: LazyListScope.() -> Unit,
+    content: LazyListScope.() -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val resolvedSidebarFlingBehavior = if (hideTopBar) {

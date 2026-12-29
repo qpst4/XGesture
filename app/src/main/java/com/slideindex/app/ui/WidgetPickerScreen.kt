@@ -22,12 +22,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -46,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +60,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +81,8 @@ import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
@@ -98,6 +107,9 @@ import com.slideindex.app.ui.actionconfig.rememberActionConfigController
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.quicklauncher.quickLauncherAddPickerActionItems
 import com.slideindex.app.ui.quicklauncher.rememberQuickLauncherFilteredActions
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -138,6 +150,15 @@ fun WidgetPickerScreen(
 ) {
   val context = LocalContext.current
   var selectedTab by remember { mutableIntStateOf(0) }
+  val pagerState = rememberPagerState(
+    initialPage = selectedTab,
+    pageCount = { 4 },
+  )
+  val pageListStates = remember { List(4) { LazyListState() } }
+  val pagerScope = rememberCoroutineScope()
+  LaunchedEffect(pagerState.settledPage) {
+    selectedTab = pagerState.settledPage
+  }
   // 勾选态按目标（包名 + user）记：主实例与分身在面板里是两个条目，互相独立。
   var addedAppPackages by remember(configuredAppPackages) { mutableStateOf(configuredAppPackages) }
   var addedShortcutKeys by remember(configuredShortcutKeys) { mutableStateOf(configuredShortcutKeys) }
@@ -517,8 +538,8 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
   val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
   val showGroupTabs = selectedTab == 3 && searchQuery.isBlank() && groupKeys.size > 1
   val groupLabels = groupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
-    }
+    stringResource(tab.labelRes)
+  }
 
   val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
 
@@ -544,6 +565,7 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
     title = stringResource(R.string.widget_picker_title),
     onBack = handleBack,
     enableBackHandler = enableBackHandler,
+    listState = pageListStates.getOrNull(pagerState.currentPage),
     modifier = Modifier.fillMaxSize(),
     actions = {
       MiuixExpandableSearchIconAction(
@@ -569,8 +591,12 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
                 stringResource(R.string.widget_tab_shortcuts),
                 stringResource(R.string.action_picker_tab_actions),
               ),
-              selectedTabIndex = selectedTab,
-              onTabSelected = { selectedTab = it },
+              selectedTabIndex = pagerState.targetPage,
+              onTabSelected = { index ->
+                pagerScope.launch {
+                  pagerState.springAnimateToPage(index)
+                }
+              },
               // 页面级选择器统一走玻璃分段行；无背板/关模糊时组件自动退回轮廓胶囊。
               // 代价：玻璃行等宽不滚，4 个 tab 下的长译文/大字号会压成省略号。
               scrollable = false,
@@ -596,263 +622,290 @@ com.slideindex.app.ui.gesturepicker.MacroPickDialog(
         },
       )
     },
-  ) {
-    // 内置组件入口：放在「小组件」页最上方，以本 App 分组行 + 横向实时预览展示，点击进入二列网格页。
-    if (selectedTab == 0 && onComponentSelected != null && searchQuery.isBlank()) {
-      item(key = "builtin_components_group") {
-        BuiltinComponentGroupSection(
-          onOpenAll = { subScreen = WidgetPickerSubScreen.BuiltinComponents },
-          onSelect = onComponentSelected,
-          horizontalPadding = listHPadding,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-      }
-    }
-    when {
-      selectedTab == 0 && loading && groups.isEmpty() -> {
-        item(key = "widget_loading_groups") {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(240.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            CircularProgressIndicator()
-          }
-        }
-      }
-      selectedTab == 1 && loading && installedApps.isEmpty() -> {
-        item(key = "widget_loading_apps") {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(240.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            CircularProgressIndicator()
-          }
-        }
-      }
-      selectedTab == 0 && filteredGroups.isEmpty() -> {
-        item(key = "widget_empty_groups") {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(240.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text(
-              text = stringResource(R.string.widget_picker_empty),
-              style = MaterialTheme.typography.bodyLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-      selectedTab == 1 && filteredApps.isEmpty() -> {
-        item(key = "widget_empty_apps") {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(240.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text(
-              text = stringResource(R.string.widget_picker_empty),
-              style = MaterialTheme.typography.bodyLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-      selectedTab == 0 -> {
-        items(filteredGroups, key = { it.packageName }) { group ->
-          WidgetAppGroupSection(
-            group = group,
-            onOpenApp = { subScreen = WidgetPickerSubScreen.WidgetAppDetail(group) },
-            onSelect = onWidgetSelected,
-            horizontalPadding = listHPadding,
-          )
-          Spacer(modifier = Modifier.height(16.dp))
-        }
-      }
-      selectedTab == 1 -> {
-        // 注意：这里在 LazyListScope 里，不能用 remember（不是 Composable 上下文）。
-        val gridApps = filteredApps.map { entry ->
-          val key = AppTarget.encode(entry.packageName, entry.cloneUserId)
-          val state = appStates[key]
-          AppInfo(
-            packageName = entry.packageName,
-            label = if (entry.cloneUserId > 0) {
-              CloneAppsIndex.labelForUser(context, entry.cloneUserId, entry.appLabel)
-            } else {
-              entry.appLabel
-            },
-            letter = entry.initialKey.firstOrNull() ?: '#',
-            pinyinKey = entry.sortKey,
-            cloneUserId = entry.cloneUserId,
-            isFrozen = state?.isFrozen ?: false,
-            isPaused = state?.isPaused ?: false,
-          )
-        }
-        appPickerGridItems(
-          apps = gridApps,
-          selectedKeys = addedAppPackages,
-          onAppClick = { app ->
-            val entry = filteredApps.firstOrNull {
-              it.packageName == app.packageName && it.cloneUserId == app.cloneUserId
+    body = { innerPadding ->
+      val layoutDirection = LocalLayoutDirection.current
+      val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+      val flingBehavior = PagerDefaults.flingBehavior(
+        state = pagerState,
+        snapAnimationSpec = PagerNavigationSpringSpec,
+      )
+      HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = true,
+        verticalAlignment = Alignment.Top,
+        pageSpacing = 12.dp,
+        flingBehavior = flingBehavior,
+        key = { it },
+      ) { page ->
+        LazyColumn(
+          state = pageListStates[page],
+          modifier = Modifier
+            .fillMaxSize()
+            .miuixPagerListScroll(),
+          contentPadding = pageContentPadding,
+          overscrollEffect = null,
+        ) {
+          // 内置组件入口：放在「小组件」页最上方，以本 App 分组行 + 横向实时预览展示，点击进入二列网格页。
+          if (page == 0 && onComponentSelected != null && searchQuery.isBlank()) {
+            item(key = "builtin_components_group") {
+              BuiltinComponentGroupSection(
+                onOpenAll = { subScreen = WidgetPickerSubScreen.BuiltinComponents },
+                onSelect = onComponentSelected,
+                horizontalPadding = listHPadding,
+              )
+              Spacer(modifier = Modifier.height(16.dp))
             }
-            if (entry != null) {
-              val appKey = AppTarget.encode(entry.packageName, entry.cloneUserId)
-              val wasAdded = appKey in addedAppPackages
-              addedAppPackages = if (wasAdded) addedAppPackages - appKey else addedAppPackages + appKey
-              if (onToggleApp != null) {
-                onToggleApp(entry, wasAdded)
-              } else if (onAppSelected != null) {
-                onAppSelected(entry)
+          }
+          when {
+            page == 0 && loading && groups.isEmpty() -> {
+              item(key = "widget_loading_groups") {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  CircularProgressIndicator()
+                }
               }
             }
-          },
-        )
-      }      selectedTab == 2 -> {
-        if (searchQuery.isBlank()) {
-          shortcutFolderCardsSection(
-            activityShortcutsCount = activityShortcuts.size,
-            onOpenMyShortcuts = { subScreen = WidgetPickerSubScreen.MyShortcuts },
-            onOpenPresetShortcuts = { subScreen = WidgetPickerSubScreen.PresetShortcuts },
-            horizontalPadding = listHPadding,
-          )
-        }
-        systemShortcutCatalogItems(
-          filtered = filteredCatalog,
-          appsByPackage = appsByPackage,
-          loading = loadedCatalog.loading,
-          scanProgress = loadedCatalog.scanProgress,
-          searchQuery = searchQuery,
-          loadingItemKey = "widget-shortcut-loading",
-          emptyItemKey = "widget-shortcut-empty",
-          onCreateHostClick = { host ->
-            if (launchCreateShortcut != null) {
-              launchCreateShortcut(host)
-            } else if (createLauncher != null) {
-              pendingCreateHost = host
-              runCatching { createLauncher.launch(host.createIntent()) }
-                .onFailure { pendingCreateHost = null }
-            } else {
-              com.slideindex.app.service.CreateShortcutTrampoline.launch(
-                context = context,
-                host = host,
-                onPrepare = {
-                  onBack()
-                },
-                onResult = { created ->
-                  if (created != null) {
-                    val createdIcon = created.iconProviderIntent?.legacyShortcutIconBitmap()
-                      ?: created.shortcutIntent?.legacyShortcutIconBitmap()
-                    val overrideKey = created.intentUri
-                      ?.takeIf { it.isNotBlank() }
-                      ?.let { "intent:$it" }
-                      ?: created.componentFlat?.takeIf { it.isNotBlank() }
-                    com.slideindex.app.activity.ShortcutIconOverrideStore.put(
-                      context,
-                      overrideKey,
-                      com.slideindex.app.activity.ShortcutIconCapture.captureFromIntent(
-                        context,
-                        created.iconProviderIntent ?: created.shortcutIntent,
-                      ),
-                    )
-                    val entry = ShortcutEntry(
-                      packageName = created.hostPackageName,
-                      shortcutId = "created_${created.label.hashCode()}",
-                      label = created.label,
-                      sortKey = created.label,
-                      initialKey = "",
-                      iconBitmap = createdIcon?.asImageBitmap(),
-                      intentUri = created.intentUri.orEmpty(),
-                    )
-                    val scKey = created.hostPackageName + "/" + created.intentUri.orEmpty()
-                    addedShortcutKeys = addedShortcutKeys + scKey
-                    if (onToggleShortcut != null) {
-                      onToggleShortcut(entry, false)
-                    } else {
-                      onShortcutSelected?.invoke(entry)
+            page == 1 && loading && installedApps.isEmpty() -> {
+              item(key = "widget_loading_apps") {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  CircularProgressIndicator()
+                }
+              }
+            }
+            page == 0 && filteredGroups.isEmpty() -> {
+              item(key = "widget_empty_groups") {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Text(
+                    text = stringResource(R.string.widget_picker_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+            }
+            page == 1 && filteredApps.isEmpty() -> {
+              item(key = "widget_empty_apps") {
+                Box(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Text(
+                    text = stringResource(R.string.widget_picker_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+            }
+            page == 0 -> {
+              items(filteredGroups, key = { it.packageName }) { group ->
+                WidgetAppGroupSection(
+                  group = group,
+                  onOpenApp = { subScreen = WidgetPickerSubScreen.WidgetAppDetail(group) },
+                  onSelect = onWidgetSelected,
+                  horizontalPadding = listHPadding,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+              }
+            }
+            page == 1 -> {
+              // 注意：这里在 LazyListScope 里，不能用 remember（不是 Composable 上下文）。
+              val gridApps = filteredApps.map { entry ->
+                val key = AppTarget.encode(entry.packageName, entry.cloneUserId)
+                val state = appStates[key]
+                AppInfo(
+                  packageName = entry.packageName,
+                  label = if (entry.cloneUserId > 0) {
+                    CloneAppsIndex.labelForUser(context, entry.cloneUserId, entry.appLabel)
+                  } else {
+                    entry.appLabel
+                  },
+                  letter = entry.initialKey.firstOrNull() ?: '#',
+                  pinyinKey = entry.sortKey,
+                  cloneUserId = entry.cloneUserId,
+                  isFrozen = state?.isFrozen ?: false,
+                  isPaused = state?.isPaused ?: false,
+                )
+              }
+              appPickerGridItems(
+                apps = gridApps,
+                selectedKeys = addedAppPackages,
+                onAppClick = { app ->
+                  val entry = filteredApps.firstOrNull {
+                    it.packageName == app.packageName && it.cloneUserId == app.cloneUserId
+                  }
+                  if (entry != null) {
+                    val appKey = AppTarget.encode(entry.packageName, entry.cloneUserId)
+                    val wasAdded = appKey in addedAppPackages
+                    addedAppPackages = if (wasAdded) addedAppPackages - appKey else addedAppPackages + appKey
+                    if (onToggleApp != null) {
+                      onToggleApp(entry, wasAdded)
+                    } else if (onAppSelected != null) {
+                      onAppSelected(entry)
                     }
                   }
                 },
               )
             }
-          },
-          shortcutRowContent = { group, shortcut, segmentIndex, segmentCount ->
-            val intentUri = shortcut.intentUris?.firstOrNull().orEmpty()
-            val shortcutId = shortcut.shortcutId ?: shortcut.label
-            val scKey = group.app.packageName + "/" + (shortcut.shortcutId.takeUnless { it.isNullOrBlank() } ?: intentUri)
-            val entry = ShortcutEntry(
-              packageName = group.app.packageName,
-              shortcutId = shortcutId,
-              label = shortcut.label,
-              sortKey = shortcut.label,
-              initialKey = "",
-              iconBitmap = null,
-              intentUri = intentUri,
-            )
-            val isAdded = scKey in addedShortcutKeys || addedShortcutKeys.any { it.startsWith(group.app.packageName) && (it.contains(shortcutId) || (intentUri.isNotBlank() && it.contains(intentUri))) }
-            Md3PickerListRow(
-              segmentIndex = segmentIndex,
-              segmentCount = segmentCount,
-              title = shortcut.label,
-              subtitle = shortcut.targetComponent?.takeIf { it.isNotBlank() },
-              selected = isAdded,
-              trailingMode = PickerTrailingMode.Toggle,
-              onClick = {
-                val nextAdded = !isAdded
-                addedShortcutKeys = if (nextAdded) addedShortcutKeys + scKey else addedShortcutKeys - scKey
-                if (onToggleShortcut != null) {
-                  onToggleShortcut(entry, isAdded)
-                } else if (onShortcutSelected != null) {
-                  onShortcutSelected(entry)
-                }
-              },
-              leadingContent = { Md3PickerAppLeading(group.app) },
-              trailingChip = shortcutKindChip(shortcut.kind),
-            )
-          },
-        )
-      }
-      selectedTab == 3 -> {
-        quickLauncherAddPickerActionItems(
-          filtered = filteredActions,
-          libraryTab = if (showGroupTabs) resolvedGroupTab else null,
-          configuredActionKeys = addedActionKeys,
-          onToggleItem = { item, added ->
-            val action = QuickLauncherItemCodec.parseActionPayload(item.payload)
-            if (action != null) {
-              val key = QuickLauncherItemCodec.actionKey(action)
-              addedActionKeys = if (added) addedActionKeys - key else addedActionKeys + key
-              if (onToggleAction != null) {
-                onToggleAction(action, added)
-              } else if (onActionSelected != null) {
-                onActionSelected(action)
+            page == 2 -> {
+              if (searchQuery.isBlank()) {
+                shortcutFolderCardsSection(
+                  activityShortcutsCount = activityShortcuts.size,
+                  onOpenMyShortcuts = { subScreen = WidgetPickerSubScreen.MyShortcuts },
+                  onOpenPresetShortcuts = { subScreen = WidgetPickerSubScreen.PresetShortcuts },
+                  horizontalPadding = listHPadding,
+                )
               }
+              systemShortcutCatalogItems(
+                filtered = filteredCatalog,
+                appsByPackage = appsByPackage,
+                loading = loadedCatalog.loading,
+                scanProgress = loadedCatalog.scanProgress,
+                searchQuery = searchQuery,
+                loadingItemKey = "widget-shortcut-loading",
+                emptyItemKey = "widget-shortcut-empty",
+                onCreateHostClick = { host ->
+                  if (launchCreateShortcut != null) {
+                    launchCreateShortcut(host)
+                  } else if (createLauncher != null) {
+                    pendingCreateHost = host
+                    runCatching { createLauncher.launch(host.createIntent()) }
+                      .onFailure { pendingCreateHost = null }
+                  } else {
+                    com.slideindex.app.service.CreateShortcutTrampoline.launch(
+                      context = context,
+                      host = host,
+                      onPrepare = {
+                        onBack()
+                      },
+                      onResult = { created ->
+                        if (created != null) {
+                          val createdIcon = created.iconProviderIntent?.legacyShortcutIconBitmap()
+                            ?: created.shortcutIntent?.legacyShortcutIconBitmap()
+                          val overrideKey = created.intentUri
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { "intent:$it" }
+                            ?: created.componentFlat?.takeIf { it.isNotBlank() }
+                          com.slideindex.app.activity.ShortcutIconOverrideStore.put(
+                            context,
+                            overrideKey,
+                            com.slideindex.app.activity.ShortcutIconCapture.captureFromIntent(
+                              context,
+                              created.iconProviderIntent ?: created.shortcutIntent,
+                            ),
+                          )
+                          val entry = ShortcutEntry(
+                            packageName = created.hostPackageName,
+                            shortcutId = "created_${created.label.hashCode()}",
+                            label = created.label,
+                            sortKey = created.label,
+                            initialKey = "",
+                            iconBitmap = createdIcon?.asImageBitmap(),
+                            intentUri = created.intentUri.orEmpty(),
+                          )
+                          val scKey = created.hostPackageName + "/" + created.intentUri.orEmpty()
+                          addedShortcutKeys = addedShortcutKeys + scKey
+                          if (onToggleShortcut != null) {
+                            onToggleShortcut(entry, false)
+                          } else {
+                            onShortcutSelected?.invoke(entry)
+                          }
+                        }
+                      },
+                    )
+                  }
+                },
+                shortcutRowContent = { group, shortcut, segmentIndex, segmentCount ->
+                  val intentUri = shortcut.intentUris?.firstOrNull().orEmpty()
+                  val shortcutId = shortcut.shortcutId ?: shortcut.label
+                  val scKey = group.app.packageName + "/" + (shortcut.shortcutId.takeUnless { it.isNullOrBlank() } ?: intentUri)
+                  val entry = ShortcutEntry(
+                    packageName = group.app.packageName,
+                    shortcutId = shortcutId,
+                    label = shortcut.label,
+                    sortKey = shortcut.label,
+                    initialKey = "",
+                    iconBitmap = null,
+                    intentUri = intentUri,
+                  )
+                  val isAdded = scKey in addedShortcutKeys || addedShortcutKeys.any { it.startsWith(group.app.packageName) && (it.contains(shortcutId) || (intentUri.isNotBlank() && it.contains(intentUri))) }
+                  Md3PickerListRow(
+                    segmentIndex = segmentIndex,
+                    segmentCount = segmentCount,
+                    title = shortcut.label,
+                    subtitle = shortcut.targetComponent?.takeIf { it.isNotBlank() },
+                    selected = isAdded,
+                    trailingMode = PickerTrailingMode.Toggle,
+                    onClick = {
+                      val nextAdded = !isAdded
+                      addedShortcutKeys = if (nextAdded) addedShortcutKeys + scKey else addedShortcutKeys - scKey
+                      if (onToggleShortcut != null) {
+                        onToggleShortcut(entry, isAdded)
+                      } else if (onShortcutSelected != null) {
+                        onShortcutSelected(entry)
+                      }
+                    },
+                    leadingContent = { Md3PickerAppLeading(group.app) },
+                    trailingChip = shortcutKindChip(shortcut.kind),
+                  )
+                },
+              )
             }
-          },
-          onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
-          onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
-          onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-          onRequestOpenLink = requestOpenLink,
-          onRequestComposite = requestComposite,
-          onRequestInjectText = requestInjectText,
-          onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
-          onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-          onRequestWidgetPanel = requestWidgetPanel,
-          onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
-          onRequestMoveCursor = { callback ->
-            if (overlayMode) pendingCursorPick = callback else requestCursorPick(callback)
-          },
-          searchQuery = searchQuery,
-        )
+            page == 3 -> {
+              quickLauncherAddPickerActionItems(
+                filtered = filteredActions,
+                libraryTab = if (showGroupTabs) resolvedGroupTab else null,
+                configuredActionKeys = addedActionKeys,
+                onToggleItem = { item, added ->
+                  val action = QuickLauncherItemCodec.parseActionPayload(item.payload)
+                  if (action != null) {
+                    val key = QuickLauncherItemCodec.actionKey(action)
+                    addedActionKeys = if (added) addedActionKeys - key else addedActionKeys + key
+                    if (onToggleAction != null) {
+                      onToggleAction(action, added)
+                    } else if (onActionSelected != null) {
+                      onActionSelected(action)
+                    }
+                  }
+                },
+                onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
+                onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
+                onRequestOpenLink = requestOpenLink,
+                onRequestComposite = requestComposite,
+                onRequestInjectText = requestInjectText,
+                onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
+                onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                onRequestWidgetPanel = requestWidgetPanel,
+                onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
+                onRequestMoveCursor = { callback ->
+                  if (overlayMode) pendingCursorPick = callback else requestCursorPick(callback)
+                },
+                searchQuery = searchQuery,
+              )
+            }
+          }
+        }
       }
-    }
-  }
+    },
+  )
 
     // 浮层兜底路径（Activity 起不来时才走）：type 2038 里弹不了平台 Dialog，
     // 这里用「整块换内容」的页列表；「取消」回列表，硬件返回仍由浮层宿主关整页。
