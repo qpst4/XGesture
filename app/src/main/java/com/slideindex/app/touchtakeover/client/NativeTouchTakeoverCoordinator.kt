@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import androidx.core.os.BundleCompat
 import com.slideindex.app.R
 import com.slideindex.app.overlay.FloatBallScreenMetrics
+import com.slideindex.app.overlay.KeyboardTriggerImeState
 import com.slideindex.app.privilege.root.RootTaskManagerServiceHost
 import com.slideindex.app.privilege.root.TaskManagerRpcClient
 import com.slideindex.app.service.SlideIndexAccessibilityService
@@ -143,6 +144,13 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
         }
         applicationScope.launch(Dispatchers.IO) {
             SlideIndexAccessibilityService.dockTakeoverRevision.collect {
+                if (activeService != null && panelBounds != null) {
+                    pushGateConfiguration()
+                }
+            }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            KeyboardTriggerImeState.revision.collect {
                 if (activeService != null && panelBounds != null) {
                     pushGateConfiguration()
                 }
