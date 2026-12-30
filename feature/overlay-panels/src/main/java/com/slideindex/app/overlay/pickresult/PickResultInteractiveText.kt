@@ -118,7 +118,6 @@ import com.slideindex.app.overlay.OverlaySelectionToolbarActions
 import com.slideindex.app.overlay.OverlaySelectionToolbarOverlay
 import com.slideindex.app.overlay.cutTextFieldValue
 import com.slideindex.app.overlay.fieldModifier
-import com.slideindex.app.overlay.overlayContainerWidthDp
 import com.slideindex.app.overlay.pasteIntoTextFieldValue
 import com.slideindex.app.overlay.rememberOverlaySelectionToolbarState
 import com.slideindex.app.overlay.suppressSystemTextContextMenu
@@ -1884,6 +1883,7 @@ fun PickResultTextBody(
             }
         }
         PickResultTextMode.SELECT -> {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             var selection by remember(textFieldValue.text) {
                 mutableStateOf(
                     if (autoSelectAll && textFieldValue.text.isNotEmpty()) {
@@ -1929,11 +1929,10 @@ fun PickResultTextBody(
             // 现在首帧就能拿到实测值（测量器与 BasicTextField 用同一套 TextStyle：
             // 同字号、同行高、同可用宽度），所以首帧即终态，那一段跳变消失。
             val textMeasurer = rememberTextMeasurer()
-            // ⚠️ 这里用"容器宽 × 0.92"近似面板宽度：面板在竖屏贴底时约占屏宽 92%，居中/横屏样式会更窄。
-            // 偏窄只会让测量结果偏保守（行数偏多、高度偏大），比偏宽安全——偏宽会少算行数、反而要二次纠正。
-            // 若以后要更精确，把 panelLayoutWidth 沿 PickResultPanelTextSlot → 本函数传下来即可。
+            // 用真实排版宽度测量：外层宽度再扣掉 paddedModifier 的左右各 4dp。
+            // 以前用容器宽 × 0.92 估算，偏宽会少算行数，首帧高度偏小后又被 onTextLayout 改写。
             val textBodyWidthPx = with(density) {
-                (overlayContainerWidthDp() * 0.92f).toPx().toInt()
+                (constraints.maxWidth - 8.dp.roundToPx()).coerceAtLeast(1)
             }
             // ⚠️ 取值必须在可组合上下文里先做好：runCatching 的 lambda 不是 @Composable，不能读 MaterialTheme。
             val measureStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -2063,6 +2062,7 @@ fun PickResultTextBody(
                         ),
                     )
                 }
+            }
             }
         }
     }

@@ -1768,7 +1768,13 @@ object FloatBallPickResultPanel {
                     onTextModeChange = { mode ->
                         val previousMode = textModeHolder.value
                         textModeHolder.value = mode
-                        updateWindowFocusableForMode(mode)
+                        // 点词 ↔ 选择同属非编辑态，窗口 flags/焦点/返回处理器都不需要重建；
+                        // 只有进出编辑态才真正改变输入法交互方式。
+                        if ((previousMode == PickResultTextMode.EDIT) !=
+                            (mode == PickResultTextMode.EDIT)
+                        ) {
+                            updateWindowFocusableForMode(mode)
+                        }
                         rememberTextModeForNextOpen(mode)
                         if (previousMode == PickResultTextMode.EDIT && mode != PickResultTextMode.EDIT) {
                             requestPanelFocus()
