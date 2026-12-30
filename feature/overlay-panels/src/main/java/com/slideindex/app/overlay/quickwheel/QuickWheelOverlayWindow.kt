@@ -210,29 +210,38 @@ object QuickWheelOverlayWindow {
             var result = false
             val latch = java.util.concurrent.CountDownLatch(1)
             mainHandler.post {
-                result = if (session != expected) {
-                    Log.i(TAG, "show: 等待主线程期间窗口已被收起，作废本次呼出")
-                    false
-                } else {
-                    showInternal(
-                        context = context,
-                        settings = settings,
-                        wheel = wheel,
-                        anchorRawX = anchorRawX,
-                        anchorRawY = anchorRawY,
-                        actionExecutor = actionExecutor,
-                        externalTracking = externalTracking,
-                        showCenter = showCenter,
-                        adaptivePlacement = adaptivePlacement,
-                        primarySectorMaskOverride = primarySectorMaskOverride,
-                        anchorMode = anchorMode,
-                        touchDownRawX = touchDownRawX,
-                        touchDownRawY = touchDownRawY,
-                        triggerCenterRawX = triggerCenterRawX,
-                        triggerCenterRawY = triggerCenterRawY,
-                    )
+                // 快速连续触发时调用线程会排着队等主线程；哪怕 showInternal 意外抛异常，
+                // 也必须放行 latch，否则调用方会白等满 500ms，连续触发下堆积成卡顿 / ANR。
+                try {
+                    result = if (session != expected) {
+                        Log.i(TAG, "show: 等待主线程期间窗口已被收起，作废本次呼出")
+                        false
+                    } else {
+                        showInternal(
+                            context = context,
+                            settings = settings,
+                            wheel = wheel,
+                            anchorRawX = anchorRawX,
+                            anchorRawY = anchorRawY,
+                            actionExecutor = actionExecutor,
+                            externalTracking = externalTracking,
+                            showCenter = showCenter,
+                            adaptivePlacement = adaptivePlacement,
+                            primarySectorMaskOverride = primarySectorMaskOverride,
+                            anchorMode = anchorMode,
+                            touchDownRawX = touchDownRawX,
+                            touchDownRawY = touchDownRawY,
+                            triggerCenterRawX = triggerCenterRawX,
+                            triggerCenterRawY = triggerCenterRawY,
+                        )
+                    }
+                } catch (t: Throwable) {
+                    // 浮层显示失败不应把主线程（进而整个 App）带崩。
+                    Log.e(TAG, "show: 主线程呼出失败", t)
+                    result = false
+                } finally {
+                    latch.countDown()
                 }
-                latch.countDown()
             }
             runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
             return result
@@ -325,8 +334,12 @@ object QuickWheelOverlayWindow {
                         anchorX = anchorX,
                         anchorY = anchorY,
                         screenWidthPx = screenWidthPx,
-                        onExecuteTap = { slot -> executeSlot(slot, longPress = false, anchorX, anchorY) },
-                        onExecuteLongPress = { slot -> executeSlot(slot, longPress = true, anchorX, anchorY) },
+                        onExecuteTap = { slot ->
+                            if (mySession == session) executeSlot(slot, longPress = false, anchorX, anchorY)
+                        },
+                        onExecuteLongPress = { slot ->
+                            if (mySession == session) executeSlot(slot, longPress = true, anchorX, anchorY)
+                        },
                         onDismiss = { dismissForSession(mySession) },
                         externalTracking = externalTracking,
                         showCenter = showCenter,
@@ -350,9 +363,14 @@ object QuickWheelOverlayWindow {
                         hapticSettings = settings,
                         // 内置图标跟随「面板图标底板」。
                         iconPlateMode = IconPlateMode.fromId(settings.iconPlateModeId),
+                        // ⚠️ 触钮快速连续触发时，旧 ComposeView 的延迟 composition / dispose 可能
+                        // 晚于新窗口执行；只接受当前代次的注册与注销，避免旧窗口把新窗口的
+                        // 外部事件回调覆盖成自己的（或清空），导致跟手 / 松手错乱甚至崩溃。
                         onExternalHandlers = { move, up ->
-                            externalMoveHandler = move
-                            externalUpHandler = up
+                            if (mySession == session) {
+                                externalMoveHandler = move
+                                externalUpHandler = up
+                            }
                         },
                     )
                 }
@@ -424,21 +442,28 @@ object QuickWheelOverlayWindow {
 
     /** 持续触发：边滑会话喂入的移动坐标（跟手高亮）。 */
     fun onExternalMove(rawX: Float, rawY: Float) {
+        val expected = session
         val handler = externalMoveHandler ?: return
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            handler(rawX, rawY)
+            if (expected == session) handler(rawX, rawY)
         } else {
-            mainHandler.post { externalMoveHandler?.invoke(rawX, rawY) }
+            // 迟到的旧手势坐标不能喂给快速连续触发后刚呼出的新窗口。
+            mainHandler.post {
+                if (expected == session) externalMoveHandler?.invoke(rawX, rawY)
+            }
         }
     }
 
     /** 持续触发：松手确认，按落点执行动作或收起。 */
     fun confirmContinuousRelease(rawX: Float, rawY: Float) {
+        val expected = session
         val handler = externalUpHandler ?: return
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            handler(rawX, rawY)
+            if (expected == session) handler(rawX, rawY)
         } else {
-            mainHandler.post { externalUpHandler?.invoke(rawX, rawY) }
+            mainHandler.post {
+                if (expected == session) externalUpHandler?.invoke(rawX, rawY)
+            }
         }
     }
 
