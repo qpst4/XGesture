@@ -1,5 +1,6 @@
 package com.slideindex.app.overlay
 
+import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +28,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * 而这一层只做纯决策。
  */
 object OverlayBlurGate {
+
+    /** Android 16 起系统 BackgroundBlurDrawable$Aggregator 存在 positionLost 空数组 NPE。 */
+    private const val SYSTEM_BLUR_DRAWABLE_UNSAFE_SDK = 36
 
     /**
      * 系统模糊能力的「代次」。
@@ -56,6 +60,23 @@ object OverlayBlurGate {
 
     fun canBlur(windowManager: WindowManager?, userEnabled: Boolean): Boolean =
         isBlurAllowed(userEnabled, isSystemBlurEnabled(windowManager))
+
+    /**
+     * 高频创建/销毁的浮层能否安全使用系统 `BackgroundBlurDrawable`（反射 `createBackgroundBlurDrawable`）。
+     *
+     * Android 16（API 36，实测 nubia CN_PQ82A04 / BQ2A.250705.001）存在系统缺陷：
+     * 窗口销毁时 RenderThread 上 `RenderNode::destroyHardwareResources` →
+     * `BackgroundBlurDrawable$1.positionLost` → `Aggregator.getBlurRegionsForFrameLocked`
+     * 会对 null 的 `BlurRegion[]` 取 length 抛 NPE；随后 libhwui 的
+     * `CallStaticBooleanMethodV` 带着 pending exception 触发 ART CheckJNI `SIGABRT`，
+     * 直接杀掉整个进程（应用崩溃处理器抓不到）。快速连续触发快捷轮盘时，
+     * 每次呼出新建 8 层模糊 drawable、收回即销毁窗口，会稳定命中该时序竞态。
+     *
+     * 此类高频浮层在 API 36+ 一律不使用系统模糊 drawable，只保留色调 + 羽化层，
+     * 避免向系统 Aggregator 注册任何 BlurRegion。等厂商/后续 Android 版本修复后可放开。
+     */
+    fun isHighFrequencyOverlayBlurDrawableSafe(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+        sdkInt < SYSTEM_BLUR_DRAWABLE_UNSAFE_SDK
 
     /**
      * 不许糊时把半径归零，供"半径 > 0 即开模糊"的既有调用点直接使用。

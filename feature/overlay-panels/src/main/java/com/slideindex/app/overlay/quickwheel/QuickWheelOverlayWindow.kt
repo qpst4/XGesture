@@ -313,7 +313,13 @@ object QuickWheelOverlayWindow {
             settings.overlayBlurEnabled,
             QuickWheelLayoutEngine.clampBackdropBlurDp(wheel.backdropBlurDp),
         )
-        val blurRadiusPx = if (blurDp > 0 && OverlayBlurGate.isSystemBlurEnabled(wm)) {
+        // ⚠️ API 36+ 系统 BackgroundBlurDrawable$Aggregator 在窗口销毁的 positionLost
+        // 回调里对 null BlurRegion[] 取 length 抛 NPE，进而被 CheckJNI 放大成 SIGABRT；
+        // 触钮快速连续触发会反复建/销毁轮盘窗口，必须避开这条系统路径（详见 OverlayBlurGate）。
+        val blurRadiusPx = if (blurDp > 0 &&
+            OverlayBlurGate.isSystemBlurEnabled(wm) &&
+            OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe()
+        ) {
             (blurDp * density).toInt().coerceIn(1, 80)
         } else {
             0

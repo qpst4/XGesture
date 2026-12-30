@@ -33,4 +33,13 @@ class OverlayBlurGateTest {
         // 宿主还没挂上、或取不到 WindowManager：按不支持处理（降级实色）。
         assertFalse(OverlayBlurGate.isSystemBlurEnabled(null))
     }
+
+    @Test
+    fun highFrequencyOverlaySkipsSystemBlurDrawableOnAndroid16AndAbove() {
+        // Android 16 (API 36) 的 BackgroundBlurDrawable$Aggregator 在窗口销毁时
+        // 对 null BlurRegion[] 取长度抛 NPE → CheckJNI SIGABRT；高频浮层必须禁用系统模糊。
+        assertTrue(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(35))
+        assertFalse(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(36))
+        assertFalse(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(37))
+    }
 }

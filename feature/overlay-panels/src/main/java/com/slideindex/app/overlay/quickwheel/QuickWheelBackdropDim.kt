@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
+import com.slideindex.app.overlay.OverlayBlurGate
 import com.slideindex.app.settings.QuickWheelBackdropScope
 import kotlin.math.ceil
 import kotlin.math.max
@@ -63,8 +64,10 @@ fun QuickWheelBackdropDim(
     val feather = featherPx.coerceAtLeast(0f)
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 先模糊、再叠色：色调压在被糊掉的背景之上。
-        if (radius > 0) {
+        // 先模糊、再叠色；API 36+ 的系统 BackgroundBlurDrawable 在浮层销毁时
+        // 会因空 BlurRegion[] 触发 CheckJNI SIGABRT，高频轮盘一律跳过系统模糊层，
+        // 只保留下方色调 + 羽化（详见 OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe）。
+        if (radius > 0 && OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe()) {
             BackdropBlurLayer(
                 radiusPx = radius,
                 scope = blurScope,
