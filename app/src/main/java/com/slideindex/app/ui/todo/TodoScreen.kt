@@ -1756,12 +1756,12 @@ internal fun localizedTodoTagName(context: android.content.Context, name: String
         "life" -> R.string.todo_tag_default_life
         "meeting" -> R.string.todo_tag_default_meeting
         else -> when (name) {
-            "工作" -> R.string.todo_tag_default_work
-            "取件码" -> R.string.todo_tag_default_pickup
-            "备忘" -> R.string.todo_tag_default_memo
-            "待办" -> R.string.todo_tag_default_todo
-            "生活" -> R.string.todo_tag_default_life
-            "会议" -> R.string.todo_tag_default_meeting
+            "工作" -> R.string.todo_tag_default_work // i18n-ignore
+            "取件码" -> R.string.todo_tag_default_pickup // i18n-ignore
+            "备忘" -> R.string.todo_tag_default_memo // i18n-ignore
+            "待办" -> R.string.todo_tag_default_todo // i18n-ignore
+            "生活" -> R.string.todo_tag_default_life // i18n-ignore
+            "会议" -> R.string.todo_tag_default_meeting // i18n-ignore
             else -> null
         }
     }
