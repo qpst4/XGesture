@@ -161,7 +161,13 @@ internal object DockGeometry {
     fun gapFactor(iconSizeDp: Float): Float =
         0.17f + ((44f - iconSizeDp) / 20f).coerceIn(0f, 1f) * 0.07f
 
-    fun computeStageRect(edge: DockEdge, screenW: Int, screenH: Int, density: Float): Rect {
+    fun computeStageRect(
+        edge: DockEdge,
+        screenW: Int,
+        screenH: Int,
+        density: Float,
+        topSafeInsetPx: Int = 0,
+    ): Rect {
         val m = (8f * density).roundToInt()
         return when (edge) {
             DockEdge.LEFT -> Rect(0, m, (460f * density).roundToInt().coerceIn(80, screenW), screenH)
@@ -172,6 +178,11 @@ internal object DockGeometry {
             DockEdge.BOTTOM -> {
                 val h = (520f * density).roundToInt().coerceIn(80, max(80, screenH - m))
                 Rect(0, screenH - h, screenW, screenH)
+            }
+            DockEdge.TOP -> {
+                // 顶部 Dock 与底边对称贴边（已接入 GROUP_TOP 原生触控接管，#196）。
+                val h = (520f * density).roundToInt().coerceIn(80, max(80, screenH - m))
+                Rect(0, 0, screenW, h)
             }
         }
     }
@@ -349,9 +360,10 @@ internal object DockGeometry {
         screenW: Int,
         screenH: Int,
         density: Float,
+        topSafeInsetPx: Int = 0,
     ): DockBarGeometry {
         val edge = config.edge
-        val stageRect = computeStageRect(edge, screenW, screenH, density)
+        val stageRect = computeStageRect(edge, screenW, screenH, density, topSafeInsetPx)
         val screenLongPx = (if (edge.isVertical) screenH else screenW).toFloat()
         val longAvailPx = max(48f * density, screenLongPx - 2f * SCREEN_LONG_MARGIN_DP * density)
 
@@ -536,6 +548,12 @@ internal object DockGeometry {
                 val bottomSafe = (geom.screenH - insetPx).roundToInt()
                 top = max(topSafe64, bottomSafe - panelH)
             }
+            DockEdge.TOP -> {
+                left = (anchorScreenAlong - panelW * 0.5f).roundToInt()
+                    .coerceIn(margin10, max(margin10, geom.screenW - margin10 - panelW))
+                top = (geom.stageRect.top + insetPx).roundToInt()
+                    .coerceIn(geom.stageRect.top + margin10, max(geom.stageRect.top + margin10, geom.screenH - margin10 - panelH))
+            }
         }
 
         val cellX = FloatArray(count)
@@ -649,22 +667,24 @@ internal object DockGeometry {
         DockEdge.LEFT -> rawX
         DockEdge.RIGHT -> geom.screenW - rawX
         DockEdge.BOTTOM -> geom.screenH - rawY
+        DockEdge.TOP -> rawY - geom.stageRect.top
     }
 
     fun alongStageCoord(rawX: Float, rawY: Float, geom: DockBarGeometry): Float = when (geom.edge) {
         DockEdge.LEFT, DockEdge.RIGHT -> rawY - geom.stageRect.top
-        DockEdge.BOTTOM -> rawX - geom.stageRect.left
+        DockEdge.BOTTOM, DockEdge.TOP -> rawX - geom.stageRect.left
     }
 
-    /** 法向朝屏幕内的位移分量（Left=+dx, Right=-dx, Bottom=-dy）。 */
+    /** 法向朝屏幕内的位移分量（Left=+dx, Right=-dx, Bottom=-dy, Top=+dy）。 */
     fun inwardNormalDelta(dx: Float, dy: Float, edge: DockEdge): Float = when (edge) {
         DockEdge.LEFT -> dx
         DockEdge.RIGHT -> -dx
         DockEdge.BOTTOM -> -dy
+        DockEdge.TOP -> dy
     }
 
     fun parallelDelta(dx: Float, dy: Float, edge: DockEdge): Float = when (edge) {
         DockEdge.LEFT, DockEdge.RIGHT -> dy
-        DockEdge.BOTTOM -> dx
+        DockEdge.BOTTOM, DockEdge.TOP -> dx
     }
 }

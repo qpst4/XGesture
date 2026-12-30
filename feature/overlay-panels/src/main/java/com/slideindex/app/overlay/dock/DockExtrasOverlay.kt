@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.Battery5Bar
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.BrightnessHigh
@@ -171,8 +172,8 @@ internal fun DockEdgeDropPreviewOverlay(
     geom: DockBarGeometry,
     palette: DockPalette,
 ) {
-    val stageW = geom.stageRect.width().toFloat()
-    val stageH = geom.stageRect.height().toFloat()
+    val stageW = geom.screenW.toFloat()
+    val stageH = geom.screenH.toFloat()
     val density = geom.density
 
     val leftFocus by animateFloatAsState(
@@ -189,6 +190,11 @@ internal fun DockEdgeDropPreviewOverlay(
         targetValue = if (targetEdge == DockEdge.BOTTOM) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
         label = "bottomEdgeFocus",
+    )
+    val topFocus by animateFloatAsState(
+        targetValue = if (targetEdge == DockEdge.TOP) 1f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioNoBouncy),
+        label = "topEdgeFocus",
     )
     val ghostX by animateFloatAsState(
         targetValue = pointerStageX,
@@ -208,7 +214,7 @@ internal fun DockEdgeDropPreviewOverlay(
         fun drawEdgeZone(edge: DockEdge, focus: Float) {
             val maxLen = when (edge) {
                 DockEdge.LEFT, DockEdge.RIGHT -> min(geom.barContentLenPx, stageH * 0.64f)
-                DockEdge.BOTTOM -> min(geom.barContentLenPx, stageW * 0.72f)
+                DockEdge.BOTTOM, DockEdge.TOP -> min(geom.barContentLenPx, stageW * 0.72f)
             }.coerceAtLeast(110f * density)
             val idleLen = maxLen * 0.56f
             val idleThick = 14f * density
@@ -236,6 +242,12 @@ internal fun DockEdgeDropPreviewOverlay(
                 DockEdge.BOTTOM -> {
                     left = stageW * 0.5f - curLen * 0.5f
                     top = stageH - margin - curThick
+                    w = curLen
+                    h = curThick
+                }
+                DockEdge.TOP -> {
+                    left = stageW * 0.5f - curLen * 0.5f
+                    top = margin
                     w = curLen
                     h = curThick
                 }
@@ -275,6 +287,7 @@ internal fun DockEdgeDropPreviewOverlay(
         drawEdgeZone(DockEdge.LEFT, leftFocus)
         drawEdgeZone(DockEdge.RIGHT, rightFocus)
         drawEdgeZone(DockEdge.BOTTOM, bottomFocus)
+        drawEdgeZone(DockEdge.TOP, topFocus)
 
         // 跟手幽灵 Dock 胶囊
         val isVerticalTarget = targetEdge.isVertical
@@ -332,15 +345,18 @@ internal fun DockAppActionMenuOverlay(
     geom: DockBarGeometry,
     palette: DockPalette,
     onActionBoundsChanged: (Map<DockAppMenuAction, Rect>) -> Unit,
+    onShortcutBoundsChanged: (Map<String, Rect>) -> Unit = {},
     onDismiss: () -> Unit,
     onExitComplete: () -> Unit,
     onAction: (DockAppMenuAction) -> Unit,
+    onShortcutClick: (String) -> Unit = {},
 ) {
     val density = geom.density
     val stageW = geom.stageRect.width().toFloat()
     val stageH = geom.stageRect.height().toFloat()
     var measured by remember { mutableStateOf(IntSize.Zero) }
     val actionBounds = remember { mutableStateMapOf<DockAppMenuAction, Rect>() }
+    val shortcutBounds = remember { mutableStateMapOf<String, Rect>() }
 
     val animProgress = remember { Animatable(0f) }
     LaunchedEffect(visible) {
@@ -379,6 +395,11 @@ internal fun DockAppActionMenuOverlay(
             tx = (menu.anchorAlongStagePx - mw * 0.5f).coerceIn(safePad, max(safePad, stageW - safePad - mw))
             ty = (stageH - menu.anchorNormalDp * density - mh).coerceIn(safePad, max(safePad, stageH - safePad - mh))
             origin = TransformOrigin(0.5f, 1f)
+        }
+        DockEdge.TOP -> {
+            tx = (menu.anchorAlongStagePx - mw * 0.5f).coerceIn(safePad, max(safePad, stageW - safePad - mw))
+            ty = (menu.anchorNormalDp * density).coerceIn(safePad, max(safePad, stageH - safePad - mh))
+            origin = TransformOrigin(0.5f, 0f)
         }
     }
 
@@ -479,6 +500,29 @@ internal fun DockAppActionMenuOverlay(
                 },
                 onClick = { onAction(DockAppMenuAction.APP_INFO) },
             )
+            if (menu.appShortcuts.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .height(0.8.dp)
+                        .background(palette.contentColor.copy(alpha = 0.16f)),
+                )
+                menu.appShortcuts.forEach { shortcut ->
+                    DockAppMenuRow(
+                        icon = Icons.Rounded.Bolt,
+                        label = shortcut.label,
+                        textColor = palette.contentColor,
+                        hovered = menu.hoveredShortcutId == shortcut.id,
+                        hoverBgColor = palette.contentColor.copy(alpha = 0.14f),
+                        onBoundsChanged = {
+                            shortcutBounds[shortcut.id] = it
+                            onShortcutBoundsChanged(shortcutBounds.toMap())
+                        },
+                        onClick = { onShortcutClick(shortcut.id) },
+                    )
+                }
+            }
         }
     }
 }

@@ -7175,6 +7175,7 @@ RAM</string>
     <string name="dock_position_title">Положение Dock</string>
     <string name="dock_position_summary">Край экрана для закрепления Dock</string>
     <string name="dock_edge_bottom">Снизу</string>
+    <string name="dock_edge_top">Сверху</string>
     <string name="dock_edge_left">Слева</string>
     <string name="dock_edge_right">Справа</string>
     <string name="dock_capsule_style_title">Стиль капсулы</string>
@@ -7221,6 +7222,8 @@ RAM</string>
     <string name="dock_done">Готово</string>
     <string name="dock_app_long_press_menu_title">Меню долгого нажатия на значок</string>
     <string name="dock_app_long_press_menu_subtitle">Показывать меню (свободное окно, закрыть, остановить, о приложении) при удержании</string>
+    <string name="dock_app_shortcuts_in_menu_title">Показывать ярлыки приложения в меню</string>
+    <string name="dock_app_shortcuts_in_menu_subtitle">Отображать встроенные ярлыки Android в меню долгого нажатия (требуется Shizuku/Root или права лаунчера)</string>
     <string name="dock_show_status_bar_title">Строка состояния</string>
     <string name="dock_show_status_bar_subtitle">Показывать время, день недели, дату и заряд батареи внизу Dock</string>
     <string name="dock_show_toolbar_title">Панель быстрых переключателей</string>

@@ -33,6 +33,7 @@ object DockSettingsStore {
     private const val KEY_HIDE_IME = "dock_hide_when_ime_visible"
     private const val KEY_HIDE_ON_LOCK_SCREEN = "dock_hide_on_lock_screen"
     private const val KEY_APP_LONG_PRESS_MENU = "dock_app_long_press_menu"
+    private const val KEY_SHOW_APP_SHORTCUTS_IN_MENU = "dock_show_app_shortcuts_in_menu"
     private const val KEY_SHOW_STATUS_BAR = "dock_show_status_bar"
     private const val KEY_SHOW_TOOLBAR = "dock_show_toolbar"
     private const val KEY_DOCK_HAPTIC_ENABLED = "dock_haptic_enabled"
@@ -137,6 +138,7 @@ object DockSettingsStore {
             hideWhenImeVisible = sp.getBoolean(KEY_HIDE_IME, true),
             hideOnLockScreen = sp.getBoolean(KEY_HIDE_ON_LOCK_SCREEN, true),
             appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, true),
+            showAppShortcutsInMenu = sp.getBoolean(KEY_SHOW_APP_SHORTCUTS_IN_MENU, false),
             showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, true),
             showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, true),
             dockHapticEnabled = sp.getBoolean(KEY_DOCK_HAPTIC_ENABLED, true),
@@ -165,6 +167,7 @@ object DockSettingsStore {
             .putBoolean(KEY_HIDE_IME, config.hideWhenImeVisible)
             .putBoolean(KEY_HIDE_ON_LOCK_SCREEN, config.hideOnLockScreen)
             .putBoolean(KEY_APP_LONG_PRESS_MENU, config.appLongPressMenuEnabled)
+            .putBoolean(KEY_SHOW_APP_SHORTCUTS_IN_MENU, config.showAppShortcutsInMenu)
             .putBoolean(KEY_SHOW_STATUS_BAR, config.showStatusBar)
             .putBoolean(KEY_SHOW_TOOLBAR, config.showToolbar)
             .putBoolean(KEY_DOCK_HAPTIC_ENABLED, config.dockHapticEnabled)

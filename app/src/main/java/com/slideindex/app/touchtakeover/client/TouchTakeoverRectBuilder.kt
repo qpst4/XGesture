@@ -237,6 +237,7 @@ internal object TouchTakeoverRectBuilder {
         val requiredGroup = when (box.edge) {
             DockEdge.LEFT, DockEdge.RIGHT -> ModuleHookBridgeContract.GROUP_SIDES
             DockEdge.BOTTOM -> ModuleHookBridgeContract.GROUP_BOTTOM
+            DockEdge.TOP -> ModuleHookBridgeContract.GROUP_TOP
         }
         if ((groups and requiredGroup) == 0) return null
         val left = box.left.coerceIn(0, screenW).toFloat()

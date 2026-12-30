@@ -8,6 +8,11 @@ import androidx.compose.runtime.setValue
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 
+internal data class DockAppShortcutEntry(
+    val id: String,
+    val label: String,
+)
+
 internal data class DockAppMenuState(
     val packageName: String,
     val label: String,
@@ -16,6 +21,8 @@ internal data class DockAppMenuState(
     val fromRecentSection: Boolean,
     val cloneUserId: Int = 0,
     val hoveredAction: DockAppMenuAction? = null,
+    val appShortcuts: List<DockAppShortcutEntry> = emptyList(),
+    val hoveredShortcutId: String? = null,
 )
 
 internal class DockItemAnimState(

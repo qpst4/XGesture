@@ -7147,6 +7147,7 @@ RAM</string>
     <string name="dock_position_title">موضع Dock</string>
     <string name="dock_position_summary">الحافة التي يرتكز عليها Dock</string>
     <string name="dock_edge_bottom">أسفل</string>
+    <string name="dock_edge_top">أعلى</string>
     <string name="dock_edge_left">يسار</string>
     <string name="dock_edge_right">يمين</string>
     <string name="dock_capsule_style_title">نمط الكبسولة</string>
@@ -7193,6 +7194,8 @@ RAM</string>
     <string name="dock_done">تم</string>
     <string name="dock_app_long_press_menu_title">قائمة إجراءات الضغط المطوّل للتطبيق</string>
     <string name="dock_app_long_press_menu_subtitle">إظهار قائمة عائمة (نافذة حرة، إغلاق، إيقاف إجباري، معلومات التطبيق) عند الضغط المطوّل</string>
+    <string name="dock_app_shortcuts_in_menu_title">إظهار اختصارات التطبيق في القائمة</string>
+    <string name="dock_app_shortcuts_in_menu_subtitle">عرض اختصارات تطبيقات أندرويد في قائمة الضغط المطوّل (يتطلب Shizuku/Root أو إذن المشغّل الافتراضي)</string>
     <string name="dock_show_status_bar_title">إظهار شريط الحالة</string>
     <string name="dock_show_status_bar_subtitle">عرض الوقت واليوم والتاريخ والبطارية أسفل Dock السفلي</string>
     <string name="dock_show_toolbar_title">إظهار شريط الأدوات السريع</string>

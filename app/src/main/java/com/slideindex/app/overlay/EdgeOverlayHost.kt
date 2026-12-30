@@ -242,6 +242,79 @@ class EdgeOverlayHost(
             },
             readAutoBrightnessEnabled = { com.slideindex.app.util.BrightnessControlHelper.readAutoBrightnessEnabled(context) },
             toggleAutoBrightness = { com.slideindex.app.util.BrightnessControlHelper.toggleAutoBrightness(context) },
+            onQueryAppShortcuts = { packageName ->
+                val merged = linkedMapOf<String, String>()
+                com.slideindex.app.util.AppShortcutLoader.loadMenuShortcuts(context, packageName)
+                    .forEach { item ->
+                        val id = item.shortcutId?.takeIf { it.isNotBlank() } ?: return@forEach
+                        com.slideindex.app.util.AppShortcutLoader.cacheShortcutForLaunch(packageName, item)
+                        merged.putIfAbsent(id, item.label.ifBlank { id })
+                    }
+                com.slideindex.app.util.TaskManagerUtil.getPublishedShortcuts(packageName)
+                    .forEach { (id, label) ->
+                        if (id.isNotBlank()) {
+                            merged.putIfAbsent(id, label.ifBlank { id })
+                        }
+                    }
+                merged.entries.map { it.key to it.value }
+            },
+            onLaunchAppShortcut = { packageName, shortcutId ->
+                Thread {
+                    val resolved = com.slideindex.app.util.AppShortcutLoader.resolveShortcutForLaunch(
+                        context = context,
+                        packageName = packageName,
+                        shortcutId = shortcutId,
+                        label = shortcutId,
+                    )
+                    val intent = resolved.shortcutIntent
+                    if (intent != null) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            com.slideindex.app.util.ShortcutLaunchDispatcher.launch(
+                                context = context,
+                                packageName = packageName,
+                                intent = intent,
+                                exportedLaunch = { target ->
+                                    runCatching {
+                                        context.startActivity(
+                                            com.slideindex.app.service.LaunchTrampolineActivity.createIntent(
+                                                context,
+                                                target,
+                                            ),
+                                        )
+                                        true
+                                    }.getOrDefault(false)
+                                },
+                                onFailure = { failure ->
+                                    com.slideindex.app.util.ShortcutLaunchDispatcher.showFailure(
+                                        context,
+                                        failure,
+                                    )
+                                },
+                            )
+                        }
+                    } else if (!resolved.intentUris.isNullOrEmpty() || resolved.isServiceShortcut) {
+                        com.slideindex.app.util.AppShortcutLoader.launchShortcut(
+                            context = context,
+                            packageName = packageName,
+                            item = resolved,
+                        )
+                    } else {
+                        val ok = com.slideindex.app.util.TaskManagerUtil.startPublishedShortcut(
+                            packageName,
+                            shortcutId,
+                        )
+                        if (!ok) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    com.slideindex.app.R.string.float_ball_action_failed,
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    }
+                }.start()
+            },
             notEnabledToastText = { context.getString(com.slideindex.app.R.string.dock_not_enabled) },
             onTakeoverHitBoxChanged = {
                 com.slideindex.app.service.SlideIndexAccessibilityService.notifyDockTakeoverHitBoxChanged()

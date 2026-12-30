@@ -61,6 +61,8 @@ internal interface DockHostCallbacks {
     fun writeBrightnessFraction(fraction: Float, duringGesture: Boolean, commitAutoAdj: Boolean): Boolean
     fun readAutoBrightnessEnabled(): Boolean
     fun toggleAutoBrightness(): Boolean?
+    fun queryAppShortcuts(packageName: String): List<Pair<String, String>> = emptyList()
+    fun launchAppShortcut(packageName: String, shortcutId: String) {}
 }
 
 /** Dock 当前在屏幕坐标系下的触摸热区，供输入层原生接管构建 gate 表。 */
@@ -146,6 +148,8 @@ internal class DockOverlayManager(
     private var startedCollapsed: Boolean = false
     private var startedInFolder: Boolean = false
     private var appMenuActionBounds: Map<DockAppMenuAction, androidx.compose.ui.geometry.Rect> = emptyMap()
+    private var appMenuShortcutBounds: Map<String, androidx.compose.ui.geometry.Rect> = emptyMap()
+    private var appMenuShortcutsJob: Job? = null
     private var appMenuEverHovered: Boolean = false
     private var appMenuOriginInFolder: Boolean = false
     private var appMenuOriginBarIndex: Int = -1
@@ -327,6 +331,7 @@ internal class DockOverlayManager(
         longPressJob = null
         dismissAppMenu()
         renderState.edgeRepositionTarget = null
+        updateVisualWindowLayout()
         if (removeWindow) {
             toolbarWindow.dismiss()
         } else {
@@ -369,6 +374,7 @@ internal class DockOverlayManager(
         if (targetCollapsed) {
             dismissAppMenu()
             renderState.edgeRepositionTarget = null
+            updateVisualWindowLayout()
             closeFolder(clearSelection = true)
             clearPointerState()
         }
@@ -522,6 +528,8 @@ internal class DockOverlayManager(
                         },
                         onAppMenuAction = { menu, action -> handleAppMenuAction(menu, action) },
                         onAppMenuBoundsChanged = { appMenuActionBounds = it },
+                        onAppMenuShortcutBoundsChanged = { appMenuShortcutBounds = it },
+                        onAppMenuShortcutClick = { menu, shortcutId -> handleAppMenuShortcut(menu, shortcutId) },
                     )
                 }
             }
@@ -685,7 +693,10 @@ internal class DockOverlayManager(
     }
 
     private fun dismissAppMenu() {
+        appMenuShortcutsJob?.cancel()
+        appMenuShortcutsJob = null
         appMenuActionBounds = emptyMap()
+        appMenuShortcutBounds = emptyMap()
         appMenuEverHovered = false
         appMenuOriginInFolder = false
         appMenuOriginBarIndex = -1
@@ -695,6 +706,27 @@ internal class DockOverlayManager(
             setVisualTouchable(false)
             syncToolbarWindow()
         }
+    }
+
+    private fun loadAppMenuShortcutsAsync(packageName: String) {
+        appMenuShortcutsJob?.cancel()
+        appMenuShortcutsJob = null
+        if (!renderState.config.showAppShortcutsInMenu) return
+        appMenuShortcutsJob = scope.launch {
+            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { callbacks.queryAppShortcuts(packageName) }.getOrDefault(emptyList())
+            }.take(6).map { (id, label) -> DockAppShortcutEntry(id = id, label = label) }
+            val current = renderState.appMenuState
+            if (loaded.isNotEmpty() && renderState.appMenuVisible && current != null && current.packageName == packageName) {
+                renderState.appMenuState = current.copy(appShortcuts = loaded)
+            }
+        }
+    }
+
+    private fun handleAppMenuShortcut(menu: DockAppMenuState, shortcutId: String) {
+        dismissAppMenu()
+        closeFolder(clearSelection = true)
+        callbacks.launchAppShortcut(menu.packageName, shortcutId)
     }
 
     private fun handleAppMenuAction(menu: DockAppMenuState, action: DockAppMenuAction) {
@@ -750,6 +782,7 @@ internal class DockOverlayManager(
                     val childAlong = DockGeometry.alongStageCoord(cx, cy, geom)
                     val childOuterDp = (DockGeometry.normalDistanceFromEdge(cx, cy, geom) + folderGeom.childIconPx * 0.6f) / geom.density + 6f
                     appMenuActionBounds = emptyMap()
+                    appMenuShortcutBounds = emptyMap()
                     appMenuEverHovered = false
                     appMenuOriginInFolder = true
                     appMenuOriginFolderChildIndex = childIdx
@@ -763,6 +796,7 @@ internal class DockOverlayManager(
                         anchorNormalDp = childOuterDp,
                         fromRecentSection = openFolder.group == DockFolderGroup.RECENT,
                     )
+                    loadAppMenuShortcutsAsync(pkg)
                     // 保留当前指针与文件夹悬停状态，方便用户不松手继续在图标间丝滑切换
                     pointerActive = true
                     hoveredFolderChildIndex = childIdx
@@ -787,6 +821,7 @@ internal class DockOverlayManager(
                 val anchorAlong = frame.itemCenterStagePx.getOrElse(barIdx) { geom.capsuleCenterAlongPx }
                 val normalDp = DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 10f
                 appMenuActionBounds = emptyMap()
+                appMenuShortcutBounds = emptyMap()
                 appMenuEverHovered = false
                 appMenuOriginInFolder = false
                 appMenuOriginBarIndex = barIdx
@@ -800,6 +835,7 @@ internal class DockOverlayManager(
                     anchorNormalDp = normalDp,
                     fromRecentSection = entry is DockEntry.RecentApp,
                 )
+                loadAppMenuShortcutsAsync(pkg)
                 // 保留当前指针与放大镜高亮状态，方便用户不松手继续沿 Dock 栏左右滑切换
                 pointerActive = true
                 hoveredBarIndex = barIdx
@@ -816,9 +852,10 @@ internal class DockOverlayManager(
                 clearPointerState()
                 closeFolder(clearSelection = true)
                 gestureState = STATE_EDGE_REPOSITION
-                renderState.edgeRepositionPointerStageX = rawX - geom.stageRect.left
-                renderState.edgeRepositionPointerStageY = rawY - geom.stageRect.top
-                renderState.edgeRepositionTarget = pickNearestEdge(rawX, rawY, geom)
+                renderState.edgeRepositionPointerStageX = rawX
+                renderState.edgeRepositionPointerStageY = rawY
+                renderState.edgeRepositionTarget = renderState.config.edge
+                updateVisualWindowLayout()
                 syncToolbarWindow()
             }
         }
@@ -831,6 +868,15 @@ internal class DockOverlayManager(
             rawY - geom.stageRect.top,
         )
         return appMenuActionBounds.entries.firstOrNull { (_, rect) -> rect.contains(pt) }?.key
+    }
+
+    private fun hitTestAppMenuShortcut(rawX: Float, rawY: Float, geom: DockBarGeometry): String? {
+        if (appMenuShortcutBounds.isEmpty()) return null
+        val pt = androidx.compose.ui.geometry.Offset(
+            rawX - geom.stageRect.left,
+            rawY - geom.stageRect.top,
+        )
+        return appMenuShortcutBounds.entries.firstOrNull { (_, rect) -> rect.contains(pt) }?.key
     }
 
     private fun extractEntryPackage(entry: DockEntry?): String? = when (entry) {
@@ -849,7 +895,9 @@ internal class DockOverlayManager(
         val dLeft = rawX
         val dRight = geom.screenW - rawX
         val dBottom = geom.screenH - rawY
+        val dTop = rawY
         return when {
+            dTop <= dBottom && dTop <= dLeft && dTop <= dRight -> DockEdge.TOP
             dBottom <= dLeft && dBottom <= dRight -> DockEdge.BOTTOM
             dLeft <= dRight -> DockEdge.LEFT
             else -> DockEdge.RIGHT
@@ -860,18 +908,23 @@ internal class DockOverlayManager(
         val root = visualRoot ?: return
         val params = visualParams ?: return
         val geom = renderState.barGeometry ?: return
+        val isRepositioning = renderState.edgeRepositionTarget != null
+        val targetX = if (isRepositioning) 0 else geom.stageRect.left
+        val targetY = if (isRepositioning) 0 else geom.stageRect.top
+        val targetW = if (isRepositioning) geom.screenW else geom.stageRect.width()
+        val targetH = if (isRepositioning) geom.screenH else geom.stageRect.height()
         var changed = false
-        if (params.x != geom.stageRect.left) {
-            params.x = geom.stageRect.left; changed = true
+        if (params.x != targetX) {
+            params.x = targetX; changed = true
         }
-        if (params.y != geom.stageRect.top) {
-            params.y = geom.stageRect.top; changed = true
+        if (params.y != targetY) {
+            params.y = targetY; changed = true
         }
-        if (params.width != geom.stageRect.width()) {
-            params.width = geom.stageRect.width(); changed = true
+        if (params.width != targetW) {
+            params.width = targetW; changed = true
         }
-        if (params.height != geom.stageRect.height()) {
-            params.height = geom.stageRect.height(); changed = true
+        if (params.height != targetH) {
+            params.height = targetH; changed = true
         }
         if (changed && windowsAttached) {
             runCatching { windowManager.updateViewLayout(root, params) }
@@ -916,6 +969,11 @@ internal class DockOverlayManager(
                     val bottom = max(0, geom.screenH - startNormalPx)
                     box.set(left, max(0, bottom - hitThickPx), min(geom.screenW, left + hitLongPx), bottom)
                 }
+                DockEdge.TOP -> {
+                    val left = (screenCenterAlong - hitLongPx / 2).coerceIn(0, max(0, geom.screenW - hitLongPx))
+                    val top = (geom.stageRect.top + startNormalPx).coerceIn(0, max(0, geom.screenH - hitThickPx))
+                    box.set(left, top, min(geom.screenW, left + hitLongPx), min(geom.screenH, top + hitThickPx))
+                }
             }
         } else {
             val hitLongPx = (frame.barContentLenPx + 12f * density).roundToInt()
@@ -936,6 +994,11 @@ internal class DockOverlayManager(
                 DockEdge.BOTTOM -> {
                     val left = (screenCenterAlong - hitLongPx / 2).coerceIn(0, max(0, geom.screenW - hitLongPx))
                     box.set(left, max(0, geom.screenH - hitThickPx), min(geom.screenW, left + hitLongPx), geom.screenH)
+                }
+                DockEdge.TOP -> {
+                    val left = (screenCenterAlong - hitLongPx / 2).coerceIn(0, max(0, geom.screenW - hitLongPx))
+                    val top = geom.stageRect.top.coerceIn(0, max(0, geom.screenH - hitThickPx))
+                    box.set(left, top, min(geom.screenW, left + hitLongPx), min(geom.screenH, top + hitThickPx))
                 }
             }
 
@@ -1504,6 +1567,7 @@ internal class DockOverlayManager(
             DockEdge.LEFT -> (geom.stageRect.left + normalOffset) to (geom.stageRect.top + alongStage)
             DockEdge.RIGHT -> (geom.stageRect.right - normalOffset) to (geom.stageRect.top + alongStage)
             DockEdge.BOTTOM -> (geom.stageRect.left + alongStage) to (geom.stageRect.bottom - normalOffset)
+            DockEdge.TOP -> (geom.stageRect.left + alongStage) to (geom.stageRect.top + normalOffset)
         }
     }
 
@@ -1624,10 +1688,14 @@ internal class DockOverlayManager(
                             val menu = renderState.appMenuState
                             if (menu != null) {
                                 val hit = hitTestAppMenuAction(rawX, rawY, geom)
-                                if (hit != null) {
+                                val hitShortcut = if (hit == null) hitTestAppMenuShortcut(rawX, rawY, geom) else null
+                                if (hit != null || hitShortcut != null) {
                                     appMenuEverHovered = true
-                                    if (hit != menu.hoveredAction) {
-                                        renderState.appMenuState = menu.copy(hoveredAction = hit)
+                                    if (hit != menu.hoveredAction || hitShortcut != menu.hoveredShortcutId) {
+                                        renderState.appMenuState = menu.copy(
+                                            hoveredAction = hit,
+                                            hoveredShortcutId = hitShortcut,
+                                        )
                                         performCrispHaptic(strong = false)
                                     }
                                 } else {
@@ -1674,15 +1742,18 @@ internal class DockOverlayManager(
                                         }
                                         syncToolbarWindow()
                                         ensureAnimatorRunning()
-                                    } else if (menu.hoveredAction != null) {
-                                        renderState.appMenuState = menu.copy(hoveredAction = null)
+                                    } else if (menu.hoveredAction != null || menu.hoveredShortcutId != null) {
+                                        renderState.appMenuState = menu.copy(
+                                            hoveredAction = null,
+                                            hoveredShortcutId = null,
+                                        )
                                     }
                                 }
                             }
                         }
                         STATE_EDGE_REPOSITION -> {
-                            renderState.edgeRepositionPointerStageX = rawX - geom.stageRect.left
-                            renderState.edgeRepositionPointerStageY = rawY - geom.stageRect.top
+                            renderState.edgeRepositionPointerStageX = rawX
+                            renderState.edgeRepositionPointerStageY = rawY
                             val nextEdge = pickNearestEdge(rawX, rawY, geom)
                             if (renderState.edgeRepositionTarget != nextEdge) {
                                 performCrispHaptic(strong = false)
@@ -1815,13 +1886,21 @@ internal class DockOverlayManager(
                     if (prevState == STATE_APP_MENU_SELECT) {
                         val menu = renderState.appMenuState
                         val hit = if (!isCancel) hitTestAppMenuAction(rawX, rawY, geom) ?: menu?.hoveredAction else null
+                        val hitShortcut = if (!isCancel && hit == null) {
+                            hitTestAppMenuShortcut(rawX, rawY, geom) ?: menu?.hoveredShortcutId
+                        } else {
+                            null
+                        }
                         if (menu != null && hit != null) {
                             performCrispHaptic(strong = true)
                             handleAppMenuAction(menu, hit)
+                        } else if (menu != null && hitShortcut != null) {
+                            performCrispHaptic(strong = true)
+                            handleAppMenuShortcut(menu, hitShortcut)
                         } else if (isCancel || appMenuEverHovered) {
                             dismissAppMenu()
                         } else if (menu != null) {
-                            renderState.appMenuState = menu.copy(hoveredAction = null)
+                            renderState.appMenuState = menu.copy(hoveredAction = null, hoveredShortcutId = null)
                         }
                         ensureAnimatorRunning()
                         return true
@@ -1830,6 +1909,7 @@ internal class DockOverlayManager(
                     if (prevState == STATE_EDGE_REPOSITION) {
                         val targetEdge = renderState.edgeRepositionTarget
                         renderState.edgeRepositionTarget = null
+                        updateVisualWindowLayout()
                         syncToolbarWindow()
                         if (!isCancel && targetEdge != null && targetEdge != renderState.config.edge) {
                             performCrispHaptic(strong = true)

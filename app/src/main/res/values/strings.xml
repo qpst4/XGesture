@@ -7257,6 +7257,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_position_title">Dock Position</string>
     <string name="dock_position_summary">Edge where the Dock anchors</string>
     <string name="dock_edge_bottom">Bottom</string>
+    <string name="dock_edge_top">Top</string>
     <string name="dock_edge_left">Left</string>
     <string name="dock_edge_right">Right</string>
     <string name="dock_capsule_style_title">Capsule Style</string>
@@ -7306,6 +7307,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dock_done">Done</string>
     <string name="dock_app_long_press_menu_title">Long-Press App Action Menu</string>
     <string name="dock_app_long_press_menu_subtitle">Show floating menu (freeform, close, force stop, app info) when long-pressing an app icon</string>
+    <string name="dock_app_shortcuts_in_menu_title">Show app shortcuts in menu</string>
+    <string name="dock_app_shortcuts_in_menu_subtitle">List Android app shortcuts in the long-press menu (requires Shizuku/Root or launcher permission)</string>
     <string name="dock_show_status_bar_title">Show Status Strip</string>
     <string name="dock_show_status_bar_subtitle">Display time, weekday, date, and battery below the bottom Dock</string>
     <string name="dock_show_toolbar_title">Show Quick Toolbar</string>

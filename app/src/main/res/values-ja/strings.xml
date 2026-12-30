@@ -7142,6 +7142,7 @@
     <string name="dock_position_title">Dock の位置</string>
     <string name="dock_position_summary">Dock を固定する画面の端</string>
     <string name="dock_edge_bottom">下</string>
+    <string name="dock_edge_top">上</string>
     <string name="dock_edge_left">左</string>
     <string name="dock_edge_right">右</string>
     <string name="dock_capsule_style_title">カプセルスタイル</string>
@@ -7188,6 +7189,8 @@
     <string name="dock_done">完了</string>
     <string name="dock_app_long_press_menu_title">アプリアイコン長押しメニュー</string>
     <string name="dock_app_long_press_menu_subtitle">長押し時にフローティングメニュー（小窓・終了・強制停止・アプリ情報）を表示</string>
+    <string name="dock_app_shortcuts_in_menu_title">メニューにアプリショートカットを表示</string>
+    <string name="dock_app_shortcuts_in_menu_subtitle">長押しメニューに Android のネイティブショートカットを表示します（Shizuku/Root またはホーム権限が必要）</string>
     <string name="dock_show_status_bar_title">ステータス行を表示</string>
     <string name="dock_show_status_bar_subtitle">下部 Dock に時刻・曜日・日付・バッテリー残量を表示</string>
     <string name="dock_show_toolbar_title">クイックツールバーを表示</string>

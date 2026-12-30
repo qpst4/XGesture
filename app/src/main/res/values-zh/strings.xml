@@ -7257,6 +7257,7 @@ RAM</string>
     <string name="dock_position_title">贴靠位置</string>
     <string name="dock_position_summary">选择 Dock 栏贴靠的屏幕边缘</string>
     <string name="dock_edge_bottom">底部</string>
+    <string name="dock_edge_top">顶部</string>
     <string name="dock_edge_left">左侧</string>
     <string name="dock_edge_right">右侧</string>
     <string name="dock_capsule_style_title">胶囊样式</string>
@@ -7306,6 +7307,8 @@ RAM</string>
     <string name="dock_done">完成</string>
     <string name="dock_app_long_press_menu_title">长按应用弹出快捷菜单</string>
     <string name="dock_app_long_press_menu_subtitle">长按 Dock 或文件夹内的应用图标时，弹出小窗、关闭、强行停止与应用信息菜单</string>
+    <string name="dock_app_shortcuts_in_menu_title">长按菜单显示应用快捷方式</string>
+    <string name="dock_app_shortcuts_in_menu_subtitle">在长按菜单中一并列出该应用的原生快捷方式（需 Shizuku/Root 或默认桌面权限）</string>
     <string name="dock_show_status_bar_title">显示状态信息栏</string>
     <string name="dock_show_status_bar_subtitle">在底部 Dock 栏下方显示时间、星期、日期与电池电量</string>
     <string name="dock_show_toolbar_title">显示上方快捷工具栏</string>

@@ -958,6 +958,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.dock_bg_opacity_title,
         R.string.dock_collapse_outside_title,
         R.string.dock_app_long_press_menu_title,
+        R.string.dock_app_shortcuts_in_menu_title,
         R.string.dock_show_status_bar_title,
         R.string.dock_show_toolbar_title,
         R.string.dock_hide_landscape_title,

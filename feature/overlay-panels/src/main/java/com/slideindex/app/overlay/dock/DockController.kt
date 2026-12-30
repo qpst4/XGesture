@@ -38,6 +38,8 @@ class DockController(
     private val writeBrightnessFraction: (fraction: Float, duringGesture: Boolean, commitAutoAdj: Boolean) -> Boolean = { _, _, _ -> false },
     private val readAutoBrightnessEnabled: () -> Boolean = { false },
     private val toggleAutoBrightness: () -> Boolean? = { null },
+    private val onQueryAppShortcuts: (packageName: String) -> List<Pair<String, String>> = { emptyList() },
+    private val onLaunchAppShortcut: (packageName: String, shortcutId: String) -> Unit = { _, _ -> },
     private val notEnabledToastText: () -> String,
     private val onTakeoverHitBoxChanged: () -> Unit = {},
 ) {
@@ -91,6 +93,13 @@ class DockController(
             override fun readAutoBrightnessEnabled(): Boolean = this@DockController.readAutoBrightnessEnabled()
 
             override fun toggleAutoBrightness(): Boolean? = this@DockController.toggleAutoBrightness()
+
+            override fun queryAppShortcuts(packageName: String): List<Pair<String, String>> =
+                onQueryAppShortcuts(packageName)
+
+            override fun launchAppShortcut(packageName: String, shortcutId: String) {
+                onLaunchAppShortcut(packageName, shortcutId)
+            }
         },
     )
 

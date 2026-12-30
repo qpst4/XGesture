@@ -148,9 +148,10 @@ fun DockSettingsScreen(
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                         Spacer(Modifier.height(10.dp))
-                        val edges = listOf(DockEdge.BOTTOM, DockEdge.LEFT, DockEdge.RIGHT)
+                        val edges = listOf(DockEdge.BOTTOM, DockEdge.TOP, DockEdge.LEFT, DockEdge.RIGHT)
                         val labels = listOf(
                             stringResource(R.string.dock_edge_bottom),
+                            stringResource(R.string.dock_edge_top),
                             stringResource(R.string.dock_edge_left),
                             stringResource(R.string.dock_edge_right),
                         )
@@ -402,7 +403,7 @@ fun DockSettingsScreen(
         // 卡片 4：自动最小化与长按/扩展增强（均默认关闭）
         groupedCardItems(
             keyPrefix = "dock_auto_minimize",
-            items = listOf(
+            items = listOfNotNull(
                 settingsCardScopeItem("dock-collapse-outside") {
                     SettingSwitchRow(
                         title = stringResource(R.string.dock_collapse_outside_title),
@@ -425,6 +426,19 @@ fun DockSettingsScreen(
                         },
                     )
                 },
+                if (config.appLongPressMenuEnabled) {
+                    settingsCardScopeItem("dock-app-shortcuts-in-menu") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.dock_app_shortcuts_in_menu_title),
+                            subtitle = stringResource(R.string.dock_app_shortcuts_in_menu_subtitle),
+                            checked = config.showAppShortcutsInMenu,
+                            enabled = true,
+                            onCheckedChange = { checked ->
+                                DockSettingsStore.update(context) { it.copy(showAppShortcutsInMenu = checked) }
+                            },
+                        )
+                    }
+                } else null,
                 settingsCardScopeItem("dock-show-status-bar") {
                     SettingSwitchRow(
                         title = stringResource(R.string.dock_show_status_bar_title),
