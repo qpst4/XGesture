@@ -72,7 +72,7 @@ import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import java.text.DateFormat
 import java.util.Date
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 
 object CNoticeDetailOverlayWindow {
     private const val TAG = "CNoticeDetail"
@@ -369,7 +369,7 @@ private fun CNoticeDetailContent(
                             .size(32.dp),
                     ) {
                         MiuixSymbolIcon(
-                            icon = MiuixIcons.Symbol.Close1.at(430f),
+                            icon = MiuixIcons.Symbol.Close.at(430f),
                             contentDescription = stringResource(R.string.message_overlay_menu_close),
                             tint = headerTextColor,
                         )

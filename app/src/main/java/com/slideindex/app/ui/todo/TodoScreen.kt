@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import com.slideindex.app.ui.SymbolsIcon
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.Tags
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -182,11 +182,11 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.IcSplitScreenVertical
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SplitScreenVertical
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -693,7 +693,7 @@ fun TodoScreen(
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                     MiuixSymbolIcon(
-                        MiuixIcons.Symbol.Close1.at(SymbolWeights.Normal),
+                        MiuixIcons.Symbol.Close.at(SymbolWeights.Normal),
                         contentDescription = if (searching) stringResource(R.string.todo_cancel) else null,
                         modifier = Modifier.size(26.dp).graphicsLayer {
                             alpha = searchProgress.value
@@ -949,7 +949,7 @@ fun TodoScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     MiuixSymbolIcon(
-                                        MiuixIcons.Symbol.Close1.at(SymbolWeights.Normal),
+                                        MiuixIcons.Symbol.Close.at(SymbolWeights.Normal),
                                         contentDescription = stringResource(R.string.search_clear),
                                         modifier = Modifier.offset(x = 16.dp).size(18.dp),
                                         tint = MiuixTheme.colorScheme.onSurfaceSecondary,
@@ -2327,7 +2327,7 @@ private fun TodoSelectionBar(
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(SymbolWeights.Medium), contentDescription = stringResource(R.string.todo_cancel), modifier = Modifier.size(15.dp))
+                    MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(SymbolWeights.Medium), contentDescription = stringResource(R.string.todo_cancel), modifier = Modifier.size(15.dp))
                 }
             }
             Box(
@@ -2388,7 +2388,7 @@ private fun TodoViewSwitcher(
     }
     val icon = when (view) {
         TodoView.LIST -> MiuixIcons.Symbol.ListView.toImageVector(SymbolWeights.Normal)
-        TodoView.TIMELINE -> MiuixIcons.Symbol.IcSplitScreenVertical.toImageVector(SymbolWeights.Normal)
+        TodoView.TIMELINE -> MiuixIcons.Symbol.SplitScreenVertical.toImageVector(SymbolWeights.Normal)
         TodoView.CALENDAR -> MiuixIcons.Symbol.Months.toImageVector(SymbolWeights.Normal)
         TodoView.QUADRANT -> MiuixIcons.Symbol.GridView.toImageVector(SymbolWeights.Normal)
     }

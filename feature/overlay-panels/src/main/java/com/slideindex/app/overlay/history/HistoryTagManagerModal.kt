@@ -60,7 +60,7 @@ import com.slideindex.app.ui.miuix.SymbolIcon
 import com.slideindex.app.ui.miuix.at
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -423,7 +423,7 @@ private fun TagRow(
                 onClick = onRenameConfirm,
             )
             TagIconButton(
-                icon = MiuixIcons.Symbol.Close1.at(430f),
+                icon = MiuixIcons.Symbol.Close.at(430f),
                 contentDescription = stringResource(R.string.panel_close),
                 enabled = true,
                 onClick = onRenameCancel,

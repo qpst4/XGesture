@@ -103,7 +103,7 @@ import kotlin.math.ceil
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -511,7 +511,7 @@ private fun BrowserSelectorSheet(
         startAction = {
             MiuixTopBarIconButton(onClick = requestClose) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Close1.at(430f),
+                    icon = MiuixIcons.Symbol.Close.at(430f),
                     contentDescription = resources.getString(R.string.browser_selector_close),
                     tint = MiuixTheme.colorScheme.onSurface,
                 )

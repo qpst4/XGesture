@@ -98,7 +98,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
@@ -484,7 +484,7 @@ fun MultiTouchGestureSettingsScreen(
         startAction = {
             MiuixTopBarIconButton(onClick = { showDiagnostics = false }) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Close1.at(430f),
+                    icon = MiuixIcons.Symbol.Close.at(430f),
                     contentDescription = stringResource(R.string.multitouch_diagnostics_close),
                     tint = MiuixTheme.colorScheme.onBackground,
                 )

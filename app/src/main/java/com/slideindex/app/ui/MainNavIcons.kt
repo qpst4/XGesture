@@ -9,16 +9,16 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.All
 import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
-import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Home
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /**
  * 底栏图标：除了「晃动」是自绘线稿，另外三个统一用 miuix 图标库里的可变符号。
  *
- * - 首页：`Desktop`
+ * - 首页：`Home`（选中 `HomeFill`）
  * - 库：`BookCourseSchedule`
  * - 扩展：`GridView`
  *
@@ -31,7 +31,7 @@ fun miuixNavIcon(
     selected: Boolean = false,
 ): ImageVector = when (destination) {
     MainBottomNavDestination.Home ->
-        miuixSymbolVector(if (selected) MiuixIcons.Symbol.HomeScreen else MiuixIcons.Symbol.Desktop)
+        miuixSymbolVector(if (selected) MiuixIcons.Symbol.HomeFill else MiuixIcons.Symbol.Home)
     MainBottomNavDestination.Shake -> ImageVector.vectorResource(
         if (selected) R.drawable.ic_nav_shake else R.drawable.ic_nav_shake_outlined,
     )

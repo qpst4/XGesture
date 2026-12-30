@@ -109,7 +109,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 
 private val PANEL_HORIZONTAL_PADDING = 12.dp
 private val IMAGE_SEARCH_SCRIM_ALPHA = 0.35f
@@ -673,7 +673,7 @@ private fun FloatBallImageSearchPanelContent(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.shell_panel_close))
+                        MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(430f), contentDescription = stringResource(R.string.shell_panel_close))
                     }
                 }
 

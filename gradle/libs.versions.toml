@@ -49,7 +49,7 @@ webkit = "1.18.0"
 material = "1.14.0"
 hiddenapibypass = "6.2"
 libsuperuser = "1.1.1"
-miuix = "0.9.5-rc07"
+miuix = "0.9.5-rc08"
 materialkolor-utilities = "6.1.0"
 
 [plugins]
