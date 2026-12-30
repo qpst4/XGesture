@@ -94,6 +94,9 @@ class ContinuousAdjustController(
         if (mode == Mode.BRIGHTNESS && !fraction.isNaN()) {
             flushBrightnessCommit(fraction)
         } else {
+            if (mode == Mode.VOLUME && VolumeSyncAlgorithmStore.isEnabled(appContext)) {
+                DirectVolumeAdjust.flushPending()
+            }
             flushVolumeTrace()
             clearBrightnessPreview()
         }

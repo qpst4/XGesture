@@ -374,6 +374,15 @@
             android:taskAffinity=""
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
+        <!-- 音量写入前台桥：按需拉起，面板期间保持透明可见，超时自动释放；不加 noHistory。 -->
+        <activity
+            android:name=".service.VolumeWriteBridgeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex.Transparent" />
+
         <!--
             vivo / OriginOS 小窗的启动壳。必须是**导出的、真正的系统分享目标**，并且独占一个任务：
             系统的「小窗分享」只对这次分享的接收方生效，壳被开成小窗后立刻转发给目标应用。
