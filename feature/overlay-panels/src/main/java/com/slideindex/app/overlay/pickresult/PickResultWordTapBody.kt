@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -83,6 +84,8 @@ private val WORD_WHITESPACE_HIT_EXPAND = 8.dp
 private const val WORD_TAP_ROW_CHUNK_SIZE = 40
 /** 不分词模式一屏内通常有几百个字符；分块太大性能差、太小会每 40 字强制换行。 */
 private const val WORD_TAP_CHIP_FREE_ROW_CHUNK_SIZE = 240
+
+
 
 /** 划选时接近上下边缘触发自动滚动的区域。 */
 private val WORD_DRAG_EDGE_ZONE = 36.dp
@@ -283,7 +286,7 @@ private suspend fun scrollWordTapToFraction(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PickResultWordTapBody(
+internal fun PickResultWordTapBody(
     wordTokens: List<String>,
     selectedWordIndices: Set<Int>,
     onSelectionChange: (Set<Int>) -> Unit,
@@ -295,6 +298,9 @@ fun PickResultWordTapBody(
     hapticEnabled: Boolean = true,
     onScrollableChange: ((Boolean) -> Unit)? = null,
     chipFree: Boolean = false,
+    morphGeometry: SelectMorphGeometry? = null,
+    morphProgress: () -> Float = { 1f },
+    morphEnabled: Boolean = false,
 ) {
     val view = LocalView.current
     val bodyTextSize = textSizeSp.sp
@@ -732,6 +738,17 @@ fun PickResultWordTapBody(
                                 trailingGap = trailingGap,
                                 chipFree = chipFree,
                                 onPositioned = { coordinates -> recordChipBounds(index, coordinates) },
+                                morphProgress = if (morphEnabled) morphProgress else null,
+                                morphSourceCenter = if (morphEnabled && morphGeometry != null) {
+                                    { morphGeometry.tokenCenter(index) }
+                                } else {
+                                    null
+                                },
+                                morphTargetCenter = if (morphEnabled) {
+                                    { chipBounds.getOrNull(index)?.center }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     }
@@ -842,10 +859,19 @@ private fun WordTapTokenChip(
     trailingGap: Boolean,
     chipFree: Boolean,
     onPositioned: (LayoutCoordinates) -> Unit,
+    morphProgress: (() -> Float)? = null,
+    morphSourceCenter: (() -> Offset?)? = null,
+    morphTargetCenter: (() -> Offset?)? = null,
 ) {
     val isWhitespace = PickResultWordTokenizer.isWhitespaceToken(token)
     val isDark = LocalAppDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
+    val selectionProgress = if (selected) 1f else 0f
+    val morphModifier = morphOffsetModifier(
+        progress = morphProgress,
+        sourceCenter = morphSourceCenter,
+        targetCenter = morphTargetCenter,
+    )
 
     if (isWhitespace) {
         if (token == "\n") {
@@ -866,7 +892,9 @@ private fun WordTapTokenChip(
             }
             Text(
                 text = shown,
-                modifier = Modifier.onGloballyPositioned(onPositioned),
+                modifier = Modifier
+                    .onGloballyPositioned(onPositioned)
+                    .then(morphModifier),
                 fontSize = bodyTextSize,
                 lineHeight = bodyLineHeight,
                 color = if (isDark) androidx.compose.ui.graphics.Color(0xFFE8E8ED)
@@ -885,18 +913,21 @@ private fun WordTapTokenChip(
         val whitespaceContentHeight = with(density) { (bodyLineHeight.toDp() + 8.dp) }
         val chipCorner = 6.dp
         val chipShape = RoundedCornerShape(chipCorner)
-        val spaceBg = when {
-            selected -> if (isDark) androidx.compose.ui.graphics.Color(0xFF433968) else androidx.compose.ui.graphics.Color(0xFFEDE9FE)
-            else -> if (isDark) androidx.compose.ui.graphics.Color(0x0EFFFFFF) else androidx.compose.ui.graphics.Color(0x08000000)
-        }
-        val spaceBorder = when {
-            selected -> if (isDark) androidx.compose.ui.graphics.Color(0xFFA29BFE) else androidx.compose.ui.graphics.Color(0xFF8C7AE6)
-            else -> if (isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0x0C000000)
-        }
+        val spaceBg = lerp(
+            if (isDark) androidx.compose.ui.graphics.Color(0x0EFFFFFF) else androidx.compose.ui.graphics.Color(0x08000000),
+            if (isDark) androidx.compose.ui.graphics.Color(0xFF433968) else androidx.compose.ui.graphics.Color(0xFFEDE9FE),
+            selectionProgress,
+        )
+        val spaceBorder = lerp(
+            if (isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0x0C000000),
+            if (isDark) androidx.compose.ui.graphics.Color(0xFFA29BFE) else androidx.compose.ui.graphics.Color(0xFF8C7AE6),
+            selectionProgress,
+        )
 
         Box(
             modifier = Modifier
                 .onGloballyPositioned(onPositioned)
+                .then(morphModifier)
                 .then(
                     if (trailingGap) Modifier.padding(end = 3.dp) else Modifier
                 )
@@ -934,13 +965,20 @@ private fun WordTapTokenChip(
         } else {
             primaryColor.copy(alpha = 0.22f)
         }
+        val highlightAlpha = (highlight.alpha * selectionProgress).coerceIn(0f, 1f)
+        val highlightModifier = if (selectionProgress > 0.001f) {
+            Modifier.background(highlight.copy(alpha = highlightAlpha), RoundedCornerShape(2.dp))
+        } else {
+            Modifier
+        }
         Text(
             text = display,
             modifier = Modifier
                 .onGloballyPositioned(onPositioned)
+                .then(morphModifier)
                 .then(
-                    if (selected) {
-                        Modifier.background(highlight, RoundedCornerShape(2.dp))
+                    if (selectionProgress > 0.001f) {
+                        highlightModifier
                     } else {
                         Modifier
                     },
@@ -954,18 +992,22 @@ private fun WordTapTokenChip(
         return
     }
 
-    val textColor = when {
-        selected -> if (isDark) androidx.compose.ui.graphics.Color(0xFFDDD6FE) else androidx.compose.ui.graphics.Color(0xFF5B21B6)
-        else -> if (isDark) androidx.compose.ui.graphics.Color(0xFFE8E8ED) else androidx.compose.ui.graphics.Color(0xFF1E2430)
-    }
-    val background = when {
-        selected -> if (isDark) androidx.compose.ui.graphics.Color(0xFF433968) else androidx.compose.ui.graphics.Color(0xFFEDE9FE)
-        else -> if (isDark) androidx.compose.ui.graphics.Color(0x0EFFFFFF) else androidx.compose.ui.graphics.Color(0x08000000)
-    }
-    val borderColor = when {
-        selected -> if (isDark) androidx.compose.ui.graphics.Color(0xFFA29BFE) else androidx.compose.ui.graphics.Color(0xFF8C7AE6)
-        else -> if (isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0x0C000000)
-    }
+    val textColor = lerp(
+        if (isDark) androidx.compose.ui.graphics.Color(0xFFE8E8ED) else androidx.compose.ui.graphics.Color(0xFF1E2430),
+        if (isDark) androidx.compose.ui.graphics.Color(0xFFDDD6FE) else androidx.compose.ui.graphics.Color(0xFF5B21B6),
+        selectionProgress,
+    )
+    val background = lerp(
+        if (isDark) androidx.compose.ui.graphics.Color(0x0EFFFFFF) else androidx.compose.ui.graphics.Color(0x08000000),
+        if (isDark) androidx.compose.ui.graphics.Color(0xFF433968) else androidx.compose.ui.graphics.Color(0xFFEDE9FE),
+        selectionProgress,
+    )
+    val borderColor = lerp(
+        if (isDark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0x0C000000),
+        if (isDark) androidx.compose.ui.graphics.Color(0xFFA29BFE) else androidx.compose.ui.graphics.Color(0xFF8C7AE6),
+        selectionProgress,
+    )
+    val borderWidth = (0.5f + selectionProgress).dp
 
     val chipCorner = 6.dp
     val chipShape = RoundedCornerShape(chipCorner)
@@ -974,6 +1016,7 @@ private fun WordTapTokenChip(
         text = display,
         modifier = Modifier
             .onGloballyPositioned(onPositioned)
+            .then(morphModifier)
             .then(
                 if (trailingGap) {
                     Modifier.padding(end = 3.dp)
@@ -982,7 +1025,7 @@ private fun WordTapTokenChip(
                 },
             )
             .then(
-                if (selected) {
+                if (selectionProgress > 0.001f) {
                     Modifier
                         .shadow(
                             elevation = 3.dp,
@@ -993,11 +1036,11 @@ private fun WordTapTokenChip(
                         )
                         // 不再 .clip()：背景/描边各自带圆角，clip 只会多建一层 graphicsLayer。
                         .background(background, chipShape)
-                        .border(1.5.dp, borderColor, chipShape)
+                        .border(borderWidth, borderColor, chipShape)
                 } else {
                     Modifier
                         .background(background, chipShape)
-                        .border(0.5.dp, borderColor, chipShape)
+                        .border(borderWidth, borderColor, chipShape)
                 }
             )
             // 选中态只改绘制（背景 / 描边 / 文字颜色），**不改内边距与字重**：
@@ -1012,4 +1055,27 @@ private fun WordTapTokenChip(
         lineHeight = bodyLineHeight,
         color = textColor,
     )
+}
+
+/**
+ * 模式共享过渡：把 chip 从选择模式里对应 token 的中心移到自己的 chip 中心。
+ * 只在 layout 阶段读取进度，不触发 chip 重组；进度到 1 时偏移为 0。
+ */
+private fun morphOffsetModifier(
+    progress: (() -> Float)?,
+    sourceCenter: (() -> Offset?)?,
+    targetCenter: (() -> Offset?)?,
+): Modifier {
+    if (progress == null || sourceCenter == null || targetCenter == null) return Modifier
+    return Modifier.offset {
+        val p = progress().coerceIn(0f, 1f)
+        if (p >= 0.999f) return@offset IntOffset.Zero
+        val source = sourceCenter() ?: return@offset IntOffset.Zero
+        val target = targetCenter() ?: return@offset IntOffset.Zero
+        val factor = 1f - p
+        IntOffset(
+            ((source.x - target.x) * factor).roundToInt(),
+            ((source.y - target.y) * factor).roundToInt(),
+        )
+    }
 }

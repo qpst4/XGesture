@@ -249,6 +249,14 @@ fun PickResultInteractiveTextSection(
             }
         }
     }
+    // 从点词切到选择时不立刻清掉词块选中态：旧点词层还要淡出一小段，
+    // 立刻改 selectedWordIndices 会让还在屏幕上的 chip 先闪一下。
+    LaunchedEffect(textMode) {
+        if (textMode == PickResultTextMode.SELECT && selectedWordIndices.isNotEmpty()) {
+            delay(220)
+            selectedWordIndices = emptySet()
+        }
+    }
     val appContext = LocalContext.current.applicationContext
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
@@ -730,7 +738,9 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
@@ -804,7 +814,9 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
@@ -1684,6 +1696,14 @@ fun PickResultTextBody(
         return
     }
 
+    val selectMorphGeometry = remember { SelectMorphGeometry() }
+    val wordTapMorph = animateFloatAsState(
+        targetValue = if (textMode == PickResultTextMode.WORD_TAP) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "wordTapMorph",
+    )
+    val wordTapMorphEnabled = wordTokens.size in 1..PICK_TEXT_MORPH_MAX_TOKENS
+
     Crossfade(
         targetState = textMode,
         animationSpec = tween(durationMillis = 220),
@@ -1879,6 +1899,9 @@ fun PickResultTextBody(
                     modifier = paddedModifier,
                     onScrollableChange = onWordTapScrollableChange,
                     chipFree = wordTapChipFree,
+                    morphGeometry = selectMorphGeometry,
+                    morphProgress = { wordTapMorph.value },
+                    morphEnabled = wordTapMorphEnabled,
                 )
             }
         }
@@ -1919,6 +1942,9 @@ fun PickResultTextBody(
                 }
             }
             val selectScrollState = rememberScrollState()
+            LaunchedEffect(selectScrollState.value) {
+                selectMorphGeometry.scrollY = selectScrollState.value
+            }
             val toolbarState = rememberOverlaySelectionToolbarState()
             // 正文区高度：**先用测量器算出真实文字高度**，不再拿一个"垫数"顶着。
             //
@@ -2024,6 +2050,12 @@ fun PickResultTextBody(
                         onTextLayout = { getResult ->
                             val layoutResult = getResult() ?: return@BasicTextField
                             toolbarState.textLayoutResult = layoutResult
+                            selectMorphGeometry.update(
+                                layout = layoutResult,
+                                text = textFieldValue.text,
+                                tokens = wordTokens,
+                                scrollY = selectScrollState.value,
+                            )
                             // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
                             // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
                             // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
