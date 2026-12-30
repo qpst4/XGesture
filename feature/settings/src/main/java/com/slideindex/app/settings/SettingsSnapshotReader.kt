@@ -772,12 +772,12 @@ internal object SettingsSnapshotReader {
             floatBallPickPanelEnterAnimationMs =
                 PickPanelSlideAnimationDefaults.coerceMs(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_ENTER_ANIMATION_MS]
-                        ?: PickPanelSlideAnimationDefaults.DEFAULT_MS,
+                        ?: PickPanelSlideAnimationDefaults.DEFAULT_ENTER_MS,
                 ),
             floatBallPickPanelExitAnimationMs =
                 PickPanelSlideAnimationDefaults.coerceMs(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_EXIT_ANIMATION_MS]
-                        ?: PickPanelSlideAnimationDefaults.DEFAULT_MS,
+                        ?: PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS,
                 ),
             floatBallPointerSlopDp = prefs[SettingsPreferenceKeys.FLOAT_BALL_POINTER_SLOP_DP] ?: 12f,
             floatBallHoverPauseDelayMs =

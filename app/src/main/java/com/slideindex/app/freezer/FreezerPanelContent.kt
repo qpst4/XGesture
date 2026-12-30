@@ -81,7 +81,7 @@ import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -421,7 +421,7 @@ fun FreezerPanelContent(
                     }
                     MiuixTopBarIconButton(onClick = ::exitSelection) {
                         MiuixSymbolIcon(
-                            icon = MiuixIcons.Symbol.Close1.at(430f),
+                            icon = MiuixIcons.Symbol.Close.at(430f),
                             contentDescription = selectionDoneLabel,
                             tint = MiuixTheme.colorScheme.onBackground
                         )

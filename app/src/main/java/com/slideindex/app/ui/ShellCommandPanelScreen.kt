@@ -71,7 +71,7 @@ import kotlinx.coroutines.withTimeout
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Clock
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
@@ -200,7 +200,7 @@ fun ShellCommandPanelScreen(
         actions = {
             MiuixTopBarIconButton(onClick = onOpenHistory) {
                 MiuixSymbolIcon(
-                    MiuixIcons.Symbol.Recent.at(430f),
+                    MiuixIcons.Symbol.Clock.at(430f),
                     contentDescription = stringResource(R.string.shell_panel_history_action),
                 )
             }

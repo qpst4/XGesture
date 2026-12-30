@@ -8,6 +8,9 @@ import android.view.WindowManager
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.slideindex.app.barcode.BarcodeScanResult
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.PickResultContentOrigin
@@ -66,7 +69,7 @@ class PickResultPanelSession {
     var deferredRevealPending: Boolean = false
 
     /** 当前展示正在等待延后截图落地（可能已提前揭示，也可能还在等图揭示）。 */
-    var awaitingDeferredImage: Boolean = false
+    var awaitingDeferredImage by mutableStateOf(false)
 
     /** 拖动进行中：面板挂起，避免和系统拖拽抢窗口。 */
     var dragSuspended: Boolean = false

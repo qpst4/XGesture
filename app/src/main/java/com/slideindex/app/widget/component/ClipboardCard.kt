@@ -202,7 +202,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -1407,7 +1407,7 @@ private fun ClipboardCardContent(
                     modifier = Modifier.size(24.dp),
                 ) {
                     MiuixSymbolIcon(
-                        icon = (if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search)
+                        icon = (if (searchOpen) MiuixIcons.Symbol.Close else MiuixIcons.Symbol.Search)
                             .at(ClipboardIconWeight),
                         contentDescription = stringResource(R.string.clipboard_card_action_search),
                         tint = if (searchOpen) scheme.primary else scheme.onSurfaceVariantSummary,
@@ -2168,7 +2168,7 @@ private fun ClipboardSearchField(
                 contentAlignment = Alignment.Center,
             ) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Close1.at(ClipboardIconWeight),
+                    icon = MiuixIcons.Symbol.Close.at(ClipboardIconWeight),
                     contentDescription = stringResource(R.string.search_clear),
                     tint = scheme.onSurfaceVariantSummary,
                     modifier = Modifier.size(12.dp),

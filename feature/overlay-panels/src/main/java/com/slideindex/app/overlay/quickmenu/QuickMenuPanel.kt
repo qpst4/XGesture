@@ -69,7 +69,7 @@ import com.slideindex.app.ui.miuix.at
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 
 /**
  * 「快捷菜单」面板内容。
@@ -241,7 +241,7 @@ private fun ListHeader(onDismiss: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onDismiss) {
-            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
+            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
         }
     }
 }
@@ -269,7 +269,7 @@ private fun ToolPageHeader(title: String, onBack: () -> Unit, onDismiss: () -> U
             overflow = TextOverflow.Ellipsis,
         )
         IconButton(onClick = onDismiss) {
-            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close1.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
+            MiuixSymbolIcon(icon = MiuixIcons.Symbol.Close.at(430f), contentDescription = stringResource(R.string.quick_menu_back))
         }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

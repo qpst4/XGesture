@@ -8,15 +8,24 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.mutableStateMapOf
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
@@ -81,6 +90,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
@@ -108,7 +118,6 @@ import com.slideindex.app.overlay.OverlaySelectionToolbarActions
 import com.slideindex.app.overlay.OverlaySelectionToolbarOverlay
 import com.slideindex.app.overlay.cutTextFieldValue
 import com.slideindex.app.overlay.fieldModifier
-import com.slideindex.app.overlay.overlayContainerWidthDp
 import com.slideindex.app.overlay.pasteIntoTextFieldValue
 import com.slideindex.app.overlay.rememberOverlaySelectionToolbarState
 import com.slideindex.app.overlay.suppressSystemTextContextMenu
@@ -162,7 +171,15 @@ fun PickResultInteractiveTextSection(
     showActionBar: Boolean = true,
     sectionTitle: String? = null,
     pinActionBarOutside: Boolean = false,
+    revealToken: Int? = null,
+    /** 取词会话标识（与是否播放文字揭示解耦）：换一轮取词时重置 OCR 高度保持。 */
+    sessionToken: Int = revealToken ?: 0,
+    panelRevealed: Boolean = true,
+    onInitialTextReady: (() -> Unit)? = null,
+    reserveLoadingHeight: Boolean = false,
+    syncBodyWithCollapse: Boolean = false,
     expandTextBlock: Boolean = false,
+    onBrowseBodyHeight: (Int) -> Unit = {},
     auxiliaryDragEnabled: Boolean = false,
     bodyMaxHeight: Dp? = null,
     showSearch: Boolean = false,
@@ -230,6 +247,14 @@ fun PickResultInteractiveTextSection(
                     selection = TextRange(textFieldValue.text.length),
                 )
             }
+        }
+    }
+    // 从点词切到选择时不立刻清掉词块选中态：旧点词层还要淡出一小段，
+    // 立刻改 selectedWordIndices 会让还在屏幕上的 chip 先闪一下。
+    LaunchedEffect(textMode) {
+        if (textMode == PickResultTextMode.SELECT && selectedWordIndices.isNotEmpty()) {
+            delay(220)
+            selectedWordIndices = emptySet()
         }
     }
     val appContext = LocalContext.current.applicationContext
@@ -713,7 +738,9 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
@@ -787,7 +814,9 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
@@ -834,15 +863,51 @@ fun PickResultInteractiveTextSection(
             val maxBodyHeight = bodyMaxHeight ?: pickResultMaxTextHeight(textSizeSp)
             val bodyScrollEnabled = textMode != PickResultTextMode.WORD_TAP
             val fillTextBlock = expandTextBlock
+            val exitingEdit = fillTextBlock && !isEditMode
+            val bodyLimitPx = with(LocalDensity.current) { maxBodyHeight.roundToPx() }
+            // 无障碍结果可能在首帧前已经到达，按取词会话初始化，避免切来源或编辑时重播。
+            val reveal = remember(revealToken) {
+                Animatable(if (revealToken != null || showOcrLoading) 0f else 1f)
+            }
+            var hadSpinner by remember(revealToken) { mutableStateOf(showOcrLoading) }
+            val readyToReveal = text.isNotBlank() && textFieldValue.text == text &&
+                (textMode != PickResultTextMode.WORD_TAP || effectiveWordTokens.isNotEmpty())
+            val skipReveal = isEditMode || translateLoading || showingTranslation ||
+                textSource == PickResultTextSource.BARCODE
+            LaunchedEffect(reveal, readyToReveal, skipReveal, reserveLoadingHeight) {
+                if (reserveLoadingHeight && !readyToReveal) hadSpinner = true
+                if (readyToReveal || skipReveal) onInitialTextReady?.invoke()
+            }
+            LaunchedEffect(reveal, showOcrLoading, readyToReveal, skipReveal, panelRevealed) {
+                when {
+                    showOcrLoading -> {
+                        hadSpinner = true
+                        reveal.snapTo(0f)
+                    }
+                    skipReveal || text.isBlank() -> {
+                        hadSpinner = false
+                        reveal.snapTo(1f)
+                    }
+                    panelRevealed && readyToReveal && reveal.value < 1f -> {
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "start source=$textSource token=$revealToken spinner=$hadSpinner"
+                        )
+                        reveal.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(720, easing = CubicBezierEasing(0.22f, 0.42f, 0.32f, 1f))
+                        )
+                        hadSpinner = false
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "end source=$textSource token=$revealToken"
+                        )
+                    }
+                }
+            }
+            val revealProgress = reveal.value
+            val sweepColor = MaterialTheme.colorScheme.primary
             val bodyContent: @Composable (expandToFill: Boolean, constrainedHeight: Dp) -> Unit =
                 { expandToFill, constrainedHeight ->
                 when {
-                    showOcrLoading -> {
-                        PickResultOcrLoadingBody(
-                            showBackgroundAction = showBackgroundOcrAction,
-                            onBackgroundProcess = onBackgroundOcr,
-                        )
-                    }
                     translateLoading -> {
                         PickResultTranslateLoadingBody()
                     }
@@ -878,7 +943,7 @@ fun PickResultInteractiveTextSection(
                                 selectAllRequest = if (isActiveLayer) selectAllRequest else 0,
                                 deselectAllRequest = if (isActiveLayer) deselectAllRequest else 0,
                                 textSizeSp = textSizeSp,
-                                bodyMaxHeight = if (fillTextBlock) constrainedHeight else maxBodyHeight,
+                                bodyMaxHeight = if (fillTextBlock && !exitingEdit) constrainedHeight else maxBodyHeight,
                                 expandToFill = expandToFill,
                                 useInternalScroll = true,
                                 autoSelectAll = if (isActiveLayer) effectiveAutoSelectAll else false,
@@ -916,54 +981,133 @@ fun PickResultInteractiveTextSection(
                     }
                 }
             }
-            // 保持单一调用点，避免 WORD_TAP ↔ SELECT/EDIT 时切换 Column / BoxWithConstraints 分支
-            // 导致内层 Crossfade 被整个销毁重建、永远不触发模式切换动画。
-            if (fillTextBlock) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    val availableHeight = maxHeight
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (bodyScrollEnabled) {
-                                    Modifier.verticalScroll(bodyScrollState)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    ) {
-                        bodyContent(!bodyScrollEnabled, availableHeight)
-                    }
+            // 无障碍 → OCR 切换时正文会被清空：保持切换前的正文视口高度，面板不先缩小，结果到了再展开。
+            var heldBodyHeightPx by remember(sessionToken) { mutableIntStateOf(0) }
+            val heldBodyHeight = with(LocalDensity.current) {
+                if (showOcrLoading && heldBodyHeightPx > 0) {
+                    heldBodyHeightPx.toDp().coerceAtMost(maxBodyHeight)
+                } else {
+                    0.dp
                 }
-                actionBar()
-            } else {
-                BoxWithConstraints(
+            }
+            val reserveBody = reserveLoadingHeight && !readyToReveal
+            val loadingMinHeight = when {
+                reserveBody -> maxBodyHeight
+                showOcrLoading -> maxOf(40.dp, heldBodyHeight)
+                else -> 40.dp
+            }
+            val showLoadingOverlay = showOcrLoading || reserveBody ||
+                (hadSpinner && revealProgress < 0.32f)
+            // 模式切换时保留同一处正文和滚动状态，让内部 Crossfade 连续运行。
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (fillTextBlock) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier
+                                .heightIn(
+                                    min = if (showOcrLoading || reserveBody) loadingMinHeight else 40.dp,
+                                    max = maxBodyHeight
+                                )
+                                .onSizeChanged {
+                                    com.slideindex.app.diagnostic.EdgeDiag.log(
+                                        "pickBodyMeasure", "browse viewport=${it.height} limit=$bodyLimitPx mode=$textMode"
+                                    )
+                                }
+                                .then(
+                                    if (syncBodyWithCollapse || (onInitialTextReady != null && !panelRevealed)) Modifier
+                                    else Modifier.animateContentSize(animationSpec = tween(durationMillis = 200))
+                                )
+                                .onSizeChanged {
+                                    if (!showOcrLoading) heldBodyHeightPx = it.height
+                                    onBrowseBodyHeight(it.height)
+                                }
+                        }
+                    ),
+            ) {
+                val availableHeight = maxHeight
+                val slotHeightPx = constraints.maxHeight
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight)
-                        .animateContentSize(animationSpec = tween(durationMillis = 200)),
+                        .then(
+                            when {
+                                exitingEdit -> Modifier
+                                    .heightIn(min = 40.dp, max = maxBodyHeight)
+                                    .clipToBounds()
+                                    // 退出编辑时不能拿固定布局里被压缩的视口高度当正文自然高度；
+                                    // 放开高度上限多量一次，外层仍按约束裁剪，只用于取真实高度。
+                                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                                    .onSizeChanged {
+                                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                                            "pickBodyMeasure",
+                                            "exit viewport=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode"
+                                        )
+                                        onBrowseBodyHeight(it.height)
+                                    }
+                                fillTextBlock -> Modifier.fillMaxHeight()
+                                else -> Modifier
+                            }
+                        )
+                        .then(
+                            if (bodyScrollEnabled) {
+                                Modifier.verticalScroll(bodyScrollState)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onSizeChanged {
+                            com.slideindex.app.diagnostic.EdgeDiag.log(
+                                "pickBodyMeasure",
+                                "content=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode exit=$exitingEdit"
+                            )
+                        },
                 ) {
-                    val constrainedHeight = maxHeight
-                    Column(
+                    // 退出时外框仍按剩余空间分配视口，点词正文必须按实际内容测量。
+                    // 加载占位要铺满保留下来的正文视口，才能让转圈在正文区正中而不是贴在顶部。
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
-                                if (bodyScrollEnabled) {
-                                    Modifier.verticalScroll(bodyScrollState)
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                                when {
+                                    !showLoadingOverlay -> Modifier
+                                    fillTextBlock -> Modifier.fillMaxHeight()
+                                    else -> Modifier.heightIn(min = loadingMinHeight)
+                                }
+                            )
                     ) {
-                        bodyContent(false, constrainedHeight)
+                        if (!showOcrLoading) {
+                            val revealModifier = if (revealProgress < 1f) {
+                                Modifier.revealPickedText(revealProgress, sweepColor)
+                            } else {
+                                Modifier
+                            }
+                            Box(revealModifier.fillMaxWidth()) {
+                                bodyContent(fillTextBlock && !exitingEdit && !bodyScrollEnabled, availableHeight)
+                            }
+                        }
+                        if (showOcrLoading || (hadSpinner && revealProgress < 0.32f) ||
+                            (reserveLoadingHeight && !readyToReveal)
+                        ) {
+                            PickResultOcrLoadingBody(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .then(
+                                        if (showOcrLoading) Modifier
+                                        else Modifier.graphicsLayer {
+                                            alpha = (1f - revealProgress / 0.32f).coerceIn(0f, 1f)
+                                        }
+                                    ),
+                                showBackgroundAction = showOcrLoading && showBackgroundOcrAction,
+                                onBackgroundProcess = onBackgroundOcr,
+                            )
+                        }
                     }
                 }
-                actionBar()
             }
+            actionBar()
         } else {
             when {
                 showOcrLoading -> {
@@ -1013,6 +1157,33 @@ fun PickResultInteractiveTextSection(
         }
     }
 }
+
+// 文字一次排版，渐变只作用于正文图层，避免遮罩擦掉面板的玻璃背景。
+private fun Modifier.revealPickedText(progress: Float, sweepColor: Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            if (progress <= 0f || size.height <= 0f) return@drawWithContent
+            drawContent()
+            val feather = minOf(52.dp.toPx(), size.height * 0.45f)
+            val edge = (size.height + feather) * progress
+            val start = edge - feather
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = start,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, sweepColor.copy(alpha = 0.28f), Color.Transparent),
+                    startY = start - feather,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.SrcAtop,
+            )
+        }
 
 @Composable
 fun PickResultTextToolbar(
@@ -1362,33 +1533,24 @@ fun PickResultOcrLoadingBody(
     showBackgroundAction: Boolean = false,
     onBackgroundProcess: () -> Unit = {},
 ) {
+    val isDark = com.slideindex.app.ui.theme.LocalAppDarkTheme.current
+    // 与链接雷达短链解析胶囊同款的 Miuix 灰色轨道加载点，居中放在正文区。
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-            )
-            Text(
-                text = stringResource(R.string.float_ball_recognizing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+            modifier = Modifier.size(32.dp),
+            color = if (isDark) Color(0xFFBDBDBD) else Color(0xFF6F6F6F),
+            size = 32.dp,
+            strokeWidth = 3.dp,
+            orbitingDotSize = 3.dp,
+        )
         if (showBackgroundAction) {
-            TextButton(
-                onClick = onBackgroundProcess,
-                modifier = Modifier.align(Alignment.End),
-            ) {
+            TextButton(onClick = onBackgroundProcess) {
                 Text(stringResource(R.string.share_image_ocr_background_action))
             }
         }
@@ -1456,6 +1618,11 @@ fun PickResultTextBody(
     val viewportHeightPx = with(density) { effectiveMaxHeight.roundToPx().toFloat() }
     val paddedModifier = Modifier
         .fillMaxWidth()
+        .onSizeChanged {
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                "pickBodyMeasure", "text=${it.height} mode=$textMode max=$bodyMaxHeight fill=$expandToFill"
+            )
+        }
         .then(
             when {
                 expandToFill -> Modifier.fillMaxHeight()
@@ -1528,6 +1695,14 @@ fun PickResultTextBody(
         )
         return
     }
+
+    val selectMorphGeometry = remember { SelectMorphGeometry() }
+    val wordTapMorph = animateFloatAsState(
+        targetValue = if (textMode == PickResultTextMode.WORD_TAP) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "wordTapMorph",
+    )
+    val wordTapMorphEnabled = wordTokens.size in 1..PICK_TEXT_MORPH_MAX_TOKENS
 
     Crossfade(
         targetState = textMode,
@@ -1724,10 +1899,14 @@ fun PickResultTextBody(
                     modifier = paddedModifier,
                     onScrollableChange = onWordTapScrollableChange,
                     chipFree = wordTapChipFree,
+                    morphGeometry = selectMorphGeometry,
+                    morphProgress = { wordTapMorph.value },
+                    morphEnabled = wordTapMorphEnabled,
                 )
             }
         }
         PickResultTextMode.SELECT -> {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             var selection by remember(textFieldValue.text) {
                 mutableStateOf(
                     if (autoSelectAll && textFieldValue.text.isNotEmpty()) {
@@ -1763,6 +1942,9 @@ fun PickResultTextBody(
                 }
             }
             val selectScrollState = rememberScrollState()
+            LaunchedEffect(selectScrollState.value) {
+                selectMorphGeometry.scrollY = selectScrollState.value
+            }
             val toolbarState = rememberOverlaySelectionToolbarState()
             // 正文区高度：**先用测量器算出真实文字高度**，不再拿一个"垫数"顶着。
             //
@@ -1773,11 +1955,10 @@ fun PickResultTextBody(
             // 现在首帧就能拿到实测值（测量器与 BasicTextField 用同一套 TextStyle：
             // 同字号、同行高、同可用宽度），所以首帧即终态，那一段跳变消失。
             val textMeasurer = rememberTextMeasurer()
-            // ⚠️ 这里用"容器宽 × 0.92"近似面板宽度：面板在竖屏贴底时约占屏宽 92%，居中/横屏样式会更窄。
-            // 偏窄只会让测量结果偏保守（行数偏多、高度偏大），比偏宽安全——偏宽会少算行数、反而要二次纠正。
-            // 若以后要更精确，把 panelLayoutWidth 沿 PickResultPanelTextSlot → 本函数传下来即可。
+            // 用真实排版宽度测量：外层宽度再扣掉 paddedModifier 的左右各 4dp。
+            // 以前用容器宽 × 0.92 估算，偏宽会少算行数，首帧高度偏小后又被 onTextLayout 改写。
             val textBodyWidthPx = with(density) {
-                (overlayContainerWidthDp() * 0.92f).toPx().toInt()
+                (constraints.maxWidth - 8.dp.roundToPx()).coerceAtLeast(1)
             }
             // ⚠️ 取值必须在可组合上下文里先做好：runCatching 的 lambda 不是 @Composable，不能读 MaterialTheme。
             val measureStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -1869,6 +2050,12 @@ fun PickResultTextBody(
                         onTextLayout = { getResult ->
                             val layoutResult = getResult() ?: return@BasicTextField
                             toolbarState.textLayoutResult = layoutResult
+                            selectMorphGeometry.update(
+                                layout = layoutResult,
+                                text = textFieldValue.text,
+                                tokens = wordTokens,
+                                scrollY = selectScrollState.value,
+                            )
                             // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
                             // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
                             // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
@@ -1908,6 +2095,7 @@ fun PickResultTextBody(
                     )
                 }
             }
+            }
         }
     }
     }
@@ -1918,4 +2106,3 @@ fun PickResultTextBody(
  * `adb logcat -s OverlayBack` 能把"键被 Compose 吃掉"和"键没到浮窗"放进同一条时间线。
  */
 private const val BACK_LOG_TAG = "OverlayBack"
-

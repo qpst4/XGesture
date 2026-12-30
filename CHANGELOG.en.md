@@ -8,6 +8,28 @@ identical to the Chinese file so that the release pipeline can line up both lang
 
 Where the two files differ, `CHANGELOG.md` is authoritative.
 
+## [1.99.11] - 2026-12-30
+
+### Added
+- Added top-edge docking to the Dock, with bottom, top, left and right dock positions, along-edge alignment and a vertical quick toolbar on side edges
+- Added a Dock long-press menu switch for showing app shortcuts, off by default and requiring Shizuku/Root or default launcher permission
+
+### Changed
+- Improved pick result panel source tab and mode switching animations with a sliding indicator, shared text transitions and smoother height changes
+- Improved the pick result panel glass, entrance expansion, text reveal and exit animations, and allowed capture during dismissal to expand back from the current position
+- Adjusted the default pick result panel enter and exit animation durations for smoother expansion and collapse
+- Upgraded the UI component library and updated the Home bottom navigation icon
+
+### Fixed
+- Fixed full-screen and transparent overlay windows turning white after window relayout
+- Fixed the manual brightness slider range on devices with high-brightness mode (HBM) not matching the system manual brightness limit
+- Fixed global touch gestures failing to recognize multi-finger gestures after native touch takeover was enabled
+- Fixed Dock touch-through and collapse animation issues
+- Fixed Dock position offset when expanding from the capsule after rotation
+- Fixed pick result panel issues with body stretching on edit exit, OCR placeholder squeezing and invisible entrance expansion
+- Fixed window focus being reset when switching the pick result panel between word-tap and select modes
+- Fixed body height measurement in the pick result panel's select mode
+
 ## [1.99.9] - 2026-12-29
 
 ### Added

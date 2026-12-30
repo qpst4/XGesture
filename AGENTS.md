@@ -286,3 +286,16 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 2. **一张 `LocalFrostedGlassDrawable` 一帧只能画一个矩形**：同一帧多块模糊必须每层各建一个实例，本帧不用的层必须 `clear()`。
 3. **关闭带模糊的浮窗前先摘掉模糊背景并优先 `removeViewImmediate`**（`WindowAttachment.detach(immediate = true)`）；挂载时的 `isHardwareAccelerated` 检查不能代替绘制期兜底。
 4. **模糊失败必须回落实色底**：`setupBackgroundBlur` 返回 false 时不得继续按有模糊铺半透明 tint；模糊判定统一走 `OverlayBlurGate`，并消费 `setupBackgroundBlur` 返回值。
+
+### 十.补　Compose 面板的玻璃（与上面的原生 View 规则分开）
+
+> 起因：2026-12-30 取词面板把玻璃从内容层挪到外层 `drawBehind`（位于缩放 / Offscreen 的 `graphicsLayer` 之外），
+> 面板里多出独立的直角模糊矩形；同时模糊比面板先出现、后消失。
+
+原生 View（微件悬浮窗等）走 `setupBackgroundBlur`；Compose 面板用下面的做法，不要硬凑成一套：
+
+1. **玻璃必须放在内容层里**，作为铺满的子层（`Box(Modifier.matchParentSize().drawBehind { … })`）绘制；
+   **禁止**画在会缩放 / `alpha` / `Offscreen` 的 `graphicsLayer` 外面的 `drawBehind`。
+2. **透明度直接传面板自己的显隐进度**（如 `visibility`）：等待期为 0，入退场同步，最后一帧 `clear()`。
+3. 一张 `LocalFrostedGlassDrawable` 一帧只画一个矩形（同第十条第 2 点）。
+4. `draw` 返回 false 必须回落实色底并 `clear()`，不得留透明。

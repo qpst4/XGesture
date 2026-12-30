@@ -115,7 +115,8 @@ class SettingsSearchIndexTest {
         // 2026-12-27：待办偏好页新增「更新节假日调休数据」一行（Extension +1）；搜索匹配特性空壳下拉暂不展示。
         // 2026-12-28：Dock 新增锁屏隐藏（Home +1），布局设置 13 行从 Extension 移至 Library。
         // 2026-12-28：Shizuku/Root 原生触摸接管新增 5 个设置行（Home +5）。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 887, total)
+        // 2026-12-30：Dock 新增「菜单中显示应用快捷方式」一行（Home +1）。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 888, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -158,7 +159,7 @@ class SettingsSearchIndexTest {
                 // 2026-12-23：取词面板新增「文本区优先扫码」一行（Home +1）。
                 // PR #183：AI 服务与待办接入搜索；2026-12-27 AI 服务配置入口移到扩展 hub：
                 // Home 的 AI 三页与入口移出（Home 432 → 412），扩展 hub +1 行、AI hub 新页 3 行（Extension 300 → 334）。
-                MainBottomNavDestination.Home to 418,
+                MainBottomNavDestination.Home to 419,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 109,
                 MainBottomNavDestination.Extension to 322,

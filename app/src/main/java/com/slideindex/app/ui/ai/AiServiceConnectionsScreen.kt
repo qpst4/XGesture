@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -271,7 +271,7 @@ fun AiServiceConnectionEditScreen(
                         trailingIcon = {
                             MiuixTopBarIconButton(onClick = { showKey = !showKey }) {
                                 MiuixSymbolIcon(
-                                    icon = (if (showKey) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Show).at(305f),
+                                    icon = (if (showKey) MiuixIcons.Symbol.Close else MiuixIcons.Symbol.Show).at(305f),
                                     contentDescription = apiKeyLabel,
                                 )
                             }

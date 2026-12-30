@@ -735,7 +735,7 @@ object InspireCoordinator {
                     {
                         if (!isStalePickSession(pickSession)) {
                             PickPerf.mark("${stepPrefix}_raw_captured")
-                            FloatBallPickResultPanel.finishDeferredScreenshot()
+                            FloatBallPickResultPanel.onDeferredScreenshotCaptured()
                         }
                     }
                 } else {

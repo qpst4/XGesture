@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -150,7 +150,7 @@ fun QuickWheelListScreen(
                 enabled = editing || displayWheels.size > 1,
             ) {
                 MiuixSymbolIcon(
-                    icon = if (editing) MiuixIcons.Symbol.Ok.at(430f) else MiuixIcons.Symbol.Sort1.at(430f),
+                    icon = if (editing) MiuixIcons.Symbol.Ok.at(430f) else MiuixIcons.Symbol.Sort.at(430f),
                     contentDescription = stringResource(
                         if (editing) R.string.quick_wheel_done else R.string.quick_wheel_sort,
                     ),

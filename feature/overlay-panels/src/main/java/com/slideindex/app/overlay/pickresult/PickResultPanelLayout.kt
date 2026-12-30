@@ -6,9 +6,13 @@ import com.slideindex.app.overlay.rememberOverlayShadowEnabled
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,6 +50,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -58,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -75,6 +82,10 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -86,6 +97,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -94,7 +106,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.slideindex.app.overlay.panels.R
 import com.slideindex.app.barcode.BarcodeScanResult
-import com.slideindex.app.overlay.LocalFrostedGlassBackdrop
+import com.slideindex.app.overlay.LocalFrostedGlassDrawable
+import com.slideindex.app.overlay.canBlurInOverlay
 import com.slideindex.app.overlay.PickResultTextSource
 import com.slideindex.app.overlay.overlayBottomPanelMaxHeightFraction
 import com.slideindex.app.overlay.overlayBottomPanelMaxWidth
@@ -127,13 +140,6 @@ const val AUXILIARY_COLLAPSE_ANIMATION_MS = 280
 const val AUXILIARY_COLLAPSE_DRAG_THRESHOLD = 0.35f
 const val EDIT_MODE_ANIMATION_MS = 280
 
-fun pickPanelSlideAnimationSpec(durationMs: Int): AnimationSpec<Dp> =
-    if (durationMs <= 0) {
-        snap()
-    } else {
-        tween(durationMillis = durationMs, easing = FastOutSlowInEasing)
-    }
-
 @Stable
 class AuxiliaryCollapseController(
     initialCollapseProgress: Float = 0f,
@@ -144,6 +150,8 @@ class AuxiliaryCollapseController(
 
     var collapseProgress by mutableFloatStateOf(initialCollapseProgress)
         private set
+    // 保留最近一次布局采用的进度，手指在回弹途中再次按下时从当前位置接手。
+    var displayedCollapseProgress = initialCollapseProgress
     var searchCollapseProgress by mutableFloatStateOf(initialSearchCollapseProgress)
         private set
     var isDragging by mutableStateOf(false)
@@ -160,6 +168,7 @@ class AuxiliaryCollapseController(
     }
 
     fun applyDrag(deltaPx: Float) {
+        if (!isDragging) collapseProgress = displayedCollapseProgress
         isDragging = true
         isSearchDragging = false
         collapseProgress = (collapseProgress + deltaPx / totalCollapsiblePx).coerceIn(0f, 1f)
@@ -432,8 +441,15 @@ fun PickResultAuxiliarySearchBlock(
 
 @Composable
 fun PickResultPanelTextSlot(
+    revealToken: Int?,
+    sessionToken: Int,
+    panelRevealed: Boolean,
+    onInitialTextReady: (() -> Unit)?,
+    reserveLoadingHeight: Boolean,
+    syncBodyWithCollapse: Boolean,
     useExpandedLayout: Boolean,
     compactBodyMaxHeight: Dp,
+    onBrowseBodyHeight: (Int) -> Unit,
     text: String,
     textMode: PickResultTextMode,
     textSource: PickResultTextSource,
@@ -548,9 +564,16 @@ fun PickResultPanelTextSlot(
                 onTextSourceChange = onTextSourceChange,
                 sourceChipStyle = sourceChipStyle,
                 pinActionBarOutside = true,
+                revealToken = revealToken,
+                sessionToken = sessionToken,
+                panelRevealed = panelRevealed,
+                onInitialTextReady = onInitialTextReady,
+                reserveLoadingHeight = reserveLoadingHeight,
+                syncBodyWithCollapse = syncBodyWithCollapse,
                 expandTextBlock = useExpandedLayout,
+                onBrowseBodyHeight = onBrowseBodyHeight,
                 auxiliaryDragEnabled = auxiliaryDragEnabled,
-                bodyMaxHeight = if (useExpandedLayout) null else compactBodyMaxHeight,
+                bodyMaxHeight = compactBodyMaxHeight,
                 showSearch = showSearch,
                 searchSelected = searchSelected,
                 searchQuickLaunch = searchQuickLaunch,
@@ -594,8 +617,11 @@ fun PickResultPanelTextSlot(
  */
 @Composable
 fun PickResultPanelSlideHost(
+    selectionOffset: Offset?,
+    /** 悬停取词控件的屏幕尺寸（px）；居中样式入退场据此从控件大小放大 / 缩回。 */
+    selectionSize: androidx.compose.ui.geometry.Size? = null,
     panelRevealed: Boolean,
-    panelSlideDistance: Dp,
+    onPanelHidden: () -> Unit,
     panelEnterAnimationMs: Int,
     panelExitAnimationMs: Int,
     onPanelBoundsInRoot: (ComposeRect) -> Unit,
@@ -603,25 +629,63 @@ fun PickResultPanelSlideHost(
     content: @Composable (freezeCollapseAnimation: Boolean) -> Unit
 ) {
     val density = LocalDensity.current
-    var hiddenSlideDistance by remember { mutableStateOf(panelSlideDistance) }
-    if (!panelRevealed) {
-        hiddenSlideDistance = panelSlideDistance
-    }
     val slideAnimationMs = if (panelRevealed) {
         panelEnterAnimationMs
     } else {
         panelExitAnimationMs
     }
-    val panelSlideOffset by animateDpAsState(
-        targetValue = if (panelRevealed) 0.dp else hiddenSlideDistance,
-        animationSpec = pickPanelSlideAnimationSpec(slideAnimationMs),
-        label = "pickPanelSlide"
-    )
-    val isPanelSlideAnimating = panelSlideOffset > 0.5.dp
+    // 首个组合可能已经带着 panelRevealed=true 进来（无等待门控的入口）。先让过渡从 false 起步，
+    // 下一帧再切到目标，保证入场一定从隐藏态开始而不是把整段展开吞掉。
+    var motionTarget by remember { mutableStateOf(false) }
+    LaunchedEffect(panelRevealed) {
+        if (motionTarget != panelRevealed) motionTarget = panelRevealed
+    }
+    val motion = updateTransition(motionTarget, label = "pickPanelMotion")
+    val travel by motion.animateFloat(
+        transitionSpec = {
+            if (slideAnimationMs <= 0) snap() else tween(
+                slideAnimationMs,
+                easing = if (targetState) FastOutSlowInEasing
+                else FastOutLinearInEasing
+            )
+        },
+        label = "pickPanelTravel"
+    ) { if (it) 0f else 1f }
+    val expansion by motion.animateFloat(
+        transitionSpec = {
+            if (slideAnimationMs <= 0) snap() else tween(
+                slideAnimationMs,
+                easing = FastOutSlowInEasing
+            )
+        },
+        label = "pickPanelExpansion"
+    ) { if (it) 1f else 0f }
+    val visibility by motion.animateFloat(
+        transitionSpec = {
+            if (slideAnimationMs <= 0) snap() else tween(
+                // 入场先让面板显出来，再让剩下的放大过程被看见；退场保持淡出略短于收缩。
+                durationMillis = (slideAnimationMs * if (targetState) 0.30f else 0.85f).roundToInt(),
+                easing = FastOutSlowInEasing
+            )
+        },
+        label = "pickPanelAlpha"
+    ) { if (it) 1f else 0f }
+    val isPanelSlideAnimating = motion.isRunning || motion.currentState != motion.targetState ||
+        motionTarget != panelRevealed
+    val hidden = !panelRevealed && !isPanelSlideAnimating
+    val view = LocalView.current
+    val glass = remember(view) { LocalFrostedGlassDrawable(view) }
+    val glassBounds = remember { RectF() }
+    val spec = rememberOverlayMaterialSpec()
+    val useGlass = spec.isPickResultCardBlurEnabled && canBlurInOverlay()
+    DisposableEffect(glass) {
+        onDispose { glass.clear() }
+    }
+    LaunchedEffect(hidden) {
+        if (hidden) onPanelHidden()
+    }
     val cornerPx = with(density) { PickResultPanelCardCorner.toPx() }
-    val blurRadiusPx = (57f * density.density).roundToInt()
     val isDark = LocalAppDarkTheme.current
-    val frostedTint = if (isDark) 0x661C1C1E.toInt() else 0x66F5F5F7.toInt()
 
     // 阴影位图：Compose 的 Modifier.shadow（RenderNode elevation）在悬浮窗里不渲染，
     // 这里自己生成一张「中间透明、只在卡片外缘有模糊」的位图，画在卡片后面。
@@ -634,7 +698,7 @@ fun PickResultPanelSlideHost(
             return@produceState
         }
         // 折叠/展开动画里尺寸会连续变化：等稳定 120ms 再生成，避免每帧做一次模糊。
-        delay(120)
+        if (value != null) delay(120)
         value = withContext(Dispatchers.Default) {
             createPickPanelShadowBitmap(
                 widthPx = cardSize.width,
@@ -648,13 +712,51 @@ fun PickResultPanelSlideHost(
         }
     }
 
+    // 面板自身（未受下面 graphicsLayer 影响）在窗口内的中心与尺寸，用来把取词控件的位置换算成位移。
+    var panelRootCenter by remember { mutableStateOf(Offset.Zero) }
+    var panelRootSize by remember { mutableStateOf(IntSize.Zero) }
     Box(
         modifier = Modifier
+            .onGloballyPositioned { coords ->
+                val b = coords.boundsInRoot()
+                panelRootCenter = b.center
+                panelRootSize = IntSize(b.width.roundToInt(), b.height.roundToInt())
+            }
+            .graphicsLayer {
+                val hasAnchor = centered && selectionOffset != null && selectionSize != null &&
+                    selectionSize.width > 1f && selectionSize.height > 1f &&
+                    panelRootSize.width > 0 && panelRootSize.height > 0
+                if (hasAnchor) {
+                    // 从悬停取词控件处放大到面板，退场反向缩回：位移与缩放共用 expansion 一个进度。
+                    val dm = view.resources.displayMetrics
+                    val loc = IntArray(2)
+                    view.getLocationOnScreen(loc)
+                    val anchorCenter = Offset(
+                        selectionOffset!!.x + dm.widthPixels / 2f - loc[0],
+                        selectionOffset.y + dm.heightPixels / 2f - loc[1],
+                    )
+                    val startX = (selectionSize!!.width / panelRootSize.width).coerceIn(0.12f, 0.96f)
+                    val startY = (selectionSize.height / panelRootSize.height).coerceIn(0.12f, 0.96f)
+                    val p = expansion
+                    translationX = (anchorCenter.x - panelRootCenter.x) * (1f - p)
+                    translationY = (anchorCenter.y - panelRootCenter.y) * (1f - p)
+                    scaleX = startX + (1f - startX) * p
+                    scaleY = startY + (1f - startY) * p
+                } else {
+                    val origin = selectionOffset ?: Offset(0f, 52.dp.toPx())
+                    translationX = if (centered) {
+                        travel * (origin.x * 0.24f).coerceIn(-48.dp.toPx(), 48.dp.toPx())
+                    } else 0f
+                    translationY = travel * if (centered) {
+                        (origin.y * 0.24f).coerceIn(-72.dp.toPx(), 72.dp.toPx())
+                    } else size.height
+                    scaleX = 0.91f + 0.09f * expansion
+                    scaleY = 0.84f + 0.16f * expansion
+                }
+            }
             .drawBehind {
                 val shadow = panelShadow
-                if (shadowsEnabled &&
-                    shadow != null && panelRevealed && !isPanelSlideAnimating
-                ) {
+                if (shadowsEnabled && shadow != null && visibility > 0f) {
                     val pad = shadowPaddingPx.roundToInt()
                     drawImage(
                         image = shadow,
@@ -664,11 +766,13 @@ fun PickResultPanelSlideHost(
                             size.height.roundToInt() + pad * 2,
                         ),
                         filterQuality = FilterQuality.Medium,
+                        alpha = visibility,
                     )
                 }
             }
+            .clip(if (centered) PickResultPanelCardShape else PickResultBottomPanelShape)
             .graphicsLayer {
-                translationY = with(density) { panelSlideOffset.toPx() }
+                alpha = visibility
                 compositingStrategy = if (isPanelSlideAnimating) {
                     CompositingStrategy.Offscreen
                 } else {
@@ -679,38 +783,71 @@ fun PickResultPanelSlideHost(
                 if (centered) {
                     Modifier.pickResultPanelCard()
                 } else {
-                    Modifier.pickResultBottomPanelCard(suppressShadow = isPanelSlideAnimating)
+                    Modifier.pickResultBottomPanelCard(suppressShadow = true)
                 }
             )
             .onSizeChanged { cardSize = it }
             .onGloballyPositioned { coords ->
-                if (!isPanelSlideAnimating) {
+                if (isPanelSlideAnimating || visibility == 0f) {
+                    com.slideindex.app.diagnostic.EdgeDiag.log(
+                        "pickCardFrame", "alpha=$visibility bounds=${coords.boundsInRoot()}"
+                    )
+                }
+                if (visibility > 0f) {
                     onPanelBoundsInRoot(coords.boundsInRoot())
                 }
             }
     ) {
-        val spec = rememberOverlayMaterialSpec()
-        if (spec.isPickResultCardBlurEnabled) {
-            LocalFrostedGlassBackdrop(
-                modifier = Modifier.matchParentSize(),
-                cornerRadiusPx = cornerPx,
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        androidx.compose.ui.graphics.Color(spec.solidFallbackColor(isDark)),
-                        shape = if (centered) PickResultPanelCardShape else PickResultBottomPanelShape,
-                    )
-            )
-        }
+        // 玻璃作为内容层里的一个铺满子层绘制（与旧版子组件同一图层/裁剪关系），
+        // 但用 LocalFrostedGlassDrawable 直接传入面板的 visibility：等待时为 0，
+        // 入退场同步淡入淡出，最后一帧 clear() 让系统移除模糊区域。
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val opacity = visibility
+                    if (opacity <= 0.001f) {
+                        glass.clear()
+                    } else {
+                        val tint = Color(spec.tintColor(isDark))
+                        glassBounds.set(0f, 0f, size.width, size.height)
+                        var drawn = false
+                        if (useGlass) {
+                            drawIntoCanvas { canvas ->
+                                drawn = glass.draw(
+                                    canvas = canvas.nativeCanvas,
+                                    bounds = glassBounds,
+                                    spec = spec,
+                                    density = density.density,
+                                    isDark = isDark,
+                                    cornerRadiusPx = cornerPx,
+                                    tintColor = tint.copy(alpha = tint.alpha * opacity).toArgb(),
+                                    alpha = opacity
+                                )
+                            }
+                        }
+                        if (!drawn) {
+                            glass.clear()
+                            drawRoundRect(
+                                color = Color(spec.solidFallbackColor(isDark)),
+                                cornerRadius = CornerRadius(cornerPx),
+                                alpha = opacity
+                            )
+                        }
+                    }
+                }
+        )
         content(isPanelSlideAnimating)
     }
 }
 
 @Composable
 fun PickResultCollapsePanelColumn(
+    revealToken: Int?,
+    sessionToken: Int,
+    panelRevealed: Boolean,
+    onInitialTextReady: (() -> Unit)?,
+    reserveLoadingHeight: Boolean,
     controller: AuxiliaryCollapseController,
     panelContentHeight: Dp,
     overlayImeBottom: Dp,
@@ -845,23 +982,23 @@ fun PickResultCollapsePanelColumn(
     val normalLayoutFactor = 1f - editModeProgress
     val snapCollapseAnimation = controller.isDragging || freezeCollapseAnimation
 
-    val animatedCollapseProgress by animateFloatAsState(
-        targetValue = controller.collapseProgress,
-        animationSpec = if (snapCollapseAnimation) {
-            snap()
+    val collapseMotion = remember(controller) { Animatable(controller.collapseProgress) }
+    val collapseTarget = controller.collapseProgress
+    val animatedCollapseProgress = collapseMotion.value
+    val shownProgress = if (snapCollapseAnimation) collapseTarget else animatedCollapseProgress
+    SideEffect { controller.displayedCollapseProgress = shownProgress }
+    LaunchedEffect(controller, snapCollapseAnimation, collapseTarget) {
+        if (snapCollapseAnimation) {
+            collapseMotion.snapTo(collapseTarget)
         } else {
-            spring(
-                dampingRatio = 0.92f,
-                stiffness = 380f
+            collapseMotion.snapTo(controller.displayedCollapseProgress)
+            collapseMotion.animateTo(
+                collapseTarget,
+                animationSpec = spring(dampingRatio = 1f, stiffness = 380f)
             )
-        },
-        label = "collapse"
-    )
-    val expansionFraction = if (snapCollapseAnimation) {
-        1f - controller.collapseProgress
-    } else {
-        1f - animatedCollapseProgress
+        }
     }
+    val expansionFraction = 1f - shownProgress
 
     val animatedSearchCollapseProgress by animateFloatAsState(
         targetValue = controller.searchCollapseProgress,
@@ -961,7 +1098,8 @@ fun PickResultCollapsePanelColumn(
         }
     }
 
-    val useWeightedTextLayout = isEditMode
+    // 过渡期间让正文占用辅助区收起或展开后剩余的空间，动作栏随外框一起移动。
+    val useWeightedTextLayout = isEditMode || editModeProgress > 0f
 
     // 键盘让位只能让一次。居中落位时外层 [FloatBallPickResultContent] 已经用 `padding(bottom = ime)`
     // 把整块卡片抬到键盘之上（卡片底边 = 键盘顶边），内层再让一次就等于在卡片里白留一整个键盘高度：
@@ -978,20 +1116,40 @@ fun PickResultCollapsePanelColumn(
             overlayImeBottom
         }
 
-    val fixedPanelHeight = when {
-        // 编辑态不再强行铺满整块容器（否则面板顶到屏幕顶端，正文看起来"跑到最上面"）。
-        // 只按正文需要的高度撑开，最多到容器高度；键盘让位只让一次。
-        isEditMode -> (idealTextBodyHeight + EDIT_MODE_EXTRA_HEIGHT + innerImeBottom)
-            .coerceIn(minTextBodyHeight, panelContentHeight + innerImeBottom)
-        else -> null
+    // 浏览态按内容测量，短文本的实际高度可能远小于屏幕上限。
+    // 只记录自然布局的高度，避免把动画中间帧重新当成起点。
+    var browsingHeightPx by remember { mutableIntStateOf(0) }
+    var browsingBodyHeightPx by remember { mutableIntStateOf(0) }
+    var exitBodyHeightPx by remember(isEditMode) { mutableIntStateOf(0) }
+    val minBrowseHeight = if (landscapeDualColumn) 0.dp else minOf(190.dp, panelContentHeight)
+    val editHeight = (idealTextBodyHeight + EDIT_MODE_EXTRA_HEIGHT + innerImeBottom)
+        .coerceIn(minTextBodyHeight, panelContentHeight + innerImeBottom)
+    val fixedPanelHeight = if (useWeightedTextLayout) {
+        val browsingHeight = if (browsingHeightPx > 0) {
+            // 退出时正文在固定视口内按浏览约束测量，外框只补上编辑造成的高度差。
+            val bodyDelta = if (!isEditMode && exitBodyHeightPx > 0 && browsingBodyHeightPx > 0 &&
+                !landscapeDualColumn && !showTabBar
+            ) {
+                exitBodyHeightPx - browsingBodyHeightPx
+            } else {
+                0
+            }
+            with(density) { (browsingHeightPx + bodyDelta).toDp() }
+                .coerceIn(minBrowseHeight, panelContentHeight)
+        } else {
+            editHeight
+        }
+        lerp(browsingHeight, editHeight, editModeProgress)
+    } else {
+        null
     }
 
     val effectivePanelHeight = fixedPanelHeight ?: panelContentHeight
     val panelInnerHeight = effectivePanelHeight - PANEL_VERTICAL_PADDING * 2
 
-    val collapseHeights = computePickResultCollapseHeights(
-        panelInnerHeight = panelInnerHeight,
-        normalLayoutFactor = normalLayoutFactor,
+    fun measureSections(innerHeight: Dp, layoutFactor: Float) = computePickResultCollapseHeights(
+        panelInnerHeight = innerHeight,
+        normalLayoutFactor = layoutFactor,
         hasImageContent = hasImageContent,
         minImageSectionHeight = minImageSectionHeight,
         maxImageSectionHeight = maxImageSectionHeight,
@@ -1005,6 +1163,13 @@ fun PickResultCollapsePanelColumn(
         landscapeDualColumn = landscapeDualColumn,
         showTabBar = showTabBar
     )
+
+    val collapseHeights = measureSections(panelInnerHeight, normalLayoutFactor)
+    val compactBodyMaxHeight = if (useWeightedTextLayout && !isEditMode) {
+        measureSections(panelContentHeight - PANEL_VERTICAL_PADDING * 2, 1f).textBodyHeight
+    } else {
+        collapseHeights.textBodyHeight
+    }
 
     LaunchedEffect(panelContentHeight, expandedSearchGridContentHeight) {
         com.slideindex.app.diagnostic.EdgeDiag.log(
@@ -1109,6 +1274,7 @@ fun PickResultCollapsePanelColumn(
     ) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (source != NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
                 // 手指在文字区向上滑动查看下文时（available.y < 0），优先收起图片区以扩大文字区视口
                 // 注意：分 Tab 模式下图片区已独立在另一页，文字区天然拥有最大自适应视口，不触发折叠拦截；
                 // 仅当单列垂直模式且文本区有真实溢出内容（存在滚动条）时才允许折叠
@@ -1120,6 +1286,9 @@ fun PickResultCollapsePanelColumn(
                     val consumePx = minOf(-available.y, remainingPx)
                     if (consumePx > 0f) {
                         controller.applyDrag(consumePx)
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickScroll", "up=$consumePx source=$source progress=${controller.collapseProgress}"
+                        )
                         return androidx.compose.ui.geometry.Offset(0f, -consumePx)
                     }
                 }
@@ -1131,6 +1300,7 @@ fun PickResultCollapsePanelColumn(
                 available: androidx.compose.ui.geometry.Offset,
                 source: NestedScrollSource
             ): androidx.compose.ui.geometry.Offset {
+                if (source != NestedScrollSource.UserInput) return androidx.compose.ui.geometry.Offset.Zero
                 // 手指在文字区向下滑动且文字已处于顶部时（available.y > 0），拉下展开图片区（分 Tab 模式除外）
                 if (auxiliaryDragEnabled && hasImageContent && !landscapeDualColumn && !showTabBar &&
                     available.y > 0f && controller.collapseProgress > 0f
@@ -1139,6 +1309,9 @@ fun PickResultCollapsePanelColumn(
                     val consumePx = minOf(available.y, remainingPx)
                     if (consumePx > 0f) {
                         controller.applyDrag(-consumePx)
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickScroll", "down=$consumePx source=$source progress=${controller.collapseProgress}"
+                        )
                         return androidx.compose.ui.geometry.Offset(0f, consumePx)
                     }
                 }
@@ -1146,15 +1319,24 @@ fun PickResultCollapsePanelColumn(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickScroll", "release velocity=${available.y} progress=${controller.collapseProgress}"
+                )
                 if (auxiliaryDragEnabled && hasImageContent && !landscapeDualColumn && !showTabBar && controller.isDragging) {
+                    val partial = controller.collapseProgress > 0f && controller.collapseProgress < 1f
                     controller.endDrag { expanded ->
                         onImageSectionExpandedChangeState.value(expanded)
                     }
+                    // 手势已交给图片区收展时，松手后的纵向速度不能再推动正文。
+                    if (partial) return Velocity(0f, available.y)
                 }
                 return Velocity.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickScroll", "flingEnd velocity=${available.y} progress=${controller.collapseProgress}"
+                )
                 if (auxiliaryDragEnabled && hasImageContent && !landscapeDualColumn && !showTabBar && controller.isDragging) {
                     controller.endDrag { expanded ->
                         onImageSectionExpandedChangeState.value(expanded)
@@ -1165,13 +1347,38 @@ fun PickResultCollapsePanelColumn(
         }
     }
 
+    val currentHeights by rememberUpdatedState(collapseHeights)
+    val currentExpansion by rememberUpdatedState(expansionFraction)
+    LaunchedEffect(controller) {
+        snapshotFlow {
+            "drag=${controller.isDragging} target=${controller.collapseProgress} " +
+                "animated=$animatedCollapseProgress shown=${1f - currentExpansion} " +
+                "image=${currentHeights.imageSectionHeight} divider=${currentHeights.textImageDividerHeight} " +
+                "bodyLimit=${currentHeights.textBodyHeight} body=$browsingBodyHeightPx panel=$browsingHeightPx"
+        }.collect { com.slideindex.app.diagnostic.EdgeDiag.log("pickScrollFrame", it) }
+    }
     val renderTextSlot: @Composable () -> Unit = {
         PickResultPanelTextSlot(
+            revealToken = revealToken,
+            sessionToken = sessionToken,
+            panelRevealed = panelRevealed,
+            onInitialTextReady = onInitialTextReady,
+            reserveLoadingHeight = reserveLoadingHeight,
+            syncBodyWithCollapse = controller.isDragging || collapseMotion.isRunning ||
+                animatedCollapseProgress != collapseTarget || animatedSearchCollapseProgress != controller.searchCollapseProgress,
             useExpandedLayout = useWeightedTextLayout,
-            compactBodyMaxHeight = if (useWeightedTextLayout) {
-                minTextBodyHeight
-            } else {
-                collapseHeights.textBodyHeight
+            compactBodyMaxHeight = compactBodyMaxHeight,
+            onBrowseBodyHeight = { height ->
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickHeightInput",
+                    "weighted=$useWeightedTextLayout edit=$isEditMode measured=$height " +
+                        "previousBody=$browsingBodyHeightPx previousPanel=$browsingHeightPx"
+                )
+                if (useWeightedTextLayout) {
+                    exitBodyHeightPx = height
+                } else {
+                    browsingBodyHeightPx = height
+                }
             },
             text = text.orEmpty(),
             textMode = textMode,
@@ -1301,7 +1508,7 @@ fun PickResultCollapsePanelColumn(
                     Modifier
                         .wrapContentHeight()
                         .heightIn(
-                            min = if (landscapeDualColumn) 0.dp else minOf(190.dp, panelContentHeight),
+                            min = minBrowseHeight,
                             max = panelContentHeight
                         )
                 }
@@ -1318,6 +1525,19 @@ fun PickResultCollapsePanelColumn(
                     Modifier
                 }
             )
+            .onSizeChanged { size ->
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickHeightTarget",
+                    "actual=${size.height} edit=$isEditMode progress=$editModeProgress " +
+                        "base=$browsingHeightPx body=$browsingBodyHeightPx exit=$exitBodyHeightPx " +
+                        "limit=${with(density) { compactBodyMaxHeight.roundToPx() }} " +
+                        "fixed=$fixedPanelHeight image=${collapseHeights.imageSectionHeight} " +
+                        "grid=${collapseHeights.searchGridHeight} inset=$actionBarBottomInset ime=$innerImeBottom"
+                )
+                if (!useWeightedTextLayout) {
+                    browsingHeightPx = size.height
+                }
+            }
             .padding(top = PANEL_VERTICAL_PADDING, bottom = PANEL_VERTICAL_PADDING)
             .onSizeChanged { size ->
                 com.slideindex.app.diagnostic.EdgeDiag.log(

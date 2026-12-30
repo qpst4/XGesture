@@ -134,8 +134,8 @@ data class OverlaySettings(
     /** 拖动悬浮球是否取词（关 = 拖动只跟手，不显示取词光标/选区）。 */
     val floatBallDragPickEnabled: Boolean = true,
     val floatBallDragPasteEnabled: Boolean = true,
-    val floatBallPickPanelEnterAnimationMs: Int = 64,
-    val floatBallPickPanelExitAnimationMs: Int = 64,
+    val floatBallPickPanelEnterAnimationMs: Int = PickPanelSlideAnimationDefaults.DEFAULT_ENTER_MS,
+    val floatBallPickPanelExitAnimationMs: Int = PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS,
     val floatBallPointerSlopDp: Float = 12f,
     val floatBallHoverPauseDelayMs: Int = 400,
     val floatBallLongPressMs: Int = 500,
@@ -562,7 +562,8 @@ object BottomNavBlurDefaults {
 object PickPanelSlideAnimationDefaults {
     const val MIN_MS = 0
     const val MAX_MS = 400
-    const val DEFAULT_MS = 64
+    const val DEFAULT_ENTER_MS = 380
+    const val DEFAULT_EXIT_MS = 280
 
     fun coerceMs(value: Int): Int = value.coerceIn(MIN_MS, MAX_MS)
 }
