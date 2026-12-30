@@ -129,6 +129,9 @@ internal class DockOverlayManager(
     private var touchParams: WindowManager.LayoutParams? = null
     private var currentWindowType: Int = 0
     private var windowsAttached: Boolean = false
+    private var waitingForScreenLayout = false
+    private var pendingToolbarRestore = false
+    private val visualLocation = IntArray(2)
 
     // 控制器/可见态
     private var overlayActive: Boolean = false
@@ -182,6 +185,20 @@ internal class DockOverlayManager(
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!animatorRunning) return
+            if (waitingForScreenLayout) {
+                // 本帧只显示小横条，下一帧再推进展开弹簧。
+                if (isVisualWindowReady()) {
+                    waitingForScreenLayout = false
+                    visualRoot?.alpha = 1f
+                    touchView?.visibility = View.VISIBLE
+                    touchViewVisible = touchView != null
+                    pendingToolbarRestore = !collapsed
+                    updateTouchWindowHitBox()
+                }
+                lastFrameNanos = -1L
+                Choreographer.getInstance().postFrameCallback(this)
+                return
+            }
             val dt = if (lastFrameNanos < 0L) {
                 0.008333334f
             } else {
@@ -218,7 +235,7 @@ internal class DockOverlayManager(
         refreshPalette()
         rebuildDisplayAndGeometry(resetFolderIfInvalid = true)
         if (windowsAttached) {
-            if (edgeChanged) {
+            if (edgeChanged || waitingForScreenLayout) {
                 updateVisualWindowLayout()
             }
             updateTouchWindowHitBox()
@@ -283,8 +300,10 @@ internal class DockOverlayManager(
             }
         } else {
             visualRoot?.visibility = View.VISIBLE
-            touchView?.visibility = View.VISIBLE
-            touchViewVisible = touchView != null
+            if (!waitingForScreenLayout) {
+                touchView?.visibility = View.VISIBLE
+                touchViewVisible = touchView != null
+            }
         }
         updateVisualWindowLayout()
         updateTouchWindowHitBox()
@@ -327,6 +346,12 @@ internal class DockOverlayManager(
 
     fun hide(removeWindow: Boolean, animated: Boolean) {
         overlayActive = false
+        pendingToolbarRestore = false
+        if (waitingForScreenLayout) {
+            waitingForScreenLayout = false
+            visualRoot?.visibility = View.INVISIBLE
+            visualRoot?.alpha = 1f
+        }
         publishTakeoverHitBox(null)
         longPressJob?.cancel()
         longPressJob = null
@@ -373,6 +398,7 @@ internal class DockOverlayManager(
 
     fun setCollapsed(targetCollapsed: Boolean, initialVelocity: Float = 0f) {
         collapsed = targetCollapsed
+        pendingToolbarRestore = false
         if (targetCollapsed) {
             dismissAppMenu()
             renderState.edgeRepositionTarget = null
@@ -419,10 +445,17 @@ internal class DockOverlayManager(
     }
 
     private fun rebuildDisplayAndGeometry(resetFolderIfInvalid: Boolean) {
+        val screen = readRealScreenSize()
+        val prevGeometry = renderState.barGeometry
+        val screenSizeChanged = prevGeometry != null &&
+            (prevGeometry.screenW != screen.x || prevGeometry.screenH != screen.y)
+        if (screenSizeChanged && overlayActive && windowsAttached) {
+            prepareScreenLayout()
+        }
         val prevEntries = renderState.displayModel.entries
         val prevFrame = renderState.layoutFrame
         val prevCentersById = HashMap<String, Float>(prevEntries.size)
-        if (prevFrame != null) {
+        if (prevFrame != null && !screenSizeChanged) {
             prevEntries.forEachIndexed { i, entry ->
                 if (i < prevFrame.itemCenterStagePx.size) {
                     val existingOffset = itemAnimStates[entry.id]?.offsetPx ?: 0f
@@ -431,7 +464,6 @@ internal class DockOverlayManager(
             }
         }
 
-        val screen = readRealScreenSize()
         val density = hostContext.resources.displayMetrics.density
         val fallbackLabel = hostContext.getString(R.string.dock_fallback_open_settings)
         val model = DockGeometry.computeDisplayModel(
@@ -478,6 +510,12 @@ internal class DockOverlayManager(
         val offsets = FloatArray(model.entries.size)
         model.entries.forEachIndexed { i, entry ->
             val anim = itemAnimStates[entry.id] ?: return@forEachIndexed
+            if (screenSizeChanged) {
+                // 转屏后旧坐标已失效，图标直接跟随新栏体布局。
+                anim.offsetPx = 0f
+                anim.offsetVel = 0f
+                return@forEachIndexed
+            }
             val oldCenter = prevCentersById[entry.id]
             if (oldCenter != null && i < frame.itemCenterStagePx.size) {
                 val delta = oldCenter - frame.itemCenterStagePx[i]
@@ -506,6 +544,42 @@ internal class DockOverlayManager(
             }
         }
         renderState.frameTick++
+    }
+
+    private fun prepareScreenLayout() {
+        waitingForScreenLayout = true
+        visualRoot?.alpha = 0f
+        touchView?.visibility = View.INVISIBLE
+        touchViewVisible = false
+        publishTakeoverHitBox(null)
+        longPressJob?.cancel()
+        longPressJob = null
+        velocityTracker?.recycle()
+        velocityTracker = null
+        gestureState = STATE_IDLE
+        isDraggingFold = false
+        clearPointerState()
+        dismissAppMenu()
+        renderState.edgeRepositionTarget = null
+        renderState.edgeRepositionAlignment = null
+        closeFolder(clearSelection = true)
+        renderState.folderOpenProgress = 0f
+        renderState.folderOpenVel = 0f
+        renderState.presence = 1f
+        renderState.presenceVel = 0f
+        renderState.foldProgress = 0f
+        renderState.foldVel = 0f
+        toolbarWindow.hideWindow()
+    }
+
+    private fun isVisualWindowReady(): Boolean {
+        val root = visualRoot ?: return false
+        val stage = renderState.barGeometry?.stageRect ?: return false
+        if (!root.isAttachedToWindow || root.isLayoutRequested ||
+            root.width != stage.width() || root.height != stage.height()
+        ) return false
+        root.getLocationOnScreen(visualLocation)
+        return visualLocation[0] == stage.left && visualLocation[1] == stage.top
     }
 
     private fun attachWindows() {
@@ -554,10 +628,7 @@ internal class DockOverlayManager(
             touchable = false,
             title = "XGestureDock:Visual",
         ).apply {
-            x = geom.stageRect.left
-            y = geom.stageRect.top
-            width = geom.stageRect.width()
-            height = geom.stageRect.height()
+            applyVisualWindowBounds(this, geom)
         }
 
         // 2. Touch 窗口（透明动态命中盒）
@@ -593,6 +664,7 @@ internal class DockOverlayManager(
 
     private fun detachWindows() {
         stopAnimator()
+        waitingForScreenLayout = false
         val root = visualRoot
         val composeView = visualComposeView
         val owner = visualOwner
@@ -646,7 +718,8 @@ internal class DockOverlayManager(
     private fun syncToolbarWindow() {
         val geom = renderState.barGeometry
         val cfg = renderState.config
-        val show = overlayActive && windowsAttached && !collapsed && cfg.showToolbar &&
+        val show = overlayActive && windowsAttached && !waitingForScreenLayout && !pendingToolbarRestore &&
+            !collapsed && cfg.showToolbar &&
             geom != null &&
             !pointerActive && gestureState != STATE_MAGNIFY_PAN && gestureState != STATE_FOLD_CLOSE_DRAG &&
             renderState.appMenuState == null && !folderTargetOpen && renderState.edgeRepositionTarget == null
@@ -937,27 +1010,31 @@ internal class DockOverlayManager(
         val root = visualRoot ?: return
         val params = visualParams ?: return
         val geom = renderState.barGeometry ?: return
-        val isRepositioning = renderState.edgeRepositionTarget != null
-        val targetX = if (isRepositioning) 0 else geom.stageRect.left
-        val targetY = if (isRepositioning) 0 else geom.stageRect.top
-        val targetW = if (isRepositioning) geom.screenW else geom.stageRect.width()
-        val targetH = if (isRepositioning) geom.screenH else geom.stageRect.height()
-        var changed = false
-        if (params.x != targetX) {
-            params.x = targetX; changed = true
-        }
-        if (params.y != targetY) {
-            params.y = targetY; changed = true
-        }
-        if (params.width != targetW) {
-            params.width = targetW; changed = true
-        }
-        if (params.height != targetH) {
-            params.height = targetH; changed = true
-        }
-        if (changed && windowsAttached) {
+        if (applyVisualWindowBounds(params, geom) && windowsAttached) {
             runCatching { windowManager.updateViewLayout(root, params) }
         }
+    }
+
+    private fun applyVisualWindowBounds(params: WindowManager.LayoutParams, geom: DockBarGeometry): Boolean {
+        val isRepositioning = renderState.edgeRepositionTarget != null
+        // 底部窗口直接锚定屏幕底边，转屏时无需等待旧的顶部偏移更新。
+        val anchorBottom = !isRepositioning && geom.edge == DockEdge.BOTTOM
+        val targetGravity = if (anchorBottom) DockWindowGravity.BOTTOM_LEFT else DockWindowGravity.TOP_LEFT
+        val targetX = if (isRepositioning) 0 else geom.stageRect.left
+        val targetY = if (isRepositioning || anchorBottom) 0 else geom.stageRect.top
+        val targetW = if (isRepositioning) geom.screenW else geom.stageRect.width()
+        val targetH = if (isRepositioning) geom.screenH else geom.stageRect.height()
+        if (params.gravity == targetGravity && params.x == targetX && params.y == targetY &&
+            params.width == targetW && params.height == targetH
+        ) {
+            return false
+        }
+        params.gravity = targetGravity
+        params.x = targetX
+        params.y = targetY
+        params.width = targetW
+        params.height = targetH
+        return true
     }
 
     /** 动态更新透明触摸命中盒与系统手势排除矩形。 */
@@ -1135,6 +1212,10 @@ internal class DockOverlayManager(
             val nextS = DockSpring.stepUnderdamped(renderState.foldProgress, renderState.foldVel, targetS, sOmega, sZeta, dt)
             renderState.foldProgress = nextS.value
             renderState.foldVel = nextS.velocity
+            if (pendingToolbarRestore && nextS.value >= 0.55f) {
+                pendingToolbarRestore = false
+                syncToolbarWindow()
+            }
             if (abs(nextS.value - targetS) > 0.001f || abs(nextS.velocity) > 0.005f) {
                 needsMore = true
             }
