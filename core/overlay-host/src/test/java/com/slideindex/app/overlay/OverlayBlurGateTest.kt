@@ -35,11 +35,22 @@ class OverlayBlurGateTest {
     }
 
     @Test
-    fun highFrequencyOverlaySkipsSystemBlurDrawableOnAndroid16AndAbove() {
-        // Android 16 (API 36) 的 BackgroundBlurDrawable$Aggregator 在窗口销毁时
-        // 对 null BlurRegion[] 取长度抛 NPE → CheckJNI SIGABRT；高频浮层必须禁用系统模糊。
+    fun highFrequencyOverlayAllowsSystemBlurDrawableNowThatSigabrtIsFixed() {
+        // SIGABRT 已由窗口层「延迟退休」根治，不再按 SDK 禁用系统模糊。
         assertTrue(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(35))
-        assertFalse(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(36))
-        assertFalse(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(37))
+        assertTrue(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(36))
+        assertTrue(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(37))
+        assertTrue(OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe(38))
+    }
+
+    @Test
+    fun deferredBlurRetireOnlyNeededWhenBlurEnabledOnAndroid16AndAbove() {
+        // API 36+ 且启用了系统模糊的窗口必须活过首帧 RT 回调再 detach，
+        // 否则 positionLost(0) 会命中 Aggregator.mLastFrameBlurRegions == null。
+        assertFalse(OverlayBlurGate.needsDeferredBlurRetire(blurEnabled = false, sdkInt = 36))
+        assertFalse(OverlayBlurGate.needsDeferredBlurRetire(blurEnabled = true, sdkInt = 35))
+        assertTrue(OverlayBlurGate.needsDeferredBlurRetire(blurEnabled = true, sdkInt = 36))
+        assertTrue(OverlayBlurGate.needsDeferredBlurRetire(blurEnabled = true, sdkInt = 37))
+        assertTrue(OverlayBlurGate.needsDeferredBlurRetire(blurEnabled = true, sdkInt = 38))
     }
 }

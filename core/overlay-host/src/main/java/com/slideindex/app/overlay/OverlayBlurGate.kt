@@ -29,8 +29,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 object OverlayBlurGate {
 
-    /** Android 16 起系统 BackgroundBlurDrawable$Aggregator 存在 positionLost 空数组 NPE。 */
-    private const val SYSTEM_BLUR_DRAWABLE_UNSAFE_SDK = 36
+    /**
+     * 高频浮层禁用系统 `BackgroundBlurDrawable` 的 SDK 下限（仅 API >= 此值才禁用）。
+     *
+     * SIGABRT 已在窗口层根治（见 [needsDeferredBlurRetire]：让启用模糊的浮层窗口
+     * 至少活过 Aggregator 首帧 RT 回调再 detach），因此这里默认全版本放行。
+     * 保留常量作为应急旋钮：若将来某 ROM 复现同类崩溃，把它改回 36 即可临时降级。
+     */
+    private const val SYSTEM_BLUR_DRAWABLE_UNSAFE_SDK = Int.MAX_VALUE
+
+    /** Android 16 起 Aggregator 的 positionLost 空数组 NPE 需要延迟退休窗口规避。 */
+    private const val BLUR_RETIRE_MIN_SDK = 36
 
     /**
      * 系统模糊能力的「代次」。
@@ -62,21 +71,37 @@ object OverlayBlurGate {
         isBlurAllowed(userEnabled, isSystemBlurEnabled(windowManager))
 
     /**
-     * 高频创建/销毁的浮层能否安全使用系统 `BackgroundBlurDrawable`（反射 `createBackgroundBlurDrawable`）。
+     * 高频创建/销毁的浮层能否使用系统 `BackgroundBlurDrawable`（反射 `createBackgroundBlurDrawable`）。
      *
-     * Android 16（API 36，实测 nubia CN_PQ82A04 / BQ2A.250705.001）存在系统缺陷：
+     * 历史风险：Android 16（API 36，实测 nubia CN_PQ82A04 / BQ2A.250705.001）存在系统缺陷：
      * 窗口销毁时 RenderThread 上 `RenderNode::destroyHardwareResources` →
      * `BackgroundBlurDrawable$1.positionLost` → `Aggregator.getBlurRegionsForFrameLocked`
      * 会对 null 的 `BlurRegion[]` 取 length 抛 NPE；随后 libhwui 的
      * `CallStaticBooleanMethodV` 带着 pending exception 触发 ART CheckJNI `SIGABRT`，
-     * 直接杀掉整个进程（应用崩溃处理器抓不到）。快速连续触发快捷轮盘时，
-     * 每次呼出新建 8 层模糊 drawable、收回即销毁窗口，会稳定命中该时序竞态。
+     * 直接杀掉整个进程（应用崩溃处理器抓不到）。
      *
-     * 此类高频浮层在 API 36+ 一律不使用系统模糊 drawable，只保留色调 + 羽化层，
-     * 避免向系统 Aggregator 注册任何 BlurRegion。等厂商/后续 Android 版本修复后可放开。
+     * 根因（AOSP android16-release `BackgroundBlurDrawable.java`）：Aggregator 的
+     * `mLastFrameNumber = 0`、`mLastFrameBlurRegions = null`；窗口在首帧 RT 回调
+     * （`registerRtFrameCallback`）执行前销毁时，`positionLost(0)` 命中
+     * `mLastFrameNumber == frameNumber`，把 null 数组以 `forceUpdate = true` 传进
+     * `getBlurRegionsForFrameLocked` 并访问 `.length`。
+     *
+     * 现已由窗口层根治：启用模糊的浮层在 [needsDeferredBlurRetire] 为 true 时延迟
+     * detach，保证至少完成首帧 RT 回调，因此不再需要按 SDK 禁用系统模糊。
      */
     fun isHighFrequencyOverlayBlurDrawableSafe(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
         sdkInt < SYSTEM_BLUR_DRAWABLE_UNSAFE_SDK
+
+    /**
+     * 销毁启用系统模糊的浮层时是否必须延迟 detach（先不可见、不拦触摸，等首帧 RT 回调完成再摘窗）。
+     *
+     * 只有 [blurEnabled] 且 API >= 36 才需要：未启用模糊时没有 `BackgroundBlurDrawable`
+     * 注册 position listener，可立即摘窗，不影响快速连续触发的响应速度。
+     */
+    fun needsDeferredBlurRetire(
+        blurEnabled: Boolean,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+    ): Boolean = blurEnabled && sdkInt >= BLUR_RETIRE_MIN_SDK
 
     /**
      * 不许糊时把半径归零，供"半径 > 0 即开模糊"的既有调用点直接使用。

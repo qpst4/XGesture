@@ -45,7 +45,21 @@ object QuickWheelOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var composeView: ComposeView? = null
     private var composeOwner: OverlayComposeOwner? = null
-    private val attachment = com.slideindex.app.overlay.WindowAttachment("quick-wheel")
+    private var attachment = com.slideindex.app.overlay.WindowAttachment("quick-wheel")
+    private var activeParams: WindowManager.LayoutParams? = null
+    private var activeWindowManager: WindowManager? = null
+
+    /** 当前窗口是否启用了系统 BackgroundBlurDrawable（决定是否走延迟退休）。 */
+    private var activeBlurEnabled = false
+
+    /**
+     * 启用模糊的窗口摘除前必须存活的最短时间（ms）：
+     * `BackgroundBlurDrawable$Aggregator` 需要一次 pre-draw + 一次 RT frame callback
+     * 才会把 `mLastFrameBlurRegions` 从 null 初始化为非空数组；100ms ≈ 6 帧 @60Hz，
+     * 即便 120Hz 或负载偏高也足够覆盖，期间窗口已透明且不可触摸，用户无感。
+     */
+    private const val BLUR_RETIRE_DELAY_MS = 100L
+
     private var activeExecutor: com.slideindex.app.overlay.panels.GestureActionRunner? = null
     private var activeSettings: AppSettings = AppSettings()
 
@@ -313,9 +327,10 @@ object QuickWheelOverlayWindow {
             settings.overlayBlurEnabled,
             QuickWheelLayoutEngine.clampBackdropBlurDp(wheel.backdropBlurDp),
         )
-        // ⚠️ API 36+ 系统 BackgroundBlurDrawable$Aggregator 在窗口销毁的 positionLost
+        // ⚠️ 系统 BackgroundBlurDrawable$Aggregator 在部分版本的窗口销毁 positionLost
         // 回调里对 null BlurRegion[] 取 length 抛 NPE，进而被 CheckJNI 放大成 SIGABRT；
-        // 触钮快速连续触发会反复建/销毁轮盘窗口，必须避开这条系统路径（详见 OverlayBlurGate）。
+        // 是否放行由 OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe 统一裁决
+        // （SIGABRT 已由 dismiss 的延迟退休根治，全版本放行系统模糊）。
         val blurRadiusPx = if (blurDp > 0 &&
             OverlayBlurGate.isSystemBlurEnabled(wm) &&
             OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe()
@@ -324,6 +339,7 @@ object QuickWheelOverlayWindow {
         } else {
             0
         }
+        activeBlurEnabled = blurRadiusPx > 0
         // 色调边缘羽化（只对「仅轮盘区域」有意义）：用浓度渐变把模糊的硬边界包住。
         val featherPx = QuickWheelLayoutEngine.clampBackdropFeatherDp(wheel.backdropFeatherDp) * density
 
@@ -437,12 +453,15 @@ object QuickWheelOverlayWindow {
             )
         ) {
             Log.w(TAG, "show: attach 失败")
+            activeBlurEnabled = false
             OverlayCompose.disposeComposeView(view)
             owner.destroy()
             return false
         }
         composeView = view
         composeOwner = owner
+        activeParams = params
+        activeWindowManager = wm
         return true
     }
 
@@ -496,20 +515,51 @@ object QuickWheelOverlayWindow {
         session++
         val view = composeView
         val owner = composeOwner
+        val params = activeParams
+        val wm = activeWindowManager
+        val blurEnabled = activeBlurEnabled
         composeView = null
         composeOwner = null
+        activeParams = null
+        activeWindowManager = null
+        activeBlurEnabled = false
         activeExecutor = null
         activeSettings = AppSettings()
         activeSelfPackage = ""
         externalTracking = false
         externalMoveHandler = null
         externalUpHandler = null
-        attachment.detach()
-        // ⚠️ 走仓库统一的拆除路径：它等 ComposeView 真正 detach 之后再 destroy owner，
-        // 避免 layout 阶段 "ViewTreeLifecycleOwner not found"
-        //（composition 本身由 DisposeOnDetachedFromWindow 释放）。
-        // 以前这里是 disposeComposeView + owner.destroy() 立即执行，与其它浮层不一致。
-        OverlayCompose.teardownOverlayCompose(view, owner)
+
+        if (view != null && OverlayBlurGate.needsDeferredBlurRetire(blurEnabled)) {
+            // ⚠️ 绕开 Android 16 BackgroundBlurDrawable$Aggregator.positionLost 空数组 NPE
+            // → CheckJNI SIGABRT（详见 OverlayBlurGate）。
+            // 窗口先立即完全透明 + FLAG_NOT_TOUCHABLE（不挡手势），但保留在系统里
+            // 至少 BLUR_RETIRE_DELAY_MS，等 Aggregator 完成首帧 RT 回调把
+            // mLastFrameBlurRegions 从 null 初始化，再真正 detach 销毁 RenderNode。
+            // 新一次 show 不受影响：attachment 已换成新账本，可立即挂载新窗口。
+            val retiringAttachment = attachment
+            attachment = com.slideindex.app.overlay.WindowAttachment("quick-wheel")
+            view.alpha = 0f
+            if (params != null && wm != null) {
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                params.alpha = 0f
+                runCatching { wm.updateViewLayout(view, params) }
+                    .onFailure { Log.w(TAG, "dismiss: 退休窗口隐藏失败", it) }
+            }
+            mainHandler.postDelayed({
+                retiringAttachment.detach()
+                // ⚠️ 走仓库统一的拆除路径：等 ComposeView 真正 detach 之后再 destroy owner，
+                // 避免 layout 阶段 "ViewTreeLifecycleOwner not found"。
+                OverlayCompose.teardownOverlayCompose(view, owner)
+            }, BLUR_RETIRE_DELAY_MS)
+        } else {
+            attachment.detach()
+            // ⚠️ 走仓库统一的拆除路径：它等 ComposeView 真正 detach 之后再 destroy owner，
+            // 避免 layout 阶段 "ViewTreeLifecycleOwner not found"
+            //（composition 本身由 DisposeOnDetachedFromWindow 释放）。
+            // 以前这里是 disposeComposeView + owner.destroy() 立即执行，与其它浮层不一致。
+            OverlayCompose.teardownOverlayCompose(view, owner)
+        }
     }
 
     private fun executeSlot(slot: QuickWheelSlot, longPress: Boolean, anchorX: Float, anchorY: Float) {

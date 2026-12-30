@@ -8,14 +8,13 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
@@ -64,9 +63,9 @@ fun QuickWheelBackdropDim(
     val feather = featherPx.coerceAtLeast(0f)
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 先模糊、再叠色；API 36+ 的系统 BackgroundBlurDrawable 在浮层销毁时
-        // 会因空 BlurRegion[] 触发 CheckJNI SIGABRT，高频轮盘一律跳过系统模糊层，
-        // 只保留下方色调 + 羽化（详见 OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe）。
+        // 先模糊、再叠色；是否允许高频轮盘使用系统 BackgroundBlurDrawable 由
+        // OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe 统一裁决
+        // （SIGABRT 已由窗口层延迟退休根治，全版本放行系统模糊）。
         if (radius > 0 && OverlayBlurGate.isHighFrequencyOverlayBlurDrawableSafe()) {
             BackdropBlurLayer(
                 radiusPx = radius,
@@ -123,6 +122,9 @@ private fun BackdropBlurLayer(
             view.region = region
             view.invalidate()
         },
+        // 退出组合时把每层 blur drawable 的 alpha 归零，让它从系统 Aggregator 移除，
+        // 避免窗口销毁后仍向 SurfaceFlinger 上报模糊区域或泄漏 RenderNode 监听。
+        onRelease = { it.clearLayers() },
     )
 }
 
@@ -147,6 +149,11 @@ private class QuickWheelBlurView(context: Context) : View(context) {
 
     /** 只在层数变化时打一条日志，便于真机排查（`adb logcat -s QuickWheelBlur`）。 */
     private var loggedSteps = -1
+
+    /** 退出组合时主动清掉所有层，避免模糊区域残留在系统 Aggregator 中。 */
+    fun clearLayers() {
+        for (i in 0 until blurLayers.size) blurLayers[i].clear()
+    }
 
     override fun onDraw(canvas: Canvas) {
         if (blurRadiusPx <= 0 || width <= 0 || height <= 0) return
@@ -218,6 +225,8 @@ private class QuickWheelBlurView(context: Context) : View(context) {
         }
         return when (val r = region) {
             is QuickWheelBackdropRegion.Circle -> {
+                // 横纵边长严格相等 = 正圆；贴边 / 屏外触发时允许矩形出屏被窗口裁成扇形，
+                // 绝不能按屏幕宽高分别截断，否则圆会被压成椭圆。
                 val side = (r.radiusPx - inset) * 2f
                 if (side <= 0f) return true
                 rect.set(
@@ -267,40 +276,37 @@ private fun BackdropTintLayer(
         Modifier
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // 直接在 Canvas 上按 [region] 的坐标画：与轮盘渲染器使用同一套本地坐标（layout.centerX/Y），
+    // 圆心必然与轮盘同心，半径严格等于 radiusPx。
+    //
+    // ⚠️ 不要再回到「Modifier.offset + size/requiredSize + CircleShape」的写法：
+    // 1) Modifier.size 会把目标尺寸 constrain 进父级 (屏幕) Constraints，圆直径超屏宽时被
+    //    压成竖椭圆；
+    // 2) offset + 超大子项的布局 / 绘制坐标经过多层换算，容易与容器坐标系错位（背景圆心偏移）；
+    // 3) Canvas 超出自身边界的部分由窗口自然裁成扇形 / 弓形，正好符合「屏幕能显示多少显示多少」。
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier.fillMaxSize().then(featherModifier),
+    ) {
         when (region) {
             is QuickWheelBackdropRegion.Circle -> {
-                val sidePx = region.radiusPx * 2f
-                if (sidePx <= 0f) return@Box
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { (region.centerX - region.radiusPx).toDp() },
-                            y = with(density) { (region.centerY - region.radiusPx).toDp() },
-                        )
-                        .size(with(density) { sidePx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, CircleShape))
-                }
+                if (region.radiusPx <= 0f) return@Canvas
+                drawCircle(
+                    color = tintColor,
+                    radius = region.radiusPx,
+                    center = Offset(region.centerX, region.centerY),
+                )
             }
 
             is QuickWheelBackdropRegion.RoundedBox -> {
                 val widthPx = (region.right - region.left).coerceAtLeast(0f)
                 val heightPx = (region.bottom - region.top).coerceAtLeast(0f)
-                if (widthPx <= 0f || heightPx <= 0f) return@Box
-                val shape = RoundedCornerShape(with(density) { region.cornerPx.coerceAtLeast(0f).toDp() })
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { region.left.toDp() },
-                            y = with(density) { region.top.toDp() },
-                        )
-                        .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, shape))
-                }
+                if (widthPx <= 0f || heightPx <= 0f) return@Canvas
+                drawRoundRect(
+                    color = tintColor,
+                    topLeft = Offset(region.left, region.top),
+                    size = Size(widthPx, heightPx),
+                    cornerRadius = CornerRadius(region.cornerPx.coerceAtLeast(0f)),
+                )
             }
 
             QuickWheelBackdropRegion.None -> Unit
