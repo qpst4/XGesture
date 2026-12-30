@@ -170,6 +170,15 @@ object OverlayWindowTypes {
             val appWindows = service.windows.orEmpty()
                 .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             val focusedFirst = appWindows.sortedByDescending { it.isFocused }
+            // Apps that set filterTouchesWhenObscured hide their root from services not declared as
+            // accessibility tools, so a front window without a root counts as protected. Not cached:
+            // a transient null root only affects the current call.
+            for (window in focusedFirst) {
+                if (window.isInPictureInPictureMode) continue
+                val root = runCatching { window.root }
+                if (root.isSuccess && root.getOrNull() == null) return true
+                if (root.getOrNull()?.packageName?.toString() != selfPkg) break
+            }
             focusedFirst.firstNotNullOfOrNull { window ->
                 val pkg = runCatching { window.root?.packageName?.toString() }.getOrNull()
                 pkg?.takeIf { it.isNotBlank() && it != selfPkg }
