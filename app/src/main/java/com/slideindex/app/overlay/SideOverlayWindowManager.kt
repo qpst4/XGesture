@@ -511,10 +511,14 @@ internal class SideOverlayWindowManager(
             params.flags = (params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) and
                 WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
             view.clearFocus()
+            view.isFocusableInTouchMode = false
+            view.isFocusable = false
         }
         runCatching { windowManager.updateViewLayout(root, params) }
             .onFailure { Log.e(TAG, "Failed to update presentation focus", it) }
         if (focusable) {
+            view.defaultFocusHighlightEnabled = false
+            view.isFocusable = true
             view.isFocusableInTouchMode = true
             view.requestFocus()
         }

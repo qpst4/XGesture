@@ -140,6 +140,7 @@ class CornerGestureOverlayView(
         setBackgroundColor(Color.TRANSPARENT)
         isClickable = true
         isFocusable = true
+        defaultFocusHighlightEnabled = false
     }
 
     /** 系统铃声状态变化：轮盘上的「声音模式 · 切换」图标要跟着变，Canvas 需要主动重绘。 */

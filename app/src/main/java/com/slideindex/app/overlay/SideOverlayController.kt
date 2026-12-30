@@ -453,7 +453,11 @@ class SideOverlayController(
             return
         }
 
-        val container = FrameLayout(overlayContext)
+        val container = FrameLayout(overlayContext).apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+            defaultFocusHighlightEnabled = false
+        }
         val presentation = EdgeGestureOverlayView(
             context = overlayContext,
             side = side,

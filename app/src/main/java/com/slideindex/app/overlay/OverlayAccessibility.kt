@@ -34,12 +34,14 @@ internal object OverlayTriggerAccessibility {
     fun applyTriggerVisual(view: View, side: PanelSide, triggerIndex: Int) {
         view.contentDescription = triggerDescription(view, side, triggerIndex)
         view.isFocusable = true
+        view.defaultFocusHighlightEnabled = false
         view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
     fun applyTouchCapture(view: View, side: PanelSide, triggerIndex: Int) {
         view.contentDescription = captureDescription(view, side, triggerIndex)
         view.isFocusable = true
+        view.defaultFocusHighlightEnabled = false
         view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 

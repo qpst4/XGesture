@@ -356,6 +356,7 @@ class RingLauncherOverlayView(
         setBackgroundColor(Color.TRANSPARENT)
         isClickable = true
         isFocusable = true
+        defaultFocusHighlightEnabled = false
     }
 
     /** 图标库里改了应用图标：圆环是 Canvas 绘制，必须主动重绘。 */

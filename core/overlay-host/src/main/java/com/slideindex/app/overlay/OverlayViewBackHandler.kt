@@ -64,6 +64,7 @@ class OverlayViewBackHandler(
     fun attach(requestViewFocus: Boolean = true) {
         refreshAppBackDispatch()
         if (requestViewFocus) {
+            view.defaultFocusHighlightEnabled = false
             view.isFocusable = true
             view.isFocusableInTouchMode = true
         }
