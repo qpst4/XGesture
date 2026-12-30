@@ -464,9 +464,9 @@ data class FloatBallSettings(
     /** FV enable_main_icon_paste: drag float ball over an input field and release to paste latest history. */
     val floatBallDragPasteEnabled: Boolean = true,
     /** Bottom pick panel slide-in duration in ms (0 = no animation). */
-    val floatBallPickPanelEnterAnimationMs: Int = 64,
+    val floatBallPickPanelEnterAnimationMs: Int = PickPanelSlideAnimationDefaults.DEFAULT_ENTER_MS,
     /** Bottom pick panel slide-out duration in ms (0 = no animation). */
-    val floatBallPickPanelExitAnimationMs: Int = 64,
+    val floatBallPickPanelExitAnimationMs: Int = PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS,
     /** Finger travel before full-screen pointer mode activates. */
     val floatBallPointerSlopDp: Float = 12f,
     /** Hover dwell time before cursor locks start position for text pick or screenshot (ms). */

@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoRecognitionMode
@@ -79,6 +80,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -324,15 +327,22 @@ object FloatBallPickResultPanel {
         }
     }
 
-    /**
-     * 延后截图没回来（截图失败 / 被系统限流 / 会话已过期）：立刻把面板放上来。
-     * 与 [updatePickScreenshot] 二选一，谁先到谁负责 reveal。
-     */
+    /** 原图已捕获，可以解除遮挡限制，但裁剪结果还在路上。 */
+    fun onDeferredScreenshotCaptured() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { onDeferredScreenshotCaptured() }
+            return
+        }
+        revealDeferredNow()
+    }
+
+    /** 截图失败或被系统限流，取消图片预留并允许面板显示。 */
     fun finishDeferredScreenshot() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { finishDeferredScreenshot() }
             return
         }
+        session.awaitingDeferredImage = false
         revealDeferredNow()
     }
 
@@ -866,7 +876,17 @@ object FloatBallPickResultPanel {
         cancelIdleDestroy()
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
+        // 退场中再次悬停取词时保留正在缩回的面板，结果到达后从当前进度反向展开。
+        val reverseDismiss = session.panelDismissing &&
+            session.panelVisibilityState?.targetState == true &&
+            loadingSource == PickResultTextSource.A11Y
         lifecycle.markVisible()
+        if (reverseDismiss) {
+            session.panelRevealGeneration++
+            session.panelRevealedState?.value = true
+            PickPerf.mark("panel_showLoading", "source=$loadingSource reverseDismiss=true")
+            return
+        }
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
@@ -1236,6 +1256,7 @@ object FloatBallPickResultPanel {
         FloatBallOverlay.cancelPickPanelChromeRaiseDeferred()
         OverlaySceneController.onContentPanelHidden()
         session.panelRevealGeneration++
+        val dismissGeneration = session.panelRevealGeneration
         session.panelRevealedState?.value = false
 
         val currentOwner = session.owner
@@ -1243,9 +1264,13 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             val exitAnimationMs = session.settingsState?.value?.floatBallPickPanelExitAnimationMs
-                ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
+                ?: PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS
             currentOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                kotlinx.coroutines.delay(exitAnimationMs.toLong())
+                // 正常由 Compose 的最后一帧通知关闭，视图未挂载时仍能完成清理。
+                withTimeoutOrNull(exitAnimationMs.toLong() + 250L) {
+                    snapshotFlow { session.panelVisibilityState?.targetState != true }.first { it }
+                }
+                if (dismissGeneration != session.panelRevealGeneration) return@launch
                 if (!lifecycle.finishDismissIfStillHidden()) {
                     return@launch // Abort if re-shown
                 }
@@ -1619,8 +1644,14 @@ object FloatBallPickResultPanel {
                 CompositionLocalProvider(LocalPickResultTodoAction provides todoActionHandler) {
                 FloatBallPickResultContent(
                     panelShowToken = panelShowToken,
+                    awaitingDeferredImage = session.awaitingDeferredImage,
                     clearSelectionRequest = clearSelectionRequest,
                     panelRevealed = panelRevealed,
+                    onPanelHidden = {
+                        if (session.panelDismissing) {
+                            session.panelVisibilityState?.targetState = false
+                        }
+                    },
                     panelNotification = panelNotificationHolder.value,
                     // 提示条 2 秒后自己清空（Content 侧回调）。写入统一走 showInPanelMessage(msg, success)。
                     onShowInPanelMessage = { panelNotificationHolder.value = it },

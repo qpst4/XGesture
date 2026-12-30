@@ -8,11 +8,19 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -163,6 +171,13 @@ fun PickResultInteractiveTextSection(
     showActionBar: Boolean = true,
     sectionTitle: String? = null,
     pinActionBarOutside: Boolean = false,
+    revealToken: Int? = null,
+    /** 取词会话标识（与是否播放文字揭示解耦）：换一轮取词时重置 OCR 高度保持。 */
+    sessionToken: Int = revealToken ?: 0,
+    panelRevealed: Boolean = true,
+    onInitialTextReady: (() -> Unit)? = null,
+    reserveLoadingHeight: Boolean = false,
+    syncBodyWithCollapse: Boolean = false,
     expandTextBlock: Boolean = false,
     onBrowseBodyHeight: (Int) -> Unit = {},
     auxiliaryDragEnabled: Boolean = false,
@@ -838,15 +853,49 @@ fun PickResultInteractiveTextSection(
             val fillTextBlock = expandTextBlock
             val exitingEdit = fillTextBlock && !isEditMode
             val bodyLimitPx = with(LocalDensity.current) { maxBodyHeight.roundToPx() }
+            // 无障碍结果可能在首帧前已经到达，按取词会话初始化，避免切来源或编辑时重播。
+            val reveal = remember(revealToken) {
+                Animatable(if (revealToken != null || showOcrLoading) 0f else 1f)
+            }
+            var hadSpinner by remember(revealToken) { mutableStateOf(showOcrLoading) }
+            val readyToReveal = text.isNotBlank() && textFieldValue.text == text &&
+                (textMode != PickResultTextMode.WORD_TAP || effectiveWordTokens.isNotEmpty())
+            val skipReveal = isEditMode || translateLoading || showingTranslation ||
+                textSource == PickResultTextSource.BARCODE
+            LaunchedEffect(reveal, readyToReveal, skipReveal, reserveLoadingHeight) {
+                if (reserveLoadingHeight && !readyToReveal) hadSpinner = true
+                if (readyToReveal || skipReveal) onInitialTextReady?.invoke()
+            }
+            LaunchedEffect(reveal, showOcrLoading, readyToReveal, skipReveal, panelRevealed) {
+                when {
+                    showOcrLoading -> {
+                        hadSpinner = true
+                        reveal.snapTo(0f)
+                    }
+                    skipReveal || text.isBlank() -> {
+                        hadSpinner = false
+                        reveal.snapTo(1f)
+                    }
+                    panelRevealed && readyToReveal && reveal.value < 1f -> {
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "start source=$textSource token=$revealToken spinner=$hadSpinner"
+                        )
+                        reveal.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(720, easing = CubicBezierEasing(0.22f, 0.42f, 0.32f, 1f))
+                        )
+                        hadSpinner = false
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "end source=$textSource token=$revealToken"
+                        )
+                    }
+                }
+            }
+            val revealProgress = reveal.value
+            val sweepColor = MaterialTheme.colorScheme.primary
             val bodyContent: @Composable (expandToFill: Boolean, constrainedHeight: Dp) -> Unit =
                 { expandToFill, constrainedHeight ->
                 when {
-                    showOcrLoading -> {
-                        PickResultOcrLoadingBody(
-                            showBackgroundAction = showBackgroundOcrAction,
-                            onBackgroundProcess = onBackgroundOcr,
-                        )
-                    }
                     translateLoading -> {
                         PickResultTranslateLoadingBody()
                     }
@@ -920,6 +969,23 @@ fun PickResultInteractiveTextSection(
                     }
                 }
             }
+            // 无障碍 → OCR 切换时正文会被清空：保持切换前的正文视口高度，面板不先缩小，结果到了再展开。
+            var heldBodyHeightPx by remember(sessionToken) { mutableIntStateOf(0) }
+            val heldBodyHeight = with(LocalDensity.current) {
+                if (showOcrLoading && heldBodyHeightPx > 0) {
+                    heldBodyHeightPx.toDp().coerceAtMost(maxBodyHeight)
+                } else {
+                    0.dp
+                }
+            }
+            val reserveBody = reserveLoadingHeight && !readyToReveal
+            val loadingMinHeight = when {
+                reserveBody -> maxBodyHeight
+                showOcrLoading -> maxOf(40.dp, heldBodyHeight)
+                else -> 40.dp
+            }
+            val showLoadingOverlay = showOcrLoading || reserveBody ||
+                (hadSpinner && revealProgress < 0.32f)
             // 模式切换时保留同一处正文和滚动状态，让内部 Crossfade 连续运行。
             BoxWithConstraints(
                 modifier = Modifier
@@ -929,14 +995,23 @@ fun PickResultInteractiveTextSection(
                             Modifier.weight(1f)
                         } else {
                             Modifier
-                                .heightIn(min = 40.dp, max = maxBodyHeight)
+                                .heightIn(
+                                    min = if (showOcrLoading || reserveBody) loadingMinHeight else 40.dp,
+                                    max = maxBodyHeight
+                                )
                                 .onSizeChanged {
                                     com.slideindex.app.diagnostic.EdgeDiag.log(
                                         "pickBodyMeasure", "browse viewport=${it.height} limit=$bodyLimitPx mode=$textMode"
                                     )
                                 }
-                                .animateContentSize(animationSpec = tween(durationMillis = 200))
-                                .onSizeChanged { onBrowseBodyHeight(it.height) }
+                                .then(
+                                    if (syncBodyWithCollapse || (onInitialTextReady != null && !panelRevealed)) Modifier
+                                    else Modifier.animateContentSize(animationSpec = tween(durationMillis = 200))
+                                )
+                                .onSizeChanged {
+                                    if (!showOcrLoading) heldBodyHeightPx = it.height
+                                    onBrowseBodyHeight(it.height)
+                                }
                         }
                     ),
             ) {
@@ -975,7 +1050,45 @@ fun PickResultInteractiveTextSection(
                         },
                 ) {
                     // 退出时外框仍按剩余空间分配视口，点词正文必须按实际内容测量。
-                    bodyContent(fillTextBlock && !exitingEdit && !bodyScrollEnabled, availableHeight)
+                    // 加载占位要铺满保留下来的正文视口，才能让转圈在正文区正中而不是贴在顶部。
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                when {
+                                    !showLoadingOverlay -> Modifier
+                                    fillTextBlock -> Modifier.fillMaxHeight()
+                                    else -> Modifier.heightIn(min = loadingMinHeight)
+                                }
+                            )
+                    ) {
+                        if (!showOcrLoading) {
+                            val revealModifier = if (revealProgress < 1f) {
+                                Modifier.revealPickedText(revealProgress, sweepColor)
+                            } else {
+                                Modifier
+                            }
+                            Box(revealModifier.fillMaxWidth()) {
+                                bodyContent(fillTextBlock && !exitingEdit && !bodyScrollEnabled, availableHeight)
+                            }
+                        }
+                        if (showOcrLoading || (hadSpinner && revealProgress < 0.32f) ||
+                            (reserveLoadingHeight && !readyToReveal)
+                        ) {
+                            PickResultOcrLoadingBody(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .then(
+                                        if (showOcrLoading) Modifier
+                                        else Modifier.graphicsLayer {
+                                            alpha = (1f - revealProgress / 0.32f).coerceIn(0f, 1f)
+                                        }
+                                    ),
+                                showBackgroundAction = showOcrLoading && showBackgroundOcrAction,
+                                onBackgroundProcess = onBackgroundOcr,
+                            )
+                        }
+                    }
                 }
             }
             actionBar()
@@ -1028,6 +1141,33 @@ fun PickResultInteractiveTextSection(
         }
     }
 }
+
+// 文字一次排版，渐变只作用于正文图层，避免遮罩擦掉面板的玻璃背景。
+private fun Modifier.revealPickedText(progress: Float, sweepColor: Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            if (progress <= 0f || size.height <= 0f) return@drawWithContent
+            drawContent()
+            val feather = minOf(52.dp.toPx(), size.height * 0.45f)
+            val edge = (size.height + feather) * progress
+            val start = edge - feather
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = start,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, sweepColor.copy(alpha = 0.28f), Color.Transparent),
+                    startY = start - feather,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.SrcAtop,
+            )
+        }
 
 @Composable
 fun PickResultTextToolbar(
@@ -1377,33 +1517,24 @@ fun PickResultOcrLoadingBody(
     showBackgroundAction: Boolean = false,
     onBackgroundProcess: () -> Unit = {},
 ) {
+    val isDark = com.slideindex.app.ui.theme.LocalAppDarkTheme.current
+    // 与链接雷达短链解析胶囊同款的 Miuix 灰色轨道加载点，居中放在正文区。
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-            )
-            Text(
-                text = stringResource(R.string.float_ball_recognizing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+            modifier = Modifier.size(32.dp),
+            color = if (isDark) Color(0xFFBDBDBD) else Color(0xFF6F6F6F),
+            size = 32.dp,
+            strokeWidth = 3.dp,
+            orbitingDotSize = 3.dp,
+        )
         if (showBackgroundAction) {
-            TextButton(
-                onClick = onBackgroundProcess,
-                modifier = Modifier.align(Alignment.End),
-            ) {
+            TextButton(onClick = onBackgroundProcess) {
                 Text(stringResource(R.string.share_image_ocr_background_action))
             }
         }
@@ -1938,4 +2069,3 @@ fun PickResultTextBody(
  * `adb logcat -s OverlayBack` 能把"键被 Compose 吃掉"和"键没到浮窗"放进同一条时间线。
  */
 private const val BACK_LOG_TAG = "OverlayBack"
-

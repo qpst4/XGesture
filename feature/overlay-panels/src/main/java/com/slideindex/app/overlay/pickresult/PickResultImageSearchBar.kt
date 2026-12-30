@@ -92,6 +92,7 @@ import com.slideindex.app.overlay.share.rememberShareDefaultTarget
 import com.slideindex.app.overlay.overlayContainerHeightDp
 import com.slideindex.app.overlay.overlayIsLandscape
 import com.slideindex.app.overlay.resolvePinImageDisplaySizePx
+import com.slideindex.app.overlay.resolvePinPlacementRect
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.PickResultImageToolbarPosition
 import com.slideindex.app.settings.SearchEngineConfig
@@ -181,7 +182,7 @@ private fun applyPickResultImageDisplayCaps(
  * 只把高度夹到视口；图片本体的真实高度 = 视口宽度 × 宽高比，由调用方用 [pickResultImageNaturalHeight] 取。
  */
 fun pickResultImageDisplaySize(
-    bitmap: Bitmap,
+    bitmap: Bitmap?,
     contentWidth: Dp,
     maxHeight: Dp,
     density: Density,
@@ -192,7 +193,11 @@ fun pickResultImageDisplaySize(
     keepWidthOnOverflowHeight: Boolean = false,
 ): PickResultImageDisplaySize {
     val hasScreenRect = screenRect != null && !screenRect.isEmpty
-    val (baseWidth, baseHeight) = if (hasScreenRect) {
+    val (baseWidth, baseHeight) = if (bitmap == null) {
+        val placement = resolvePinPlacementRect(screenRect, layoutMeta)
+            ?.takeUnless { it.isEmpty } ?: return PickResultImageDisplaySize(0.dp, 0.dp)
+        with(density) { placement.width().toDp() to placement.height().toDp() }
+    } else if (hasScreenRect) {
         val (widthPx, heightPx) = resolvePinImageDisplaySizePx(
             bitmap = bitmap,
             screenRect = screenRect,
