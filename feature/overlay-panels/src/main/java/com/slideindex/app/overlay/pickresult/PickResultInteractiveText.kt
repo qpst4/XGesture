@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.mutableStateMapOf
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
@@ -163,6 +164,7 @@ fun PickResultInteractiveTextSection(
     sectionTitle: String? = null,
     pinActionBarOutside: Boolean = false,
     expandTextBlock: Boolean = false,
+    onBrowseBodyHeight: (Int) -> Unit = {},
     auxiliaryDragEnabled: Boolean = false,
     bodyMaxHeight: Dp? = null,
     showSearch: Boolean = false,
@@ -834,6 +836,8 @@ fun PickResultInteractiveTextSection(
             val maxBodyHeight = bodyMaxHeight ?: pickResultMaxTextHeight(textSizeSp)
             val bodyScrollEnabled = textMode != PickResultTextMode.WORD_TAP
             val fillTextBlock = expandTextBlock
+            val exitingEdit = fillTextBlock && !isEditMode
+            val bodyLimitPx = with(LocalDensity.current) { maxBodyHeight.roundToPx() }
             val bodyContent: @Composable (expandToFill: Boolean, constrainedHeight: Dp) -> Unit =
                 { expandToFill, constrainedHeight ->
                 when {
@@ -878,7 +882,7 @@ fun PickResultInteractiveTextSection(
                                 selectAllRequest = if (isActiveLayer) selectAllRequest else 0,
                                 deselectAllRequest = if (isActiveLayer) deselectAllRequest else 0,
                                 textSizeSp = textSizeSp,
-                                bodyMaxHeight = if (fillTextBlock) constrainedHeight else maxBodyHeight,
+                                bodyMaxHeight = if (fillTextBlock && !exitingEdit) constrainedHeight else maxBodyHeight,
                                 expandToFill = expandToFill,
                                 useInternalScroll = true,
                                 autoSelectAll = if (isActiveLayer) effectiveAutoSelectAll else false,
@@ -916,54 +920,65 @@ fun PickResultInteractiveTextSection(
                     }
                 }
             }
-            // 保持单一调用点，避免 WORD_TAP ↔ SELECT/EDIT 时切换 Column / BoxWithConstraints 分支
-            // 导致内层 Crossfade 被整个销毁重建、永远不触发模式切换动画。
-            if (fillTextBlock) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    val availableHeight = maxHeight
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(
-                                if (bodyScrollEnabled) {
-                                    Modifier.verticalScroll(bodyScrollState)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    ) {
-                        bodyContent(!bodyScrollEnabled, availableHeight)
-                    }
-                }
-                actionBar()
-            } else {
-                BoxWithConstraints(
+            // 模式切换时保留同一处正文和滚动状态，让内部 Crossfade 连续运行。
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (fillTextBlock) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier
+                                .heightIn(min = 40.dp, max = maxBodyHeight)
+                                .onSizeChanged {
+                                    com.slideindex.app.diagnostic.EdgeDiag.log(
+                                        "pickBodyMeasure", "browse viewport=${it.height} limit=$bodyLimitPx mode=$textMode"
+                                    )
+                                }
+                                .animateContentSize(animationSpec = tween(durationMillis = 200))
+                                .onSizeChanged { onBrowseBodyHeight(it.height) }
+                        }
+                    ),
+            ) {
+                val availableHeight = maxHeight
+                val slotHeightPx = constraints.maxHeight
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight)
-                        .animateContentSize(animationSpec = tween(durationMillis = 200)),
+                        .then(
+                            when {
+                                exitingEdit -> Modifier
+                                    .heightIn(min = 40.dp, max = maxBodyHeight)
+                                    .onSizeChanged {
+                                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                                            "pickBodyMeasure",
+                                            "exit viewport=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode"
+                                        )
+                                        onBrowseBodyHeight(it.height)
+                                    }
+                                fillTextBlock -> Modifier.fillMaxHeight()
+                                else -> Modifier
+                            }
+                        )
+                        .then(
+                            if (bodyScrollEnabled) {
+                                Modifier.verticalScroll(bodyScrollState)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onSizeChanged {
+                            com.slideindex.app.diagnostic.EdgeDiag.log(
+                                "pickBodyMeasure",
+                                "content=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode exit=$exitingEdit"
+                            )
+                        },
                 ) {
-                    val constrainedHeight = maxHeight
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (bodyScrollEnabled) {
-                                    Modifier.verticalScroll(bodyScrollState)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    ) {
-                        bodyContent(false, constrainedHeight)
-                    }
+                    // 退出时外框仍按剩余空间分配视口，点词正文必须按实际内容测量。
+                    bodyContent(fillTextBlock && !exitingEdit && !bodyScrollEnabled, availableHeight)
                 }
-                actionBar()
             }
+            actionBar()
         } else {
             when {
                 showOcrLoading -> {
@@ -1456,6 +1471,11 @@ fun PickResultTextBody(
     val viewportHeightPx = with(density) { effectiveMaxHeight.roundToPx().toFloat() }
     val paddedModifier = Modifier
         .fillMaxWidth()
+        .onSizeChanged {
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                "pickBodyMeasure", "text=${it.height} mode=$textMode max=$bodyMaxHeight fill=$expandToFill"
+            )
+        }
         .then(
             when {
                 expandToFill -> Modifier.fillMaxHeight()

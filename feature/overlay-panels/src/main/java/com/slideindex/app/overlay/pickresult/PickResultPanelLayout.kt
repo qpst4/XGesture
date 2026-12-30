@@ -434,6 +434,7 @@ fun PickResultAuxiliarySearchBlock(
 fun PickResultPanelTextSlot(
     useExpandedLayout: Boolean,
     compactBodyMaxHeight: Dp,
+    onBrowseBodyHeight: (Int) -> Unit,
     text: String,
     textMode: PickResultTextMode,
     textSource: PickResultTextSource,
@@ -549,8 +550,9 @@ fun PickResultPanelTextSlot(
                 sourceChipStyle = sourceChipStyle,
                 pinActionBarOutside = true,
                 expandTextBlock = useExpandedLayout,
+                onBrowseBodyHeight = onBrowseBodyHeight,
                 auxiliaryDragEnabled = auxiliaryDragEnabled,
-                bodyMaxHeight = if (useExpandedLayout) null else compactBodyMaxHeight,
+                bodyMaxHeight = compactBodyMaxHeight,
                 showSearch = showSearch,
                 searchSelected = searchSelected,
                 searchQuickLaunch = searchQuickLaunch,
@@ -961,7 +963,8 @@ fun PickResultCollapsePanelColumn(
         }
     }
 
-    val useWeightedTextLayout = isEditMode
+    // 过渡期间让正文占用辅助区收起或展开后剩余的空间，动作栏随外框一起移动。
+    val useWeightedTextLayout = isEditMode || editModeProgress > 0f
 
     // 键盘让位只能让一次。居中落位时外层 [FloatBallPickResultContent] 已经用 `padding(bottom = ime)`
     // 把整块卡片抬到键盘之上（卡片底边 = 键盘顶边），内层再让一次就等于在卡片里白留一整个键盘高度：
@@ -978,20 +981,40 @@ fun PickResultCollapsePanelColumn(
             overlayImeBottom
         }
 
-    val fixedPanelHeight = when {
-        // 编辑态不再强行铺满整块容器（否则面板顶到屏幕顶端，正文看起来"跑到最上面"）。
-        // 只按正文需要的高度撑开，最多到容器高度；键盘让位只让一次。
-        isEditMode -> (idealTextBodyHeight + EDIT_MODE_EXTRA_HEIGHT + innerImeBottom)
-            .coerceIn(minTextBodyHeight, panelContentHeight + innerImeBottom)
-        else -> null
+    // 浏览态按内容测量，短文本的实际高度可能远小于屏幕上限。
+    // 只记录自然布局的高度，避免把动画中间帧重新当成起点。
+    var browsingHeightPx by remember { mutableIntStateOf(0) }
+    var browsingBodyHeightPx by remember { mutableIntStateOf(0) }
+    var exitBodyHeightPx by remember(isEditMode) { mutableIntStateOf(0) }
+    val minBrowseHeight = if (landscapeDualColumn) 0.dp else minOf(190.dp, panelContentHeight)
+    val editHeight = (idealTextBodyHeight + EDIT_MODE_EXTRA_HEIGHT + innerImeBottom)
+        .coerceIn(minTextBodyHeight, panelContentHeight + innerImeBottom)
+    val fixedPanelHeight = if (useWeightedTextLayout) {
+        val browsingHeight = if (browsingHeightPx > 0) {
+            // 退出时正文在固定视口内按浏览约束测量，外框只补上编辑造成的高度差。
+            val bodyDelta = if (!isEditMode && exitBodyHeightPx > 0 && browsingBodyHeightPx > 0 &&
+                !landscapeDualColumn && !showTabBar
+            ) {
+                exitBodyHeightPx - browsingBodyHeightPx
+            } else {
+                0
+            }
+            with(density) { (browsingHeightPx + bodyDelta).toDp() }
+                .coerceIn(minBrowseHeight, panelContentHeight)
+        } else {
+            editHeight
+        }
+        lerp(browsingHeight, editHeight, editModeProgress)
+    } else {
+        null
     }
 
     val effectivePanelHeight = fixedPanelHeight ?: panelContentHeight
     val panelInnerHeight = effectivePanelHeight - PANEL_VERTICAL_PADDING * 2
 
-    val collapseHeights = computePickResultCollapseHeights(
-        panelInnerHeight = panelInnerHeight,
-        normalLayoutFactor = normalLayoutFactor,
+    fun measureSections(innerHeight: Dp, layoutFactor: Float) = computePickResultCollapseHeights(
+        panelInnerHeight = innerHeight,
+        normalLayoutFactor = layoutFactor,
         hasImageContent = hasImageContent,
         minImageSectionHeight = minImageSectionHeight,
         maxImageSectionHeight = maxImageSectionHeight,
@@ -1005,6 +1028,13 @@ fun PickResultCollapsePanelColumn(
         landscapeDualColumn = landscapeDualColumn,
         showTabBar = showTabBar
     )
+
+    val collapseHeights = measureSections(panelInnerHeight, normalLayoutFactor)
+    val compactBodyMaxHeight = if (useWeightedTextLayout && !isEditMode) {
+        measureSections(panelContentHeight - PANEL_VERTICAL_PADDING * 2, 1f).textBodyHeight
+    } else {
+        collapseHeights.textBodyHeight
+    }
 
     LaunchedEffect(panelContentHeight, expandedSearchGridContentHeight) {
         com.slideindex.app.diagnostic.EdgeDiag.log(
@@ -1168,10 +1198,18 @@ fun PickResultCollapsePanelColumn(
     val renderTextSlot: @Composable () -> Unit = {
         PickResultPanelTextSlot(
             useExpandedLayout = useWeightedTextLayout,
-            compactBodyMaxHeight = if (useWeightedTextLayout) {
-                minTextBodyHeight
-            } else {
-                collapseHeights.textBodyHeight
+            compactBodyMaxHeight = compactBodyMaxHeight,
+            onBrowseBodyHeight = { height ->
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickHeightInput",
+                    "weighted=$useWeightedTextLayout edit=$isEditMode measured=$height " +
+                        "previousBody=$browsingBodyHeightPx previousPanel=$browsingHeightPx"
+                )
+                if (useWeightedTextLayout) {
+                    exitBodyHeightPx = height
+                } else {
+                    browsingBodyHeightPx = height
+                }
             },
             text = text.orEmpty(),
             textMode = textMode,
@@ -1301,7 +1339,7 @@ fun PickResultCollapsePanelColumn(
                     Modifier
                         .wrapContentHeight()
                         .heightIn(
-                            min = if (landscapeDualColumn) 0.dp else minOf(190.dp, panelContentHeight),
+                            min = minBrowseHeight,
                             max = panelContentHeight
                         )
                 }
@@ -1318,6 +1356,19 @@ fun PickResultCollapsePanelColumn(
                     Modifier
                 }
             )
+            .onSizeChanged { size ->
+                com.slideindex.app.diagnostic.EdgeDiag.log(
+                    "pickHeightTarget",
+                    "actual=${size.height} edit=$isEditMode progress=$editModeProgress " +
+                        "base=$browsingHeightPx body=$browsingBodyHeightPx exit=$exitBodyHeightPx " +
+                        "limit=${with(density) { compactBodyMaxHeight.roundToPx() }} " +
+                        "fixed=$fixedPanelHeight image=${collapseHeights.imageSectionHeight} " +
+                        "grid=${collapseHeights.searchGridHeight} inset=$actionBarBottomInset ime=$innerImeBottom"
+                )
+                if (!useWeightedTextLayout) {
+                    browsingHeightPx = size.height
+                }
+            }
             .padding(top = PANEL_VERTICAL_PADDING, bottom = PANEL_VERTICAL_PADDING)
             .onSizeChanged { size ->
                 com.slideindex.app.diagnostic.EdgeDiag.log(
