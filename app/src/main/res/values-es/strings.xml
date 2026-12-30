@@ -7157,6 +7157,13 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="dock_edge_top">Superior</string>
     <string name="dock_edge_left">Izquierdo</string>
     <string name="dock_edge_right">Derecho</string>
+    <string name="dock_bar_alignment_title">Alineación del Dock</string>
+    <string name="dock_bar_alignment_summary">Alinea el Dock contraído y expandido en el borde seleccionado</string>
+    <string name="dock_align_left">Izquierda</string>
+    <string name="dock_align_center">Centro</string>
+    <string name="dock_align_right">Derecha</string>
+    <string name="dock_align_top">Arriba</string>
+    <string name="dock_align_bottom">Abajo</string>
     <string name="dock_capsule_style_title">Estilo de cápsula</string>
     <string name="dock_capsule_style_summary">Ajustar ancho, grosor, margen y opacidad</string>
     <string name="dock_capsule_width_label">Ancho</string>
@@ -7469,7 +7476,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_launcher_row_spacing">Espacio entre filas</string>
     <string name="widget_panel_duplicate">Duplicar diseño</string>
     <string name="widget_panel_apply_layout_all">Aplicar tamaño y posición a todos</string>
-    <string name="dock_capsule_along_position_label">Posición a lo largo del borde</string>
     <string name="dock_hide_lock_screen_title">Ocultar en la pantalla de bloqueo</string>
     <string name="dock_hide_lock_screen_subtitle">Se oculta automáticamente al bloquear el dispositivo y vuelve a mostrarse al desbloquearlo</string>
     <string name="side_gestures_tab_direct_dial">Dial</string>

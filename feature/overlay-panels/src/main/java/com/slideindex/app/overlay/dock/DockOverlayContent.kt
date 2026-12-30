@@ -94,7 +94,7 @@ internal fun DockOverlayContent(
     val retractPx = density * (0.9f * config.capsuleThicknessDp + config.capsuleEdgeMarginDp) * (1f - rClamped)
     val curNormalTopPx = lerpF(config.capsuleEdgeMarginDp, DockGeometry.BAR_EDGE_MARGIN_DP, sClamped) * density - retractPx
     val curBarCenterNormalPx = curNormalTopPx + curBarThick * 0.5f
-    val statusReservePx = if (geom.edge == DockEdge.BOTTOM) geom.statusStripHeightDp * density * sClamped else 0f
+    val statusReservePx = geom.statusStripHeightDp * density * sClamped
     val curIconCenterNormalPx = curNormalTopPx + statusReservePx + (curBarThick - statusReservePx) * 0.5f
     val repositionAlpha by animateFloatAsState(
         targetValue = if (state.edgeRepositionTarget != null) 0.32f else 1f,
@@ -104,6 +104,10 @@ internal fun DockOverlayContent(
     // 主轴收拢系数：确保图标与分隔线随栏体同比缩进胶囊内部
     val alongCollapseRatio = ((curBarLen - 2f * DockGeometry.SIDE_PADDING_DP * density * sClamped) /
         max(frame.barContentLenPx - 2f * DockGeometry.SIDE_PADDING_DP * density, 1f)).coerceIn(0f, 1f)
+
+    // 只缩放相对展开栏中心的距离，整组元素随当前栏体中心平移。
+    fun mapAlong(expandedPositionPx: Float): Float =
+        alongCenter + (expandedPositionPx - frame.contentCenterAlongStagePx) * alongCollapseRatio
 
     val isRepositioning = state.edgeRepositionTarget != null
     val stageOffsetX = if (isRepositioning) geom.stageRect.left.toFloat() else 0f
@@ -157,7 +161,7 @@ internal fun DockOverlayContent(
                 val divLenDp = 0.62f * geom.fitIconDp
                 val divWpx = (if (geom.edge.isVertical) divLenDp else 1f) * density
                 val divHpx = (if (geom.edge.isVertical) 1f else divLenDp) * density
-                val mappedDividerAlong = lerpF(alongCenter, dividerCenter, alongCollapseRatio)
+                val mappedDividerAlong = mapAlong(dividerCenter)
 
                 val posX: Float
                 val posY: Float
@@ -221,7 +225,7 @@ internal fun DockOverlayContent(
                 val centerNormalFromEdgePx = curIconCenterNormalPx + magExtraNormalPx + liftNormalPx
 
                 val slotSizePx = geom.fitIconPx
-                val centerAlong = lerpF(alongCenter, frame.itemCenterStagePx[index] + offsetPx, alongCollapseRatio)
+                val centerAlong = mapAlong(frame.itemCenterStagePx[index] + offsetPx)
                 val tx: Float
                 val ty: Float
                 when (geom.edge) {
@@ -348,10 +352,11 @@ internal fun DockOverlayContent(
         }
         }
 
-        // 7. 长按固定功能项拖动贴边预览
+        // 7. 长按固定功能项拖动贴边预览（4 边 × 3 档对齐插槽）
         state.edgeRepositionTarget?.let { targetEdge ->
             DockEdgeDropPreviewOverlay(
                 targetEdge = targetEdge,
+                targetAlignment = state.edgeRepositionAlignment ?: config.barAlignment,
                 pointerStageX = state.edgeRepositionPointerStageX,
                 pointerStageY = state.edgeRepositionPointerStageY,
                 geom = geom,

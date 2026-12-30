@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.slideindex.app.settings.DockBarAlignment
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 
@@ -93,8 +94,9 @@ internal class DockRenderState {
     /** 气泡标签浮层（悬停/放大镜高亮名称 + 远离「松开取消」红底气泡）。 */
     val bubble = DockBubbleRenderState()
 
-    /** 长按固定动作拖动贴边时的目标边缘预览与手指位置。 */
+    /** 长按固定动作拖动贴边时的目标边缘、档位插槽与手指位置。 */
     var edgeRepositionTarget by mutableStateOf<DockEdge?>(null)
+    var edgeRepositionAlignment by mutableStateOf<DockBarAlignment?>(null)
     var edgeRepositionPointerStageX by mutableFloatStateOf(0f)
     var edgeRepositionPointerStageY by mutableFloatStateOf(0f)
 

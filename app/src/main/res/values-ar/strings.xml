@@ -7150,6 +7150,13 @@ RAM</string>
     <string name="dock_edge_top">أعلى</string>
     <string name="dock_edge_left">يسار</string>
     <string name="dock_edge_right">يمين</string>
+    <string name="dock_bar_alignment_title">محاذاة شريط Dock</string>
+    <string name="dock_bar_alignment_summary">محاذاة شريط Dock عند طيه وتوسيعه على الحافة المحددة</string>
+    <string name="dock_align_left">يسار</string>
+    <string name="dock_align_center">وسط</string>
+    <string name="dock_align_right">يمين</string>
+    <string name="dock_align_top">أعلى</string>
+    <string name="dock_align_bottom">أسفل</string>
     <string name="dock_capsule_style_title">نمط الكبسولة</string>
     <string name="dock_capsule_style_summary">تعديل العرض والسماكة وهامش الحافة والشفافية</string>
     <string name="dock_capsule_width_label">العرض</string>
@@ -7462,7 +7469,6 @@ RAM</string>
     <string name="quick_launcher_row_spacing">التباعد بين الصفوف</string>
     <string name="widget_panel_duplicate">تكرار التخطيط</string>
     <string name="widget_panel_apply_layout_all">تطبيق الحجم والموضع على الجميع</string>
-    <string name="dock_capsule_along_position_label">الموضع على طول الحافة</string>
     <string name="dock_hide_lock_screen_title">إخفاء على شاشة القفل</string>
     <string name="dock_hide_lock_screen_subtitle">إخفاء تلقائي عند قفل الجهاز وإعادة الإظهار بعد فتح القفل</string>
     <string name="side_gestures_tab_direct_dial">القرص</string>

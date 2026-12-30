@@ -7145,6 +7145,13 @@
     <string name="dock_edge_top">上</string>
     <string name="dock_edge_left">左</string>
     <string name="dock_edge_right">右</string>
+    <string name="dock_bar_alignment_title">Dock の配置</string>
+    <string name="dock_bar_alignment_summary">折りたたみ時と展開時の Dock を選択した辺に沿って配置します</string>
+    <string name="dock_align_left">左揃え</string>
+    <string name="dock_align_center">中央</string>
+    <string name="dock_align_right">右揃え</string>
+    <string name="dock_align_top">上寄せ</string>
+    <string name="dock_align_bottom">下寄せ</string>
     <string name="dock_capsule_style_title">カプセルスタイル</string>
     <string name="dock_capsule_style_summary">幅・太さ・余白・不透明度を調整</string>
     <string name="dock_capsule_width_label">幅</string>
@@ -7457,7 +7464,6 @@
     <string name="quick_launcher_row_spacing">行の間隔</string>
     <string name="widget_panel_duplicate">レイアウトを複製</string>
     <string name="widget_panel_apply_layout_all">サイズと位置をすべてに適用</string>
-    <string name="dock_capsule_along_position_label">端に沿った位置</string>
     <string name="dock_hide_lock_screen_title">ロック画面で非表示</string>
     <string name="dock_hide_lock_screen_subtitle">端末のロック中は自動的に非表示になり、ロック解除後に再表示されます</string>
     <string name="side_gestures_tab_direct_dial">ダイヤル</string>

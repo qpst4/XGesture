@@ -6,6 +6,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.overlay.panels.PanelRuntimeHooks
+import com.slideindex.app.settings.DockBarAlignment
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.settings.DockPinnedItem
@@ -74,6 +75,7 @@ internal data class DockDisplayModel(
 /** Dock 栏静态基准几何。 */
 internal data class DockBarGeometry(
     val edge: DockEdge,
+    val barAlignment: DockBarAlignment = DockBarAlignment.CENTER,
     val screenW: Int,
     val screenH: Int,
     val density: Float,
@@ -354,6 +356,27 @@ internal object DockGeometry {
         return direct + folder
     }
 
+    fun idleSlotLengthPx(screenLengthPx: Float, density: Float): Float {
+        val gapPx = 8f * density
+        val usablePx = screenLengthPx - 2f * (SCREEN_LONG_MARGIN_DP * density + gapPx)
+        return max(90f * density, usablePx) / 3f
+    }
+
+    fun alignedStartPx(
+        alignment: DockBarAlignment,
+        screenLengthPx: Float,
+        lengthPx: Float,
+        density: Float,
+    ): Float {
+        val spacePx = screenLengthPx - lengthPx
+        val marginPx = min(SCREEN_LONG_MARGIN_DP * density, max(0f, spacePx * 0.5f))
+        return when (alignment) {
+            DockBarAlignment.START -> marginPx
+            DockBarAlignment.CENTER -> spacePx * 0.5f
+            DockBarAlignment.END -> spacePx - marginPx
+        }
+    }
+
     fun computeBarGeometry(
         config: DockConfig,
         displayModel: DockDisplayModel,
@@ -386,20 +409,21 @@ internal object DockGeometry {
         val contentWidthPx = n * fitIconPx + (n - 1) * gapPx + if (both) (1f * density + gapPx) else 0f
         val barContentLenPx = min(contentWidthPx + sidePadTotalPx, longAvailPx)
         val overflowPx = max(0f, contentWidthPx + sidePadTotalPx - longAvailPx)
-        val statusStripHeightDp = if (edge == DockEdge.BOTTOM && config.showStatusBar) 18f else 0f
+        val statusStripHeightDp = if (config.showStatusBar) 18f else 0f
         val barThicknessDp = fitIconDp + 17f + statusStripHeightDp
         val barThicknessPx = barThicknessDp * density
 
         val alongOrigin = if (edge.isVertical) stageRect.top.toFloat() else stageRect.left.toFloat()
-        val halfCapsulePx = config.capsuleLengthDp * density * 0.5f + 8f * density
-        val minCenterPx = halfCapsulePx.coerceAtMost(screenLongPx * 0.5f)
-        val maxCenterPx = (screenLongPx - halfCapsulePx).coerceAtLeast(screenLongPx * 0.5f)
-        val capsuleCenterScreenPx = (screenLongPx * config.capsuleAlongFraction)
-            .coerceIn(minCenterPx, maxCenterPx)
-        val capsuleCenterAlongStagePx = capsuleCenterScreenPx - alongOrigin
+        val slotLengthPx = idleSlotLengthPx(screenLongPx, density)
+        val slotStartPx = alignedStartPx(config.barAlignment, screenLongPx, slotLengthPx, density)
+        val halfCapsulePx = min(config.capsuleLengthDp * density * 0.5f, screenLongPx * 0.5f)
+        val capsuleCenterPx = (slotStartPx + slotLengthPx * 0.5f)
+            .coerceIn(halfCapsulePx, screenLongPx - halfCapsulePx)
+        val capsuleCenterAlongStagePx = capsuleCenterPx - alongOrigin
 
         return DockBarGeometry(
             edge = edge,
+            barAlignment = config.barAlignment,
             screenW = screenW,
             screenH = screenH,
             density = density,
@@ -454,7 +478,9 @@ internal object DockGeometry {
         val barContentLen = min(contentSum + 2f * sidePadPx, geom.longAvailPx)
         val overflow = max(0f, contentSum + 2f * sidePadPx - geom.longAvailPx)
         val clampedPan = panPx.coerceIn(0f, overflow)
-        val barStart = geom.capsuleCenterAlongPx - barContentLen * 0.5f
+        val screenLongPx = (if (geom.edge.isVertical) geom.screenH else geom.screenW).toFloat()
+        val barStart = alignedStartPx(geom.barAlignment, screenLongPx, barContentLen, geom.density) -
+            geom.alongOriginPx
 
         val itemLeft = FloatArray(n)
         val itemCenter = FloatArray(n)
@@ -474,7 +500,7 @@ internal object DockGeometry {
         return DockLayoutFrame(
             barContentLenPx = barContentLen,
             barStartAlongStagePx = barStart,
-            contentCenterAlongStagePx = geom.capsuleCenterAlongPx,
+            contentCenterAlongStagePx = barStart + barContentLen * 0.5f,
             fitScale = fitScale,
             itemLeftStagePx = itemLeft,
             itemWidthPx = itemWidths,

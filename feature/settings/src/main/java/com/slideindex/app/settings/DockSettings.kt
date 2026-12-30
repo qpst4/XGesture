@@ -24,6 +24,21 @@ enum class DockEdge(val wireName: String) {
     }
 }
 
+enum class DockBarAlignment(val wireName: String) {
+    START("Start"),
+    CENTER("Center"),
+    END("End"),
+    ;
+
+    companion object {
+        fun fromWireName(name: String?): DockBarAlignment = when (name) {
+            "Start" -> START
+            "End" -> END
+            else -> CENTER
+        }
+    }
+}
+
 enum class DockThemeMode {
     SOLID,
     PATTERN,
@@ -52,6 +67,8 @@ data class DockPinnedItem(
 data class DockConfig(
     val enabled: Boolean = false,
     val edge: DockEdge = DockEdge.BOTTOM,
+    /** 展开态 Dock 栏体沿所在长边的对齐档位（左/中/右 或 上/中/下）。 */
+    val barAlignment: DockBarAlignment = DockBarAlignment.CENTER,
     val backgroundColor: String = DEFAULT_BACKGROUND_COLOR,
     val showPinnedActions: Boolean = true,
     val maxPinnedItems: Int = DEFAULT_MAX_PINNED_ITEMS,

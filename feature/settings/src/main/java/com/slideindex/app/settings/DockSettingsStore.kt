@@ -15,6 +15,7 @@ object DockSettingsStore {
 
     private const val KEY_ENABLED = "dock_enabled"
     private const val KEY_EDGE = "dock_edge"
+    private const val KEY_BAR_ALIGNMENT = "dock_bar_alignment"
     private const val KEY_BACKGROUND_COLOR = "dock_background_color"
     private const val KEY_SHOW_PINNED = "dock_show_pinned_actions"
     private const val KEY_MAX_PINNED = "dock_max_pinned_items"
@@ -120,6 +121,7 @@ object DockSettingsStore {
         return DockConfig(
             enabled = sp.getBoolean(KEY_ENABLED, false),
             edge = DockEdge.fromWireName(sp.getString(KEY_EDGE, null)),
+            barAlignment = DockBarAlignment.fromWireName(sp.getString(KEY_BAR_ALIGNMENT, null)),
             backgroundColor = sp.getString(KEY_BACKGROUND_COLOR, null) ?: DockConfig.DEFAULT_BACKGROUND_COLOR,
             showPinnedActions = sp.getBoolean(KEY_SHOW_PINNED, true),
             maxPinnedItems = sp.getInt(KEY_MAX_PINNED, DockConfig.DEFAULT_MAX_PINNED_ITEMS),
@@ -149,6 +151,7 @@ object DockSettingsStore {
         sp.edit()
             .putBoolean(KEY_ENABLED, config.enabled)
             .putString(KEY_EDGE, config.edge.wireName)
+            .putString(KEY_BAR_ALIGNMENT, config.barAlignment.wireName)
             .putString(KEY_BACKGROUND_COLOR, config.backgroundColor)
             .putBoolean(KEY_SHOW_PINNED, config.showPinnedActions)
             .putInt(KEY_MAX_PINNED, config.maxPinnedItems)

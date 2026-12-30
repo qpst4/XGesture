@@ -29,6 +29,7 @@ import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.settings.DockBarAlignment
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.settings.DockRecentAppsStore
@@ -331,6 +332,7 @@ internal class DockOverlayManager(
         longPressJob = null
         dismissAppMenu()
         renderState.edgeRepositionTarget = null
+        renderState.edgeRepositionAlignment = null
         updateVisualWindowLayout()
         if (removeWindow) {
             toolbarWindow.dismiss()
@@ -374,6 +376,7 @@ internal class DockOverlayManager(
         if (targetCollapsed) {
             dismissAppMenu()
             renderState.edgeRepositionTarget = null
+            renderState.edgeRepositionAlignment = null
             updateVisualWindowLayout()
             closeFolder(clearSelection = true)
             clearPointerState()
@@ -644,36 +647,43 @@ internal class DockOverlayManager(
         val geom = renderState.barGeometry
         val cfg = renderState.config
         val show = overlayActive && windowsAttached && !collapsed && cfg.showToolbar &&
-            cfg.edge == DockEdge.BOTTOM && geom != null &&
+            geom != null &&
             !pointerActive && gestureState != STATE_MAGNIFY_PAN && gestureState != STATE_FOLD_CLOSE_DRAG &&
             renderState.appMenuState == null && !folderTargetOpen && renderState.edgeRepositionTarget == null
+        val windowType = if (currentWindowType != 0) currentWindowType else OverlayWindowTypes.overlayWindowType(hostContext)
         if (!show || geom == null) {
             toolbarWindow.sync(
                 show = false,
+                edge = cfg.edge,
                 palette = renderState.palette,
-                bottomAnchorPx = 0,
-                dockLeftPx = 0,
-                dockWidthPx = 0,
-                windowType = if (currentWindowType != 0) currentWindowType else OverlayWindowTypes.overlayWindowType(hostContext),
+                normalAnchorPx = 0,
+                alongAnchorPx = 0,
+                dockSpanPx = 0,
+                screenWidthPx = geom?.screenW ?: 0,
+                windowType = windowType,
                 hapticEnabled = isHapticFeedbackEnabled(),
             )
             return
         }
         val frame = renderState.layoutFrame
-        val dockWidthPx = (frame?.barContentLenPx ?: geom.barContentLenPx)
+        val screenLongPx = if (cfg.edge.isVertical) geom.screenH else geom.screenW
+        val dockSpanPx = (frame?.barContentLenPx ?: geom.barContentLenPx)
             .roundToInt()
-            .coerceIn((220f * geom.density).roundToInt(), max((220f * geom.density).roundToInt(), geom.screenW - (16f * geom.density).roundToInt()))
-        val dockLeftPx = ((frame?.barStartAlongStagePx ?: (geom.capsuleCenterAlongPx - dockWidthPx * 0.5f)) + geom.stageRect.left)
+            .coerceIn((220f * geom.density).roundToInt(), max((220f * geom.density).roundToInt(), screenLongPx - (16f * geom.density).roundToInt()))
+        val alongOrigin = if (cfg.edge.isVertical) geom.stageRect.top else geom.stageRect.left
+        val dockAlongPx = ((frame?.barStartAlongStagePx ?: (geom.capsuleCenterAlongPx - dockSpanPx * 0.5f)) + alongOrigin)
             .roundToInt()
-            .coerceIn((8f * geom.density).roundToInt(), max((8f * geom.density).roundToInt(), geom.screenW - dockWidthPx - (8f * geom.density).roundToInt()))
-        val bottomAnchorPx = ((DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 6f) * geom.density).roundToInt()
+            .coerceIn((8f * geom.density).roundToInt(), max((8f * geom.density).roundToInt(), screenLongPx - dockSpanPx - (8f * geom.density).roundToInt()))
+        val normalAnchorPx = ((DockGeometry.BAR_EDGE_MARGIN_DP + geom.barThicknessDp + 6f) * geom.density).roundToInt()
         toolbarWindow.sync(
             show = true,
+            edge = cfg.edge,
             palette = renderState.palette,
-            bottomAnchorPx = bottomAnchorPx,
-            dockLeftPx = dockLeftPx,
-            dockWidthPx = dockWidthPx,
-            windowType = if (currentWindowType != 0) currentWindowType else OverlayWindowTypes.overlayWindowType(hostContext),
+            normalAnchorPx = normalAnchorPx,
+            alongAnchorPx = dockAlongPx,
+            dockSpanPx = dockSpanPx,
+            screenWidthPx = geom.screenW,
+            windowType = windowType,
             hapticEnabled = isHapticFeedbackEnabled(),
         )
     }
@@ -855,6 +865,7 @@ internal class DockOverlayManager(
                 renderState.edgeRepositionPointerStageX = rawX
                 renderState.edgeRepositionPointerStageY = rawY
                 renderState.edgeRepositionTarget = renderState.config.edge
+                renderState.edgeRepositionAlignment = renderState.config.barAlignment
                 updateVisualWindowLayout()
                 syncToolbarWindow()
             }
@@ -901,6 +912,24 @@ internal class DockOverlayManager(
             dBottom <= dLeft && dBottom <= dRight -> DockEdge.BOTTOM
             dLeft <= dRight -> DockEdge.LEFT
             else -> DockEdge.RIGHT
+        }
+    }
+
+    private fun pickEdgeAlignment(
+        rawX: Float,
+        rawY: Float,
+        edge: DockEdge,
+        geom: DockBarGeometry,
+    ): DockBarAlignment {
+        val fraction = if (edge.isVertical) {
+            (rawY / max(1f, geom.screenH.toFloat())).coerceIn(0f, 1f)
+        } else {
+            (rawX / max(1f, geom.screenW.toFloat())).coerceIn(0f, 1f)
+        }
+        return when {
+            fraction < 1f / 3f -> DockBarAlignment.START
+            fraction > 2f / 3f -> DockBarAlignment.END
+            else -> DockBarAlignment.CENTER
         }
     }
 
@@ -978,7 +1007,7 @@ internal class DockOverlayManager(
         } else {
             val hitLongPx = (frame.barContentLenPx + 12f * density).roundToInt()
                 .coerceIn(32, if (geom.edge.isVertical) geom.screenH else geom.screenW)
-            val hitThickPx = (geom.fitIconPx + 26f * density).roundToInt()
+            val hitThickPx = (geom.barThicknessPx + (DockGeometry.BAR_EDGE_MARGIN_DP + 4f) * density).roundToInt()
                 .coerceIn(32, if (geom.edge.isVertical) geom.screenW else geom.screenH)
             val screenCenterAlong = (frame.contentCenterAlongStagePx + geom.alongOriginPx).roundToInt()
 
@@ -1755,9 +1784,13 @@ internal class DockOverlayManager(
                             renderState.edgeRepositionPointerStageX = rawX
                             renderState.edgeRepositionPointerStageY = rawY
                             val nextEdge = pickNearestEdge(rawX, rawY, geom)
-                            if (renderState.edgeRepositionTarget != nextEdge) {
+                            val nextAlign = pickEdgeAlignment(rawX, rawY, nextEdge, geom)
+                            if (renderState.edgeRepositionTarget != nextEdge ||
+                                renderState.edgeRepositionAlignment != nextAlign
+                            ) {
                                 performCrispHaptic(strong = false)
                                 renderState.edgeRepositionTarget = nextEdge
+                                renderState.edgeRepositionAlignment = nextAlign
                             }
                         }
                         STATE_PRESS -> {
@@ -1908,12 +1941,18 @@ internal class DockOverlayManager(
 
                     if (prevState == STATE_EDGE_REPOSITION) {
                         val targetEdge = renderState.edgeRepositionTarget
+                        val targetAlign = renderState.edgeRepositionAlignment ?: renderState.config.barAlignment
                         renderState.edgeRepositionTarget = null
+                        renderState.edgeRepositionAlignment = null
                         updateVisualWindowLayout()
                         syncToolbarWindow()
-                        if (!isCancel && targetEdge != null && targetEdge != renderState.config.edge) {
+                        if (!isCancel && targetEdge != null &&
+                            (targetEdge != renderState.config.edge || targetAlign != renderState.config.barAlignment)
+                        ) {
                             performCrispHaptic(strong = true)
-                            DockSettingsStore.update(hostContext) { it.copy(edge = targetEdge) }
+                            DockSettingsStore.update(hostContext) {
+                                it.copy(edge = targetEdge, barAlignment = targetAlign)
+                            }
                         }
                         return true
                     }
