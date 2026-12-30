@@ -30,6 +30,7 @@ object OverlayWindowGuard {
         }
         // 全屏/透明无障碍浮窗绝不应绘制系统默认焦点高亮白雾（#190）。
         view.defaultFocusHighlightEnabled = false
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, view.context)
         try {
             windowManager.addView(view, params)
         } catch (error: WindowManager.BadTokenException) {

@@ -31,12 +31,9 @@ object EdgeIdlePresentationPolicy {
         manufacturer: String = Build.MANUFACTURER,
         brand: String = Build.BRAND,
         sdkInt: Int = Build.VERSION.SDK_INT,
-    ): Boolean {
-        if (sdkInt < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
-        val identity = "$manufacturer $brand".lowercase()
-        return identity.contains("oneplus") ||
-            identity.contains("oppo") ||
-            identity.contains("oplus") ||
-            identity.contains("realme")
-    }
+    ): Boolean = OverlayWindowTypes.isOplusAntiFraudRom(
+        manufacturer = manufacturer,
+        brand = brand,
+        sdkInt = sdkInt,
+    )
 }

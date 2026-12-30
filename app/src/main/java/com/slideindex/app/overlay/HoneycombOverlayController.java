@@ -113,6 +113,7 @@ public final class HoneycombOverlayController {
         params.setTitle("HyperGestureHoneycomb");
         params.layoutInDisplayCutoutMode = WindowManager.LayoutParams
                 .LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        OverlayWindowTypes.INSTANCE.sanitizeOplusAntiFraudOverlay(params, context);
         try {
             windowManager.addView(next, params);
             view = next;

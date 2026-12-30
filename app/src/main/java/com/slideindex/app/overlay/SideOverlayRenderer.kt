@@ -68,6 +68,7 @@ internal class SideOverlayRenderer(
         val params = windowManager.presentationParams ?: return
         content.applyExpandedOverlayLayout()
         OverlayWindowTypes.applyFullScreen(params)
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, root.context)
         OverlayWindowTypes.ensureNoBrightnessOverride(params)
         OverlayWindowTypes.applyPreviewPresentationFlags(params)
         runCatching { androidWindowManager.updateViewLayout(root, params) }

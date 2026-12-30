@@ -28,6 +28,7 @@ import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayPanelSystemGestureExclusion
 import com.slideindex.app.overlay.OverlayTextToolbarProvider
 import com.slideindex.app.overlay.OverlayViewBackHandler
+import com.slideindex.app.overlay.OverlayWindowGuard
 import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.settings.SearchPanelBackgroundStyle
 import com.slideindex.app.util.PermissionHelper
@@ -42,6 +43,7 @@ object SearchPanelOverlayWindow {
     private val mainHandler = Handler(Looper.getMainLooper())
     /** 文本模式呼出期间为 true：窗口一拿到焦点就抢输入框焦点并请求输入法。 */
     private var imeOnWindowFocusEnabled = false
+    private var currentWindowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
     private var windowManager: WindowManager? = null
     private val attachment = com.slideindex.app.overlay.WindowAttachment("search-panel")
     private var composeViewRef = java.lang.ref.WeakReference<FrameLayout>(null)
@@ -153,8 +155,10 @@ object SearchPanelOverlayWindow {
         }
         // 预热必须等无障碍宿主就绪：早于它建窗会拿到无效 token（BadTokenException），
         // 之后 show() 的 updateViewLayout 全部失败，面板就变成"窗口在但永远不可见"。
+        // Always warm up as TYPE_APPLICATION_OVERLAY so we never keep an idle full-screen
+        // TYPE_ACCESSIBILITY_OVERLAY window attached (Oplus anti-fraud rule, issue #42).
         val hostContext = com.slideindex.app.overlay.panels.PanelRuntimeHooks.overlayHostContext?.invoke() ?: return
-        ensureWindow(hostContext)
+        ensureWindow(hostContext, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         if (!isShowing) {
             applyPanelShellPassive()
         }
@@ -183,6 +187,12 @@ object SearchPanelOverlayWindow {
         ++dismissToken
         suppressRestoreAfterSystemNavigation = false
         if (isShowing) {
+            val hostContext = com.slideindex.app.overlay.panels.PanelRuntimeHooks.overlayHostContext?.invoke()
+            val desiredType = hostContext?.let { OverlayWindowTypes.contentPanelWindowType(it) } ?: currentWindowType
+            if (hostContext != null && currentWindowType != desiredType) {
+                destroyWindow()
+                ensureWindow(hostContext, desiredType)
+            }
             SearchPanelSessionState.markPanelOpened()
             applyPanelShellActive()
             composeView?.post {
@@ -205,10 +215,14 @@ object SearchPanelOverlayWindow {
             Log.w(TAG, "show: accessibility service not connected")
             return false
         }
+        val desiredType = OverlayWindowTypes.contentPanelWindowType(hostContext)
+        if (composeView != null && currentWindowType != desiredType) {
+            destroyWindow()
+        }
         val hadWarmShell = composeView != null &&
             composeView?.isAttachedToWindow == true &&
             (composeView?.width ?: 0) > 0
-        ensureWindow(hostContext)
+        ensureWindow(hostContext, desiredType)
         applyPanelShellActive()
         if (hadWarmShell) {
             // 预热壳已就绪并完成首帧测量：直接触发入场动画，省去 post 等待一帧。
@@ -220,7 +234,7 @@ object SearchPanelOverlayWindow {
                 if (composeView?.isAttachedToWindow != true || composeView?.width == 0) {
                     Log.w(TAG, "show: shell not attached after first frame, rebuilding")
                     destroyWindow()
-                    ensureWindow(hostContext)
+                    ensureWindow(hostContext, desiredType)
                     applyPanelShellActive()
                 }
                 panelVisibilityState?.targetState = true
@@ -245,7 +259,13 @@ object SearchPanelOverlayWindow {
         mainHandler.postDelayed({
             if (token != dismissToken) return@postDelayed
             if (panelVisibilityState?.targetState == true) return@postDelayed
-            applyPanelShellPassive()
+            // Do not keep a promoted full-screen TYPE_ACCESSIBILITY_OVERLAY window alive while idle
+            // (Oplus anti-fraud rule, issue #42).
+            if (currentWindowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+                destroyWindow()
+            } else {
+                applyPanelShellPassive()
+            }
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelHidden?.invoke()
             notifyPanelClosedIfNeeded()
         }, 140L)
@@ -551,6 +571,7 @@ object SearchPanelOverlayWindow {
         view.visibility = View.VISIBLE
         view.isFocusable = true
         view.isFocusableInTouchMode = true
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, view.context)
         runCatching { wm.updateViewLayout(view, params) }
             .onFailure { Log.w(TAG, "updateViewLayout(active) failed", it) }
         backHandler?.refresh()
@@ -562,11 +583,14 @@ object SearchPanelOverlayWindow {
     }
 
     /**
-     * 面板窗是 TYPE_APPLICATION_OVERLAY（2038），必须用**同类型的 window context** 建窗。
-     * 无障碍服务实例的 token 属于 2032，无障碍一旦重绑旧实例的 token 就失效，
-     * 表现为 BadTokenException / 系统侧 "Failed looking up window session"，窗口永远不可见。
+     * 面板窗为 TYPE_APPLICATION_OVERLAY（2038）时必须用同类型 window context 建窗，
+     * 避免无障碍重绑导致旧 2032 token 失效；若提升为 TYPE_ACCESSIBILITY_OVERLAY（2032），
+     * 则直接使用无障碍服务上下文（其持有有效的 2032 token）。
      */
-    private fun resolvePanelHostContext(fallback: Context): Context {
+    private fun resolvePanelHostContext(fallback: Context, windowType: Int): Context {
+        if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+            return fallback
+        }
         val appContext = fallback.applicationContext
         val display = runCatching { fallback.display }.getOrNull()
             ?: runCatching {
@@ -583,10 +607,14 @@ object SearchPanelOverlayWindow {
         }.getOrNull() ?: fallback
     }
 
-    private fun ensureWindow(hostContext: Context) {
+    private fun ensureWindow(
+        hostContext: Context,
+        windowType: Int = OverlayWindowTypes.contentPanelWindowType(hostContext),
+    ) {
         if (composeView != null) return
+        currentWindowType = windowType
         appContext = hostContext.applicationContext as android.app.Application
-        val panelHostContext = resolvePanelHostContext(hostContext)
+        val panelHostContext = resolvePanelHostContext(hostContext, windowType)
         windowManager = panelHostContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         panelVisibilityState = MutableTransitionState(false)
 
@@ -608,6 +636,7 @@ object SearchPanelOverlayWindow {
         }.apply {
             isFocusable = true
             isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false
             visibility = View.GONE
             // 窗口一拿到焦点就尽早抢焦点并请求输入法（不等 Compose 重组）。
             viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
@@ -638,7 +667,7 @@ object SearchPanelOverlayWindow {
         layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            OverlayWindowTypes.contentPanelWindowType(hostContext),
+            windowType,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -657,12 +686,30 @@ object SearchPanelOverlayWindow {
         val panelHost = windowManager
         val panelView = composeView
         val panelParams = layoutParams
-        if (panelHost == null || panelView == null || panelParams == null ||
-            !attachment.attach(
-                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(panelHost),
-                panelView,
-                panelParams,
-            )
+        if (panelParams != null) {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(panelParams, panelHostContext)
+        }
+        val sink = panelHost?.let { wm ->
+            if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+                object : com.slideindex.app.overlay.WindowAttachment.ImmediateWindowSink {
+                    override fun add(view: View, params: WindowManager.LayoutParams) {
+                        OverlayWindowGuard.addView(wm, view, params, "search-panel")
+                    }
+
+                    override fun remove(view: View) {
+                        wm.removeView(view)
+                    }
+
+                    override fun removeImmediate(view: View) {
+                        wm.removeViewImmediate(view)
+                    }
+                }
+            } else {
+                com.slideindex.app.overlay.WindowAttachment.fromWindowManager(wm)
+            }
+        }
+        if (sink == null || panelView == null || panelParams == null ||
+            !attachment.attach(sink, panelView, panelParams)
         ) {
             Log.e(TAG, "Failed to add window")
             destroyWindow()
@@ -701,6 +748,7 @@ object SearchPanelOverlayWindow {
         owner = null
         windowManager = null
         layoutParams = null
+        currentWindowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         nativeBlurActive = false
         imeOnWindowFocusEnabled = false
         appliedBlurRadiusPx = 0

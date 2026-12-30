@@ -1744,6 +1744,7 @@ object FloatBallOverlay : PickGuardSession {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(this, context)
         }
     }
 
@@ -1771,6 +1772,7 @@ object FloatBallOverlay : PickGuardSession {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             OverlayWindowTypes.ensureNoBrightnessOverride(this)
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(this, context)
         }
     }
 
