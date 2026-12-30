@@ -46,6 +46,7 @@ import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
 import com.slideindex.app.overlay.OverlayViewBackHandler
 import com.slideindex.app.overlay.OverlayWindowTypes
+import com.slideindex.app.overlay.OverlayZOrderHooks
 import com.slideindex.app.overlay.rememberOverlayImeBottomHeight
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import com.slideindex.app.util.PermissionHelper
@@ -238,6 +239,8 @@ object VolumePanelOverlayWindow {
             OverlayCompose.teardownOverlayCompose(view, composeOwner)
             windowManager = null
             panelVisibilityState = null
+        } else if (params.type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+            OverlayZOrderHooks.notifyPanelAttachedAboveChrome?.invoke()
         }
     }
 

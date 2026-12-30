@@ -154,7 +154,9 @@ object OverlayWindowTypes {
         checkPermission: (String) -> Boolean,
     ): Boolean {
         if (packageName.isNullOrBlank() || packageName == selfPackage) return false
-        return hideOverlayPermissionCache.computeIfAbsent(packageName) { checkPermission(it) }
+        hideOverlayPermissionCache[packageName]?.let { return it }
+        val result = runCatching { checkPermission(packageName) }.getOrNull() ?: return false
+        return hideOverlayPermissionCache.putIfAbsent(packageName, result) ?: result
     }
 
     /**
@@ -168,13 +170,12 @@ object OverlayWindowTypes {
         val selfPkg = context.packageName
         val foregroundPkg = runCatching {
             val appWindows = service.windows.orEmpty()
-                .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
             val focusedFirst = appWindows.sortedByDescending { it.isFocused }
             // Apps that set filterTouchesWhenObscured hide their root from services not declared as
             // accessibility tools, so a front window without a root counts as protected. Not cached:
             // a transient null root only affects the current call.
             for (window in focusedFirst) {
-                if (window.isInPictureInPictureMode) continue
                 val root = runCatching { window.root }
                 if (root.isSuccess && root.getOrNull() == null) return true
                 if (root.getOrNull()?.packageName?.toString() != selfPkg) break
@@ -189,10 +190,8 @@ object OverlayWindowTypes {
         }.getOrNull()
 
         return packageHidesApplicationOverlays(foregroundPkg, selfPkg) { targetPkg ->
-            runCatching {
-                context.packageManager.checkPermission(PERMISSION_HIDE_OVERLAY_WINDOWS, targetPkg) ==
-                    PackageManager.PERMISSION_GRANTED
-            }.getOrDefault(false)
+            context.packageManager.checkPermission(PERMISSION_HIDE_OVERLAY_WINDOWS, targetPkg) ==
+                PackageManager.PERMISSION_GRANTED
         }
     }
 

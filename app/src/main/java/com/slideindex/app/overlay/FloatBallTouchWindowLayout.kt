@@ -88,6 +88,7 @@ internal object FloatBallTouchWindowLayout {
         params.width = WindowManager.LayoutParams.MATCH_PARENT
         params.height = WindowManager.LayoutParams.MATCH_PARENT
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, view.context)
         runCatching { wm.updateViewLayout(view, params) }
             .onFailure { Log.w(FloatBallOverlay.TAG, "expandTouchHostToFullscreen failed", it) }
     }

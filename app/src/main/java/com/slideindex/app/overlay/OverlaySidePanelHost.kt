@@ -5,6 +5,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -170,6 +171,7 @@ class OverlaySidePanelHost(
         val attached = attachPanelWindow(
             hostContext = hostContext,
             initialGravityEnd = initialGravityEnd,
+            windowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             content = content
         )
         if (!attached) return false
@@ -222,6 +224,15 @@ class OverlaySidePanelHost(
         // 只去给一个不存在的窗口设可见性：零日志、零 toast、窗口永远不出来（用户报的"又打不开了"）。
         dropStalePanelShell("show")
 
+        val hostContext = onHostContext() ?: run {
+            Log.w(tag, "show: overlay host not connected")
+            return false
+        }
+        val desiredType = OverlayWindowTypes.contentPanelWindowType(hostContext)
+        if (panelHost.isAttached && panelHost.windowType != desiredType) {
+            destroy()
+        }
+
         val now = SystemClock.elapsedRealtime()
         if (now - lastShowAttemptElapsedMs < SHOW_DEBOUNCE_MS) {
             if (panelHost.isAttached) {
@@ -253,14 +264,10 @@ class OverlaySidePanelHost(
             Log.w(tag, "show: accessibility service not enabled")
             return false
         }
-        val hostContext = onHostContext() ?: run {
-            Log.w(tag, "show: overlay host not connected")
-            return false
-        }
-
         val attached = attachPanelWindow(
             hostContext = hostContext,
             initialGravityEnd = initialGravityEnd,
+            windowType = desiredType,
             content = content
         )
         if (!attached) return false
@@ -303,6 +310,7 @@ class OverlaySidePanelHost(
     private fun attachPanelWindow(
         hostContext: Context,
         initialGravityEnd: Boolean,
+        windowType: Int,
         content: @Composable (
             gravityEnd: Boolean,
             panelTargetVisible: Boolean,
@@ -318,7 +326,7 @@ class OverlaySidePanelHost(
         val targetVisibleHolder = mutableStateOf(false)
         panelTargetVisibleState = targetVisibleHolder
 
-        panelHost.ensureWindow(hostContext, focusable = false) {
+        panelHost.ensureWindow(hostContext, focusable = false, windowType = windowType) {
             val gravityEnd by gravityEndHolder
             val panelTargetVisible by targetVisibleHolder
             // ⚠️ 内容**常驻组合**，不再用 `AnimatedVisibility` 包着 —— 这是"跟手"那条手感的根因修复。
@@ -511,7 +519,11 @@ class OverlaySidePanelHost(
             owner.lifecycleScope.launch(Dispatchers.Main) {
                 delay(300)
                 if (visibleState.targetState) return@launch
-                view.visibility = View.GONE
+                if (panelHost.windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+                    destroy()
+                } else {
+                    view.visibility = View.GONE
+                }
             }
         }
     }

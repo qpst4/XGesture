@@ -560,6 +560,7 @@ internal class FloatingPointerWindowLifecycle(
         params.x = 0
         params.y = 0
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, view.context)
         runCatching { wm.updateViewLayout(view, params) }
             .onFailure { Log.w(TAG, "expandTouchCapture failed", it) }
     }

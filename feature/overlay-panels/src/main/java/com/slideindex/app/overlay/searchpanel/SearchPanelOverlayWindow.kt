@@ -30,6 +30,7 @@ import com.slideindex.app.overlay.OverlayTextToolbarProvider
 import com.slideindex.app.overlay.OverlayViewBackHandler
 import com.slideindex.app.overlay.OverlayWindowGuard
 import com.slideindex.app.overlay.OverlayWindowTypes
+import com.slideindex.app.overlay.OverlayZOrderHooks
 import com.slideindex.app.settings.SearchPanelBackgroundStyle
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.util.PredictiveBackHelper
@@ -182,7 +183,7 @@ object SearchPanelOverlayWindow {
         // 之前建窗失败或被系统摘掉的壳子先销毁重建，否则会在死状态里打转。
         if (composeView != null && composeView?.isAttachedToWindow != true) {
             Log.w(TAG, "show: stale shell not attached, rebuilding window")
-            destroyWindow()
+            destroyWindow(notifyClosed = false)
         }
         ++dismissToken
         suppressRestoreAfterSystemNavigation = false
@@ -190,8 +191,11 @@ object SearchPanelOverlayWindow {
             val hostContext = com.slideindex.app.overlay.panels.PanelRuntimeHooks.overlayHostContext?.invoke()
             val desiredType = hostContext?.let { OverlayWindowTypes.contentPanelWindowType(it) } ?: currentWindowType
             if (hostContext != null && currentWindowType != desiredType) {
-                destroyWindow()
+                destroyWindow(notifyClosed = false)
                 ensureWindow(hostContext, desiredType)
+                if (composeView == null) {
+                    return failShow()
+                }
             }
             SearchPanelSessionState.markPanelOpened()
             applyPanelShellActive()
@@ -209,20 +213,21 @@ object SearchPanelOverlayWindow {
         }
         if (!PermissionHelper.isAccessibilityServiceEnabledForOverlays(context)) {
             Log.w(TAG, "show: accessibility service not enabled")
-            return false
+            return failShow()
         }
         val hostContext = com.slideindex.app.overlay.panels.PanelRuntimeHooks.overlayHostContext?.invoke() ?: run {
             Log.w(TAG, "show: accessibility service not connected")
-            return false
+            return failShow()
         }
         val desiredType = OverlayWindowTypes.contentPanelWindowType(hostContext)
         if (composeView != null && currentWindowType != desiredType) {
-            destroyWindow()
+            destroyWindow(notifyClosed = false)
         }
         val hadWarmShell = composeView != null &&
             composeView?.isAttachedToWindow == true &&
             (composeView?.width ?: 0) > 0
         ensureWindow(hostContext, desiredType)
+        if (composeView == null) return failShow()
         applyPanelShellActive()
         if (hadWarmShell) {
             // 预热壳已就绪并完成首帧测量：直接触发入场动画，省去 post 等待一帧。
@@ -233,8 +238,12 @@ object SearchPanelOverlayWindow {
                 // 首帧校验一次，必要时销毁重建并重新激活，避免"状态对、画面没有"的幽灵窗口。
                 if (composeView?.isAttachedToWindow != true || composeView?.width == 0) {
                     Log.w(TAG, "show: shell not attached after first frame, rebuilding")
-                    destroyWindow()
+                    destroyWindow(notifyClosed = false)
                     ensureWindow(hostContext, desiredType)
+                    if (composeView == null) {
+                        failShow()
+                        return@post
+                    }
                     applyPanelShellActive()
                 }
                 panelVisibilityState?.targetState = true
@@ -244,6 +253,14 @@ object SearchPanelOverlayWindow {
         com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelShown?.invoke()
         scheduleBringFloatBallAbovePanels()
         return composeView != null
+    }
+
+    private fun failShow(): Boolean {
+        if (!panelClosedNotified) {
+            com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelHidden?.invoke()
+            notifyPanelClosedIfNeeded()
+        }
+        return false
     }
 
     fun dismiss() {
@@ -261,12 +278,12 @@ object SearchPanelOverlayWindow {
             if (panelVisibilityState?.targetState == true) return@postDelayed
             // Do not keep a promoted full-screen TYPE_ACCESSIBILITY_OVERLAY window alive while idle
             // (Oplus anti-fraud rule, issue #42).
-            if (currentWindowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
-                destroyWindow()
-            } else {
+            val promoted = currentWindowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            if (!promoted) {
                 applyPanelShellPassive()
             }
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.onContentPanelHidden?.invoke()
+            if (promoted) destroyWindow()
             notifyPanelClosedIfNeeded()
         }, 140L)
     }
@@ -712,8 +729,11 @@ object SearchPanelOverlayWindow {
             !attachment.attach(sink, panelView, panelParams)
         ) {
             Log.e(TAG, "Failed to add window")
-            destroyWindow()
+            destroyWindow(notifyClosed = false)
             return
+        }
+        if (windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+            OverlayZOrderHooks.notifyPanelAttachedAboveChrome?.invoke()
         }
         // 按系统实际派发方式安装返回路由，并统一处理“先收键盘，再关预览/面板”。
         backHandler = OverlayViewBackHandler(composeView!!) { handleBack() }.also {
@@ -728,7 +748,7 @@ object SearchPanelOverlayWindow {
         screenOffUnregister = com.slideindex.app.overlay.panels.PanelRuntimeHooks.registerScreenOffDismiss?.invoke(hostContext) { dismiss() }
     }
 
-    private fun destroyWindow() {
+    private fun destroyWindow(notifyClosed: Boolean = true) {
         if (composeView == null) return
         cancelBringAboveRetries()
         backHandler?.detach()
@@ -759,7 +779,7 @@ object SearchPanelOverlayWindow {
         screenOffUnregister = null
         appContext = null
         // 所有关闭路径都收敛在这里：通知「因搜图而隐藏」的取词面板恢复（若 dismiss 收尾已触发则不重复）。
-        notifyPanelClosedIfNeeded()
+        if (notifyClosed) notifyPanelClosedIfNeeded()
     }
 
     private fun installImeInsetsTracking(root: View) {

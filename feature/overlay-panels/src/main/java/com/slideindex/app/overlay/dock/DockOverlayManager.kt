@@ -643,6 +643,7 @@ internal class DockOverlayManager(
         }
 
         runCatching {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(vParams, hostContext)
             windowManager.addView(root, vParams)
             windowManager.addView(tView, tParams)
             visualOwner = owner
@@ -1011,6 +1012,7 @@ internal class DockOverlayManager(
         val params = visualParams ?: return
         val geom = renderState.barGeometry ?: return
         if (applyVisualWindowBounds(params, geom) && windowsAttached) {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, hostContext)
             runCatching { windowManager.updateViewLayout(root, params) }
         }
     }

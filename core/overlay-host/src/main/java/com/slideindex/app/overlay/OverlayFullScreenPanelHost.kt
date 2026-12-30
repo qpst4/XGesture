@@ -47,6 +47,8 @@ class OverlayFullScreenPanelHost(
 
     val isAttached: Boolean get() = composeView != null
 
+    val windowType: Int? get() = layoutParams?.type
+
     val composeView: ComposeView? get() = composeViewRef
 
     val owner: OverlayComposeOwner? get() = ownerRef
@@ -65,6 +67,7 @@ class OverlayFullScreenPanelHost(
     fun ensureWindow(
         context: Context,
         focusable: Boolean = false,
+        windowType: Int? = null,
         content: @Composable () -> Unit
     ): OverlayComposeOwner? {
         if (composeViewRef != null) return ownerRef
@@ -99,6 +102,7 @@ class OverlayFullScreenPanelHost(
         }
 
         val params = layoutParamsFactory(context, focusable)
+        if (windowType != null) params.type = windowType
         val added = runCatching { wm.addView(compose, params) }
             .onFailure { Log.e(tag, "addView failed", it) }
             .isSuccess

@@ -1,6 +1,7 @@
 package com.slideindex.app.overlay
 
 import android.accessibilityservice.AccessibilityService
+import android.content.pm.PackageInfo
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -91,5 +92,19 @@ class OverlayWindowTypesNullRootTest {
     fun transientNullRootIsNotRemembered() {
         assertTrue(hidesOverlays(window(null, focused = true)))
         assertFalse(hidesOverlays(window("com.example.normal", focused = true)))
+    }
+
+    @Test
+    fun protectedPictureInPictureWindowDoesNotOverrideForegroundApp() {
+        val protectedPackage = "com.example.protected"
+        shadowOf(service.packageManager).installPackage(PackageInfo().apply {
+            packageName = protectedPackage
+            requestedPermissions = arrayOf("android.permission.HIDE_OVERLAY_WINDOWS")
+            requestedPermissionsFlags = intArrayOf(PackageInfo.REQUESTED_PERMISSION_GRANTED)
+        })
+        assertTrue(hidesOverlays(window(protectedPackage, focused = true)))
+        val pip = window(protectedPackage, focused = true)
+        shadowOf(pip).setPictureInPicture(true)
+        assertFalse(hidesOverlays(pip, window("com.example.normal")))
     }
 }

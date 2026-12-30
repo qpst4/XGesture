@@ -63,6 +63,21 @@ class OverlayWindowTypesHideOverlayTest {
     }
 
     @Test
+    fun failedPermissionLookupIsRetriedRatherThanCached() {
+        var calls = 0
+        val check: (String) -> Boolean = {
+            calls++
+            if (calls == 1) throw SecurityException("transient lookup failure")
+            true
+        }
+
+        assertFalse(OverlayWindowTypes.packageHidesApplicationOverlays("com.example.protected", "self", check))
+        assertTrue(OverlayWindowTypes.packageHidesApplicationOverlays("com.example.protected", "self", check))
+        assertTrue(OverlayWindowTypes.packageHidesApplicationOverlays("com.example.protected", "self", check))
+        assertEquals(2, calls)
+    }
+
+    @Test
     fun detectsOplusAntiFraudDetectorByPackageOnApi35AndAbove() {
         assertTrue(
             OverlayWindowTypes.hasOplusAntiFraudDetector(

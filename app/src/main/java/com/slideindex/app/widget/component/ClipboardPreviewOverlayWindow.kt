@@ -62,6 +62,7 @@ import com.slideindex.app.clipboardfloat.ClipboardFloatHistoryAccess
 import com.slideindex.app.clipboardoverlay.ClipboardOverlayIntents
 import com.slideindex.app.overlay.OverlayCompose
 import com.slideindex.app.overlay.OverlayComposeOwner
+import com.slideindex.app.overlay.OverlayWindowTypes
 import com.slideindex.app.overlay.ScreenPinManager
 import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 import java.io.File
@@ -186,6 +187,7 @@ object ClipboardPreviewOverlayWindow {
         windowManager = wm
 
         return runCatching {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, appContext)
             wm.addView(container, params)
             true
         }.getOrElse {
