@@ -1,50 +1,48 @@
 package com.slideindex.app.overlay.quickwheel
 
 import android.content.Context
+import android.graphics.RectF
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.slideindex.app.overlay.panels.R
-import com.slideindex.app.shell.ShellCommand
-import com.slideindex.app.shell.ShellCommandLabelResolver
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import com.slideindex.app.overlay.HintRingRenderer
+import com.slideindex.app.overlay.layout.FvIconShape
+import com.slideindex.app.overlay.panels.R
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheelIconSource
 import com.slideindex.app.settings.QuickWheelSlot
-import kotlin.math.roundToInt
+import com.slideindex.app.shell.ShellCommand
+import com.slideindex.app.shell.ShellCommandLabelResolver
 
 /**
  * 动作提示条（HUD）。
@@ -52,7 +50,8 @@ import kotlin.math.roundToInt
  * 为什么需要它：操作容器时**手指会遮住容器自身**，用户看不到自己悬停/按到了什么。
  * 于是在屏幕边缘固定显示一条"此刻松手会发生什么"。
  *
- * 方案 C（混合）：
+ * 样式参考圆环启动器选中目标时的提示：屏幕上方一个放大的图标（带长按进度环）+
+ * 名称 / 动作说明，文字用阴影保证可读，不再套深色胶囊。内容语义仍保持原方案：
  * - **未按满**：主行 = 容器外观（容器图标 + 容器名称；没名称时退化成单击动作名），
  *   副行预告长按（仅当长按动作与单击**实质不同**）；
  * - **按满后**：主行**换成长按动作**（长按动作图标 + "长按：…"），副行预告单击。
@@ -61,32 +60,24 @@ import kotlin.math.roundToInt
  * （见 `QuickWheelSlotIcon` 的注释），所以永远只有一个"当前动作"需要呈现，不需要在一个容器上
  * 同时表达两个图标。
  */
-private const val HUD_EDGE_INSET_DP = 44
+/** 图标中心距屏幕顶部的距离（与圆环启动器选中预览的 92dp 对齐）；外框 60dp 的一半是 30dp。 */
+private const val HUD_TOP_PADDING_DP = 62
 
-/**
- * 图标边长（**不再有白底方框**）。
- *
- * 位图（应用 / 快捷方式 / 图库）按系统图标**自身形状**绘制，四周不留白边；
- * 矢量 / 文字图标用浅色 [HudActionGlyph]，贴在深色 HUD 上。
- */
-private val HudIconSize = 30.dp
-
-/** 矢量 / 文字图标边长（无底座后略小一点，视觉重量才与位图图标相当）。 */
-private val HudIconGlyphSize = 24.dp
+/** 提示里的大图标边长（与圆环启动器选中目标的预览图标同一档）。 */
+private val HudIconSize = 54.dp
 
 /** 图标外框（比图标大一圈，留给环形进度条）。 */
-private val HudIconSlot = 40.dp
+private val HudIconSlot = 60.dp
 
-private val HudRingStroke = 3.dp
-private val HudPillShape = RoundedCornerShape(16.dp)
-private val HudBackground = Color(0xE6202020)
 private val HudPrimaryText = Color.White
-private val HudSecondaryText = Color(0xB3FFFFFF)
-private val HudRingTrack = Color(0x33FFFFFF)
-private val HudRingFill = Color(0xFF64B5F6)
-/** 矢量 / 文字图标在深色 HUD 上的颜色（白底已去掉，不能再是深色）。 */
-private val HudActionGlyph = Color(0xE6FFFFFF)
-private const val HUD_TEXT_MAX_WIDTH_DP = 200
+private val HudSecondaryText = Color(0xD9FFFFFF)
+private const val HUD_TEXT_MAX_WIDTH_DP = 280
+
+private val HudTextShadow = Shadow(
+    color = Color(0x99000000),
+    blurRadius = 8f,
+    offset = Offset(0f, 2f),
+)
 
 /** 松手会执行哪一类动作（与 [QuickWheelOverlayContent] 的 `handleRelease` 判定保持一致）。 */
 enum class QuickWheelHudMode {
@@ -196,29 +187,11 @@ private fun hudActionLabel(
 }
 
 /**
- * 动作的**真实图标**位图（打开应用 → 应用图标；快捷方式 → 快捷方式自身图标）。
- *
- * 与容器图标解析共用同一份实现（[QuickWheelIconResolver.actionBitmapFor]），
- * 保证 HUD 与屏幕上的容器看到的是同一个图标。
- *
- * ⚠️ 走无依赖注入的解析：浮层合成里没有提供 `LocalAppDependencies`，凡用
- * `rememberAppRepository()` 的可组合函数都会直接抛异常（曾导致"一点击容器就闪退"）。
- */
-@Composable
-private fun rememberActionIconBitmap(
-    context: Context,
-    action: GestureAction,
-    sizePx: Int,
-): ImageBitmap? = remember(context, action, sizePx) {
-    QuickWheelIconResolver.actionBitmapFor(context, action, sizePx)
-}
-
-/**
- * 动作提示条本体：固定尺寸的图标 + 文字（不随容器尺寸 / 缩放 / 偏移变化）。
- *
- * 位置固定贴屏幕**上部**（不再跟随手指半屏互换）；长按进度画成**绕图标一圈的环**。
+ * 动作提示本体：圆环启动器同款的大图标 + 文字，位置固定在屏幕上方。
  *
  * @param progressKey 变化即重启长按进度动画（传悬停 token，与长按计时同源）
+ * @param iconShape 图标形状；进度环沿同一条轮廓走
+ * @param iconPlateMode 当前「面板图标底板」模式；内置图标与槽位显示保持一致
  */
 @Composable
 fun QuickWheelActionHud(
@@ -227,6 +200,8 @@ fun QuickWheelActionHud(
     longPressMs: Int,
     hasSubSlots: Boolean,
     progressKey: Any?,
+    iconShape: FvIconShape,
+    iconPlateMode: IconPlateMode,
     modifier: Modifier = Modifier,
     /** Shell 命令表：HUD 要按命令文本回查自定义名称。 */
     shellCommands: List<ShellCommand> = emptyList(),
@@ -280,139 +255,101 @@ fun QuickWheelActionHud(
         )
     }
 
-    // 主行图标：容器自己配了图标（且"未按满"）→ 用容器图标；否则按"当前动作"取真实图标。
-    val primaryAction = if (content.primaryIsLongPress) slot.longPressAction else slot.tapAction
-    val useSlotIcon = !content.primaryIsLongPress && slot.iconSource != QuickWheelIconSource.NONE
-    val density = LocalDensity.current
-    // 位图按图标边长取像素：不再缩小（"缩小 + 白底"就是原来那圈边框间隙）。
-    val bitmapSizePx = with(density) { HudIconSize.toPx().roundToInt() }
-    val actionBitmap = if (useSlotIcon) {
-        null
-    } else {
-        rememberActionIconBitmap(context = context, action = primaryAction, sizePx = bitmapSizePx)
-    }
-
-    // 进度环的**轮廓基准位图**：只有位图类图标才有真实形状可探。
-    // 矢量 / 文字图标（没有位图）→ null，由 HudIconSilhouette 退回圆角矩形。
-    val slotIconIsRaster = useSlotIcon &&
-        (slot.iconSource == QuickWheelIconSource.APP_ICON ||
-            slot.iconSource == QuickWheelIconSource.GALLERY)
-    val outlineBitmap = when {
-        slotIconIsRaster -> remember(slot.iconSource, slot.iconValue, bitmapSizePx) {
-            QuickWheelIconResolver.bitmapFor(context, slot, bitmapSizePx)
-        }
-
-        useSlotIcon -> null
-
-        else -> actionBitmap
-    }
-
-    // 环沿**图标自身轮廓**走（squircle / 圆 / 方 各自贴合），不再固定套一个圆。
-    // 路径只在图标或尺寸变化时重建；绘制阶段只描边 + 取段，动画期间不重组。
-    val iconPx = with(density) { HudIconSize.toPx() }
-    val slotPx = with(density) { HudIconSlot.toPx() }
-    val strokePx = with(density) { HudRingStroke.toPx() }
-    val ringPath = remember(outlineBitmap, iconPx, slotPx, strokePx) {
-        // 轮廓外扩到"外框内边 − 半个描边"：描边中心线正好落在图标外侧一圈。
-        val inflate = (slotPx - iconPx) / 2f - strokePx / 2f
-        val half = iconPx / 2f + inflate
-        val center = slotPx / 2f
-        HudIconSilhouette.outlineFor(
-            bitmap = outlineBitmap,
-            bounds = Rect(
-                left = center - half,
-                top = center - half,
-                right = center + half,
-                bottom = center + half,
-            ),
+    // 主行图标：「按满」时换成当前（长按）动作；未按满用槽位自己的图标。
+    val contentSlot = if (content.primaryIsLongPress) {
+        slot.copy(
+            iconSource = QuickWheelIconSource.NONE,
+            iconValue = "",
+            tapAction = slot.longPressAction,
         )
+    } else {
+        slot
     }
-    val ringMeasure = remember { PathMeasure() }
-    val ringSegment = remember { Path() }
+    // 「原始自适应」的进度环要沿图标自带轮廓走：这里取真实位图交给 HintRingRenderer 探测；
+    // 其它形状直接按 mask 走，不需要位图。
+    val localDensity = LocalDensity.current
+    val outlinePx = with(localDensity) { HudIconSize.roundToPx() }
+    val iconRevision = com.slideindex.app.overlay.panels.PanelRuntimeHooks.iconCacheRevision?.invoke().orEmpty()
+    val outlineBitmap = if (iconShape == FvIconShape.ORIGINAL) {
+        remember(contentSlot, outlinePx, iconRevision) {
+            when (contentSlot.iconSource) {
+                QuickWheelIconSource.APP_ICON, QuickWheelIconSource.GALLERY ->
+                    QuickWheelIconResolver.bitmapFor(context, contentSlot, outlinePx)?.asAndroidBitmap()
 
-    Column(
-        modifier = modifier
-            .padding(top = HUD_EDGE_INSET_DP.dp)
-            .clip(HudPillShape)
-            .background(HudBackground)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 图标外框比图标大一圈：长按进度就沿图标轮廓画成环。
-            Box(
-                modifier = Modifier
-                    .size(HudIconSlot)
-                    .drawBehind {
-                        if (!content.showProgress) return@drawBehind
-                        // ⚠️ 进度在**绘制阶段**读取：动画期间只触发重绘，不重组。
-                        val value = progress.value
-                        val stroke = HudRingStroke.toPx()
-                        // 底环 = 整条轮廓；进度 = 从正上方起按周长取的一段（PathMeasure）。
-                        drawPath(
-                            path = ringPath,
-                            color = HudRingTrack,
-                            style = Stroke(width = stroke),
-                        )
-                        if (value > 0f) {
-                            ringMeasure.setPath(ringPath, forceClosed = true)
-                            val total = ringMeasure.length
-                            if (total > 0f) {
-                                ringSegment.reset()
-                                ringMeasure.getSegment(
-                                    startDistance = 0f,
-                                    stopDistance = total * value.coerceIn(0f, 1f),
-                                    destination = ringSegment,
-                                    startWithMoveTo = true,
-                                )
-                                drawPath(
-                                    path = ringSegment,
-                                    color = HudRingFill,
-                                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                                )
-                            }
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                // ⚠️ 这里**不加白底、不裁剪**：图标直接按自身形状绘制（位图保持系统图标轮廓，
-                // 矢量 / 文字图标用浅色着色）。统一走容器那套渲染（QuickWheelSlotIcon）：
-                // 打开应用 / 快捷方式显示真实图标，并自动带上与「动作选择器」一致的快捷方式角标。
-                QuickWheelSlotIcon(
-                    // 「按满」时图标换成长按动作（图标只跟"当前动作"走），角标同理。
-                    slot = if (content.primaryIsLongPress) {
-                        slot.copy(
-                            iconSource = QuickWheelIconSource.NONE,
-                            iconValue = "",
-                            tapAction = slot.longPressAction,
-                        )
-                    } else {
-                        slot
-                    },
-                    builtinDp = HudIconGlyphSize,
-                    rasterDp = HudIconSize,
-                    tint = HudActionGlyph,
-                )
+                QuickWheelIconSource.NONE -> contentSlot.tapAction
+                    .takeIf { it.type != GestureActionType.NONE }
+                    ?.let { QuickWheelIconResolver.actionBitmapFor(context, it, outlinePx)?.asAndroidBitmap() }
+
+                else -> null
             }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = content.primaryText,
-                color = HudPrimaryText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = HUD_TEXT_MAX_WIDTH_DP.dp),
+        }
+    } else {
+        null
+    }
+    Column(
+        modifier = modifier.padding(top = HUD_TOP_PADDING_DP.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(HudIconSlot)
+                .drawBehind {
+                    if (!content.showProgress) return@drawBehind
+                    // ⚠️ 进度在**绘制阶段**读取：动画期间只触发重绘，不重组。
+                    val value = progress.value
+                    val stroke = HintRingRenderer.STROKE_DP * density
+                    val iconPx = HudIconSize.toPx()
+                    val center = size.width / 2f
+                    val half = iconPx / 2f + stroke * 0.5f + 1f * density
+                    val bounds = RectF(
+                        center - half,
+                        center - half,
+                        center + half,
+                        center + half,
+                    )
+                    drawIntoCanvas { canvas ->
+                        HintRingRenderer.draw(
+                            canvas = canvas.nativeCanvas,
+                            icon = outlineBitmap,
+                            bounds = bounds,
+                            progress = value,
+                            density = density,
+                            shape = iconShape,
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            QuickWheelSlotIcon(
+                slot = contentSlot,
+                size = HudIconSize,
+                iconShape = iconShape,
+                iconPlateMode = iconPlateMode,
             )
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = content.primaryText,
+            color = HudPrimaryText,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = TextStyle(shadow = HudTextShadow),
+            modifier = Modifier.widthIn(max = HUD_TEXT_MAX_WIDTH_DP.dp),
+        )
         content.secondaryText?.let { secondary ->
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = secondary,
                 color = HudSecondaryText,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                style = TextStyle(shadow = HudTextShadow),
                 modifier = Modifier.widthIn(max = HUD_TEXT_MAX_WIDTH_DP.dp),
             )
         }

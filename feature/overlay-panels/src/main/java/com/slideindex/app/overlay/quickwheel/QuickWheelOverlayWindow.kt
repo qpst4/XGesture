@@ -23,6 +23,7 @@ import com.slideindex.app.overlay.layout.QuickWheelShape
 import com.slideindex.app.util.PermissionHelper
 import com.slideindex.app.util.TaskExclusions
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.settings.QuickWheelLaunchMode
 import com.slideindex.app.settings.QuickWheelSlot
@@ -113,7 +114,7 @@ object QuickWheelOverlayWindow {
                 "resolved=${wheel.id.take(8)} slots=${wheel.slots.size} " +
                 "configured=${wheel.primaryActionCount} " +
                 "primaryShape=${wheel.primaryShape} " +
-                "containerSizeDp=${wheel.primaryStyle.containerSizeDp} " +
+                "iconSizeDp=${wheel.primaryStyle.iconSizeDp} " +
                 "manualSector=${manualSectorMask ?: "auto"}",
         )
         return showInternal(
@@ -347,6 +348,8 @@ object QuickWheelOverlayWindow {
                         shellCommands = settings.shellCommands,
                         // 与圆环启动器同一套触觉：划过容器 / 按满长按时间 / 松手执行。
                         hapticSettings = settings,
+                        // 内置图标跟随「面板图标底板」。
+                        iconPlateMode = IconPlateMode.fromId(settings.iconPlateModeId),
                         onExternalHandlers = { move, up ->
                             externalMoveHandler = move
                             externalUpHandler = up

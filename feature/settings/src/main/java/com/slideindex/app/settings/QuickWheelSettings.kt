@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.launcher.QuickLauncherItemCodec
+import com.slideindex.app.overlay.layout.FvIconShape
+import com.slideindex.app.overlay.layout.IconShapeGeometry
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelOpenAnimation
 import com.slideindex.app.overlay.layout.QuickWheelShape
@@ -208,16 +210,16 @@ data class QuickWheel(
      * ⚠️ 求出厂值请改下面那两套显式参数，单改这里不会生效（会被 normalized() 覆盖）。
      */
     val primaryStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
+        iconShape = FvIconShape.CIRCLE,
         initialRadiusDp = 80f,
         containerGapDp = 0f,
         ringGapDp = 5f,
-        containerSizeDp = 42.18182f,
-        containerCornerDp = 44f,
+        iconSizeDp = 42.18182f,
         columnCount = 5,
     ),
     /**
      * 二级外观：与一级**同一套口径**（容器间距 / 环间距都是"实际净间隙"），
-     * 只把容器尺寸放大到 44（子容器压在父容器上更清楚）。
+     * 只把图标大小设为 37dp（子容器压在父容器上更清楚）。
      *
      * ⚠️ `initialRadiusDp` 的可用下限是 [QuickWheelLayoutEngine.MIN_SECONDARY_INITIAL_RADIUS_DP]（46）：
      * 二级锚点 = 父容器中心，只需"不压住父容器"（父半宽 + 子半宽，默认 44）。
@@ -227,11 +229,11 @@ data class QuickWheel(
      * **出厂值请看下面的 [secondaryCircleStyle] / [secondaryRectStyle]**。
      */
     val secondaryStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
+        iconShape = FvIconShape.CIRCLE,
         initialRadiusDp = 46f,
         containerGapDp = 0f,
         ringGapDp = 10f,
-        containerSizeDp = 37.090908f,
-        containerCornerDp = 44f,
+        iconSizeDp = 37.090908f,
         columnCount = 5,
     ),
     /** 圆心固定容器。 */
@@ -239,7 +241,7 @@ data class QuickWheel(
     /** 一级容器。 */
     val slots: List<QuickWheelSlot> = emptyList(),
     /**
-     * 一级 · **圆形**形态的出厂参数（12 项显式写全，直接改这里即可）。
+     * 一级 · **圆形**形态的出厂参数（直接改这里即可）。
      *
      * ⚠️ 四套（一级圆 / 一级矩 / 二级圆 / 二级矩）**彼此独立**：早先写成 `= primaryStyle`
      * 只是"初值相同"，圆形与矩形永远共用一套、无法分别调；现在拆成四份显式值。
@@ -247,15 +249,11 @@ data class QuickWheel(
      * [QuickWheelStyleSpec.columnCount] 对圆形无效。
      */
     val primaryCircleStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
-        showLabels = false,
+        iconShape = FvIconShape.CIRCLE,
         initialRadiusDp = 80f,
         containerGapDp = 0f,
         ringGapDp = 5f,
-        containerSizeDp = 42.18182f,
-        containerCornerDp = 44f,
-        iconSizePercent = 50,
-        labelSizeFactorPercent = 38,
-        builtinIconSizePercent = 100,
+        iconSizeDp = 42.18182f,
         // 出厂 0：轮盘紧贴触点，与屏幕边缘的距离完全由用户调偏移量决定
         // （引擎没有隐藏的安全边距，容器的物理边界就是屏幕）。
         offsetXDp = 0f,
@@ -267,49 +265,37 @@ data class QuickWheel(
      *
      * 矩形不使用 [QuickWheelStyleSpec.initialRadiusDp] / [QuickWheelStyleSpec.ringGapDp]
      * （第 0 行紧贴呼出点，行 / 列间距都用 [QuickWheelStyleSpec.containerGapDp]），
-     * 真正生效的是 [QuickWheelStyleSpec.columnCount] + 间距 / 尺寸 / 圆角 / 图标比例。
+     * 真正生效的是 [QuickWheelStyleSpec.columnCount] + 间距 / 图标大小。
      */
     val primaryRectStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
-        showLabels = false,
+        iconShape = FvIconShape.ROUNDED_RECT,
         initialRadiusDp = 80f,
         containerGapDp = 5f,
         ringGapDp = 5f,
-        containerSizeDp = 42.18182f,
-        containerCornerDp = 11f,
-        iconSizePercent = 50,
-        labelSizeFactorPercent = 38,
-        builtinIconSizePercent = 100,
+        iconSizeDp = 42.18182f,
         // 与圆形同一口径：出厂 0，留白完全由用户的偏移参数决定。
         offsetXDp = 0f,
         offsetYDp = 0f,
         columnCount = 5,
     ),
-    /** 二级 · **圆形**形态的出厂参数（与一级的差别：初始半径 100→48、容器尺寸 42→44）。 */
+    /** 二级 · **圆形**形态的出厂参数（与一级的差别：初始半径 80→46、图标大小 42→37）。 */
     val secondaryCircleStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
-        showLabels = false,
+        iconShape = FvIconShape.CIRCLE,
         initialRadiusDp = 46f,
         containerGapDp = 0f,
         ringGapDp = 10f,
-        containerSizeDp = 37.090908f,
-        containerCornerDp = 44f,
-        iconSizePercent = 50,
-        labelSizeFactorPercent = 38,
-        builtinIconSizePercent = 100,
+        iconSizeDp = 37.090908f,
         offsetXDp = 0f,
         offsetYDp = 0f,
         columnCount = 5,
     ),
     /** 二级 · **矩形**形态的出厂参数（矩形不用初始半径 / 环间距）。 */
     val secondaryRectStyle: QuickWheelStyleSpec = QuickWheelStyleSpec(
-        showLabels = false,
+        iconShape = FvIconShape.ROUNDED_RECT,
         initialRadiusDp = 46f,
         containerGapDp = 5f,
         ringGapDp = 10f,
-        containerSizeDp = 37.090908f,
-        containerCornerDp = 11f,
-        iconSizePercent = 50,
-        labelSizeFactorPercent = 38,
-        builtinIconSizePercent = 100,
+        iconSizeDp = 37.090908f,
         offsetXDp = 0f,
         offsetYDp = 0f,
         columnCount = 4,
@@ -552,15 +538,19 @@ object QuickWheelCodec {
     // ── 样式 ────────────────────────────────────────────
 
     private fun encodeStyle(style: QuickWheelStyleSpec): String = listOf(
-        if (style.showLabels) "1" else "0",
+        // 旧「显示文字标签」位：精简后恒不显示，保留位置以兼容旧版本。
+        "0",
         style.initialRadiusDp.toString(),
         style.containerGapDp.toString(),
         style.ringGapDp.toString(),
-        style.containerSizeDp.toString(),
-        style.containerCornerDp.toString(),
-        style.iconSizePercent.toString(),
-        style.labelSizeFactorPercent.toString(),
-        style.builtinIconSizePercent.toString(),
+        style.iconSizeDp.toString(),
+        // 旧「容器圆角」位：写入与当前形状等价的圆角，旧版本读回仍是同一轮廓。
+        (style.iconSizeDp * IconShapeGeometry.cornerRadiusRatio(style.iconShape)).toString(),
+        // 旧「图标大小基准 / 文字标签系数 / 图标大小系数」三个百分比位：精简后不再使用，
+        // 但写回旧默认值，让降级回旧版本时仍有合理观感。
+        "50",
+        "38",
+        "100",
         style.offsetXDp.toString(),
         style.offsetYDp.toString(),
     ).joinToString(STYLE_SEP.toString())
@@ -568,30 +558,38 @@ object QuickWheelCodec {
     private fun decodeStyle(raw: String): QuickWheelStyleSpec {
         val parts = raw.split(STYLE_SEP)
         if (parts.size < 11) return QuickWheelStyleSpec()
+        val iconSizeDp = parts[4].toFloatOrNull()
+            ?: QuickWheelLayoutEngine.DEFAULT_ICON_SIZE_DP
+        // 旧记录没有形状字段：用旧的「容器圆角 / 容器尺寸」比例还原最接近的轮廓。
+        val storedShape = parts.getOrNull(15)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { name -> FvIconShape.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+        val iconShape = storedShape
+            ?: iconShapeFromLegacyCorner(iconSizeDp, parts[5].toFloatOrNull())
         return QuickWheelStyleSpec(
-            showLabels = parts[0] == "1",
+            iconShape = iconShape,
             initialRadiusDp = parts[1].toFloatOrNull() ?: QuickWheelLayoutEngine.DEFAULT_INITIAL_RADIUS_DP,
             containerGapDp = parts[2].toFloatOrNull() ?: QuickWheelLayoutEngine.DEFAULT_CONTAINER_GAP_DP,
             ringGapDp = parts[3].toFloatOrNull() ?: QuickWheelLayoutEngine.DEFAULT_RING_GAP_DP,
-            containerSizeDp = parts[4].toFloatOrNull() ?: QuickWheelLayoutEngine.DEFAULT_CONTAINER_SIZE_DP,
-            containerCornerDp = parts[5].toFloatOrNull() ?: QuickWheelLayoutEngine.DEFAULT_CONTAINER_CORNER_DP,
-            iconSizePercent = parts[6].toIntOrNull() ?: QuickWheelLayoutEngine.DEFAULT_ICON_SIZE_PERCENT,
-            labelSizeFactorPercent = parts[7].toIntOrNull()
-                ?: QuickWheelLayoutEngine.DEFAULT_LABEL_SIZE_FACTOR_PERCENT,
-            builtinIconSizePercent = parts[8].toIntOrNull()
-                ?: QuickWheelLayoutEngine.DEFAULT_BUILTIN_ICON_SIZE_PERCENT,
+            iconSizeDp = iconSizeDp,
             offsetXDp = parts[9].toFloatOrNull() ?: 0f,
             offsetYDp = parts[10].toFloatOrNull() ?: 0f,
             // 第 12 段（索引 11）为矩形列数；旧记录没有这段 → 用默认列数（向后兼容）。
             columnCount = parts.getOrNull(11)?.toIntOrNull()
                 ?: QuickWheelLayoutEngine.DEFAULT_COLUMN_COUNT,
-            // 第 13 段（索引 12）= 位图图标（应用 / 图库）是否透明；旧记录没有这段 → 默认铺底板（原观感）。
-            transparentUserIcons = parts.getOrNull(12) == "1",
-            // 第 14 / 15 段（索引 13 / 14）= 内置矢量 / 文字图标是否透明。
-            // 三者**并列**、互不门控（任一项都能单独打开）；旧记录缺段 → false = 铺底板，与历史观感一致。
-            transparentBuiltinIcons = parts.getOrNull(13) == "1",
-            transparentTextIcons = parts.getOrNull(14) == "1",
         )
+    }
+
+    /** 旧样式没有「图标形状」：用圆角占边长的比例还原最接近的形状。 */
+    private fun iconShapeFromLegacyCorner(iconSizeDp: Float, cornerDp: Float?): FvIconShape {
+        if (cornerDp == null || iconSizeDp <= 0f) return QuickWheelLayoutEngine.DEFAULT_ICON_SHAPE
+        val ratio = cornerDp / iconSizeDp
+        return when {
+            ratio >= 0.46f -> FvIconShape.CIRCLE
+            ratio >= 0.30f -> FvIconShape.SQUIRCLE
+            ratio >= 0.15f -> FvIconShape.ROUNDED_RECT
+            else -> FvIconShape.SQUARE
+        }
     }
 
     // ── 轮盘元数据 ──────────────────────────────────────
@@ -931,17 +929,19 @@ object QuickWheelCodec {
     private const val STYLE_ALT_SEP = "\u001C"
 
     /**
-     * 编码一套样式，并在末尾追加四个字段：
-     * 矩形列数（索引 11）、容器底色全透明（12）、内置图标透明（13）、文字图标透明（14）。
+     * 编码一套样式，并在末尾追加：
+     * 矩形列数（索引 11）、三个旧透明开关占位（索引 12/13/14，恒为 0）、图标形状（索引 15）。
      *
-     * 后两段是后来新增的：旧记录缺段 → 默认 `false`，即"内置图标始终铺底板"的历史观感。
+     * 前 15 段沿用旧布局，保证旧版本 / 旧备份仍能解析；第 16 段是新增的图标形状，
+     * 旧记录缺这段时由 [decodeStyle] 按旧圆角比例还原。
      */
     private fun encodeStyleWithColumn(style: QuickWheelStyleSpec): String =
         encodeStyle(style) +
             STYLE_SEP + style.columnCount +
-            STYLE_SEP + (if (style.transparentUserIcons) "1" else "0") +
-            STYLE_SEP + (if (style.transparentBuiltinIcons) "1" else "0") +
-            STYLE_SEP + (if (style.transparentTextIcons) "1" else "0")
+            STYLE_SEP + "0" +
+            STYLE_SEP + "0" +
+            STYLE_SEP + "0" +
+            STYLE_SEP + style.iconShape.name
 
     /**
      * 解码"当前形态样式 + 另一形态样式"。

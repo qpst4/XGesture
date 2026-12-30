@@ -72,41 +72,34 @@ enum class QuickWheelRectCorner {
     BOTTOM_RIGHT,
 }
 
-/** 单级轮盘样式（一级 / 二级各一套），对应设置页「轮盘样式」的 12 项。 */
+/**
+ * 单级轮盘样式（一级 / 二级各一套），对应设置页「外观设置」。
+ *
+ * 槽位就是图标本身：应用 / 图库图标直接按 [iconShape] 裁切，内置图标铺「面板图标底板」，
+ * 不再有独立容器底色、文字标签与百分比系数。[iconSizeDp] 同时决定槽位边长与排布步距。
+ */
 data class QuickWheelStyleSpec(
-    /** 在图标正下方显示名称（图标与文字整体居中）。 */
-    val showLabels: Boolean = false,
+    /** 槽位图标轮廓：圆形 / 平滑方圆 / 圆角矩形 / 原始自适应。 */
+    val iconShape: FvIconShape = QuickWheelLayoutEngine.DEFAULT_ICON_SHAPE,
     /** 第 1 环距离呼出圆心的初始半径（dp）。 */
     val initialRadiusDp: Float = QuickWheelLayoutEngine.DEFAULT_INITIAL_RADIUS_DP,
     /**
-     * 环上相邻容器之间的**实际净间隙**（dp）。
+     * 环上相邻槽位之间的**实际净间隙**（dp）。
      *
-     * 排布步距 = [containerSizeDp] + 本值，因此 `0` 表示相邻容器**紧挨着**；
-     * 容器尺寸调小时，同样的本值会得到同样宽度的缝（而不是被固定基准撑开）。
+     * 排布步距 = [iconSizeDp] + 本值，因此 `0` 表示相邻槽位**紧挨着**；
+     * 图标调小时，同样的本值会得到同样宽度的缝（而不是被固定基准撑开）。
      */
     val containerGapDp: Float = QuickWheelLayoutEngine.DEFAULT_CONTAINER_GAP_DP,
     /** 超出单环容量时，相邻环层之间的间隙（dp）。 */
     val ringGapDp: Float = QuickWheelLayoutEngine.DEFAULT_RING_GAP_DP,
     /**
-     * 单个容器的边长（dp）。
+     * 图标大小 / 槽位边长（dp）。
      *
-     * 它同时决定排布步距（步距 = 本值 + [containerGapDp]）与单环容量：调小容器会让整个轮盘
-     * **更紧凑**（容器挨得更近、单环能放更多、环间距也按更小的尺寸外扩）。
+     * 它同时决定应用图标与内置图标底板的大小、单环容量与排布步距（步距 = 本值 +
+     * [containerGapDp]）：调小会让整个轮盘**更紧凑**（槽位挨得更近、单环能放更多、
+     * 环间距也按更小的尺寸外扩）。
      */
-    val containerSizeDp: Float = QuickWheelLayoutEngine.DEFAULT_CONTAINER_SIZE_DP,
-    /** 容器四角圆角半径（dp）。 */
-    val containerCornerDp: Float = QuickWheelLayoutEngine.DEFAULT_CONTAINER_CORNER_DP,
-    /** 「图标大小」基准（百分比）：为内置图标与文字标签提供基准大小 = 容器尺寸 × 本比例。 */
-    val iconSizePercent: Int = QuickWheelLayoutEngine.DEFAULT_ICON_SIZE_PERCENT,
-    /** 文字标签大小系数（百分比）：字号 = 基准 × 系数。 */
-    val labelSizeFactorPercent: Int = QuickWheelLayoutEngine.DEFAULT_LABEL_SIZE_FACTOR_PERCENT,
-    /**
-     * 图标大小系数（百分比）。
-     *
-     * - 内置图标（矢量图标库 / 动作回退图标 / 文字图标）：实际 = 基准 × 系数；
-     * - 已安装应用图标 / 图库图片：基准恒为容器的 100%，实际 = 容器 × 系数。
-     */
-    val builtinIconSizePercent: Int = QuickWheelLayoutEngine.DEFAULT_BUILTIN_ICON_SIZE_PERCENT,
+    val iconSizeDp: Float = QuickWheelLayoutEngine.DEFAULT_ICON_SIZE_DP,
     /**
      * 横向偏移（dp）。
      *
@@ -114,47 +107,20 @@ data class QuickWheelStyleSpec(
      * - **没有扩散方向时**（上下半圆、整行居中的矩形、整圆）：固定 **正值向右、负值向左**。
      *
      * 这是"轮盘离屏幕边缘多远"的**唯一**开关（引擎没有隐藏安全边距）：出厂 0 = 紧贴触点。
-     * ⚠️ 负值可能把容器推出屏幕（最多 [MIN_OFFSET_DP]），引擎不做兜底。
+     * ⚠️ 负值可能把槽位推出屏幕（最多 [MIN_OFFSET_DP]），引擎不做兜底。
      */
     val offsetXDp: Float = 0f,
     /** 纵向偏移（dp）：有扩散方向时正值向屏内推入；没有时固定 **正值向上、负值向下**（规则见 [offsetXDp]）。 */
     val offsetYDp: Float = 0f,
     /**
-     * 矩形形态专用：容器**列数**。
+     * 矩形形态专用：每行**列数**。
      *
      * - 圆形形态不使用本字段（圆形由 [initialRadiusDp] / [ringGapDp] 决定环半径与层次）；
      * - 矩形形态不使用 [initialRadiusDp] / [ringGapDp]：第 0 行紧贴呼出点，每行固定 [columnCount] 个，
      *   行 / 列间距都用 [containerGapDp]。
      */
     val columnCount: Int = QuickWheelLayoutEngine.DEFAULT_COLUMN_COUNT,
-    /**
-     * 位图图标（应用图标 / 图库图片 / 快捷方式 / 宏）的容器是否全透明。
-     *
-     * - `false`（默认）：这些容器铺底板，观感统一（原行为）；
-     * - `true`：不铺任何底色，图标保持原样 —— 拟物风格图标包是异形 + 透明边角，
-     *   铺方形底板会从轮廓外露出底色。
-     *
-     * ⚠️ 三个透明开关（本项 / [transparentBuiltinIcons] / [transparentTextIcons]）**互相独立**，
-     * 各自管一种图标来源，可任意组合。历史命名沿用至今，但它不再是"总开关"。
-     */
-    val transparentUserIcons: Boolean = false,
-    /**
-     * 内置**矢量**图标（内置动作 / 图标库 / 字体图标）是否透明。
-     *
-     * 与 [transparentUserIcons] **互不影响**，可以单独打开（例如位图铺底板、内置矢量透明）；
-     * `false`（默认）= 铺底板（细线图标贴在花壁纸上会读不清，所以默认不开）。
-     *
-     * ⚠️ 文字图标走 [transparentTextIcons]，不受本项控制。
-     */
-    val transparentBuiltinIcons: Boolean = false,
-    /**
-     * **文字图标**是否透明。
-     *
-     * 与另两个开关**互不影响**；`false`（默认）= 铺底板。
-     * 文字透明后建议配 [QuickWheelSlot.textColorArgb] 自定义颜色，否则浅色壁纸上会读不清。
-     */
-    val transparentTextIcons: Boolean = false,
-    )
+)
 
 /** 单个容器的几何位置（屏幕坐标，px）。 */
 data class QuickWheelPlacedSlot(
@@ -228,11 +194,14 @@ object QuickWheelLayoutEngine {
     const val DEFAULT_CONTAINER_GAP_DP = 10f
 
     const val DEFAULT_RING_GAP_DP = 15f
-    const val DEFAULT_CONTAINER_SIZE_DP = 42f
-    const val DEFAULT_CONTAINER_CORNER_DP = 14f
-    const val DEFAULT_ICON_SIZE_PERCENT = 50
-    const val DEFAULT_LABEL_SIZE_FACTOR_PERCENT = 38
-    const val DEFAULT_BUILTIN_ICON_SIZE_PERCENT = 100
+
+    /**
+     * 图标大小 / 槽位边长的默认值（dp）。
+     *
+     * 与圆环启动器同一口径：图标大小直接是槽位边长（24–56dp），不再用「容器尺寸 × 百分比」。
+     */
+    const val DEFAULT_ICON_SIZE_DP = 42f
+    val DEFAULT_ICON_SHAPE = FvIconShape.SQUIRCLE
 
     const val MIN_INITIAL_RADIUS_DP = 60f
     const val MAX_INITIAL_RADIUS_DP = 260f
@@ -252,12 +221,8 @@ object QuickWheelLayoutEngine {
     const val MAX_CONTAINER_GAP_DP = 160f
     const val MIN_RING_GAP_DP = 0f
     const val MAX_RING_GAP_DP = 160f
-    const val MIN_CONTAINER_SIZE_DP = 32f
-    const val MAX_CONTAINER_SIZE_DP = 88f
-    const val MIN_CONTAINER_CORNER_DP = 0f
-    const val MAX_CONTAINER_CORNER_DP = 44f
-    const val MIN_PERCENT = 20
-    const val MAX_PERCENT = 100
+    const val MIN_ICON_SIZE_DP = 24f
+    const val MAX_ICON_SIZE_DP = 56f
     const val MIN_OFFSET_DP = -200f
     const val MAX_OFFSET_DP = 200f
 
@@ -416,13 +381,8 @@ object QuickWheelLayoutEngine {
     fun clampRingGapDp(value: Float): Float =
         value.coerceIn(MIN_RING_GAP_DP, MAX_RING_GAP_DP)
 
-    fun clampContainerSizeDp(value: Float): Float =
-        value.coerceIn(MIN_CONTAINER_SIZE_DP, MAX_CONTAINER_SIZE_DP)
-
-    fun clampContainerCornerDp(value: Float): Float =
-        value.coerceIn(MIN_CONTAINER_CORNER_DP, MAX_CONTAINER_CORNER_DP)
-
-    fun clampPercent(value: Int): Int = value.coerceIn(MIN_PERCENT, MAX_PERCENT)
+    fun clampIconSizeDp(value: Float): Float =
+        value.coerceIn(MIN_ICON_SIZE_DP, MAX_ICON_SIZE_DP)
 
     fun clampOffsetDp(value: Float): Float = value.coerceIn(MIN_OFFSET_DP, MAX_OFFSET_DP)
 
@@ -441,15 +401,10 @@ object QuickWheelLayoutEngine {
         style: QuickWheelStyleSpec,
         initialRadiusMin: Float = MIN_SECONDARY_INITIAL_RADIUS_DP,
     ): QuickWheelStyleSpec = style.copy(
-        showLabels = style.showLabels,
         initialRadiusDp = clampInitialRadiusDp(style.initialRadiusDp, initialRadiusMin),
         containerGapDp = clampContainerGapDp(style.containerGapDp),
         ringGapDp = clampRingGapDp(style.ringGapDp),
-        containerSizeDp = clampContainerSizeDp(style.containerSizeDp),
-        containerCornerDp = clampContainerCornerDp(style.containerCornerDp),
-        iconSizePercent = clampPercent(style.iconSizePercent),
-        labelSizeFactorPercent = clampPercent(style.labelSizeFactorPercent),
-        builtinIconSizePercent = clampPercent(style.builtinIconSizePercent),
+        iconSizeDp = clampIconSizeDp(style.iconSizeDp),
         offsetXDp = clampOffsetDp(style.offsetXDp),
         offsetYDp = clampOffsetDp(style.offsetYDp),
         columnCount = style.columnCount.coerceIn(MIN_COLUMN_COUNT, MAX_COLUMN_COUNT),
@@ -981,7 +936,7 @@ object QuickWheelLayoutEngine {
         val safeDensity = if (density > 0f) density else 1f
         val normalized = normalize(style)
         // 几何用**实际**容器尺寸：步距 = 容器尺寸 + 间隙，容器调小就会挨得更紧。
-        val sizePx = normalized.containerSizeDp * safeDensity
+        val sizePx = normalized.iconSizeDp * safeDensity
         val gapPx = normalized.containerGapDp * safeDensity
         val ringGapPx = normalized.ringGapDp * safeDensity
         val initialPx = normalized.initialRadiusDp * safeDensity
@@ -1032,10 +987,10 @@ object QuickWheelLayoutEngine {
         val normalized = normalize(style)
         // 容器边长（px）：既是绘制尺寸，也是排布步距的基准（步距 = sizePx + gapPx）。
         // 因此容器调小时，环上 / 行内相邻容器会真的挨得更近（间隙 = containerGapDp 本身）。
-        val sizePx = normalized.containerSizeDp * safeDensity
+        val sizePx = normalized.iconSizeDp * safeDensity
         val gapPx = normalized.containerGapDp * safeDensity
         val ringGapPx = normalized.ringGapDp * safeDensity
-        val cornerPx = normalized.containerCornerDp * safeDensity
+        val cornerPx = sizePx * IconShapeGeometry.cornerRadiusRatio(normalized.iconShape)
         val initialPx = normalized.initialRadiusDp * safeDensity
         val offsetXPx = normalized.offsetXDp * safeDensity
         val offsetYPx = normalized.offsetYDp * safeDensity
@@ -1252,7 +1207,7 @@ object QuickWheelLayoutEngine {
     ): QuickWheelPlacedSlot {
         val safeDensity = if (density > 0f) density else 1f
         val normalized = normalize(primaryStyle)
-        val itemSizePx = normalized.containerSizeDp * safeDensity
+        val itemSizePx = normalized.iconSizeDp * safeDensity
         val initialPx = normalized.initialRadiusDp * safeDensity
         val ringGapPx = normalized.ringGapDp * safeDensity
         val offsetXPx = normalized.offsetXDp * safeDensity
@@ -1554,14 +1509,14 @@ object QuickWheelLayoutEngine {
     fun estimatedPrimaryRadiusPx(style: QuickWheelStyleSpec, density: Float): Float {
         val safeDensity = if (density > 0f) density else 1f
         val normalized = normalize(style)
-        return (normalized.initialRadiusDp + normalized.containerSizeDp * 1.5f) * safeDensity
+        return (normalized.initialRadiusDp + normalized.iconSizeDp * 1.5f) * safeDensity
     }
 
     /** 二级环的估算占位半径（同样按实际容器尺寸）。 */
     fun estimatedSecondaryRadiusPx(style: QuickWheelStyleSpec, density: Float): Float {
         val safeDensity = if (density > 0f) density else 1f
         val normalized = normalize(style)
-        return (normalized.initialRadiusDp + normalized.containerSizeDp * 1.5f) * safeDensity
+        return (normalized.initialRadiusDp + normalized.iconSizeDp * 1.5f) * safeDensity
     }
 
     /**

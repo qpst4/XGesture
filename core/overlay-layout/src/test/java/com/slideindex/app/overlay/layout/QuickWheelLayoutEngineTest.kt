@@ -25,11 +25,7 @@ class QuickWheelLayoutEngineTest {
                 initialRadiusDp = 9_999f,
                 containerGapDp = -5f,
                 ringGapDp = 9_999f,
-                containerSizeDp = 1f,
-                containerCornerDp = 9_999f,
-                iconSizePercent = 999,
-                labelSizeFactorPercent = 0,
-                builtinIconSizePercent = -3,
+                iconSizeDp = 1f,
                 offsetXDp = 999f,
                 offsetYDp = -999f,
                 columnCount = 99,
@@ -38,11 +34,7 @@ class QuickWheelLayoutEngineTest {
         assertEquals(QuickWheelLayoutEngine.MAX_INITIAL_RADIUS_DP, normalized.initialRadiusDp, 0.001f)
         assertEquals(QuickWheelLayoutEngine.MIN_CONTAINER_GAP_DP, normalized.containerGapDp, 0.001f)
         assertEquals(QuickWheelLayoutEngine.MAX_RING_GAP_DP, normalized.ringGapDp, 0.001f)
-        assertEquals(QuickWheelLayoutEngine.MIN_CONTAINER_SIZE_DP, normalized.containerSizeDp, 0.001f)
-        assertEquals(QuickWheelLayoutEngine.MAX_CONTAINER_CORNER_DP, normalized.containerCornerDp, 0.001f)
-        assertEquals(QuickWheelLayoutEngine.MAX_PERCENT, normalized.iconSizePercent)
-        assertEquals(QuickWheelLayoutEngine.MIN_PERCENT, normalized.labelSizeFactorPercent)
-        assertEquals(QuickWheelLayoutEngine.MIN_PERCENT, normalized.builtinIconSizePercent)
+        assertEquals(QuickWheelLayoutEngine.MIN_ICON_SIZE_DP, normalized.iconSizeDp, 0.001f)
         assertEquals(QuickWheelLayoutEngine.MAX_OFFSET_DP, normalized.offsetXDp, 0.001f)
         assertEquals(QuickWheelLayoutEngine.MIN_OFFSET_DP, normalized.offsetYDp, 0.001f)
         assertEquals(QuickWheelLayoutEngine.MAX_COLUMN_COUNT, normalized.columnCount)
@@ -51,15 +43,11 @@ class QuickWheelLayoutEngineTest {
     @Test
     fun normalize_keepsInRangeValuesUntouched() {
         val style = QuickWheelStyleSpec(
-            showLabels = true,
+            iconShape = FvIconShape.ROUNDED_RECT,
             initialRadiusDp = 120f,
             containerGapDp = 24f,
             ringGapDp = 40f,
-            containerSizeDp = 56f,
-            containerCornerDp = 18f,
-            iconSizePercent = 60,
-            labelSizeFactorPercent = 40,
-            builtinIconSizePercent = 55,
+            iconSizeDp = 56f,
             offsetXDp = 10f,
             offsetYDp = -12f,
             columnCount = 6,
@@ -754,7 +742,7 @@ class QuickWheelLayoutEngineTest {
         // 未布满时**不做"整组居中"补偿** → 不再关于竖直轴对称（这是"新增容器不移动已有容器"的代价）。
         val capacity = QuickWheelLayoutEngine.ringCapacity(
             radiusPx = defaultStyle.initialRadiusDp,
-            containerSizePx = defaultStyle.containerSizeDp,
+            containerSizePx = defaultStyle.iconSizeDp,
             containerGapPx = defaultStyle.containerGapDp,
             shape = QuickWheelShape.CIRCLE,
             availableWidthPx = 1080f,
@@ -788,14 +776,14 @@ class QuickWheelLayoutEngineTest {
         assertTrue(slots.all { it.ringIndex == 0 })
         // 矩形第 0 行紧贴呼出点：仅留一个容器间距 → 容器半宽 + 间距 = 25 + 20 = 45。
         assertEquals(
-            defaultStyle.containerSizeDp / 2f + defaultStyle.containerGapDp,
+            defaultStyle.iconSizeDp / 2f + defaultStyle.containerGapDp,
             slots[0].centerY,
             0.01f,
         )
         assertEquals(slots[0].centerY, slots[1].centerY, 0.01f)
         // 行内步长 = 容器尺寸 + 容器间距。
         assertEquals(
-            defaultStyle.containerSizeDp + defaultStyle.containerGapDp,
+            defaultStyle.iconSizeDp + defaultStyle.containerGapDp,
             slots[1].centerX - slots[0].centerX,
             0.01f,
         )
@@ -818,8 +806,8 @@ class QuickWheelLayoutEngineTest {
         assertEquals(2, slots.count { it.ringIndex == 1 })
         // 次行在首行基础上按「容器尺寸 + 容器间距」下移：45 + (50 + 20) = 115。
         assertEquals(
-            defaultStyle.containerSizeDp / 2f + defaultStyle.containerGapDp +
-                (defaultStyle.containerSizeDp + defaultStyle.containerGapDp),
+            defaultStyle.iconSizeDp / 2f + defaultStyle.containerGapDp +
+                (defaultStyle.iconSizeDp + defaultStyle.containerGapDp),
             slots.first { it.ringIndex == 1 }.centerY,
             0.01f,
         )
@@ -849,7 +837,7 @@ class QuickWheelLayoutEngineTest {
         val slots = QuickWheelLayoutEngine.layoutRing(
             slotCount = 8,
             shape = QuickWheelShape.CIRCLE,
-            style = defaultStyle.copy(containerSizeDp = 32f, containerGapDp = 0f),
+            style = defaultStyle.copy(iconSizeDp = 32f, containerGapDp = 0f),
             anchorX = 540f,
             anchorY = 960f,
             density = 1f,
@@ -874,7 +862,7 @@ class QuickWheelLayoutEngineTest {
         val slots = QuickWheelLayoutEngine.layoutRing(
             slotCount = 12,
             shape = QuickWheelShape.CIRCLE,
-            style = defaultStyle.copy(containerSizeDp = 32f),
+            style = defaultStyle.copy(iconSizeDp = 32f),
             anchorX = 540f,
             anchorY = 960f,
             density = 1f,
@@ -890,7 +878,7 @@ class QuickWheelLayoutEngineTest {
         val slots = QuickWheelLayoutEngine.layoutRing(
             slotCount = 7,
             shape = QuickWheelShape.RECT,
-            style = defaultStyle.copy(containerSizeDp = 32f, columnCount = 3),
+            style = defaultStyle.copy(iconSizeDp = 32f, columnCount = 3),
             anchorX = 0f,
             anchorY = 0f,
             density = 1f,
@@ -973,7 +961,7 @@ class QuickWheelLayoutEngineTest {
         assertTrue("中心圆直径应恒定，实际 $gaps -> $sizes", sizes.distinct().size == 1)
         // 直径 = (初始半径 − 容器半宽 − 环间距) × 2。
         assertEquals(
-            (style.initialRadiusDp - style.containerSizeDp / 2f - style.ringGapDp) * 2f,
+            (style.initialRadiusDp - style.iconSizeDp / 2f - style.ringGapDp) * 2f,
             sizes.first(),
             0.01f,
         )
@@ -1004,7 +992,7 @@ class QuickWheelLayoutEngineTest {
         assertEquals(style.initialRadiusDp, ringRadius, 0.01f)
         assertEquals(
             style.ringGapDp,
-            ringRadius - style.containerSizeDp / 2f - center.sizePx / 2f,
+            ringRadius - style.iconSizeDp / 2f - center.sizePx / 2f,
             0.01f,
         )
         // 环间距 +10dp → 大圆半径 −10dp（同一套参数的联动）。
@@ -1026,14 +1014,16 @@ class QuickWheelLayoutEngineTest {
             defaultStyle.copy(initialRadiusDp = QuickWheelLayoutEngine.MIN_INITIAL_RADIUS_DP),
         ).forEach { style ->
             listOf(32f, 50f, 88f).forEach { size ->
+                // 图标大小有上下限（24–56dp）：用归一化后的尺寸断言，但 88f 仍覆盖"超上限"输入。
+                val normalized = QuickWheelLayoutEngine.normalize(style.copy(iconSizeDp = size))
                 val center = QuickWheelLayoutEngine.layoutCenter(
                     anchorX = 540f,
                     anchorY = 960f,
                     density = 1f,
-                    primaryStyle = style.copy(containerSizeDp = size),
+                    primaryStyle = normalized,
                     primaryShape = QuickWheelShape.CIRCLE,
                 )
-                val ringInnerEdge = style.initialRadiusDp - size / 2f
+                val ringInnerEdge = normalized.initialRadiusDp - normalized.iconSizeDp / 2f
                 assertTrue(
                     "初始半径 ${style.initialRadiusDp} / 容器 $size：大圆半径 ${center.sizePx / 2f} " +
                         "不应超过第一环内缘 $ringInnerEdge",
@@ -1055,7 +1045,7 @@ class QuickWheelLayoutEngineTest {
                 anchorX = 540f,
                 anchorY = 960f,
                 density = 1f,
-                primaryStyle = style.copy(containerSizeDp = size),
+                primaryStyle = style.copy(iconSizeDp = size),
                 primaryShape = QuickWheelShape.CIRCLE,
             ).sizePx
         }
@@ -1459,7 +1449,7 @@ class QuickWheelLayoutEngineTest {
 
     /** 真机样式：density 2.9625、10 个一级容器、10dp 出厂留白。 */
     private val deviceStyle = QuickWheelStyleSpec(
-        containerSizeDp = 42.18182f,
+        iconSizeDp = 42.18182f,
         containerGapDp = 0f,
         ringGapDp = 5f,
         initialRadiusDp = 80f,
@@ -1832,7 +1822,7 @@ class QuickWheelLayoutEngineTest {
                 assertTrue(
                     "$shape/$count 追加位与最后容器重叠",
                     hypot(add.centerX - last.centerX, add.centerY - last.centerY) >=
-                        defaultStyle.containerSizeDp,
+                        defaultStyle.iconSizeDp,
                 )
             }
         }
@@ -1912,7 +1902,7 @@ class QuickWheelLayoutEngineTest {
     fun layoutRing_appendAddSlot_whenRingFullGoesToNextRing() {
         val capacity = QuickWheelLayoutEngine.ringCapacity(
             radiusPx = defaultStyle.initialRadiusDp,
-            containerSizePx = defaultStyle.containerSizeDp,
+            containerSizePx = defaultStyle.iconSizeDp,
             containerGapPx = defaultStyle.containerGapDp,
             shape = QuickWheelShape.CIRCLE,
             availableWidthPx = 1080f,

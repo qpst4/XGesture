@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.LaunchWindowMode
 import com.slideindex.app.launcher.QuickLauncherItemCodec
+import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.QuickWheelOpenAnimation
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelShape
@@ -23,26 +24,29 @@ import org.junit.Test
 class QuickWheelCodecTest {
 
     private val primaryCircleStyle = QuickWheelStyleSpec(
-        showLabels = true,
+        iconShape = FvIconShape.CIRCLE,
         initialRadiusDp = 120f,
-        containerSizeDp = 48f,
+        iconSizeDp = 48f,
         columnCount = 5,
     )
     private val primaryRectStyle = QuickWheelStyleSpec(
+        iconShape = FvIconShape.ROUNDED_RECT,
         initialRadiusDp = 140f,
-        containerSizeDp = 52f,
+        iconSizeDp = 52f,
         containerGapDp = 16f,
         columnCount = 7,
     )
     private val secondaryCircleStyle = QuickWheelStyleSpec(
+        iconShape = FvIconShape.SQUIRCLE,
         initialRadiusDp = 90f,
-        containerSizeDp = 44f,
+        iconSizeDp = 44f,
         ringGapDp = 50f,
         columnCount = 4,
     )
     private val secondaryRectStyle = QuickWheelStyleSpec(
+        iconShape = FvIconShape.SQUARE,
         initialRadiusDp = 96f,
-        containerSizeDp = 40f,
+        iconSizeDp = 40f,
         containerGapDp = 12f,
         columnCount = 6,
     )
@@ -124,57 +128,31 @@ class QuickWheelCodecTest {
     }
 
     @Test
-    fun roundTrip_preservesTransparentContainerSwitch() {
-        // 开启「容器底色全透明」后必须原样读回：漏存的话重启就弹回"铺底板"，拟物图标又露白。
-        val wheel = sampleWheel().copy(
-            primaryCircleStyle = primaryCircleStyle.copy(transparentUserIcons = true),
-            primaryRectStyle = primaryRectStyle.copy(transparentUserIcons = true),
-        )
-        val decoded = roundTrip(listOf(wheel)).single()
-        assertTrue(decoded.primaryCircleStyle.transparentUserIcons)
-        assertTrue(decoded.primaryRectStyle.transparentUserIcons)
-        // 没动过的二级两套仍是默认值（不透明 = 有底板）。
-        assertEquals(false, decoded.secondaryCircleStyle.transparentUserIcons)
-        assertEquals(false, decoded.secondaryRectStyle.transparentUserIcons)
-        // 只开位图那个开关时，另两个必须保持 false —— 内置图标与文字照旧铺底板（默认观感）。
-        assertEquals(false, decoded.secondaryCircleStyle.transparentBuiltinIcons)
-        assertEquals(false, decoded.secondaryCircleStyle.transparentTextIcons)
+    fun roundTrip_preservesIconShapeForEachLevel() {
+        val decoded = roundTrip(listOf(sampleWheel())).single()
+        assertEquals(FvIconShape.CIRCLE, decoded.primaryCircleStyle.iconShape)
+        assertEquals(FvIconShape.ROUNDED_RECT, decoded.primaryRectStyle.iconShape)
+        assertEquals(FvIconShape.SQUIRCLE, decoded.secondaryCircleStyle.iconShape)
+        assertEquals(FvIconShape.SQUARE, decoded.secondaryRectStyle.iconShape)
     }
 
     @Test
-    fun roundTrip_preservesTransparentBuiltinAndTextSwitches() {
-        // 三个开关各自独立：只开「文字图标透明」不能把内置矢量一起透明。
-        val wheel = sampleWheel().copy(
-            primaryCircleStyle = primaryCircleStyle.copy(
-                transparentUserIcons = true,
-                transparentTextIcons = true,
-            ),
-        )
-        val decoded = roundTrip(listOf(wheel)).single()
-        assertTrue(decoded.primaryCircleStyle.transparentUserIcons)
-        assertTrue(decoded.primaryCircleStyle.transparentTextIcons)
-        assertEquals(false, decoded.primaryCircleStyle.transparentBuiltinIcons)
-        // 没动过的矩形一套三个开关全是 false。
-        assertEquals(false, decoded.primaryRectStyle.transparentUserIcons)
-        assertEquals(false, decoded.primaryRectStyle.transparentBuiltinIcons)
-        assertEquals(false, decoded.primaryRectStyle.transparentTextIcons)
-    }
-
-    @Test
-    fun roundTrip_preservesTransparentSwitchesWithoutBitmapSwitch() {
-        // 三个开关并列之后新增的合法组合：位图开关关着，也要能单独让内置矢量 / 文字透明
-        //（旧实现里总开关会把这两个硬性压回"铺底板"）。
-        val wheel = sampleWheel().copy(
-            primaryCircleStyle = primaryCircleStyle.copy(
-                transparentUserIcons = false,
-                transparentBuiltinIcons = true,
-                transparentTextIcons = true,
-            ),
-        )
-        val decoded = roundTrip(listOf(wheel)).single()
-        assertEquals(false, decoded.primaryCircleStyle.transparentUserIcons)
-        assertTrue(decoded.primaryCircleStyle.transparentBuiltinIcons)
-        assertTrue(decoded.primaryCircleStyle.transparentTextIcons)
+    fun legacyStyleWithoutShape_derivesFromCornerRatio() {
+        // 旧记录第 6 段（index 5）存的是容器圆角：44/42.18182 应还原成圆形。
+        // 拼一条只有 15 段样式（没有第 16 段图标形状）的旧条目，确认仍能正确解码。
+        val legacyStyle = listOf(
+            "0", "80", "0", "5", "42.18182", "44", "50", "38", "100",
+            "0", "0", "5", "0", "0", "0",
+        ).joinToString("\u001F")
+        val pair = legacyStyle + "\u001C" + legacyStyle
+        val entry = listOf(
+            "w", "CIRCLE", "CIRCLE", pair, pair,
+            "0", "15", "500", "10", "0", "EXPAND_FROM_CENTER", "100",
+            "FF000000", "FULL_SCREEN", "WHEEL_ONLY", "0", "0", "legacy",
+        ).joinToString("\u001D")
+        val decoded = QuickWheelCodec.decodeEntry(entry) ?: error("旧条目应可解码")
+        assertEquals(FvIconShape.CIRCLE, decoded.primaryStyle.iconShape)
+        assertEquals(42.18182f, decoded.primaryStyle.iconSizeDp, 0.001f)
     }
 
     @Test

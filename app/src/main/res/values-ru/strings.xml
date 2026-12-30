@@ -5542,8 +5542,9 @@
     <string name="quick_wheel_sector_preview">Предпросмотр сектора уровня 1 (только предпросмотр; настоящее расположение адаптируется к жесту)</string>
     <string name="quick_wheel_container_corner">Скругление контейнера</string>
     <string name="quick_wheel_container_corner_desc">Радиус скругления контейнера</string>
+    <string name="quick_wheel_icon_shape_desc">Контур ячейки: круг, скруглённый квадрат, скруглённый прямоугольник, квадрат или исходная форма значка</string>
     <string name="quick_wheel_icon_size">Размер значка</string>
-    <string name="quick_wheel_icon_size_desc">Базовый размер встроенных значков и подписи (доля контейнера); значки приложений и картинки не затрагиваются</string>
+    <string name="quick_wheel_icon_size_desc">Сторона ячейки / значка; чем меньше, тем компактнее колесо</string>
     <string name="quick_wheel_label_size_factor">Множитель размера подписи</string>
     <string name="quick_wheel_label_size_factor_desc">Размер шрифта = базовый × множитель</string>
     <string name="quick_wheel_builtin_icon_size">Множитель размера значка</string>

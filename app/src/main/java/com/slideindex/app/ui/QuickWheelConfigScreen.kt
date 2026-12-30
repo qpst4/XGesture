@@ -71,6 +71,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelOpenAnimation
 import com.slideindex.app.overlay.layout.QuickWheelShape
@@ -81,6 +82,7 @@ import com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow
 import com.slideindex.app.overlay.quickwheel.QUICK_WHEEL_BACKDROP_PADDING_DP
 import com.slideindex.app.overlay.quickwheel.backdropRegion
 import com.slideindex.app.settings.QuickWheel
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheelBackdropScope
 import com.slideindex.app.settings.QuickWheelCodec
 import com.slideindex.app.settings.withSectorToggled
@@ -147,6 +149,8 @@ fun QuickWheelConfigScreen(
     onPatch: (QuickWheel) -> Unit,
     onPreview: (QuickWheel) -> Unit,
     onOpenSlot: (String) -> Unit,
+    /** 当前「面板图标底板」模式；快捷轮盘内置图标与页面内预览都跟随它。 */
+    iconPlateMode: IconPlateMode,
     /**
      * 本次会话里刚新建、还没保存过的轮盘。
      *
@@ -342,6 +346,20 @@ fun QuickWheelConfigScreen(
     val sectionStyleTitle = stringResource(R.string.quick_wheel_section_appearance)
     // 背景参数是轮盘级（一、二级共用），与「按级各一套」的外观设置分开成章。
     val sectionBackdropTitle = stringResource(R.string.quick_wheel_section_backdrop)
+    val iconShapeOptions = listOf(
+        FvIconShape.CIRCLE,
+        FvIconShape.SQUIRCLE,
+        FvIconShape.ROUNDED_RECT,
+        FvIconShape.SQUARE,
+        FvIconShape.ORIGINAL,
+    )
+    val iconShapeLabels = listOf(
+        stringResource(R.string.fv_icon_shape_circle),
+        stringResource(R.string.fv_icon_shape_squircle),
+        stringResource(R.string.fv_icon_shape_rounded_rect),
+        stringResource(R.string.fv_icon_shape_square),
+        stringResource(R.string.fv_icon_shape_original),
+    )
 
     /** 把样式改动应用到**指定 level** 的两套样式上（"当前形态"那套 + 形态专属字段）。 */
     fun QuickWheel.withStyleAt(
@@ -396,36 +414,6 @@ fun QuickWheelConfigScreen(
         draft = draft.withStyleAt(transform)
         onPatch(settingsWheel.withStyleAt(transform))
     }
-
-    /** 位图图标（应用 / 图库）的透明开关：对一级/二级、圆形/矩形四套样式同时生效。 */
-    fun QuickWheel.withTransparentUserIcons(value: Boolean): QuickWheel = copy(
-        primaryStyle = primaryStyle.copy(transparentUserIcons = value),
-        primaryCircleStyle = primaryCircleStyle.copy(transparentUserIcons = value),
-        primaryRectStyle = primaryRectStyle.copy(transparentUserIcons = value),
-        secondaryStyle = secondaryStyle.copy(transparentUserIcons = value),
-        secondaryCircleStyle = secondaryCircleStyle.copy(transparentUserIcons = value),
-        secondaryRectStyle = secondaryRectStyle.copy(transparentUserIcons = value),
-    )
-
-    /** 「内置图标透明」：四套样式一起写；与位图开关互相独立，不要求它先打开。 */
-    fun QuickWheel.withTransparentBuiltinIcons(value: Boolean): QuickWheel = copy(
-        primaryStyle = primaryStyle.copy(transparentBuiltinIcons = value),
-        primaryCircleStyle = primaryCircleStyle.copy(transparentBuiltinIcons = value),
-        primaryRectStyle = primaryRectStyle.copy(transparentBuiltinIcons = value),
-        secondaryStyle = secondaryStyle.copy(transparentBuiltinIcons = value),
-        secondaryCircleStyle = secondaryCircleStyle.copy(transparentBuiltinIcons = value),
-        secondaryRectStyle = secondaryRectStyle.copy(transparentBuiltinIcons = value),
-    )
-
-    /** 「文字图标透明」：四套样式一起写；与另两个开关互相独立。 */
-    fun QuickWheel.withTransparentTextIcons(value: Boolean): QuickWheel = copy(
-        primaryStyle = primaryStyle.copy(transparentTextIcons = value),
-        primaryCircleStyle = primaryCircleStyle.copy(transparentTextIcons = value),
-        primaryRectStyle = primaryRectStyle.copy(transparentTextIcons = value),
-        secondaryStyle = secondaryStyle.copy(transparentTextIcons = value),
-        secondaryCircleStyle = secondaryCircleStyle.copy(transparentTextIcons = value),
-        secondaryRectStyle = secondaryRectStyle.copy(transparentTextIcons = value),
-    )
 
     // 预览只由「形态 / 外观参数真的被改动」驱动：触摸、点击、滚动都不会再触发。
     // 用样式快照对比实现——拖滑条、切下拉、拨开关、点扇区都会改变它。
@@ -689,14 +677,33 @@ fun QuickWheelConfigScreen(
                             }
                         )
                         add(
-                            settingsCardScopeItem("show-labels") {
-                                QuickWheelSwitchRow(
-                                    title = stringResource(R.string.quick_wheel_show_labels),
-                                    description = stringResource(R.string.quick_wheel_show_labels_desc),
-                                    checked = levelStyle.showLabels,
-                                    // 开关类改了立即保存，不需要再按「保存」。
-                                    onCheckedChange = { value ->
-                                        updateStyleAndPersist { it.copy(showLabels = value) }
+                            settingsCardScopeItem("icon-shape") {
+                                QuickWheelDropdownRow(
+                                    title = stringResource(R.string.fv_ring_launcher_icon_shape_title),
+                                    description = stringResource(R.string.quick_wheel_icon_shape_desc),
+                                    value = levelStyle.iconShape,
+                                    options = iconShapeOptions,
+                                    labelOf = { shape ->
+                                        val index = iconShapeOptions.indexOf(shape)
+                                        iconShapeLabels.getOrElse(index) { iconShapeLabels.first() }
+                                    },
+                                    onSelect = { shape ->
+                                        updateStyle { it.copy(iconShape = shape) }
+                                    },
+                                )
+                            }
+                        )
+                        add(
+                            settingsCardScopeItem("icon-size") {
+                                QuickWheelSliderRow(
+                                    title = stringResource(R.string.quick_wheel_icon_size),
+                                    description = stringResource(R.string.quick_wheel_icon_size_desc),
+                                    value = levelStyle.iconSizeDp,
+                                    range = QuickWheelLayoutEngine.MIN_ICON_SIZE_DP..
+                                        QuickWheelLayoutEngine.MAX_ICON_SIZE_DP,
+                                    unit = "dp",
+                                    onValueChange = { value ->
+                                        updateStyle { it.copy(iconSizeDp = value) }
                                     },
                                 )
                             }
@@ -716,55 +723,6 @@ fun QuickWheelConfigScreen(
                                     },
                                 )
                             }
-                        )
-                        add(
-                            settingsCardScopeItem("transparent-user-icons") {
-                                QuickWheelSwitchRow(
-                                    title = stringResource(R.string.quick_wheel_transparent_container),
-                                    description = stringResource(
-                                        R.string.quick_wheel_transparent_container_desc,
-                                    ),
-                                    checked = levelStyle.transparentUserIcons,
-                                    // 只管位图图标（应用 / 图库），四套样式一起写，并**立即保存**，不等「保存」按钮。
-                                    // 内置矢量 / 文字这两个开关在下面同级并列，互不门控。
-                                    onCheckedChange = { value ->
-                                        draft = draft.withTransparentUserIcons(value)
-                                        onPatch(settingsWheel.withTransparentUserIcons(value))
-                                    },
-                                )
-                            }
-                        )
-                        // 三个透明开关是**并列**关系（各自管一种图标来源），互不门控：
-                        // 位图（应用 / 图库）看上面那项，内置矢量看这一项，文字看下一项。
-                        add(
-                            settingsCardScopeItem("transparent-builtin-icons") {
-                                QuickWheelSwitchRow(
-                                    title = stringResource(R.string.quick_wheel_transparent_builtin),
-                                    description = stringResource(
-                                        R.string.quick_wheel_transparent_builtin_desc,
-                                    ),
-                                    checked = levelStyle.transparentBuiltinIcons,
-                                    onCheckedChange = { value ->
-                                        draft = draft.withTransparentBuiltinIcons(value)
-                                        onPatch(settingsWheel.withTransparentBuiltinIcons(value))
-                                    },
-                                )
-                            },
-                        )
-                        add(
-                            settingsCardScopeItem("transparent-text-icons") {
-                                QuickWheelSwitchRow(
-                                    title = stringResource(R.string.quick_wheel_transparent_text),
-                                    description = stringResource(
-                                        R.string.quick_wheel_transparent_text_desc,
-                                    ),
-                                    checked = levelStyle.transparentTextIcons,
-                                    onCheckedChange = { value ->
-                                        draft = draft.withTransparentTextIcons(value)
-                                        onPatch(settingsWheel.withTransparentTextIcons(value))
-                                    },
-                                )
-                            },
                         )
                         // 矩形形态专属：每行容器列数（2–10），超出自动换行。
                         if (levelShape == QuickWheelShape.RECT) {
@@ -839,72 +797,6 @@ fun QuickWheelConfigScreen(
                                 }
                             )
                         }
-                        add(
-                            settingsCardScopeItem("container-size") {
-                                QuickWheelSliderRow(
-                                    title = stringResource(R.string.quick_wheel_container_size),
-                                    description = stringResource(R.string.quick_wheel_container_size_desc),
-                                    value = levelStyle.containerSizeDp,
-                                    range = QuickWheelLayoutEngine.MIN_CONTAINER_SIZE_DP..
-                                        QuickWheelLayoutEngine.MAX_CONTAINER_SIZE_DP,
-                                    unit = "dp",
-                                    onValueChange = { value ->
-                                        updateStyle { it.copy(containerSizeDp = value) }
-                                    },
-                                )
-                            }
-                        )
-                        add(
-                            settingsCardScopeItem("container-corner") {
-                                QuickWheelSliderRow(
-                                    title = stringResource(R.string.quick_wheel_container_corner),
-                                    description = stringResource(R.string.quick_wheel_container_corner_desc),
-                                    value = levelStyle.containerCornerDp,
-                                    range = QuickWheelLayoutEngine.MIN_CONTAINER_CORNER_DP..
-                                        QuickWheelLayoutEngine.MAX_CONTAINER_CORNER_DP,
-                                    unit = "dp",
-                                    onValueChange = { value ->
-                                        updateStyle { it.copy(containerCornerDp = value) }
-                                    },
-                                )
-                            }
-                        )
-                        add(
-                            settingsCardScopeItem("icon-size") {
-                                QuickWheelPercentRow(
-                                    title = stringResource(R.string.quick_wheel_icon_size),
-                                    description = stringResource(R.string.quick_wheel_icon_size_desc),
-                                    value = levelStyle.iconSizePercent,
-                                    onValueChange = { value ->
-                                        updateStyle { it.copy(iconSizePercent = value) }
-                                    },
-                                )
-                            }
-                        )
-                        add(
-                            settingsCardScopeItem("label-size-factor") {
-                                QuickWheelPercentRow(
-                                    title = stringResource(R.string.quick_wheel_label_size_factor),
-                                    description = stringResource(R.string.quick_wheel_label_size_factor_desc),
-                                    value = levelStyle.labelSizeFactorPercent,
-                                    onValueChange = { value ->
-                                        updateStyle { it.copy(labelSizeFactorPercent = value) }
-                                    },
-                                )
-                            }
-                        )
-                        add(
-                            settingsCardScopeItem("builtin-icon-size") {
-                                QuickWheelPercentRow(
-                                    title = stringResource(R.string.quick_wheel_builtin_icon_size),
-                                    description = stringResource(R.string.quick_wheel_builtin_icon_size_desc),
-                                    value = levelStyle.builtinIconSizePercent,
-                                    onValueChange = { value ->
-                                        updateStyle { it.copy(builtinIconSizePercent = value) }
-                                    },
-                                )
-                            }
-                        )
                         add(
                             settingsCardScopeItem("offset-x") {
                                 QuickWheelSliderRow(
@@ -1046,6 +938,7 @@ fun QuickWheelConfigScreen(
                     },
                     onOpenSlot = onOpenSlot,
                     onClose = { editMode = false },
+                    iconPlateMode = iconPlateMode,
                 )
             } else if (previewVisible) {
                 // 调参实时预览：只在调整外观参数时出现。
@@ -1129,6 +1022,7 @@ fun QuickWheelConfigScreen(
                     showPlaceholders = true,
                     // 轮盘预览里：红点跟随「隐藏二级红点」开关，与真机呼出一致。
                     showSecondaryDots = !wheel.hideSecondaryDots,
+                    iconPlateMode = iconPlateMode,
                 )
             }
 
@@ -1399,26 +1293,6 @@ private fun QuickWheelIntRow(
         valueRange = range.first.toFloat()..range.last.toFloat(),
         steps = (range.last - range.first - 1).coerceAtLeast(0),
         formatLabel = { it.roundToInt().toString() },
-        onValueChange = { onValueChange(it.roundToInt()) },
-    )
-}
-
-@Composable
-private fun QuickWheelPercentRow(
-    title: String,
-    description: String,
-    value: Int,
-    onValueChange: (Int) -> Unit,
-) {
-    MiuixSliderRow(
-        title = title,
-        summary = description,
-        value = value.toFloat(),
-        valueRange = QuickWheelLayoutEngine.MIN_PERCENT.toFloat()..
-            QuickWheelLayoutEngine.MAX_PERCENT.toFloat(),
-        // 1% 一档（区间 20–100 → 79 个中间档位）。
-        steps = (QuickWheelLayoutEngine.MAX_PERCENT - QuickWheelLayoutEngine.MIN_PERCENT) - 1,
-        formatLabel = { "${it.roundToInt()} %" },
         onValueChange = { onValueChange(it.roundToInt()) },
     )
 }

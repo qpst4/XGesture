@@ -119,6 +119,7 @@ fun NavEntryBuilder.quickWheelNavEntries(ctx: MainNavContext) {
                     viewModel.setQuickWheels(wheels.map { if (it.id == updated.id) updated else it })
                 },
                 onPreview = { draft -> showQuickWheelPreview(context, settings, draft, scope) },
+                iconPlateMode = com.slideindex.app.settings.IconPlateMode.fromId(settings.iconPlateModeId),
                 onOpenSlot = { path ->
                     // 容器编辑子页的改动本来就走 updateSlot 立即写回 → 视为已确立。
                     provisionalNewWheelId = null

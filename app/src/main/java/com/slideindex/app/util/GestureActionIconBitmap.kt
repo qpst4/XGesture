@@ -26,20 +26,6 @@ import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.IconShapeGeometry
 import com.slideindex.app.ui.gestureActionImageVector
 
-enum class GestureActionPlateShape(val cornerRadiusRatio: Float) {
-    /** 经典圆角矩形（22% 圆角）。 */
-    ROUNDED_RECT(0.22f),
-
-    /** 圆形（底板直接画圆）。 */
-    CIRCLE(0.50f),
-
-    /** 平滑方圆（35% 圆角）。 */
-    SQUIRCLE(0.35f),
-
-    /** 微圆角方形（8% 圆角）。 */
-    SQUARE(0.08f),
-}
-
 object GestureActionIconBitmap {
     /** 43：13 个系统开关在 ToggleMode.OFF 时切换为对应 off 图标，缓存整体失效。 */
     private const val CACHE_VERSION = 43

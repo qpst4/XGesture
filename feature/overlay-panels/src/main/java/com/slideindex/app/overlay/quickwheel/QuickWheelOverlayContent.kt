@@ -45,6 +45,7 @@ import com.slideindex.app.overlay.layout.QuickWheelPlacedSlot
 import com.slideindex.app.overlay.layout.QuickWheelStyleSpec
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheelBackdropScope
 import com.slideindex.app.settings.QuickWheelLongPressTrigger
 import com.slideindex.app.settings.QuickWheelSlot
@@ -171,6 +172,8 @@ fun QuickWheelOverlayContent(
      * 与圆环启动器、底角轮盘完全一致；轮盘不单独加设置项。
      */
     hapticSettings: AppSettings? = null,
+    /** 当前「面板图标底板」模式；内置图标按它铺底板。 */
+    iconPlateMode: IconPlateMode = IconPlateMode.SYSTEM_DARK,
     onExternalHandlers: (move: (Float, Float) -> Unit, up: (Float, Float) -> Unit) -> Unit = { _, _ -> },
 ) {
     val densityFloat = LocalDensity.current.density
@@ -644,6 +647,7 @@ fun QuickWheelOverlayContent(
             showSecondaryDots = showSecondaryDots,
             // 圆形中心容器：真实呼出时全透明（动作仍可命中）；预览时显示。
             showCenter = showCenter,
+            iconPlateMode = iconPlateMode,
         )
 
         // 动作提示条：手指会遮住容器，这里固定显示"此刻松手会发生什么"（方案 C）。
@@ -672,6 +676,13 @@ fun QuickWheelOverlayContent(
                     wheel.slots.getOrNull(hudHit.index)?.subSlots?.isNotEmpty() == true,
                 // 与长按计时同源：悬停目标一变就重启进度。
                 progressKey = hoverToken,
+                // 二级槽位用二级形状；中心 / 一级用一级形状。
+                iconShape = if (hudHit.kind == QuickWheelHitKind.SECONDARY) {
+                    wheel.secondaryStyle.iconShape
+                } else {
+                    wheel.primaryStyle.iconShape
+                },
+                iconPlateMode = iconPlateMode,
                 modifier = Modifier.align(Alignment.TopCenter),
                 shellCommands = shellCommands,
             )
@@ -691,6 +702,7 @@ fun PlacedContainer(
     placed: QuickWheelPlacedSlot?,
     slot: QuickWheelSlot,
     style: QuickWheelStyleSpec,
+    iconPlateMode: IconPlateMode = IconPlateMode.SYSTEM_DARK,
     highlighted: Boolean = false,
     appearProgress: () -> Float = { 1f },
     appearOriginX: Float? = null,
@@ -725,12 +737,14 @@ fun PlacedContainer(
         QuickWheelContainer(
             slot = slot,
             sizePx = placed.sizePx,
-            cornerPx = placed.cornerPx,
             style = style,
+            iconPlateMode = iconPlateMode,
             highlighted = highlighted,
-            scale = if (highlighted) 1.08f else 1f,
+            scale = if (highlighted) 1.18f else 1f,
+            // 空白占位 / 编辑层未配置槽位显示成淡色轮廓。
+            showEmptyGhost = showPlaceholders,
             // 展开缩放（0.35 → 1）用 graphicsLayer：绘制阶段生效，动画期间不重排；
-            // 与上面 sizePx 的"高亮放大"（1.08）互不干扰，相乘生效。
+            // 与上面 sizePx 的"高亮放大"（1.18）互不干扰，相乘生效。
             modifier = Modifier.graphicsLayer {
                 val s = 0.35f + 0.65f * appearProgress().coerceIn(0f, 1f)
                 scaleX = s

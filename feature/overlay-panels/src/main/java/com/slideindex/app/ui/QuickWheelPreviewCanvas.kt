@@ -39,6 +39,7 @@ import com.slideindex.app.overlay.layout.QuickWheelRectCorner
 import com.slideindex.app.overlay.layout.QuickWheelShape
 import com.slideindex.app.overlay.quickwheel.PlacedContainer
 import com.slideindex.app.overlay.quickwheel.QuickWheelAddContainer
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.settings.QuickWheelSlot
 import kotlin.math.atan2
@@ -187,7 +188,7 @@ private fun fitRectPrimaryAnchorY(
     // 编辑层末尾的「+」也算一格：末行正好排满时它会顺延到下一行。
     val cells = primaryCount + if (hasAppendAddSlot) 1 else 0
     val rows = ((cells + columns - 1) / columns).coerceAtLeast(1)
-    val sizePx = style.containerSizeDp * density
+    val sizePx = style.iconSizeDp * density
     val gapPx = style.containerGapDp * density
     val marginPx = QuickWheelLayoutEngine.ADAPTIVE_MARGIN_DP * density
     // 网格顶 = anchorY + gap + offsetY；网格高 = rows*size + (rows-1)*gap。
@@ -295,6 +296,8 @@ fun QuickWheelWheelRenderer(
      * 起点 = 被展开的那个一级容器的中心（二级环围着它铺开）。默认 1f = 直接就位。
      */
     appearSecondaryProgress: () -> Float = { 1f },
+    /** 当前「面板图标底板」模式；内置图标与配置页预览共用。 */
+    iconPlateMode: IconPlateMode = IconPlateMode.SYSTEM_DARK,
     /**
      * 二级展开时一级容器的**压暗进度**（0 = 不变、1 = 最暗）。
      *
@@ -359,6 +362,7 @@ fun QuickWheelWheelRenderer(
                     Modifier.graphicsLayer { alpha = dimmedAlpha() },
                 ),
                 showPlaceholders = showPlaceholders,
+                iconPlateMode = iconPlateMode,
             )
         }
 
@@ -382,6 +386,7 @@ fun QuickWheelWheelRenderer(
                     },
                 ),
                 showPlaceholders = showPlaceholders,
+                iconPlateMode = iconPlateMode,
             )
         }
 
@@ -420,7 +425,12 @@ fun QuickWheelWheelRenderer(
                 if (slot == null) {
                     // 样本二级：画成「+」容器（与编辑层末尾的"新增容器"同款外观），
                     // 一眼看出是虚拟样本；位置 / 尺寸 / 圆角仍取布局的真实几何。
-                    if (allowDataLessSecondarySlots) PlacedAddContainer(placed = placed)
+                    if (allowDataLessSecondarySlots) {
+                        PlacedAddContainer(
+                            placed = placed,
+                            iconShape = wheel.secondaryStyle.iconShape,
+                        )
+                    }
                     // 否则保持原行为：没有真实数据的槽位不绘制。
                     return@forEach
                 }
@@ -434,6 +444,7 @@ fun QuickWheelWheelRenderer(
                     appearOriginY = expandedOrigin?.centerY ?: layout.centerY,
                     modifier = secondaryModifier(placed, slot),
                     showPlaceholders = showPlaceholders,
+                    iconPlateMode = iconPlateMode,
                 )
             }
         }
@@ -448,6 +459,7 @@ fun QuickWheelWheelRenderer(
 @Composable
 private fun PlacedAddContainer(
     placed: QuickWheelPlacedSlot,
+    iconShape: com.slideindex.app.overlay.layout.FvIconShape,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -460,7 +472,7 @@ private fun PlacedAddContainer(
             }
             .then(modifier),
     ) {
-        QuickWheelAddContainer(sizePx = placed.sizePx, cornerPx = placed.cornerPx)
+        QuickWheelAddContainer(sizePx = placed.sizePx, iconShape = iconShape)
     }
 }
 

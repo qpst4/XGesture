@@ -67,6 +67,7 @@ import com.slideindex.app.overlay.layout.QuickWheelLayout
 import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.quickwheel.QuickWheelAddContainer
 import com.slideindex.app.overlay.quickwheel.QuickWheelHintPrefs
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.settings.QuickWheelCodec
 import com.slideindex.app.settings.withGapInserted
@@ -158,6 +159,8 @@ fun QuickWheelEditorOverlay(
      */
     anchorOverride: Pair<Float, Float>? = null,
     modifier: Modifier = Modifier,
+    /** 当前「面板图标底板」模式；编辑层里的槽位与配置页预览保持一致。 */
+    iconPlateMode: IconPlateMode = IconPlateMode.SYSTEM_DARK,
 ) {
     var expandedPrimary by remember(wheel.id) { mutableIntStateOf(-1) }
     var dragLevel by remember { mutableStateOf(WheelLevel.PRIMARY) }
@@ -478,6 +481,7 @@ fun QuickWheelEditorOverlay(
                     // 有二级容器的一级容器：右上角红点。编辑层恒显示（不受「隐藏二级红点」影响），
                     // 否则看不出哪些容器挂了二级。
                     showSecondaryDots = true,
+                    iconPlateMode = iconPlateMode,
                     centerModifier = Modifier
                         .alpha(if (editingSecondary) PRIMARY_DIM_ALPHA else 1f)
                         .clickable {
@@ -727,8 +731,7 @@ fun QuickWheelEditorOverlay(
             val visibleWidthPx = (screenWidthPx - overlayOrigin.x).coerceAtLeast(1f)
             val visibleHeightPx = (screenHeightPx - overlayOrigin.y).coerceAtLeast(1f)
             val addStyle = if (editingSecondary) wheel.secondaryStyle else wheel.primaryStyle
-            val addSizePx = addPlaced?.sizePx ?: (addStyle.containerSizeDp * density)
-            val addCornerPx = addPlaced?.cornerPx ?: (addStyle.containerCornerDp * density)
+            val addSizePx = addPlaced?.sizePx ?: (addStyle.iconSizeDp * density)
             val addCenter = addPlaced?.let { placed ->
                 val fits = placed.centerX - addSizePx / 2f >= 0f &&
                     placed.centerX + addSizePx / 2f <= visibleWidthPx &&
@@ -742,7 +745,7 @@ fun QuickWheelEditorOverlay(
             )
             QuickWheelAddContainer(
                 sizePx = addSizePx,
-                cornerPx = addCornerPx,
+                iconShape = addStyle.iconShape,
                 modifier = Modifier
                     .offset {
                         IntOffset(

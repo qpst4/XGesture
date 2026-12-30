@@ -5801,8 +5801,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_sector_preview">Level 1 sector preview (preview only; the real layout adapts to the gesture)</string>
     <string name="quick_wheel_container_corner">Container corner</string>
     <string name="quick_wheel_container_corner_desc">Corner radius of the containers</string>
+    <string name="quick_wheel_icon_shape_desc">Slot outline: circle, squircle, rounded rectangle, square, or keep the original icon shape</string>
     <string name="quick_wheel_icon_size">Icon size</string>
-    <string name="quick_wheel_icon_size_desc">Base size of built-in icons and names (share of the container); app icons and gallery images are unaffected</string>
+    <string name="quick_wheel_icon_size_desc">Slot/icon side length; smaller makes the wheel more compact</string>
     <string name="quick_wheel_label_size_factor">Label size factor</string>
     <string name="quick_wheel_label_size_factor_desc">Font size = base × factor</string>
     <string name="quick_wheel_builtin_icon_size">Icon size factor</string>

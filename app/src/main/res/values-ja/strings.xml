@@ -5402,8 +5402,9 @@
     <string name="quick_wheel_sector_preview">レベル1のセクター プレビュー（プレビューのみ。実際の配置はジェスチャーに合わせて調整されます）</string>
     <string name="quick_wheel_container_corner">コンテナの角</string>
     <string name="quick_wheel_container_corner_desc">コンテナ四隅の角丸</string>
+    <string name="quick_wheel_icon_shape_desc">スロットの輪郭：円形、スクワークル、角丸長方形、角丸正方形、または元のアイコン形状のまま</string>
     <string name="quick_wheel_icon_size">アイコンサイズ</string>
-    <string name="quick_wheel_icon_size_desc">内蔵アイコンと名前の基準サイズ（コンテナに対する割合）。アプリのアイコンとギャラリー画像には影響しません</string>
+    <string name="quick_wheel_icon_size_desc">スロット／アイコンの一辺の長さ。小さくするとホイールが引き締まります</string>
     <string name="quick_wheel_label_size_factor">ラベルサイズ係数</string>
     <string name="quick_wheel_label_size_factor_desc">文字サイズ = 基準 × 係数</string>
     <string name="quick_wheel_builtin_icon_size">アイコンサイズ係数</string>

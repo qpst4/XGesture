@@ -5826,8 +5826,9 @@ adb 模式应返回 uid=2000。
     <string name="quick_wheel_sector_preview">一级轮盘扇区预览（仅供预览调试，实际展开由手势触发自适应决定）</string>
     <string name="quick_wheel_container_corner">容器圆角</string>
     <string name="quick_wheel_container_corner_desc">容器四角的圆角半径</string>
+    <string name="quick_wheel_icon_shape_desc">槽位轮廓：圆形、平滑方圆、圆角矩形、微圆角方形，或保留图标原始形状</string>
     <string name="quick_wheel_icon_size">图标大小</string>
-    <string name="quick_wheel_icon_size_desc">内置图标与名称的基准大小（占容器比例）；应用图标、图库图片不受影响</string>
+    <string name="quick_wheel_icon_size_desc">槽位/图标边长，调小轮盘更紧凑</string>
     <string name="quick_wheel_label_size_factor">文字标签大小系数</string>
     <string name="quick_wheel_label_size_factor_desc">字号 = 基准 × 系数</string>
     <string name="quick_wheel_builtin_icon_size">图标大小系数</string>

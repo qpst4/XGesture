@@ -72,7 +72,9 @@ import com.slideindex.app.gesture.SlotPickerKind
 import com.slideindex.app.overlay.quickwheel.QuickWheelIconResolver
 import com.slideindex.app.overlay.quickwheel.QuickWheelSlotIcon
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.settings.IconPlateMode
 import com.slideindex.app.settings.QuickWheel
+import com.slideindex.app.settings.QuickWheelCodec
 import com.slideindex.app.settings.QuickWheelIconSource
 import com.slideindex.app.settings.QuickWheelLaunchMode
 import com.slideindex.app.settings.QuickWheelLongPressTrigger
@@ -196,6 +198,16 @@ fun QuickWheelSlotEditorScreen(
     val scope = rememberCoroutineScope()
     val original = remember(wheel, path) { wheel.slotAt(path) ?: QuickWheelSlot() }
     val isExisting = original.isConfigured
+    // 这个槽位所属层级的图标形状 / 全局「面板图标底板」模式：预览与真实呼出使用同一套渲染。
+    val slotStyle = remember(wheel, path) {
+        when {
+            QuickWheelCodec.isCenterPath(path) -> wheel.primaryStyle
+            QuickWheelCodec.isSecondaryPath(path) -> wheel.secondaryStyle
+            else -> wheel.primaryStyle
+        }
+    }
+    val iconShape = slotStyle.iconShape
+    val iconPlateMode = IconPlateMode.fromId(appSettings.iconPlateModeId)
 
     var draft by remember(wheel.id, path) { mutableStateOf(original) }
     var page by remember { mutableStateOf<QuickWheelSlotEditorPage>(QuickWheelSlotEditorPage.SlotSettings) }
@@ -346,6 +358,8 @@ fun QuickWheelSlotEditorScreen(
                 QuickWheelSlotSettingsPage(
                     draft = draft,
                     appSettings = appSettings,
+                    iconShape = iconShape,
+                    iconPlateMode = iconPlateMode,
                     isExisting = isExisting,
                     onExit = onExit,
                     onSave = { onSave(draft) },
@@ -625,6 +639,10 @@ private fun QuickWheelSlotSettingsPage(
     draft: QuickWheelSlot,
     /** 只用于「打开方式」的说明行（读总开关与「应用与启动」的启动方式），不参与保存。 */
     appSettings: AppSettings,
+    /** 该槽位当前层级的图标形状。 */
+    iconShape: com.slideindex.app.overlay.layout.FvIconShape,
+    /** 当前「面板图标底板」模式。 */
+    iconPlateMode: IconPlateMode,
     isExisting: Boolean,
     onExit: () -> Unit,
     onSave: () -> Unit,
@@ -687,6 +705,8 @@ private fun QuickWheelSlotSettingsPage(
                     settingsCardScopeItem("icon-name") {
                         QuickWheelIconNameRow(
                             slot = draft,
+                            iconShape = iconShape,
+                            iconPlateMode = iconPlateMode,
                             onNameChange = { value -> onPatch { it.copy(name = value) } },
                             onOpenIconMenu = { onIconMenuExpandedChange(true) },
                             // 菜单与图标框同父：DropdownMenu 只按父节点定位，这样才会贴着图标弹出。
@@ -736,6 +756,8 @@ private fun QuickWheelSlotSettingsPage(
                         QuickWheelActionRow(
                             title = stringResource(R.string.quick_wheel_function_type),
                             action = draft.tapAction,
+                            iconShape = iconShape,
+                            iconPlateMode = iconPlateMode,
                             onClick = { onPickAction(QuickWheelSlotActionTarget.TAP) },
                         )
                     },
@@ -836,6 +858,8 @@ private fun QuickWheelSlotSettingsPage(
                         QuickWheelActionRow(
                             title = stringResource(R.string.quick_wheel_function_type),
                             action = draft.longPressAction,
+                            iconShape = iconShape,
+                            iconPlateMode = iconPlateMode,
                             onClick = { onPickAction(QuickWheelSlotActionTarget.LONG) },
                         )
                     },
@@ -955,6 +979,8 @@ private fun GestureAction.withLaunchMode(mode: QuickWheelLaunchMode): GestureAct
 @Composable
 private fun QuickWheelIconNameRow(
     slot: QuickWheelSlot,
+    iconShape: com.slideindex.app.overlay.layout.FvIconShape,
+    iconPlateMode: IconPlateMode,
     onNameChange: (String) -> Unit,
     onOpenIconMenu: () -> Unit,
     /**
@@ -986,69 +1012,18 @@ private fun QuickWheelIconNameRow(
         ) {
             // 菜单只是 Popup，不参与这里的排版，所以不会影响图标居中。
             menuContent(iconAnchorBounds)
-            val preview = slot.copy(name = slot.name.ifBlank { " " })
-            val vector = if (preview.iconSource == QuickWheelIconSource.ICON_LIBRARY) {
-                QuickWheelIconResolver.vectorFor(preview.iconValue)
+            val hasPreview = slot.iconSource != QuickWheelIconSource.NONE ||
+                slot.tapAction.type != GestureActionType.NONE ||
+                slot.name.isNotBlank()
+            if (hasPreview) {
+                QuickWheelSlotIcon(
+                    slot = slot,
+                    size = 40.dp,
+                    iconShape = iconShape,
+                    iconPlateMode = iconPlateMode,
+                )
             } else {
-                null
-            }
-            val bitmap = when (preview.iconSource) {
-                QuickWheelIconSource.APP_ICON, QuickWheelIconSource.GALLERY ->
-                    QuickWheelIconResolver.bitmapFor(context, preview, 48)
-
-                else -> null
-            }
-            when {
-                // 全局图标库：与设置页同一套渲染（字体图标，不额外套底色）。
-                preview.iconSource == QuickWheelIconSource.FONT_ICON &&
-                    preview.iconValue.isNotBlank() -> ActionIconView(
-                    action = GestureAction.None,
-                    iconKey = preview.iconValue,
-                    sizeDp = 40,
-                    showBackground = false,
-                )
-
-                // 文字图标：预览框里直接显示文字（有自定义色就照它显示，与真机一致）。
-                preview.iconSource == QuickWheelIconSource.TEXT && preview.iconValue.isNotBlank() ->
-                    SearchTextIcon(
-                        text = preview.iconValue,
-                        iconSize = 40.dp,
-                        color = preview.textColorArgb?.let { Color(it) }
-                            ?: MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(40.dp),
-                    )
-
-                vector != null -> Icon(
-                    imageVector = vector,
-                    contentDescription = stringResource(R.string.quick_wheel_slot_icon),
-                    modifier = Modifier.size(28.dp),
-                )
-
-                bitmap != null -> Image(
-                    bitmap = bitmap,
-                    contentDescription = stringResource(R.string.quick_wheel_slot_icon),
-                    modifier = Modifier.size(40.dp),
-                )
-
-                // 容器自身没配图标 → 与轮盘 / HUD **同一套渲染**（QuickWheelSlotIcon）：
-                // 打开应用 / 快捷方式显示**真实图标**，不再是一律的通用矢量箭头。
-                preview.iconSource == QuickWheelIconSource.NONE &&
-                    preview.tapAction.type != GestureActionType.NONE -> QuickWheelSlotIcon(
-                    slot = preview,
-                    builtinDp = 28.dp,
-                    rasterDp = 40.dp,
-                    // 页面跟随主题（深浅色），不能沿用容器上写死的深色 tint。
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                // 图标库 key 已失效等极端情况：退回通用动作图标。
-                preview.tapAction.type != GestureActionType.NONE -> Icon(
-                    imageVector = gestureActionIcon(preview.tapAction, outlined = true),
-                    contentDescription = stringResource(R.string.quick_wheel_slot_icon),
-                    modifier = Modifier.size(28.dp),
-                )
-
-                else -> Text(
+                Text(
                     text = stringResource(R.string.quick_wheel_slot_icon),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1071,6 +1046,8 @@ private fun QuickWheelIconNameRow(
 private fun QuickWheelActionRow(
     title: String,
     action: GestureAction,
+    iconShape: com.slideindex.app.overlay.layout.FvIconShape,
+    iconPlateMode: IconPlateMode,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1085,9 +1062,9 @@ private fun QuickWheelActionRow(
         // 与容器 / HUD 同一套渲染：打开应用 / 快捷方式显示真实图标（原来这里只画通用矢量箭头）。
         QuickWheelSlotIcon(
             slot = QuickWheelSlot(tapAction = action),
-            builtinDp = 24.dp,
-            rasterDp = 24.dp,
-            tint = MaterialTheme.colorScheme.onSurface,
+            size = 28.dp,
+            iconShape = iconShape,
+            iconPlateMode = iconPlateMode,
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(

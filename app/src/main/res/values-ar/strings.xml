@@ -5406,8 +5406,9 @@
     <string name="quick_wheel_sector_preview">معاينة قطاع المستوى الأول (للمعاينة فقط؛ والتخطيط الحقيقي يتكيّف مع الإيماءة)</string>
     <string name="quick_wheel_container_corner">استدارة الحاوية</string>
     <string name="quick_wheel_container_corner_desc">نصف قطر زوايا الحاوية</string>
+    <string name="quick_wheel_icon_shape_desc">محيط الفتحة: دائرة، مربع ناعم، مستطيل بحواف مستديرة، مربع، أو شكل الأيقونة الأصلي</string>
     <string name="quick_wheel_icon_size">حجم الأيقونة</string>
-    <string name="quick_wheel_icon_size_desc">الحجم الأساسي للأيقونات المدمجة والأسماء (نسبة من الحاوية)؛ أيقونات التطبيقات وصور المعرض غير متأثرة</string>
+    <string name="quick_wheel_icon_size_desc">طول ضلع الفتحة/الأيقونة؛ القيمة الأصغر تجعل العجلة أكثر إحكامًا</string>
     <string name="quick_wheel_label_size_factor">معامل حجم التسمية</string>
     <string name="quick_wheel_label_size_factor_desc">حجم الخط = الأساس × المعامل</string>
     <string name="quick_wheel_builtin_icon_size">معامل حجم الأيقونة</string>

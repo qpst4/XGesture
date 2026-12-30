@@ -5422,8 +5422,9 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_sector_preview">Nivel 1 vista previa del sector (sólo vista previa; el diseño real se adapta al gesto)</string>
     <string name="quick_wheel_container_corner">Esquina del contenedor</string>
     <string name="quick_wheel_container_corner_desc">Radio de las esquinas del contenedor</string>
+    <string name="quick_wheel_icon_shape_desc">Contorno de la ranura: círculo, cuadrado suavizado, rectángulo redondeado, cuadrado o forma original del icono</string>
     <string name="quick_wheel_icon_size">Tamaño del icono</string>
-    <string name="quick_wheel_icon_size_desc">Tamaño base de los iconos integrados y las etiquetas (proporción del contenedor); los iconos de apps e imágenes no se ven afectados</string>
+    <string name="quick_wheel_icon_size_desc">Lado de la ranura/icono; más pequeño hace el anillo más compacto</string>
     <string name="quick_wheel_label_size_factor">Factor por tamaño de la etiqueta</string>
     <string name="quick_wheel_label_size_factor_desc">Tamaño fuente = factor base ×</string>
     <string name="quick_wheel_builtin_icon_size">Factor de tamaño de icono</string>
