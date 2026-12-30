@@ -208,7 +208,7 @@ private fun MacroPickerRow(
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val displayName = macro.name.ifBlank { Macro.FALLBACK_NAME }
+    val displayName = com.slideindex.app.ui.localizedMacroName(context, macro.name)
     val visual by produceState(
         initialValue = MacroPickerVisual(),
         macro.id,

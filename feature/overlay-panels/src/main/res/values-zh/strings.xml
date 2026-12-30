@@ -795,4 +795,5 @@
     <string name="pick_result_todo_pin">置顶待办</string>
     <string name="pick_result_todo_ai">AI 待办</string>
     <string name="float_ball_pick_bar_todo">待办</string>
+    <string name="macro_unnamed_localized">未命名宏</string>
 </resources>

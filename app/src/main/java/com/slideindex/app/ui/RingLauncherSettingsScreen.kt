@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,6 +32,7 @@ import com.slideindex.app.R
 import com.slideindex.app.overlay.ringlauncher.RingHandwritingRecognizer
 import com.slideindex.app.overlay.ringlauncher.RingLauncherOverlayWindow
 import com.slideindex.app.search.ring.AppRingLauncherSearchHost
+import com.slideindex.app.overlay.layout.FvCircleLayoutEngine
 import com.slideindex.app.overlay.layout.FvIconShape
 import com.slideindex.app.overlay.layout.PanelIconShape
 import com.slideindex.app.settings.AppSettings
@@ -276,11 +279,12 @@ fun RingLauncherSettingsScreen(
                                         onClick = { updateCurrentAxisSettings { it.copy(circleCount = count) } },
                                         label = {
                                             Text(
-                                                text = label,
+                                                text = "${index + 1} (${FvCircleLayoutEngine.slotCountForCircleCount(count)})",
+                                                maxLines = 1,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                             )
                                         },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).semantics { contentDescription = label },
                                     )
                                 }
                             }

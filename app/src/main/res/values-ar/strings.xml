@@ -1266,7 +1266,7 @@
     <string name="gesture_action_quick_share">مشاركة سريعة</string>
     <string name="gesture_action_quick_share_desc">فتح المشاركة السريعة جاهزًا لاستلام الملفات (لا يُرسل أي محتوى)</string>
     <string name="gesture_action_quick_share_unavailable">لم يتم العثور على تطبيق للمشاركة السريعة أو المشاركة القريبة</string>
-    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak">اختيار للنطق</string>
     <string name="gesture_action_select_to_speak_desc">إظهار عناصر تحكم Select to Speak أو إخفاؤها (يتطلب تمكين خدمة إمكانية الوصول Select to Speak)</string>
     <string name="gesture_action_select_to_speak_unavailable">لم يتم العثور على Select to Speak. ثبّت Android Accessibility Suite لاستخدام هذا الإجراء.</string>
     <string name="pay_qr_app_wechat">WeChat</string>
@@ -7140,7 +7140,7 @@ RAM</string>
     <string name="dock_pinned_item_enabled">مفعّل</string>
     <string name="dock_pinned_item_disabled">معطّل</string>
     <string name="dock_drag_handle">اسحب لإعادة الترتيب</string>
-    <string name="dock_title">شريط Dock</string>
+    <string name="dock_title">لوحة Dock</string>
     <string name="dock_subtitle">شريط حافة عائم للإجراءات المثبتة والتطبيقات الأخيرة</string>
     <string name="dock_enabled_title">مفعّل</string>
     <string name="dock_disabled_title">معطّل</string>
@@ -7231,7 +7231,7 @@ RAM</string>
     <string name="link_edit_clipboard_var_text">النص المطابق</string>
     <string name="link_edit_clipboard_var_date">التاريخ</string>
     <string name="link_edit_clipboard_var_time">الوقت</string>
-    <string name="gesture_action_circle_to_search">Circle to Search</string>
+    <string name="gesture_action_circle_to_search">ضع دائرة للبحث</string>
     <string name="gesture_action_circle_to_search_desc">تشغيل Circle to Search من Google عبر مسار LSPosed المتوافق مع MiCTS. يتطلب تطبيق Google وتفعيل الوحدة.</string>
     <string name="gesture_action_require_circle_to_search">يتطلب تطبيق Google ووحدة XGesture LSPosed مع جميع النطاقات المطلوبة.</string>
     <string name="circle_to_search_trigger_failed">فشل تشغيل Circle to Search</string>
@@ -7302,10 +7302,10 @@ RAM</string>
     <string name="float_ball_pick_text_source_pref_auto">Auto (original rule: pick the more complete text)</string>
     <string name="float_ball_pick_text_source_pref_ocr">OCR first</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
-    <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
-    <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Show the lightning badge on shortcut icons</string>
-    <string name="hide_shortcut_badge_title">Shortcut badges</string>
+    <string name="gesture_action_toggle_dock_enabled">تشغيل لوحة Dock أو إيقافها</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">تفعيل لوحة Dock أو تعطيلها كما في الإعدادات، دون طيها أو توسيعها.</string>
+    <string name="hide_shortcut_badge_summary">إظهار شارة البرق على أيقونات الاختصارات</string>
+    <string name="hide_shortcut_badge_title">شارات الاختصارات</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="toggle_state_feedback_off">%1$s: Off</string>
@@ -7343,10 +7343,10 @@ RAM</string>
 <string name="custom_widget_component_default_panel_name">Default panel</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
-    <string name="show_toggle_state_dots_title">Toggle state badge</string>
-    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
-    <string name="show_toggle_state_toast_title">Toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="show_toggle_state_dots_title">مؤشر حالة التبديل</string>
+    <string name="show_toggle_state_dots_desc">إظهار نقطة الحالة على رموز التبديل المدعومة</string>
+    <string name="show_toggle_state_toast_title">إشعار حالة التبديل</string>
+    <string name="show_toggle_state_toast_desc">إظهار إشعار بالحالة بعد التبديل</string>
     <string name="theme_color_spec_2026">Material 3 (2026)</string>
     <string name="theme_palette_style_cmf">CMF</string>
     <string name="theme_seed_color_red">أحمر</string>
@@ -7493,4 +7493,12 @@ RAM</string>
     <string name="side_gestures_dial_dir_up_right">أعلى اليمين</string>
     <string name="side_gestures_compound_group_up_first">السحب لأعلى أولاً</string>
     <string name="side_gestures_compound_group_down_first">السحب لأسفل أولاً</string>
+    <string name="otp_rule_name_hsbc_china">HSBC الصين</string>
+    <string name="otp_rule_name_generic_cn">رمز تحقق صيني عام</string>
+    <string name="otp_rule_name_cmcc_cloud">سحابة China Mobile</string>
+    <string name="otp_rule_name_sdp_portal">بوابة SDP الموحدة</string>
+    <string name="otp_rule_keyword_verification">رمز التحقق</string>
+    <string name="otp_rule_keyword_prize_code">رمز الاستلام</string>
+    <string name="otp_rule_keyword_verify_password">كلمة مرور التحقق</string>
+    <string name="otp_rule_keyword_login_code">رمز تسجيل الدخول</string>
 </resources>

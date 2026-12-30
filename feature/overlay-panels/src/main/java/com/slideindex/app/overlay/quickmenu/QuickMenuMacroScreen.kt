@@ -130,7 +130,11 @@ private fun QuickMenuMacroRow(
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = macro.name.ifBlank { Macro.FALLBACK_NAME },
+            text = if (macro.name.isBlank() || macro.name == Macro.FALLBACK_NAME) {
+                stringResource(R.string.macro_unnamed_localized)
+            } else {
+                macro.name
+            },
             style = MaterialTheme.typography.titleMedium,
         )
     }

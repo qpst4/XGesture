@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.slideindex.app.design.R
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -102,11 +104,16 @@ fun MiuixConfirmDialog(
     // 不再用 `if (!show) return`：那会把 Dialog 从组合里摘掉，退场动画直接被吃掉。
     // 常驻组合、只把 show 传下去，由 miuix 自己播完进场/退场（Mishka 与 miuix 文档的写法）。
     if (glassBackdrop != null) {
+        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
         GlassDialog(
             onDismissRequest = onDismissRequest,
             show = show,
             backdrop = glassBackdrop,
             title = title,
+            containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(
+                alpha = if (isDark) 0.94f else 0.96f,
+            ),
+            dimColor = Color.Black.copy(alpha = if (isDark) 0.58f else 0.36f),
             onDismissFinished = onDismissFinished,
             content = { MiuixGlassDialogScope(glassBackdrop) { body() } },
         )
@@ -213,11 +220,16 @@ fun MiuixFormDialog(
     // 不再用 `if (!show) return`：那会把 Dialog 从组合里摘掉，退场动画直接被吃掉。
     // 常驻组合、只把 show 传下去，由 miuix 自己播完进场/退场（Mishka 与 miuix 文档的写法）。
     if (glassBackdrop != null) {
+        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
         GlassDialog(
             onDismissRequest = onDismissRequest,
             show = show,
             backdrop = glassBackdrop,
             title = title,
+            containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(
+                alpha = if (isDark) 0.94f else 0.96f,
+            ),
+            dimColor = Color.Black.copy(alpha = if (isDark) 0.58f else 0.36f),
             onDismissFinished = onDismissFinished,
             content = { MiuixGlassDialogScope(glassBackdrop) { body() } },
         )

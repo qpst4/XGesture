@@ -799,4 +799,5 @@
     <string name="pick_result_todo_pin">Pin to-do</string>
     <string name="pick_result_todo_ai">AI to-do</string>
     <string name="float_ball_pick_bar_todo">To-do</string>
+    <string name="macro_unnamed_localized">Unnamed macro</string>
 </resources>

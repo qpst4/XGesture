@@ -54,4 +54,5 @@
     <string name="macro_recording_start_failed">記録を開始できませんでした</string>
     <string name="macro_recording_saved">記録を保存しました：%1$d ステップ</string>
     <string name="macro_recording_empty">操作が記録されませんでした</string>
+    <string name="macro_unnamed_localized">名前のないマクロ</string>
 </resources>

@@ -74,6 +74,7 @@ fun NavEntryBuilder.quickWheelNavEntries(ctx: MainNavContext) {
                 )
                 // 先落盘（配置页 / 容器编辑页都按 id 取它），但记成"待保存"：
                 // 没保存就退出配置页时会被回收掉。
+                // Keep canonical default name stored so language changes re-localize it dynamically.
                 provisionalNewWheelId = wheel.id
                 viewModel.setQuickWheels(wheels + wheel)
                 ctx.navigate(AppNavKey.QuickWheelConfig(wheel.id))

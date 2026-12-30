@@ -135,7 +135,7 @@ fun MacroListScreen(
         message = deletingMacro?.let { target ->
             stringResource(
                 R.string.macro_delete_message,
-                MacroPresentation.displayName(target.name),
+                com.slideindex.app.ui.localizedMacroName(androidx.compose.ui.platform.LocalContext.current, target.name),
             )
         } ?: "",
         confirmText = stringResource(R.string.macro_delete_confirm),
@@ -196,7 +196,7 @@ private fun MacroListRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = MacroPresentation.displayName(macro.name),
+                text = com.slideindex.app.ui.localizedMacroName(context, macro.name),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -205,7 +205,7 @@ private fun MacroListRow(
             Text(
                 text = stringResource(
                     R.string.macro_row_summary,
-                    MacroPresentation.displayName(macro.name),
+                    com.slideindex.app.ui.localizedMacroName(context, macro.name),
                     MacroPresentation.actionCount(macro),
                 ),
                 style = MaterialTheme.typography.bodySmall,

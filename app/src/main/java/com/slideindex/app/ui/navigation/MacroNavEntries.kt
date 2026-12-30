@@ -169,7 +169,11 @@ fun NavEntryBuilder.macroNavEntries(ctx: MainNavContext) {
         MacroEditScreen(
             context = context,
             titleResId = R.string.macro_editor_title,
-            name = current.name,
+            name = if (current.name == Macro.FALLBACK_NAME) {
+                com.slideindex.app.ui.localizedMacroName(context, current.name)
+            } else {
+                current.name
+            },
             targetPackage = current.targetPackage,
             recording = macroRecording,
             saveEnabled = current.hasEdits(),

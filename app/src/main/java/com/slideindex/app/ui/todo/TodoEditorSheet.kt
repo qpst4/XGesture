@@ -688,7 +688,7 @@ internal fun TodoEditorSheet(
                     current.tagIds.forEach { tagId ->
                         val tag = tags.firstOrNull { it.id == tagId } ?: return@forEach
                         TodoEditorTagChip(
-                            name = tag.name,
+                            name = localizedTodoTagLabel(tag.name, tag.id),
                             onRemove = {
                                 onDraftChange(current.copy(tagIds = current.tagIds - tagId))
                             },
@@ -1050,7 +1050,7 @@ private fun TodoTagsSection(
     EditorOptions {
         tags.forEach { tag ->
             val selected = tag.id in current.tagIds
-            EditorOption(tag.name, selected, MiuixIcons.Symbol.Tags) {
+            EditorOption(localizedTodoTagLabel(tag.name, tag.id), selected, MiuixIcons.Symbol.Tags) {
                 val ids = if (selected) current.tagIds - tag.id else current.tagIds + tag.id
                 onDraftChange(current.copy(tagIds = ids))
             }

@@ -39,7 +39,7 @@
 <string name="preset_se_douyin_desc">Поиск коротких видео и трансляций Douyin</string>
 <string name="preset_se_eudic_name">Eudic</string>
 <string name="preset_se_eudic_desc">Словарь для изучения языков: выделите слово и сразу смотрите перевод</string>
-<string name="preset_se_file_info_name">File Info</string>
+<string name="preset_se_file_info_name">Сведения о файле</string>
 <string name="preset_se_file_info_desc">Молниеносный локальный поиск файлов</string>
 <string name="preset_se_github_name">GitHub</string>
 <string name="preset_se_github_desc">Поиск открытых проектов и репозиториев на GitHub</string>

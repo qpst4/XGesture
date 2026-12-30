@@ -7502,4 +7502,12 @@ or revoke permanent Root for Shell in APatch.</string>
 <string name="gesture_action_todo_sidebar_desc">Open the to-do list in a side panel</string>
     <string name="volume_sync_algorithm_title">Direct volume level control</string>
     <string name="volume_sync_algorithm_desc">On: writes the exact system volume level and reads it back for display — no queue, no step snapping, no animation. Off: revert to the original behavior.</string>
+    <string name="otp_rule_name_hsbc_china">HSBC China</string>
+    <string name="otp_rule_name_generic_cn">Generic Chinese verification code</string>
+    <string name="otp_rule_name_cmcc_cloud">China Mobile Cloud</string>
+    <string name="otp_rule_name_sdp_portal">SDP Unified Portal</string>
+    <string name="otp_rule_keyword_verification">Verification code</string>
+    <string name="otp_rule_keyword_prize_code">Prize code</string>
+    <string name="otp_rule_keyword_verify_password">Verification password</string>
+    <string name="otp_rule_keyword_login_code">Login code</string>
 </resources>

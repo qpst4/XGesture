@@ -634,29 +634,43 @@ fun ShortcutPortScreen(
             Box(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                SegmentedControl(
-                    items = listOf(
-                        ShortcutTestMode.STATIC,
-                        ShortcutTestMode.PRIVILEGE,
-                        ShortcutTestMode.DYNAMIC,
-                    ),
-                    selected = testMode,
-                    labelRes = { mode ->
-                        when (mode) {
-                            ShortcutTestMode.STATIC -> R.string.shortcut_test_mode_static
-                            ShortcutTestMode.PRIVILEGE -> R.string.shortcut_test_mode_privilege
-                            ShortcutTestMode.DYNAMIC -> R.string.shortcut_test_mode_dynamic
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(ShortcutTestMode.STATIC, ShortcutTestMode.PRIVILEGE, ShortcutTestMode.DYNAMIC)
+                        .forEach { mode ->
+                            val label = stringResource(when (mode) {
+                                ShortcutTestMode.STATIC -> R.string.shortcut_test_mode_static
+                                ShortcutTestMode.PRIVILEGE -> R.string.shortcut_test_mode_privilege
+                                ShortcutTestMode.DYNAMIC -> R.string.shortcut_test_mode_dynamic
+                            })
+                            val selected = testMode == mode
+                            Box(
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) MiuixTheme.colorScheme.surfaceContainer else MiuixTheme.colorScheme.surface)
+                                    .border(1.dp, MiuixTheme.colorScheme.dividerLine, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        if (!selected) {
+                                            DynamicShortcutsManager.setTestMode(context, mode)
+                                            AppShortcutLoader.invalidateShortcutCatalog()
+                                            invalidateActionPickerShortcutServiceCache()
+                                            searchQuery = ""
+                                        }
+                                    }.padding(horizontal = 4.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.material3.Text(
+                                    text = label,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
                         }
-                    },
-                    onSelect = { mode ->
-                        if (testMode != mode) {
-                            DynamicShortcutsManager.setTestMode(context, mode)
-                            AppShortcutLoader.invalidateShortcutCatalog()
-                            invalidateActionPickerShortcutServiceCache()
-                            searchQuery = ""
-                        }
-                    },
-                )
+                }
             }
         }
 

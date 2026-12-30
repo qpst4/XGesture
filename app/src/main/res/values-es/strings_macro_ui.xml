@@ -43,4 +43,5 @@
     <string name="macro_recording_start_failed">No podía empezar a grabar</string>
     <string name="macro_recording_saved">Grabación guardada: pasos %1$d</string>
     <string name="macro_recording_empty">No se registró ninguna medida</string>
+    <string name="macro_unnamed_localized">Macro sin nombre</string>
 </resources>

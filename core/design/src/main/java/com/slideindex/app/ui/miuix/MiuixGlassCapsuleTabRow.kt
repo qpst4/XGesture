@@ -39,6 +39,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -89,7 +90,9 @@ fun MiuixGlassCapsuleTabRow(
     val trackInset = with(density) { GlassSegmentedTabRowDefaults.TrackPadding.roundToPx() }
     val gap = with(density) { GlassSegmentedTabRowDefaults.TabGap.roundToPx() }
     val labelPadding = with(density) { GlassSegmentedTabRowDefaults.TabPaddingHorizontal.roundToPx() }
+    val minLabelPadding = with(density) { 8.dp.roundToPx() }
     val naturalWidth = (labelSize.first + labelPadding * 2) * tabs.size + gap * (tabs.size - 1) + trackInset * 2
+    val minNaturalWidth = (labelSize.first + minLabelPadding * 2) * tabs.size + gap * (tabs.size - 1) + trackInset * 2
     val height = with(density) {
         maxOf(GlassSegmentedTabRowDefaults.Height.roundToPx(), labelSize.second + trackInset * 2).toDp()
     }
@@ -109,7 +112,7 @@ fun MiuixGlassCapsuleTabRow(
     }
     BoxWithConstraints(modifier.fillMaxWidth().height(height)) {
         val viewport = if (constraints.hasBoundedWidth) constraints.maxWidth else naturalWidth
-        val contentWidth = maxOf(viewport, naturalWidth)
+        val contentWidth = if (minNaturalWidth <= viewport) viewport else naturalWidth
         val slotWidth = (contentWidth - trackInset * 2 - gap * (tabs.size - 1)).toFloat() / tabs.size
         fun targetScroll(index: Int): Int =
             (trackInset + index * (slotWidth + gap) + slotWidth / 2 - viewport / 2f)
