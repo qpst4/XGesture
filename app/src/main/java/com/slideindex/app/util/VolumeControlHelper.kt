@@ -276,11 +276,19 @@ object VolumeControlHelper {
      *
      * @return 实际生效的音量级数
      */
-    fun applyStreamLevel(manager: AudioManager, stream: Int, target: Int, min: Int, max: Int): Int {
+    fun applyStreamLevel(
+        manager: AudioManager,
+        stream: Int,
+        target: Int,
+        min: Int,
+        max: Int,
+        shouldContinue: () -> Boolean = { true },
+    ): Int {
         val startedAt = SystemClock.uptimeMillis()
         val want = target.coerceIn(min, max)
         var actual = manager.getStreamVolume(stream).coerceIn(min, max)
         if (actual == want) return actual
+        if (!shouldContinue()) return actual
 
         var absoluteTried = 0
         var absoluteOk = 0
@@ -288,7 +296,7 @@ object VolumeControlHelper {
 
         // ① 绝对设置（被拒后短暂退避，别每条事件都试）
         val now = SystemClock.uptimeMillis()
-        if (now >= (absoluteRejectedUntilMs[stream] ?: 0L)) {
+        if (shouldContinue() && now >= (absoluteRejectedUntilMs[stream] ?: 0L)) {
             absoluteTried = 1
             try {
                 manager.setStreamVolume(stream, want, 0)
@@ -308,7 +316,11 @@ object VolumeControlHelper {
 
         // ② 单调步进到「吸附后的目标」
         val deadline = SystemClock.uptimeMillis() + STEP_BUDGET_MS
-        while (adjusts < MAX_STEPS_PER_CALL && SystemClock.uptimeMillis() <= deadline) {
+        while (
+            adjusts < MAX_STEPS_PER_CALL &&
+            SystemClock.uptimeMillis() <= deadline &&
+            shouldContinue()
+        ) {
             val step = stepCache[stream] ?: 1
             val snapped = snapToGrid(want, min, max, step)
             if (actual == snapped) break

@@ -1,8 +1,8 @@
 package com.slideindex.app.service
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import com.slideindex.app.util.DirectVolumeAdjust
 
 /**
@@ -14,34 +14,27 @@ import com.slideindex.app.util.DirectVolumeAdjust
  *
  * 本 Activity 只在「绝对写入连续被忽略」时按需拉起，面板期间保持透明可见，
  * 停止调节后由 [DirectVolumeAdjust] 超时自动释放；正常 ROM 不会启动它。
- * 不进最近任务、不占用底层任务栈、不拦截底层 App 的返回键。
+ * 不进最近任务、不占用底层任务栈；窗口不接收触摸也不抢焦点，交互与返回键
+ * 都留给浮层面板和底层 App。
  */
 class VolumeWriteBridgeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DirectVolumeAdjust.onBridgeCreated(this)
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    // 立刻释放桥并把返回键交还底层 App，不吞掉用户的返回操作。
-                    DirectVolumeAdjust.releaseBridgeNow()
-                    finish()
-                    @Suppress("DEPRECATION")
-                    overridePendingTransition(0, 0)
-                }
-            },
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
         )
+        DirectVolumeAdjust.onBridgeCreated(this)
     }
 
     override fun onResume() {
         super.onResume()
-        DirectVolumeAdjust.onBridgeVisible()
+        DirectVolumeAdjust.onBridgeVisible(this)
     }
 
     override fun onPause() {
-        DirectVolumeAdjust.onBridgeHidden()
+        DirectVolumeAdjust.onBridgeHidden(this)
         super.onPause()
     }
 

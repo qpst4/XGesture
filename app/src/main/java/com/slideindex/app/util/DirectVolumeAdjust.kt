@@ -13,7 +13,7 @@ import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.service.VolumeWriteBridgeActivity
 import java.util.Locale
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -31,7 +31,8 @@ import kotlin.math.roundToInt
  * 停止调节后超时自动释放；正常 ROM 一次写入即到位，桥永不启动，手感零变化。
  *
  * A（算法兜底）：绝对设置未到位时，后台单线程复用 [VolumeControlHelper.applyStreamLevel] 的回读校验、
- * 实测步长缓存、网格吸附与单调推进，不在主线程调用 `adjustStreamVolume`。桥拉起失败时仍保证不跳级。
+ * 实测步长缓存、网格吸附与单调推进，不在主线程调用 `adjustStreamVolume`。该兜底依赖 ROM 仍允许
+ * `adjustStreamVolume`；Android 17 严格模式会连步进一起忽略，此时只能靠前台桥恢复写入。
  */
 internal object DirectVolumeAdjust {
     private const val TAG = "DirectVolumeAdjust"
@@ -44,12 +45,14 @@ internal object DirectVolumeAdjust {
 
     private const val BRIDGE_RELEASE_DELAY_MS = 1_500L
     private const val BRIDGE_LAUNCH_THROTTLE_MS = 1_000L
+    private const val BRIDGE_START_TIMEOUT_MS = 1_000L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val fallbackExecutor = Executors.newSingleThreadExecutor()
-    private val pendingFallbackWant = AtomicInteger(Int.MIN_VALUE)
+    private val fallbackGate = FallbackGate()
 
     @Volatile private var bridgeVisible = false
+    @Volatile private var bridgeStarting = false
     @Volatile private var bridgeActivityRef: Activity? = null
     private var lastLaunchAtMs = 0L
     private var consecutiveRejects = 0
@@ -57,6 +60,7 @@ internal object DirectVolumeAdjust {
     private var lastWriteFraction = Float.NaN
 
     private val releaseBridgeTask = Runnable { releaseBridgeNow() }
+    private val clearBridgeStartingTask = Runnable { bridgeStarting = false }
 
     // 诊断包埋点（EdgeDiag 仅 debug 生效）：记录目标档位与系统回读，定位 ColorOS 的静默忽略/步长异常。
     private val diagHandler = Handler(Looper.getMainLooper())
@@ -118,6 +122,7 @@ internal object DirectVolumeAdjust {
             scheduleFallback(context.applicationContext, stream, min, max, want)
         } else {
             consecutiveRejects = 0
+            fallbackGate.cancel()
         }
         scheduleBridgeRelease()
         EdgeDiag.log(
@@ -141,12 +146,17 @@ internal object DirectVolumeAdjust {
     }
 
     fun onBridgeCreated(activity: Activity) {
+        mainHandler.removeCallbacks(clearBridgeStartingTask)
+        bridgeStarting = false
         bridgeActivityRef = activity
         scheduleBridgeRelease()
     }
 
     /** 桥进入前台可见：重写最新目标档位，恢复逐 1 级写入。 */
-    fun onBridgeVisible() {
+    fun onBridgeVisible(activity: Activity) {
+        if (bridgeActivityRef !== activity) return
+        mainHandler.removeCallbacks(clearBridgeStartingTask)
+        bridgeStarting = false
         bridgeVisible = true
         consecutiveRejects = 0
         scheduleBridgeRelease()
@@ -156,19 +166,23 @@ internal object DirectVolumeAdjust {
         mainHandler.post { write(ctx, fraction) }
     }
 
-    fun onBridgeHidden() {
+    fun onBridgeHidden(activity: Activity) {
+        if (bridgeActivityRef !== activity) return
         bridgeVisible = false
     }
 
     fun onBridgeDestroyed(activity: Activity) {
-        if (bridgeActivityRef === activity) bridgeActivityRef = null
+        if (bridgeActivityRef !== activity) return
+        bridgeActivityRef = null
         bridgeVisible = false
+        bridgeStarting = false
         consecutiveRejects = 0
     }
 
-    /** 释放桥：面板关闭/超时/用户按返回键时调用。 */
+    /** 释放桥：停止调节后的超时任务调用，也可由面板关闭路径主动调用。 */
     fun releaseBridgeNow() {
         mainHandler.removeCallbacks(releaseBridgeTask)
+        mainHandler.removeCallbacks(clearBridgeStartingTask)
         bridgeActivityRef?.let { activity ->
             runCatching {
                 if (!activity.isFinishing) activity.finish()
@@ -176,18 +190,26 @@ internal object DirectVolumeAdjust {
         }
         bridgeActivityRef = null
         bridgeVisible = false
+        bridgeStarting = false
         consecutiveRejects = 0
     }
 
     private fun maybeLaunchBridge(context: Context) {
-        if (consecutiveRejects < BRIDGE_REJECT_THRESHOLD || bridgeVisible) return
+        if (consecutiveRejects < BRIDGE_REJECT_THRESHOLD || bridgeVisible || bridgeStarting) return
         val now = SystemClock.uptimeMillis()
         if (now - lastLaunchAtMs < BRIDGE_LAUNCH_THROTTLE_MS) return
         lastLaunchAtMs = now
+        bridgeStarting = true
+        mainHandler.removeCallbacks(clearBridgeStartingTask)
+        mainHandler.postDelayed(clearBridgeStartingTask, BRIDGE_START_TIMEOUT_MS)
         val intent = Intent(context, VolumeWriteBridgeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         runCatching { context.startActivity(intent) }
-            .onFailure { Log.w(TAG, "launch volume bridge failed", it) }
+            .onFailure {
+                bridgeStarting = false
+                mainHandler.removeCallbacks(clearBridgeStartingTask)
+                Log.w(TAG, "launch volume bridge failed", it)
+            }
         EdgeDiag.log("volume", "bridgeLaunch rejects=$consecutiveRejects") // i18n-ignore
     }
 
@@ -204,29 +226,86 @@ internal object DirectVolumeAdjust {
         max: Int,
         want: Int,
     ) {
-        pendingFallbackWant.set(want)
+        val token = fallbackGate.schedule(want)
         runCatching {
             fallbackExecutor.execute {
-                val target = pendingFallbackWant.get()
-                if (target == Int.MIN_VALUE) return@execute
-                val manager = appContext.getSystemService(AudioManager::class.java) ?: return@execute
+                val target = fallbackGate.takeIfCurrent(token) ?: return@execute
+                val manager = appContext.getSystemService(AudioManager::class.java)
+                    ?: run {
+                        fallbackGate.clearIfCurrent(token, target)
+                        return@execute
+                    }
                 val current = manager.getStreamVolume(stream).coerceIn(min, max)
                 if (current == target) {
-                    pendingFallbackWant.compareAndSet(target, Int.MIN_VALUE)
+                    fallbackGate.clearIfCurrent(token, target)
                     return@execute
                 }
                 val finalLevel = runCatching {
-                    VolumeControlHelper.applyStreamLevel(manager, stream, target, min, max)
+                    VolumeControlHelper.applyStreamLevel(manager, stream, target, min, max) {
+                        !bridgeVisible && fallbackGate.isCurrent(token, target)
+                    }
                 }.getOrElse {
                     Log.w(TAG, "fallback applyStreamLevel failed", it)
                     manager.getStreamVolume(stream).coerceIn(min, max)
                 }
-                pendingFallbackWant.compareAndSet(target, Int.MIN_VALUE)
-                EdgeDiag.log(
-                    "volume",
-                    "directFallback target=$target actual=$finalLevel range=$min..$max", // i18n-ignore
-                )
+                if (fallbackGate.clearIfCurrent(token, target)) {
+                    EdgeDiag.log(
+                        "volume",
+                        "directFallback target=$target actual=$finalLevel range=$min..$max", // i18n-ignore
+                    )
+                }
             }
         }.onFailure { Log.w(TAG, "fallback schedule failed", it) }
+    }
+}
+
+/**
+ * 后备任务的「最新目标」闸门。
+ *
+ * 每次调度或取消都会换一个 generation；旧任务只能继续处理与当前 generation + target
+ * 完全一致的请求。不可变状态 + CAS 保证主线程的成功写入/新目标不会被旧 worker 清掉。
+ */
+internal class FallbackGate {
+    private data class State(val generation: Long, val pending: Int)
+
+    private val state = AtomicReference(State(0L, NONE))
+
+    fun schedule(want: Int): Long {
+        while (true) {
+            val current = state.get()
+            val next = State(current.generation + 1, want)
+            if (state.compareAndSet(current, next)) return next.generation
+        }
+    }
+
+    fun cancel() {
+        while (true) {
+            val current = state.get()
+            if (state.compareAndSet(current, State(current.generation + 1, NONE))) return
+        }
+    }
+
+    fun takeIfCurrent(token: Long): Int? {
+        val current = state.get()
+        if (current.generation != token) return null
+        return current.pending.takeUnless { it == NONE }
+    }
+
+    fun isCurrent(token: Long, want: Int): Boolean {
+        val current = state.get()
+        return current.generation == token && current.pending == want
+    }
+
+    /** 只有仍是这次请求的主人时才清空，返回是否清空成功。 */
+    fun clearIfCurrent(token: Long, want: Int): Boolean {
+        while (true) {
+            val current = state.get()
+            if (current.generation != token || current.pending != want) return false
+            if (state.compareAndSet(current, State(current.generation + 1, NONE))) return true
+        }
+    }
+
+    private companion object {
+        const val NONE = Int.MIN_VALUE
     }
 }
