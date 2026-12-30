@@ -11,7 +11,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -635,12 +634,18 @@ fun PickResultPanelSlideHost(
     } else {
         panelExitAnimationMs
     }
-    val motion = updateTransition(panelRevealed, label = "pickPanelMotion")
+    // 首个组合可能已经带着 panelRevealed=true 进来（无等待门控的入口）。先让过渡从 false 起步，
+    // 下一帧再切到目标，保证入场一定从隐藏态开始而不是把整段展开吞掉。
+    var motionTarget by remember { mutableStateOf(false) }
+    LaunchedEffect(panelRevealed) {
+        if (motionTarget != panelRevealed) motionTarget = panelRevealed
+    }
+    val motion = updateTransition(motionTarget, label = "pickPanelMotion")
     val travel by motion.animateFloat(
         transitionSpec = {
             if (slideAnimationMs <= 0) snap() else tween(
                 slideAnimationMs,
-                easing = if (targetState) CubicBezierEasing(0.16f, 0.8f, 0.24f, 1f)
+                easing = if (targetState) FastOutSlowInEasing
                 else FastOutLinearInEasing
             )
         },
@@ -650,8 +655,7 @@ fun PickResultPanelSlideHost(
         transitionSpec = {
             if (slideAnimationMs <= 0) snap() else tween(
                 slideAnimationMs,
-                easing = if (targetState) CubicBezierEasing(0.2f, 0.86f, 0.26f, 1.08f)
-                else FastOutSlowInEasing
+                easing = FastOutSlowInEasing
             )
         },
         label = "pickPanelExpansion"
@@ -659,13 +663,15 @@ fun PickResultPanelSlideHost(
     val visibility by motion.animateFloat(
         transitionSpec = {
             if (slideAnimationMs <= 0) snap() else tween(
-                durationMillis = (slideAnimationMs * if (targetState) 0.65f else 0.85f).roundToInt(),
+                // 入场先让面板显出来，再让剩下的放大过程被看见；退场保持淡出略短于收缩。
+                durationMillis = (slideAnimationMs * if (targetState) 0.30f else 0.85f).roundToInt(),
                 easing = FastOutSlowInEasing
             )
         },
         label = "pickPanelAlpha"
     ) { if (it) 1f else 0f }
-    val isPanelSlideAnimating = motion.isRunning || motion.currentState != motion.targetState
+    val isPanelSlideAnimating = motion.isRunning || motion.currentState != motion.targetState ||
+        motionTarget != panelRevealed
     val hidden = !panelRevealed && !isPanelSlideAnimating
     val view = LocalView.current
     val glass = remember(view) { LocalFrostedGlassDrawable(view) }

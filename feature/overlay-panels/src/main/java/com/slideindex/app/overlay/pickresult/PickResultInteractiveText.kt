@@ -90,6 +90,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
@@ -1024,6 +1025,10 @@ fun PickResultInteractiveTextSection(
                             when {
                                 exitingEdit -> Modifier
                                     .heightIn(min = 40.dp, max = maxBodyHeight)
+                                    .clipToBounds()
+                                    // 退出编辑时不能拿固定布局里被压缩的视口高度当正文自然高度；
+                                    // 放开高度上限多量一次，外层仍按约束裁剪，只用于取真实高度。
+                                    .wrapContentHeight(Alignment.Top, unbounded = true)
                                     .onSizeChanged {
                                         com.slideindex.app.diagnostic.EdgeDiag.log(
                                             "pickBodyMeasure",
@@ -1077,7 +1082,7 @@ fun PickResultInteractiveTextSection(
                         ) {
                             PickResultOcrLoadingBody(
                                 modifier = Modifier
-                                    .matchParentSize()
+                                    .align(Alignment.Center)
                                     .then(
                                         if (showOcrLoading) Modifier
                                         else Modifier.graphicsLayer {
