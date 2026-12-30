@@ -197,6 +197,36 @@ private fun RulesSectionHeader(title: String, trailing: String? = null) {
     }
 }
 
+@Composable
+private fun localizedOtpRuleName(rule: OtpMatchRule): String {
+    val resId = when (rule.id) {
+        "hsbc-china" -> R.string.otp_rule_name_hsbc_china
+        "generic-cn-verification" -> R.string.otp_rule_name_generic_cn
+        "cmcc-cloud-prize", "cmcc-cloud-password" -> R.string.otp_rule_name_cmcc_cloud
+        "sdp-portal" -> R.string.otp_rule_name_sdp_portal
+        else -> when (rule.name) {
+            "汇丰银行中国" -> R.string.otp_rule_name_hsbc_china // i18n-ignore
+            "通用中文验证码" -> R.string.otp_rule_name_generic_cn // i18n-ignore
+            "中国移动云盘" -> R.string.otp_rule_name_cmcc_cloud // i18n-ignore
+            "SDP统一门户" -> R.string.otp_rule_name_sdp_portal // i18n-ignore
+            else -> null
+        }
+    }
+    return resId?.let { stringResource(it) } ?: rule.name
+}
+
+@Composable
+private fun localizedOtpRuleKeyword(rule: OtpMatchRule): String {
+    val resId = when (rule.keyword) {
+        "验证码" -> R.string.otp_rule_keyword_verification // i18n-ignore
+        "领奖验证码" -> R.string.otp_rule_keyword_prize_code // i18n-ignore
+        "验证密码" -> R.string.otp_rule_keyword_verify_password // i18n-ignore
+        "登录验证码" -> R.string.otp_rule_keyword_login_code // i18n-ignore
+        else -> null
+    }
+    return resId?.let { stringResource(it) } ?: rule.keyword
+}
+
 /** 单条规则：第一行 `名称 · 触发词` + 来源标签，第二行正则（单行截断）。 */
 @Composable
 private fun OtpRuleRowContent(
@@ -220,8 +250,10 @@ private fun OtpRuleRowContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val displayName = localizedOtpRuleName(rule)
+            val displayKeyword = localizedOtpRuleKeyword(rule)
             Text(
-                text = "${rule.name} · ${rule.keyword}",
+                text = "$displayName · $displayKeyword",
                 style = MiuixTheme.textStyles.title4,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),

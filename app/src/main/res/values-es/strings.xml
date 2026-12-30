@@ -2125,7 +2125,7 @@
     <string name="gesture_action_quick_share">Quick Share</string>
     <string name="gesture_action_quick_share_desc">Abrir Quick Share listo para recibir archivos (no se envía contenido)</string>
     <string name="gesture_action_quick_share_unavailable">No se encontró Quick Share ni ninguna app de uso compartido cercano</string>
-    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak">Seleccionar para pronunciar</string>
     <string name="gesture_action_select_to_speak_desc">Mostrar u ocultar los controles de Select to Speak (requiere activar el servicio de accesibilidad Select to Speak)</string>
     <string name="gesture_action_select_to_speak_unavailable">No se encontró Select to Speak. Instala Android Accessibility Suite para usar esta acción.</string>
     <string name="pay_qr_app_wechat">WeChat</string>
@@ -7147,7 +7147,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="dock_pinned_item_enabled">Activado</string>
     <string name="dock_pinned_item_disabled">Desactivado</string>
     <string name="dock_drag_handle">Arrastrar para reordenar</string>
-    <string name="dock_title">Dock</string>
+    <string name="dock_title">Panel Dock</string>
     <string name="dock_subtitle">Barra flotante lateral con acciones fijadas y apps recientes</string>
     <string name="dock_enabled_title">Activado</string>
     <string name="dock_disabled_title">Desactivado</string>
@@ -7309,10 +7309,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="float_ball_pick_text_source_pref_auto">Auto (original rule: pick the more complete text)</string>
     <string name="float_ball_pick_text_source_pref_ocr">OCR first</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
-    <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
-    <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Show the lightning badge on shortcut icons</string>
-    <string name="hide_shortcut_badge_title">Shortcut badges</string>
+    <string name="gesture_action_toggle_dock_enabled">Activar o desactivar el Dock</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">Activa o desactiva el Dock como en los ajustes; no lo contrae ni lo expande.</string>
+    <string name="hide_shortcut_badge_summary">Mostrar el rayo en los iconos de accesos directos</string>
+    <string name="hide_shortcut_badge_title">Insignias de accesos directos</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="toggle_state_feedback_off">%1$s: Off</string>
@@ -7350,10 +7350,10 @@ o revocar Root permanente para Shell en APatch.</string>
 <string name="custom_widget_component_default_panel_name">Default panel</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
-    <string name="show_toggle_state_dots_title">Toggle state badge</string>
-    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
-    <string name="show_toggle_state_toast_title">Toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="show_toggle_state_dots_title">Indicador de estado</string>
+    <string name="show_toggle_state_dots_desc">Mostrar un punto de estado en los interruptores compatibles</string>
+    <string name="show_toggle_state_toast_title">Aviso de estado</string>
+    <string name="show_toggle_state_toast_desc">Mostrar un aviso después de cambiar un interruptor</string>
     <string name="theme_color_spec_2026">Material 3 (2026)</string>
     <string name="theme_palette_style_cmf">CMF</string>
     <string name="theme_seed_color_red">Rojo</string>
@@ -7500,4 +7500,12 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="side_gestures_dial_dir_up_right">Arriba der.</string>
     <string name="side_gestures_compound_group_up_first">Deslizar arriba primero</string>
     <string name="side_gestures_compound_group_down_first">Deslizar abajo primero</string>
+    <string name="otp_rule_name_hsbc_china">HSBC China</string>
+    <string name="otp_rule_name_generic_cn">Código de verificación chino genérico</string>
+    <string name="otp_rule_name_cmcc_cloud">China Mobile Cloud</string>
+    <string name="otp_rule_name_sdp_portal">Portal unificado SDP</string>
+    <string name="otp_rule_keyword_verification">Código de verificación</string>
+    <string name="otp_rule_keyword_prize_code">Código de premio</string>
+    <string name="otp_rule_keyword_verify_password">Contraseña de verificación</string>
+    <string name="otp_rule_keyword_login_code">Código de inicio de sesión</string>
 </resources>

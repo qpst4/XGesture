@@ -54,4 +54,5 @@
     <string name="macro_recording_start_failed">无法开始录制</string>
     <string name="macro_recording_saved">已保存录制：%1$d 步</string>
     <string name="macro_recording_empty">没有录到步骤</string>
+    <string name="macro_unnamed_localized">未命名宏</string>
 </resources>

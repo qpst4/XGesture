@@ -54,4 +54,5 @@
     <string name="macro_recording_start_failed">Could not start recording</string>
     <string name="macro_recording_saved">Recording saved: %1$d steps</string>
     <string name="macro_recording_empty">No step was recorded</string>
+    <string name="macro_unnamed_localized">Unnamed macro</string>
 </resources>

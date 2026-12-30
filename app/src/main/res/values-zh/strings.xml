@@ -2207,7 +2207,7 @@
     <string name="icon_shape_follow_global">跟随全局</string>
     <string name="global_icon_shape_title">全局图标形状</string>
     <string name="hide_shortcut_badge_title">快捷方式角标</string>
-    <string name="hide_shortcut_badge_summary">显示快捷方式图标右下角的闪电角标</string>
+    <string name="hide_shortcut_badge_summary">在快捷方式图标上显示闪电角标</string>
     <string name="global_icon_shape_desc">规范 7 大面板的应用图标轮廓，默认方圆，支持面板独立覆盖</string>
     <string name="global_icon_fill_scale_title">图标放大量</string>
     <string name="global_icon_fill_scale_desc" formatted="false">仅圆形生效：大于 100% 把图标直边推到圆外，小于 100% 完整收进圆内；默认 110%</string>
@@ -7243,14 +7243,14 @@ RAM</string>
     <string name="ring_launcher_search_model_missing">手写模型未下载，请到 圆环启动器设置 下载</string>
     <string name="gesture_action_toggle_dock">最小化 Dock 栏</string>
     <string name="gesture_action_toggle_dock_desc">最小化为边缘胶囊，再次触发可展开</string>
-    <string name="gesture_action_toggle_dock_enabled">Dock 栏总开关</string>
+    <string name="gesture_action_toggle_dock_enabled">Dock 总开关</string>
     <string name="gesture_action_toggle_dock_enabled_desc">启用或停用 Dock 栏（与设置里的总开关一致）；不改变折叠/展开动作</string>
     <string name="gesture_action_dock_app_drawer">应用抽屉</string>
     <string name="gesture_action_dock_app_drawer_desc">打开悬浮应用抽屉网格，支持快捷搜索</string>
     <string name="dock_pinned_item_enabled">已启用</string>
     <string name="dock_pinned_item_disabled">已停用</string>
     <string name="dock_drag_handle">长按拖拽排序</string>
-    <string name="dock_title">Dock 栏</string>
+    <string name="dock_title">Dock 面板</string>
     <string name="dock_subtitle">贴边悬浮 Dock 栏，快捷功能与最近应用</string>
     <string name="dock_enabled_title">已开启</string>
     <string name="dock_disabled_title">已关闭</string>
@@ -7436,9 +7436,9 @@ RAM</string>
     <string name="expand_panel_bottom_margin_title">底部边距</string>
     <string name="expand_panel_bottom_margin_summary">距底部 %1$d dp</string>
     <string name="show_toggle_state_dots_title">开关状态角标</string>
-    <string name="show_toggle_state_dots_desc">在支持的开关图标左上角显示状态圆点</string>
+    <string name="show_toggle_state_dots_desc">在支持的开关图标上显示状态圆点</string>
     <string name="show_toggle_state_toast_title">开关状态提示</string>
-    <string name="show_toggle_state_toast_desc">触发开关动作后在底部显示状态提示</string>
+    <string name="show_toggle_state_toast_desc">切换开关后显示状态提示</string>
     <string name="custom_widget_section_title">我的自定义组件</string>
     <string name="custom_widget_default_name">自定义组件 %1$d</string>
     <string name="custom_widget_create_title">新建组件</string>
@@ -7514,4 +7514,12 @@ RAM</string>
 <string name="gesture_action_todo_sidebar_desc">从屏幕侧边打开待办面板</string>
     <string name="volume_sync_algorithm_title">音量直连系统档位</string>
     <string name="volume_sync_algorithm_desc">开启：滑动直接写入系统音量档位并回读校准，显示与系统实时一致、逐 1 级可调；关闭：还原原版调节方式</string>
+    <string name="otp_rule_name_hsbc_china">汇丰银行中国</string>
+    <string name="otp_rule_name_generic_cn">通用中文验证码</string>
+    <string name="otp_rule_name_cmcc_cloud">中国移动云盘</string>
+    <string name="otp_rule_name_sdp_portal">SDP统一门户</string>
+    <string name="otp_rule_keyword_verification">验证码</string>
+    <string name="otp_rule_keyword_prize_code">领奖验证码</string>
+    <string name="otp_rule_keyword_verify_password">验证密码</string>
+    <string name="otp_rule_keyword_login_code">登录验证码</string>
 </resources>

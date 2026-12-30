@@ -54,4 +54,5 @@
     <string name="macro_recording_start_failed">تعذّر بدء التسجيل</string>
     <string name="macro_recording_saved">تم حفظ التسجيل: %1$d خطوة</string>
     <string name="macro_recording_empty">لم يُسجَّل أي إجراء</string>
+    <string name="macro_unnamed_localized">ماكرو بلا اسم</string>
 </resources>

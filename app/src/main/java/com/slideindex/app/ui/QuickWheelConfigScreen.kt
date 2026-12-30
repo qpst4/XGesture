@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import com.slideindex.app.ui.miuix.MiuixDialogAction
+import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixConfirmDialog
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
@@ -200,7 +201,8 @@ fun QuickWheelConfigScreen(
     val dirty = isNewWheel || effective != normalizedSettings
     var showLeaveDialog by remember { mutableStateOf(false) }
 
-    var nameInput by remember(settingsWheel.id) { mutableStateOf(settingsWheel.name) }
+    val nameContext = LocalContext.current
+    var nameInput by remember(settingsWheel.id) { mutableStateOf(localizedWheelName(nameContext, settingsWheel.name)) }
     var styleLevel by remember { mutableStateOf(QuickWheelStyleLevel.PRIMARY) }
     var editMode by rememberSaveable(settingsWheel.id) { mutableStateOf(false) }
     var previewVisible by remember(settingsWheel.id) { mutableStateOf(false) }
@@ -1139,16 +1141,19 @@ fun QuickWheelConfigScreen(
                 onDismissRequest = { showLeaveDialog = false },
                 title = stringResource(R.string.quick_wheel_unsaved_title),
                 summary = stringResource(R.string.quick_wheel_unsaved_message),
-                actions = listOf(
-                    MiuixDialogAction(
+            ) {
+                MiuixDialogActionsRow(
+                    actions = listOf(MiuixDialogAction(
                         text = stringResource(R.string.quick_wheel_exit_without_save),
                         onClick = {
                             showLeaveDialog = false
-                            // 直接退出：草稿不落盘，设置里的值保持原样。
                             onBack()
                         },
-                    ),
-                    MiuixDialogAction(
+                    )),
+                )
+                Spacer(Modifier.height(12.dp))
+                MiuixDialogActionsRow(
+                    actions = listOf(MiuixDialogAction(
                         text = stringResource(R.string.quick_wheel_save_and_exit),
                         onClick = {
                             showLeaveDialog = false
@@ -1156,9 +1161,9 @@ fun QuickWheelConfigScreen(
                             onBack()
                         },
                         primary = true,
-                    ),
-                ),
-            ) {}
+                    )),
+                )
+            }
         }
     }
 }

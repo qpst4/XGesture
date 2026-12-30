@@ -332,7 +332,7 @@ private fun QuickWheelRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            text = wheel.name.ifBlank { stringResource(R.string.quick_wheel_label_fallback) },
+            text = localizedWheelName(androidx.compose.ui.platform.LocalContext.current, wheel.name),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,

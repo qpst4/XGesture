@@ -1308,7 +1308,7 @@
     <string name="gesture_action_quick_share">クイック共有</string>
     <string name="gesture_action_quick_share_desc">ファイルを受信できる状態でクイック共有を開く（内容は送信されません）</string>
     <string name="gesture_action_quick_share_unavailable">クイック共有または近距離共有アプリが見つかりません</string>
-    <string name="gesture_action_select_to_speak">Select to Speak</string>
+    <string name="gesture_action_select_to_speak">選択して読み上げ</string>
     <string name="gesture_action_select_to_speak_desc">Select to Speak のコントロールを表示または非表示にします（Select to Speak ユーザー補助サービスを有効にする必要があります）</string>
     <string name="gesture_action_select_to_speak_unavailable">Select to Speak が見つかりません。このアクションを使うには Android Accessibility Suite をインストールしてください。</string>
     <string name="pay_qr_app_wechat">WeChat</string>
@@ -7135,7 +7135,7 @@
     <string name="dock_pinned_item_enabled">有効</string>
     <string name="dock_pinned_item_disabled">無効</string>
     <string name="dock_drag_handle">ドラッグして並べ替え</string>
-    <string name="dock_title">Dock</string>
+    <string name="dock_title">Dock パネル</string>
     <string name="dock_subtitle">固定アクションと最近のアプリを表示するフローティング Dock</string>
     <string name="dock_enabled_title">有効</string>
     <string name="dock_disabled_title">無効</string>
@@ -7226,7 +7226,7 @@
     <string name="link_edit_clipboard_var_text">一致した原文</string>
     <string name="link_edit_clipboard_var_date">日付</string>
     <string name="link_edit_clipboard_var_time">時刻</string>
-    <string name="gesture_action_circle_to_search">Circle to Search</string>
+    <string name="gesture_action_circle_to_search">かこって検索</string>
     <string name="gesture_action_circle_to_search_desc">MiCTS 互換の LSPosed 経路で Google の Circle to Search を起動します。Google アプリとモジュールの有効化が必要です。</string>
     <string name="gesture_action_require_circle_to_search">Google アプリと、必要なスコープを有効にした XGesture の LSPosed モジュールが必要です。</string>
     <string name="circle_to_search_trigger_failed">Circle to Search の起動に失敗しました</string>
@@ -7297,10 +7297,10 @@
     <string name="float_ball_pick_text_source_pref_auto">Auto (original rule: pick the more complete text)</string>
     <string name="float_ball_pick_text_source_pref_ocr">OCR first</string>
     <string name="float_ball_pick_text_source_pref_title">Text source preference</string>
-    <string name="gesture_action_toggle_dock_enabled">Dock master switch</string>
-    <string name="gesture_action_toggle_dock_enabled_desc">Enable or disable the Dock (same as the settings master switch); does not collapse or expand it.</string>
-    <string name="hide_shortcut_badge_summary">Show the lightning badge on shortcut icons</string>
-    <string name="hide_shortcut_badge_title">Shortcut badges</string>
+    <string name="gesture_action_toggle_dock_enabled">Dock のオン・オフ</string>
+    <string name="gesture_action_toggle_dock_enabled_desc">設定のメインスイッチと同様に Dock を有効または無効にします。折りたたみや展開はしません。</string>
+    <string name="hide_shortcut_badge_summary">ショートカットアイコンに稲妻バッジを表示</string>
+    <string name="hide_shortcut_badge_title">ショートカットバッジ</string>
     <string name="image_search_engine_icon_title">Icon</string>
     <string name="search_panel_history_delete">Delete this history entry</string>
     <string name="toggle_state_feedback_off">%1$s: Off</string>
@@ -7338,10 +7338,10 @@
 <string name="custom_widget_component_default_panel_name">Default panel</string>
     <string name="expand_panel_bottom_margin_title">Bottom margin</string>
     <string name="expand_panel_bottom_margin_summary">%1$d dp from bottom</string>
-    <string name="show_toggle_state_dots_title">Toggle state badge</string>
-    <string name="show_toggle_state_dots_desc">Show a status dot on supported toggle icons</string>
-    <string name="show_toggle_state_toast_title">Toggle state toast</string>
-    <string name="show_toggle_state_toast_desc">Show a status toast after toggle actions</string>
+    <string name="show_toggle_state_dots_title">切り替え状態バッジ</string>
+    <string name="show_toggle_state_dots_desc">対応する切り替えアイコンに状態の点を表示</string>
+    <string name="show_toggle_state_toast_title">切り替え状態の通知</string>
+    <string name="show_toggle_state_toast_desc">切り替え操作後に状態を通知</string>
     <string name="theme_color_spec_2026">Material 3 (2026)</string>
     <string name="theme_palette_style_cmf">CMF</string>
     <string name="theme_seed_color_red">赤</string>
@@ -7488,4 +7488,12 @@
     <string name="side_gestures_dial_dir_up_right">右上</string>
     <string name="side_gestures_compound_group_up_first">先に上スワイプ</string>
     <string name="side_gestures_compound_group_down_first">先に下スワイプ</string>
+    <string name="otp_rule_name_hsbc_china">HSBC中国</string>
+    <string name="otp_rule_name_generic_cn">汎用中国語認証コード</string>
+    <string name="otp_rule_name_cmcc_cloud">中国移動クラウド</string>
+    <string name="otp_rule_name_sdp_portal">SDP統合ポータル</string>
+    <string name="otp_rule_keyword_verification">認証コード</string>
+    <string name="otp_rule_keyword_prize_code">受取認証コード</string>
+    <string name="otp_rule_keyword_verify_password">認証パスワード</string>
+    <string name="otp_rule_keyword_login_code">ログイン認証コード</string>
 </resources>

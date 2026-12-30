@@ -192,9 +192,7 @@ fun GestureQuickWheelActionScreen(
                         add(
                             settingsCardScopeItem("wheel-${wheel.id}") {
                                 QuickWheelActionChoiceRow(
-                                    title = wheel.name.ifBlank {
-                                        stringResource(R.string.quick_wheel_label_fallback)
-                                    },
+                                    title = localizedWheelName(androidx.compose.ui.platform.LocalContext.current, wheel.name),
                                     subtitle = stringResource(
                                         R.string.quick_wheel_action_wheel_default_shape,
                                         quickWheelShapeLabel(wheel.primaryShape),

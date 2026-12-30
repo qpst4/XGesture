@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -382,7 +383,9 @@ fun TodoScreen(
 
     // 日历标签始终保留；关闭同步时只隐藏日历条目，并在点击该标签时提示开启同步。
     val visibleTags = tags
-    val tagNameOf: (String) -> String = { id -> visibleTags.firstOrNull { it.id == id }?.name.orEmpty() }
+    val tagNameOf: (String) -> String = { id ->
+        visibleTags.firstOrNull { it.id == id }?.let { localizedTodoTagName(context, it.name, it.id) }.orEmpty()
+    }
     val selectedTagName = selectedTagId?.let(tagNameOf)
 
     var minute by remember { mutableStateOf(System.currentTimeMillis() / 60000L) }
@@ -1611,7 +1614,7 @@ fun TodoScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             MiuixSymbolIcon(MiuixIcons.Symbol.Tags.at(SymbolWeights.Medium), null, Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(tag.name)
+                            Text(localizedTodoTagLabel(tag.name, tag.id))
                         }
                     },
                 )
@@ -1684,7 +1687,8 @@ private fun TodoTagsRow(
             selected = selectedTagId == tag.id,
             onClick = { onSelectTag(if (selectedTagId == tag.id) null else tag.id) },
             label = {
-                Text(if (count > 0) "${tag.name} $count" else tag.name)
+                val label = localizedTodoTagLabel(tag.name, tag.id)
+                Text(if (count > 0) "$label $count" else label)
             },
         )
     }
@@ -1740,9 +1744,35 @@ private fun TodoTagsRow(
 }
 
 @Composable
+internal fun localizedTodoTagLabel(name: String, id: String? = null): String =
+    localizedTodoTagName(LocalContext.current, name, id)
+
+internal fun localizedTodoTagName(context: android.content.Context, name: String, id: String? = null): String {
+    val resId = when (id) {
+        "work" -> R.string.todo_tag_default_work
+        "pickup" -> R.string.todo_tag_default_pickup
+        "memo" -> R.string.todo_tag_default_memo
+        "todo" -> R.string.todo_tag_default_todo
+        "life" -> R.string.todo_tag_default_life
+        "meeting" -> R.string.todo_tag_default_meeting
+        else -> when (name) {
+            "工作" -> R.string.todo_tag_default_work // i18n-ignore
+            "取件码" -> R.string.todo_tag_default_pickup // i18n-ignore
+            "备忘" -> R.string.todo_tag_default_memo // i18n-ignore
+            "待办" -> R.string.todo_tag_default_todo // i18n-ignore
+            "生活" -> R.string.todo_tag_default_life // i18n-ignore
+            "会议" -> R.string.todo_tag_default_meeting // i18n-ignore
+            else -> null
+        }
+    }
+    return resId?.let { context.getString(it) } ?: name
+}
+
+@Composable
 internal fun TodoTagBadge(name: String) {
+    val displayName = localizedTodoTagLabel(name)
     Text(
-        text = "#$name",
+        text = "#$displayName",
         style = MiuixTheme.textStyles.footnote2,
         color = MiuixTheme.colorScheme.primary,
         maxLines = 1,
@@ -2249,7 +2279,7 @@ private fun TagManagerChip(
         Spacer(Modifier.width(3.dp))
         Text(
             color = MiuixTheme.colorScheme.onSurface,
-            text = tag.name,
+            text = localizedTodoTagLabel(tag.name, tag.id),
             style = MiuixTheme.textStyles.footnote2,
             maxLines = 1,
         )
@@ -2287,7 +2317,7 @@ private fun TodoSelectionBar(
         isLast = true,
         insidePadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         outerHorizontalPadding = 8.dp,
-        modifier = Modifier.padding(bottom = 28.dp),
+        modifier = Modifier.navigationBarsPadding().padding(bottom = 12.dp),
     ) {
         Column {
             Row(

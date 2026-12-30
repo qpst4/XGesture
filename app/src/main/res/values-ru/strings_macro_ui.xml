@@ -54,4 +54,5 @@
     <string name="macro_recording_start_failed">Не удалось начать запись</string>
     <string name="macro_recording_saved">Запись сохранена: шагов: %1$d</string>
     <string name="macro_recording_empty">Не записано ни одного шага</string>
+    <string name="macro_unnamed_localized">Макрос без названия</string>
 </resources>

@@ -18,8 +18,8 @@
     <string name="activity_shortcut_add_from_dynamic">Импортировать динамические ярлыки</string>
     <string name="activity_shortcut_add_from_dynamic_sub">Временно сделать домашним экраном, чтобы найти ярлыки WeChat/Alipay</string>
     <string name="shortcut_test_mode_static">Статический</string>
-    <string name="shortcut_test_mode_privilege">Привилегированный</string>
-    <string name="shortcut_test_mode_dynamic">Закреплён на домашнем экране</string>
+    <string name="shortcut_test_mode_privilege">С правами</string>
+    <string name="shortcut_test_mode_dynamic">Закреплённые</string>
     <string name="shortcut_test_save_to_direct">Сохранить в прямые</string>
     <string name="shortcut_test_save_success">Сохранено в прямые ярлыки</string>
     <string name="shortcut_test_already_saved">Уже есть в прямых ярлыках</string>
