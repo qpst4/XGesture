@@ -17,10 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
@@ -51,7 +49,9 @@ import kotlin.math.max
  * @param featherPx 边缘羽化宽度（px，0 = 硬边）；模糊与色调共用
  * @param regions 「仅轮盘区域」的几何列表（一级 / 二级各自一个圆形 / 圆角矩形）
  * @param primaryDimStrength 二级展开时「一级区域减去二级区域」的压暗强度（0–1，复用
- *   `primaryDimPercent`）；与一级容器同一条 `1 - strength` 公式，让该处色调更淡
+ *   `primaryDimPercent`）；色调 alpha 与一级容器同一条 `1 - strength × progress` 公式
+ * @param primaryDimProgress 一级压暗进度（0–1，绘制阶段读取，避免动画期间逐帧重组）；
+ *   二级展开时与一级容器的 `appearSecondary` 使用同一进度
  */
 @Composable
 fun QuickWheelBackdropDim(
@@ -63,6 +63,7 @@ fun QuickWheelBackdropDim(
     featherPx: Float,
     regions: List<QuickWheelBackdropRegion>,
     primaryDimStrength: Float = 0f,
+    primaryDimProgress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
 ) {
     val safeAlpha = alpha.coerceIn(0f, 1f)
@@ -88,6 +89,7 @@ fun QuickWheelBackdropDim(
                 regions = regions,
                 featherPx = feather,
                 primaryDimStrength = primaryDimStrength,
+                primaryDimProgress = primaryDimProgress,
             )
         }
     }
@@ -190,6 +192,18 @@ private class QuickWheelBlurView(context: Context) : View(context) {
                 "blur ladder: steps=$steps featherPx=$feather blurPx=$blurRadiusPx scope=$blurScope",
             )
         }
+        // 整屏模糊与轮盘区域无关：无论一级 / 二级有几个区域、regions 是否为空，都只能画这一层。
+        // 不能把它交给下面的 regions 循环——二级展开时 regions 有两项，会重复提交两条整屏
+        // BlurRegion；矩形一级且无槽位时 regions 为空，则会连整屏模糊都消失。
+        if (blurScope != QuickWheelBackdropScope.WHEEL_ONLY) {
+            rect.set(0f, 0f, width.toFloat(), height.toFloat())
+            if (!layerAt(0).draw(canvas, rect, 0f, blurRadiusPx, 0, 1f)) {
+                for (i in 0 until blurLayers.size) blurLayers[i].clear()
+                return
+            }
+            for (i in 1 until blurLayers.size) blurLayers[i].clear()
+            return
+        }
         // 区域数 × 阶梯层数：每个组合一张独立 drawable，按遍历顺序递增下标。
         // 由外向内：外圈 alpha 最低（≈ 半糊），内圈叠加到不透明（全糊），累积成渐变带。
         // ⚠️ 部分 ROM（实测 ColorOS）会忽略 BlurRegion.alpha，此时阶梯退化成一层、边界仍硬 ——
@@ -223,10 +237,6 @@ private class QuickWheelBlurView(context: Context) : View(context) {
         inset: Float,
         layerAlpha: Float,
     ): Boolean {
-        if (blurScope != QuickWheelBackdropScope.WHEEL_ONLY) {
-            rect.set(0f, 0f, width.toFloat(), height.toFloat())
-            return layer.draw(canvas, rect, 0f, blurRadiusPx, 0, layerAlpha)
-        }
         return when (val r = region) {
             is QuickWheelBackdropRegion.Circle -> {
                 val side = (r.radiusPx - inset) * 2f
@@ -262,14 +272,11 @@ private fun BackdropTintLayer(
     regions: List<QuickWheelBackdropRegion>,
     featherPx: Float,
     primaryDimStrength: Float,
+    primaryDimProgress: () -> Float,
 ) {
     val baseAlpha = alpha.coerceIn(0f, 1f)
     val tintColor = Color(colorArgb).copy(alpha = baseAlpha)
-    // 一级「非重叠部分」的压暗：与一级容器 graphicsLayer.alpha 用同一条公式
-    // 1 - strength，把色调 alpha 一起降下来 → 更淡、露出被模糊的背景，而不是把颜色调浓。
-    val dimmedTintColor = Color(colorArgb).copy(
-        alpha = baseAlpha * (1f - primaryDimStrength.coerceIn(0f, 1f)),
-    )
+    val dimStrength = primaryDimStrength.coerceIn(0f, 1f)
     val density = LocalDensity.current
 
     if (scope != QuickWheelBackdropScope.WHEEL_ONLY) {
@@ -304,7 +311,13 @@ private fun BackdropTintLayer(
                 }
                 // 一级减去二级：这部分用更深的色调（复用一级容器压暗强度）。
                 val primaryOnly = Path.combine(PathOperation.Difference, primaryPath, secondaryPath)
-                drawPath(path = primaryOnly, color = dimmedTintColor)
+                // 与一级容器 graphicsLayer.alpha 同一条 1 - strength × progress 公式：
+                // progress 在绘制阶段读取，随二级展开动画同步变淡，不会在展开第一帧直接跳变。
+                val dimProgress = primaryDimProgress().coerceIn(0f, 1f)
+                val primaryOnlyColor = tintColor.copy(
+                    alpha = baseAlpha * (1f - dimStrength * dimProgress),
+                )
+                drawPath(path = primaryOnly, color = primaryOnlyColor)
                 // 二级区域（含与一级重叠部分）用正常色调，只画一次 → 重叠不再叠加。
                 drawPath(path = secondaryPath, color = tintColor)
             },

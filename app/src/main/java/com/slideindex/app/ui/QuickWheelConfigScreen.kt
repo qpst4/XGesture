@@ -1117,6 +1117,10 @@ fun QuickWheelConfigScreen(
                         featherPx = previewWheel.backdropFeatherDp * previewDensity,
                         regions = previewRegions,
                         primaryDimStrength = previewWheel.primaryDimPercent / 100f,
+                        // 样本二级是直接就位的静态预览：与下面渲染器共用同一份展开状态。
+                        primaryDimProgress = {
+                            if (previewLayout.expandedPrimaryIndex >= 0) 1f else 0f
+                        },
                     )
                 }
                 QuickWheelWheelRenderer(
@@ -1132,6 +1136,12 @@ fun QuickWheelConfigScreen(
                     showPlaceholders = true,
                     // 轮盘预览里：红点跟随「隐藏二级红点」开关，与真机呼出一致。
                     showSecondaryDots = !wheel.hideSecondaryDots,
+                    // 样本二级预览同样把一级容器压暗，避免背景已变淡、容器却保持全亮的假象。
+                    primaryDimStrength = previewWheel.primaryDimPercent / 100f,
+                    primaryDimProgress = {
+                        if (previewLayout.expandedPrimaryIndex >= 0) 1f else 0f
+                    },
+                    expandedPrimaryIndex = previewLayout.expandedPrimaryIndex,
                 )
             }
 
