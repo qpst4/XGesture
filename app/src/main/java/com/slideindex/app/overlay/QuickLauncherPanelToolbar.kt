@@ -5,9 +5,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import android.view.MotionEvent
 import androidx.core.graphics.toColorInt
 import com.slideindex.app.R
+import com.slideindex.app.util.coerceSafe
 
 internal class QuickLauncherPanelToolbar(
     private val controller: QuickLauncherPanelController,
@@ -76,7 +79,7 @@ internal class QuickLauncherPanelToolbar(
     private val menuBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
-    private val menuTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val menuTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
     }
     private val deleteBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -708,12 +711,11 @@ internal class QuickLauncherPanelToolbar(
             }
         }
         val maxTextW = panelNames.maxOfOrNull { menuTextPaint.measureText(it) } ?: 0f
-        val menuWidth = (maxTextW + host.dp(56f)).coerceIn(host.dp(120f), host.dp(200f))
+        val menuWidth = panelMenuWidth(maxTextW, panelRect.width(), host::dp)
         val menuHeight = panels.size * itemHeight + host.dp(12f)
 
         val top = switchButtonRect.bottom + host.dp(6f)
-        val left = (switchButtonRect.centerX() - menuWidth / 2f)
-            .coerceIn(panelRect.left + host.dp(10f), panelRect.right - host.dp(10f) - menuWidth)
+        val left = panelMenuLeft(switchButtonRect.centerX(), menuWidth, panelRect.left, panelRect.right, host::dp)
         panelMenuRect.set(left, top, left + menuWidth, top + menuHeight)
 
         // 绘制阴影/毛玻璃底板
@@ -764,7 +766,9 @@ internal class QuickLauncherPanelToolbar(
             menuTextPaint.typeface = if (isActive) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             val textX = rowRect.left + host.dp(28f)
             val textY = rowRect.centerY() - (menuTextPaint.descent() + menuTextPaint.ascent()) / 2f
-            canvas.drawText(displayName, textX, textY, menuTextPaint)
+            val maxTextWidth = rowRect.right - host.dp(8f) - textX
+            val label = TextUtils.ellipsize(displayName, menuTextPaint, maxTextWidth, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(label, textX, textY, menuTextPaint)
         }
     }
 
@@ -806,5 +810,22 @@ internal class QuickLauncherPanelToolbar(
             )
         }
         return nodes
+    }
+
+    companion object {
+        /** 菜单宽度：按最长名称取 120–200dp，窄面板再收到面板内（左右各留 10dp）。 */
+        internal fun panelMenuWidth(maxTextWidth: Float, panelWidth: Float, dp: (Float) -> Float): Float =
+            (maxTextWidth + dp(56f))
+                .coerceIn(dp(120f), dp(200f))
+                .coerceAtMost(panelWidth - dp(20f))
+
+        internal fun panelMenuLeft(
+            anchorCenterX: Float,
+            menuWidth: Float,
+            panelLeft: Float,
+            panelRight: Float,
+            dp: (Float) -> Float
+        ): Float = (anchorCenterX - menuWidth / 2f)
+            .coerceSafe(panelLeft + dp(10f), panelRight - dp(10f) - menuWidth)
     }
 }
