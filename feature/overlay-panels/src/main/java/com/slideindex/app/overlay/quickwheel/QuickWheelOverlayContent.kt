@@ -555,11 +555,12 @@ fun QuickWheelOverlayContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 背景（模糊 + 色调）：画在轮盘下层，容器自身不透明，所以"容器位置看不到底部内容"始终成立。
-        // 「仅轮盘区域」用的外接区域由布局算出（展开二级会自动变大），整屏模式忽略。
+        // 「仅轮盘区域」按一级 / 二级分别算区域（展开二级时各画各的），整屏模式忽略。
         if (backdropDimAlpha > 0f || backdropBlurRadiusPx > 0) {
-            val region = remember(layout, wheel.primaryShape, densityFloat) {
+            val regions = remember(layout, wheel.primaryShape, wheel.secondaryShape, densityFloat) {
                 layout.backdropRegion(
-                    shape = wheel.primaryShape,
+                    primaryShape = wheel.primaryShape,
+                    secondaryShape = wheel.secondaryShape,
                     paddingPx = QUICK_WHEEL_BACKDROP_PADDING_DP * densityFloat,
                 )
             }
@@ -570,7 +571,9 @@ fun QuickWheelOverlayContent(
                 blurScope = backdropBlurScope,
                 dimScope = backdropDimScope,
                 featherPx = backdropFeatherPx,
-                region = region,
+                regions = regions,
+                // 二级展开时才让「一级区域减去二级区域」跟着一级容器一起压暗。
+                primaryDimStrength = if (expandedPrimary >= 0) primaryDimStrength else 0f,
             )
         }
         val touchModifier = if (externalTracking) {

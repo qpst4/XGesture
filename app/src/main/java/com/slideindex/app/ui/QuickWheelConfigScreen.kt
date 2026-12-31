@@ -1095,13 +1095,15 @@ fun QuickWheelConfigScreen(
                 if (previewWheel.backdropDimPercent > 0) {
                     // 与真机同一套区域计算：选「仅轮盘区域」时预览也只铺在轮盘外接区域上。
                     val previewDensity = LocalDensity.current.density
-                    val previewRegion = remember(
+                    val previewRegions = remember(
                         previewLayout,
                         previewWheel.primaryShape,
+                        previewWheel.secondaryShape,
                         previewDensity,
                     ) {
                         previewLayout.backdropRegion(
-                            shape = previewWheel.primaryShape,
+                            primaryShape = previewWheel.primaryShape,
+                            secondaryShape = previewWheel.secondaryShape,
                             paddingPx = QUICK_WHEEL_BACKDROP_PADDING_DP * previewDensity,
                         )
                     }
@@ -1113,7 +1115,8 @@ fun QuickWheelConfigScreen(
                         blurScope = previewWheel.backdropBlurScope,
                         dimScope = previewWheel.backdropDimScope,
                         featherPx = previewWheel.backdropFeatherDp * previewDensity,
-                        region = previewRegion,
+                        regions = previewRegions,
+                        primaryDimStrength = previewWheel.primaryDimPercent / 100f,
                     )
                 }
                 QuickWheelWheelRenderer(
