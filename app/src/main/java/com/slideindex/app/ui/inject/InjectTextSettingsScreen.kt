@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +44,12 @@ import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
+import com.slideindex.app.service.InjectTextFilePickerTrampolineActivity
+import com.slideindex.app.inject.InjectTextAttachments
+import com.slideindex.app.inject.InjectTextAttachmentPathsEditor
+import com.slideindex.app.inject.InjectTextBlurScope
+import com.slideindex.app.inject.isAttachment
+import com.slideindex.app.inject.labelRes
 import com.slideindex.app.inject.InjectTextEntry
 import com.slideindex.app.inject.InjectTextEntryType
 import com.slideindex.app.inject.InjectTextTag
@@ -51,6 +61,7 @@ import com.slideindex.app.inject.InjectTextOverlayWindow
 import com.slideindex.app.inject.InjectTextPanelSettings
 import com.slideindex.app.inject.InjectTextPlaceholders
 import com.slideindex.app.inject.InjectTextStore
+import com.slideindex.app.inject.InjectTextGroupChip
 import com.slideindex.app.inject.InjectTextGroupChipsRow
 import com.slideindex.app.inject.InjectTextTagRow
 import com.slideindex.app.inject.InjectTextAddTile
@@ -58,7 +69,6 @@ import com.slideindex.app.inject.InjectTextEntryTile
 import com.slideindex.app.inject.injectTextChildTags
 import com.slideindex.app.inject.injectTextEntriesForTag
 import com.slideindex.app.inject.injectTextTopLevelTags
-import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogActionsRow
@@ -85,6 +95,7 @@ import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
+import com.slideindex.app.ui.settings.components.SettingRadioRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
@@ -179,406 +190,6 @@ fun InjectTextSettingsScreen(
         subtitle = stringResource(R.string.inject_text_page_subtitle),
         onBack = onBack,
     ) {
-        settingsLazySmallTitle(key = "inject_text_preview_section", title = sectionPreviewTitle)
-        groupedCardItems(
-            keyPrefix = "inject-text-preview",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("preview") {
-                        PanelPreview(panel = panel)
-                    },
-                )
-            },
-        )
-
-        settingsLazySmallTitle(key = "inject_text_panel_section", title = sectionPanelTitle)
-        groupedCardItems(
-            keyPrefix = "inject-text-panel",
-            items = buildList {
-                add(
-                    settingsCardScopeItem("panel-top-margin") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_top_margin),
-                            value = panel.topMarginPercent,
-                            range = InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT..
-                                InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_percent_value,
-                                    (v * 100).roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(topMarginPercent = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-width") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_width),
-                            value = panel.widthPercent,
-                            range = InjectTextPanelLimits.MIN_WIDTH_PERCENT..
-                                InjectTextPanelLimits.MAX_WIDTH_PERCENT,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_percent_value,
-                                    (v * 100).roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(widthPercent = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-max-height") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_height),
-                            value = panel.maxHeightPercent,
-                            range = InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT..
-                                InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_percent_value,
-                                    (v * 100).roundToInt(),
-                                )
-                            },
-                            steps = 14,
-                            onValueChange = { value ->
-                                panel = panel.copy(maxHeightPercent = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-
-                add(
-                    settingsCardScopeItem("panel-tint") {
-                        TintRow(
-                            panel = panel,
-                            onPickAuto = {
-                                panel = panel.copy(followSystemTheme = true)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                            onPickTint = { argb ->
-                                panel = panel.copy(
-                                    tintArgb = argb,
-                                    followSystemTheme = false,
-                                )
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-opacity") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_opacity),
-                            value = panel.opacity,
-                            range = InjectTextPanelLimits.MIN_OPACITY..
-                                InjectTextPanelLimits.MAX_OPACITY,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_percent_value,
-                                    (v * 100).roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(opacity = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-blur") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_blur),
-                            value = panel.blurRadiusDp,
-                            range = InjectTextPanelLimits.MIN_BLUR_DP..
-                                InjectTextPanelLimits.MAX_BLUR_DP,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_blur_value,
-                                    v.roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(blurRadiusDp = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-group-rows") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_group_rows),
-                            value = panel.groupRows.toFloat(),
-                            range = InjectTextPanelLimits.MIN_GROUP_ROWS.toFloat()..
-                                InjectTextPanelLimits.MAX_GROUP_ROWS.toFloat(),
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_group_rows_value,
-                                    v.roundToInt(),
-                                )
-                            },
-                            steps = InjectTextPanelLimits.MAX_GROUP_ROWS -
-                                InjectTextPanelLimits.MIN_GROUP_ROWS - 1,
-                            onValueChange = { value ->
-                                panel = panel.copy(groupRows = value.toInt())
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("panel-columns") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_panel_columns),
-                            value = panel.gridColumns.toFloat(),
-                            range = InjectTextPanelLimits.MIN_GRID_COLUMNS.toFloat()..
-                                InjectTextPanelLimits.MAX_GRID_COLUMNS.toFloat(),
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_columns_value,
-                                    v.roundToInt(),
-                                )
-                            },
-                            steps = InjectTextPanelLimits.MAX_GRID_COLUMNS -
-                                InjectTextPanelLimits.MIN_GRID_COLUMNS - 1,
-                            onValueChange = { value ->
-                                panel = panel.copy(gridColumns = value.toInt())
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("entry-height") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_entry_height),
-                            value = panel.entryHeightDp,
-                            range = InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP..
-                                InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_blur_value,
-                                    v.roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(entryHeightDp = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("entry-name-size") {
-                        InjectSliderRow(
-                            title = stringResource(R.string.inject_text_entry_name_size),
-                            value = panel.entryNameSizeSp,
-                            range = InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP..
-                                InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
-                            formatLabel = { v ->
-                                context.getString(
-                                    R.string.inject_text_sp_value,
-                                    v.roundToInt(),
-                                )
-                            },
-                            onValueChange = { value ->
-                                panel = panel.copy(entryNameSizeSp = value)
-                                InjectTextStore.savePanelSettings(context, panel)
-                            },
-                        )
-                    },
-                )
-            },
-        )
-
-        // ---- 注入方式：每种方式独立开关，默认只开无障碍；失败兜底 / 保持面板 / 超时也放这里 ----
-        settingsLazySmallTitle(key = "inject_text_method_section", title = sectionMethodTitle)
-        groupedCardItems(
-            keyPrefix = "inject-text-methods",
-            items = buildList {
-                add(settingsCardScopeItem("method-a11y") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_method_accessibility),
-                        subtitle = stringResource(R.string.inject_text_method_accessibility_desc),
-                        checked = panel.injectMethodAccessibility,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(injectMethodAccessibility = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("method-shell-input") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_method_shell_input),
-                        subtitle = stringResource(R.string.inject_text_method_shell_input_desc),
-                        checked = panel.injectMethodShellInput,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(injectMethodShellInput = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("method-key-events") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_method_key_events),
-                        subtitle = stringResource(R.string.inject_text_method_key_events_desc),
-                        checked = panel.injectMethodKeyEvents,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(injectMethodKeyEvents = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("method-clipboard") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_method_clipboard),
-                        subtitle = stringResource(R.string.inject_text_method_clipboard_desc),
-                        checked = panel.injectMethodClipboard,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(injectMethodClipboard = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("inject-fallback") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_fallback_copy),
-                        subtitle = stringResource(R.string.inject_text_fallback_copy_summary),
-                        checked = panel.fallbackToClipboard,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(fallbackToClipboard = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("inject-keep-open") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_keep_open),
-                        subtitle = stringResource(R.string.inject_text_keep_open_summary),
-                        checked = panel.keepOpenAfterInject,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(keepOpenAfterInject = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("inject-timeout") {
-                    InjectSliderRow(
-                        title = stringResource(R.string.inject_text_inject_timeout),
-                        value = panel.injectTimeoutSeconds.toFloat(),
-                        range = InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS.toFloat()..
-                            InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS.toFloat(),
-                        formatLabel = { v ->
-                            context.getString(
-                                R.string.inject_text_timeout_value,
-                                v.roundToInt(),
-                            )
-                        },
-                        steps = InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS -
-                            InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS - 1,
-                        onValueChange = { value ->
-                            panel = panel.copy(injectTimeoutSeconds = value.toInt())
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-            },
-        )
-
-        // ---- 快速输入悬浮窗：条目名称 / 注入内容字号 ----
-        settingsLazySmallTitle(key = "inject_text_quick_section", title = sectionQuickTitle)
-        groupedCardItems(
-            keyPrefix = "inject-text-quick",
-            items = buildList {
-                add(settingsCardScopeItem("quick-enabled") {
-                    SettingSwitchRow(
-                        title = stringResource(R.string.inject_text_quick_enabled),
-                        subtitle = stringResource(R.string.inject_text_quick_enabled_summary),
-                        checked = panel.quickInputEnabled,
-                        enabled = true,
-                        onCheckedChange = { checked ->
-                            panel = panel.copy(quickInputEnabled = checked)
-                            InjectTextStore.savePanelSettings(context, panel)
-                            if (!checked) {
-                                com.slideindex.app.inject.InjectTextQuickInputWindow.dismiss()
-                            }
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("quick-name-size") {
-                    InjectSliderRow(
-                        title = stringResource(R.string.inject_text_quick_name_size),
-                        value = panel.quickNameSizeSp,
-                        range = 6f..30f,
-                        formatLabel = { v ->
-                            context.getString(
-                                R.string.inject_text_sp_value,
-                                v.roundToInt(),
-                            )
-                        },
-                        steps = 23,
-                        onValueChange = { value ->
-                            panel = panel.copy(quickNameSizeSp = value)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("quick-content-size") {
-                    InjectSliderRow(
-                        title = stringResource(R.string.inject_text_quick_content_size),
-                        value = panel.quickContentSizeSp,
-                        range = 6f..26f,
-                        formatLabel = { v ->
-                            context.getString(
-                                R.string.inject_text_sp_value,
-                                v.roundToInt(),
-                            )
-                        },
-                        steps = 19,
-                        onValueChange = { value ->
-                            panel = panel.copy(quickContentSizeSp = value)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-                add(settingsCardScopeItem("quick-entry-height") {
-                    InjectSliderRow(
-                        title = stringResource(R.string.inject_text_quick_entry_height),
-                        value = panel.quickEntryHeightDp,
-                        range = 28f..100f,
-                        formatLabel = { v ->
-                            context.getString(
-                                R.string.inject_text_panel_height_value,
-                                v.roundToInt(),
-                            )
-                        },
-                        steps = 71,
-                        onValueChange = { value ->
-                            panel = panel.copy(quickEntryHeightDp = value)
-                            InjectTextStore.savePanelSettings(context, panel)
-                        },
-                    )
-                })
-            },
-        )
-
         settingsLazySmallTitle(key = "inject_text_library_section", title = sectionLibraryTitle)
         // 整个「分组、标签与条目」放进一张卡片里，和「预览」分区一样有背景底色。
         groupedCardItems(
@@ -799,6 +410,7 @@ fun InjectTextSettingsScreen(
                                                         mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                                         heightDp = panel.entryHeightDp,
                                                         nameSizeSp = panel.entryNameSizeSp,
+                                                        previewSizeDp = panel.panelPreviewSizeDp,
                                                         onClick = openEditor,
                                                         onLongClick = openEditor,
                                                     )
@@ -839,6 +451,500 @@ fun InjectTextSettingsScreen(
                 )
             },
         )
+        settingsLazySmallTitle(key = "inject_text_preview_section", title = sectionPreviewTitle)
+        groupedCardItems(
+            keyPrefix = "inject-text-preview",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("preview") {
+                        PanelPreview()
+                    },
+                )
+            },
+        )
+
+        settingsLazySmallTitle(key = "inject_text_panel_section", title = sectionPanelTitle)
+        groupedCardItems(
+            keyPrefix = "inject-text-panel",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("panel-top-margin") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_top_margin),
+                            value = panel.topMarginPercent,
+                            range = InjectTextPanelLimits.MIN_TOP_MARGIN_PERCENT..
+                                InjectTextPanelLimits.MAX_TOP_MARGIN_PERCENT,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(topMarginPercent = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-width") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_width),
+                            value = panel.widthPercent,
+                            range = InjectTextPanelLimits.MIN_WIDTH_PERCENT..
+                                InjectTextPanelLimits.MAX_WIDTH_PERCENT,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(widthPercent = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-max-height") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_height),
+                            value = panel.maxHeightPercent,
+                            range = InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT..
+                                InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
+                            steps = 14,
+                            onValueChange = { value ->
+                                panel = panel.copy(maxHeightPercent = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+
+                add(
+                    settingsCardScopeItem("panel-tint") {
+                        TintRow(
+                            panel = panel,
+                            onPickAuto = {
+                                panel = panel.copy(followSystemTheme = true)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                            onPickTint = { argb ->
+                                panel = panel.copy(
+                                    tintArgb = argb,
+                                    followSystemTheme = false,
+                                )
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-opacity") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_opacity),
+                            value = panel.opacity,
+                            range = InjectTextPanelLimits.MIN_OPACITY..
+                                InjectTextPanelLimits.MAX_OPACITY,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_percent_value,
+                                    (v * 100).roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(opacity = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-blur") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_blur),
+                            value = panel.blurRadiusDp,
+                            range = InjectTextPanelLimits.MIN_BLUR_DP..
+                                InjectTextPanelLimits.MAX_BLUR_DP,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_blur_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(blurRadiusDp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-blur-scope-screen") {
+                        SettingRadioRow(
+                            title = stringResource(R.string.inject_text_panel_blur_scope_screen),
+                            subtitle = stringResource(R.string.inject_text_panel_blur_scope_screen_summary),
+                            selected = panel.blurScope == InjectTextBlurScope.SCREEN,
+                            enabled = true,
+                            segmentKey = "panel-blur-scope-screen",
+                            onClick = {
+                                panel = panel.copy(blurScope = InjectTextBlurScope.SCREEN)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-blur-scope-panel") {
+                        SettingRadioRow(
+                            title = stringResource(R.string.inject_text_panel_blur_scope_panel),
+                            subtitle = stringResource(R.string.inject_text_panel_blur_scope_panel_summary),
+                            selected = panel.blurScope == InjectTextBlurScope.PANEL,
+                            enabled = true,
+                            segmentKey = "panel-blur-scope-panel",
+                            onClick = {
+                                panel = panel.copy(blurScope = InjectTextBlurScope.PANEL)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-group-rows") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_group_rows),
+                            value = panel.groupRows.toFloat(),
+                            range = InjectTextPanelLimits.MIN_GROUP_ROWS.toFloat()..
+                                InjectTextPanelLimits.MAX_GROUP_ROWS.toFloat(),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_group_rows_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            steps = InjectTextPanelLimits.MAX_GROUP_ROWS -
+                                InjectTextPanelLimits.MIN_GROUP_ROWS - 1,
+                            onValueChange = { value ->
+                                panel = panel.copy(groupRows = value.toInt())
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-columns") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_panel_columns),
+                            value = panel.gridColumns.toFloat(),
+                            range = InjectTextPanelLimits.MIN_GRID_COLUMNS.toFloat()..
+                                InjectTextPanelLimits.MAX_GRID_COLUMNS.toFloat(),
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_columns_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            steps = InjectTextPanelLimits.MAX_GRID_COLUMNS -
+                                InjectTextPanelLimits.MIN_GRID_COLUMNS - 1,
+                            onValueChange = { value ->
+                                panel = panel.copy(gridColumns = value.toInt())
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("entry-height") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_entry_height),
+                            value = panel.entryHeightDp,
+                            range = InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP..
+                                InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_blur_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(entryHeightDp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("entry-name-size") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_entry_name_size),
+                            value = panel.entryNameSizeSp,
+                            range = InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP..
+                                InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_sp_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            onValueChange = { value ->
+                                panel = panel.copy(entryNameSizeSp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("panel-preview-size") {
+                        InjectSliderRow(
+                            title = stringResource(R.string.inject_text_preview_size),
+                            value = panel.panelPreviewSizeDp,
+                            range = InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP..
+                                InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
+                            formatLabel = { v ->
+                                context.getString(
+                                    R.string.inject_text_blur_value,
+                                    v.roundToInt(),
+                                )
+                            },
+                            steps = 54,
+                            onValueChange = { value ->
+                                panel = panel.copy(panelPreviewSizeDp = value)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+            },
+        )
+
+        // ---- 注入方式：每种方式独立开关，默认只开无障碍；失败兜底 / 保持面板 / 超时也放这里 ----
+        settingsLazySmallTitle(key = "inject_text_method_section", title = sectionMethodTitle)
+        groupedCardItems(
+            keyPrefix = "inject-text-methods",
+            items = buildList {
+                add(settingsCardScopeItem("method-a11y") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_method_accessibility),
+                        subtitle = stringResource(R.string.inject_text_method_accessibility_desc),
+                        checked = panel.injectMethodAccessibility,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodAccessibility = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("method-shell-input") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_method_shell_input),
+                        subtitle = stringResource(R.string.inject_text_method_shell_input_desc),
+                        checked = panel.injectMethodShellInput,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodShellInput = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("method-key-events") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_method_key_events),
+                        subtitle = stringResource(R.string.inject_text_method_key_events_desc),
+                        checked = panel.injectMethodKeyEvents,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodKeyEvents = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("method-clipboard") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_method_clipboard),
+                        subtitle = stringResource(R.string.inject_text_method_clipboard_desc),
+                        checked = panel.injectMethodClipboard,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(injectMethodClipboard = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("inject-fallback") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_fallback_copy),
+                        subtitle = stringResource(R.string.inject_text_fallback_copy_summary),
+                        checked = panel.fallbackToClipboard,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(fallbackToClipboard = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("inject-keep-open") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_keep_open),
+                        subtitle = stringResource(R.string.inject_text_keep_open_summary),
+                        checked = panel.keepOpenAfterInject,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(keepOpenAfterInject = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("inject-timeout") {
+                    InjectSliderRow(
+                        title = stringResource(R.string.inject_text_inject_timeout),
+                        value = panel.injectTimeoutSeconds.toFloat(),
+                        range = InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS.toFloat()..
+                            InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS.toFloat(),
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_timeout_value,
+                                v.roundToInt(),
+                            )
+                        },
+                        steps = InjectTextPanelLimits.MAX_INJECT_TIMEOUT_SECONDS -
+                            InjectTextPanelLimits.MIN_INJECT_TIMEOUT_SECONDS - 1,
+                        onValueChange = { value ->
+                            panel = panel.copy(injectTimeoutSeconds = value.toInt())
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+            },
+        )
+
+        // ---- 快速输入悬浮窗：条目名称 / 注入内容字号 ----
+        settingsLazySmallTitle(key = "inject_text_quick_section", title = sectionQuickTitle)
+        groupedCardItems(
+            keyPrefix = "inject-text-quick",
+            items = buildList {
+                add(settingsCardScopeItem("quick-enabled") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_quick_enabled),
+                        subtitle = stringResource(R.string.inject_text_quick_enabled_summary),
+                        checked = panel.quickInputEnabled,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(quickInputEnabled = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                            if (!checked) {
+                                com.slideindex.app.inject.InjectTextQuickInputWindow.dismiss()
+                            }
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-show-content") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_quick_show_content),
+                        subtitle = stringResource(R.string.inject_text_quick_show_content_summary),
+                        checked = panel.quickShowEntryContent,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(quickShowEntryContent = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-show-preview") {
+                    SettingSwitchRow(
+                        title = stringResource(R.string.inject_text_quick_show_preview),
+                        subtitle = stringResource(R.string.inject_text_quick_show_preview_summary),
+                        checked = panel.quickShowPreviewThumbnail,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            panel = panel.copy(quickShowPreviewThumbnail = checked)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-name-size") {
+                    InjectSliderRow(
+                        title = stringResource(R.string.inject_text_quick_name_size),
+                        value = panel.quickNameSizeSp,
+                        range = 6f..30f,
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_sp_value,
+                                v.roundToInt(),
+                            )
+                        },
+                        steps = 23,
+                        onValueChange = { value ->
+                            panel = panel.copy(quickNameSizeSp = value)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-content-size") {
+                    InjectSliderRow(
+                        title = stringResource(R.string.inject_text_quick_content_size),
+                        value = panel.quickContentSizeSp,
+                        range = 6f..26f,
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_sp_value,
+                                v.roundToInt(),
+                            )
+                        },
+                        steps = 19,
+                        onValueChange = { value ->
+                            panel = panel.copy(quickContentSizeSp = value)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-preview-size") {
+                    InjectSliderRow(
+                        title = stringResource(R.string.inject_text_preview_size),
+                        value = panel.quickPreviewSizeDp,
+                        range = InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP..
+                            InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_blur_value,
+                                v.roundToInt(),
+                            )
+                        },
+                        steps = 54,
+                        onValueChange = { value ->
+                            panel = panel.copy(quickPreviewSizeDp = value)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+                add(settingsCardScopeItem("quick-entry-height") {
+                    InjectSliderRow(
+                        title = stringResource(R.string.inject_text_quick_entry_height),
+                        value = panel.quickEntryHeightDp,
+                        range = 28f..100f,
+                        formatLabel = { v ->
+                            context.getString(
+                                R.string.inject_text_panel_height_value,
+                                v.roundToInt(),
+                            )
+                        },
+                        steps = 71,
+                        onValueChange = { value ->
+                            panel = panel.copy(quickEntryHeightDp = value)
+                            InjectTextStore.savePanelSettings(context, panel)
+                        },
+                    )
+                })
+            },
+        )
+
     }
 
     GroupPromptDialog(
@@ -920,16 +1026,21 @@ fun InjectTextSettingsScreen(
         onDismiss = { entryEditor = null },
         onSave = {
             entryEditor?.let { state ->
-                val name = state.name.trim().take(InjectTextLimits.MAX_NAME_LENGTH)
                 val entry = (state.entry ?: InjectTextEntry(
                     id = InjectTextStore.newId(),
                     groupId = state.groupId,
                     name = "",
                 )).copy(
                     groupId = state.groupId,
-                    name = name.ifBlank {
-                        state.content.trim().lineSequence().firstOrNull().orEmpty()
-                            .take(InjectTextLimits.MAX_NAME_LENGTH)
+                    name = state.name.trim().ifBlank {
+                        val fallback = if (state.type.isAttachment) {
+                            InjectTextAttachments.fileNameFromPath(
+                            InjectTextAttachments.attachmentPaths(state.content).firstOrNull().orEmpty(),
+                        )
+                        } else {
+                            state.content.trim().lineSequence().firstOrNull().orEmpty()
+                        }
+                        fallback.take(InjectTextLimits.MAX_NAME_LENGTH)
                     },
                     type = state.type,
                     content = state.content,
@@ -1040,10 +1151,7 @@ fun InjectTextGroupEntriesScreen(
                                     )
                                 },
                             ),
-                        title = entry.name.ifBlank {
-                            entry.content.lineSequence().firstOrNull().orEmpty()
-                                .take(InjectTextLimits.MAX_NAME_LENGTH)
-                        },
+                        title = InjectTextAttachments.displayName(entry),
                         summary = when (entry.type) {
                             InjectTextEntryType.SHELL -> stringResource(
                                 R.string.inject_text_entry_shell_summary,
@@ -1053,6 +1161,9 @@ fun InjectTextGroupEntriesScreen(
                                 if (entry.streamInjection) R.string.inject_text_ai_stream
                                 else R.string.inject_text_type_ai,
                             )
+                            InjectTextEntryType.IMAGE,
+                            InjectTextEntryType.VIDEO,
+                            InjectTextEntryType.FILE -> entry.content
                             else -> stringResource(R.string.inject_text_type_text)
                         },
                         onClick = {
@@ -1095,16 +1206,21 @@ fun InjectTextGroupEntriesScreen(
         onDismiss = { entryEditor = null },
         onSave = {
             entryEditor?.let { state ->
-                val name = state.name.trim().take(InjectTextLimits.MAX_NAME_LENGTH)
                 val entry = (state.entry ?: InjectTextEntry(
                     id = InjectTextStore.newId(),
                     groupId = state.groupId,
                     name = "",
                 )).copy(
                     groupId = state.groupId,
-                    name = name.ifBlank {
-                        state.content.trim().lineSequence().firstOrNull().orEmpty()
-                            .take(InjectTextLimits.MAX_NAME_LENGTH)
+                    name = state.name.trim().ifBlank {
+                        val fallback = if (state.type.isAttachment) {
+                            InjectTextAttachments.fileNameFromPath(
+                            InjectTextAttachments.attachmentPaths(state.content).firstOrNull().orEmpty(),
+                        )
+                        } else {
+                            state.content.trim().lineSequence().firstOrNull().orEmpty()
+                        }
+                        fallback.take(InjectTextLimits.MAX_NAME_LENGTH)
                     },
                     type = state.type,
                     content = state.content,
@@ -1280,6 +1396,39 @@ private fun TintRow(
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
+    }
+}
+
+@Composable
+private fun placeholderGroupTitle(group: InjectTextPlaceholders.PlaceholderGroup): String =
+    stringResource(
+        when (group) {
+            InjectTextPlaceholders.PlaceholderGroup.DATE_TIME ->
+                R.string.inject_text_placeholder_group_datetime
+            InjectTextPlaceholders.PlaceholderGroup.INPUT ->
+                R.string.inject_text_placeholder_group_input
+            InjectTextPlaceholders.PlaceholderGroup.CURSOR_POSITION ->
+                R.string.inject_text_placeholder_group_cursor
+        },
+    )
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlaceholderChipsFlow(
+    group: InjectTextPlaceholders.PlaceholderGroup,
+    onClick: (String) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        group.keys.forEach { key ->
+            EditorPlaceholderChip(
+                text = InjectTextPlaceholders.describe(key),
+                onClick = { onClick(key) },
+            )
+        }
     }
 }
 
@@ -1524,16 +1673,37 @@ private fun EntryEditorDialog(
                             },
                         label = stringResource(R.string.inject_text_name),
                     )
-                    SegmentedControl(
-                        items = listOf(InjectTextEntryType.TEXT, InjectTextEntryType.SHELL, InjectTextEntryType.AI),
-                        selected = current.type,
-                        labels = listOf(
-                            stringResource(R.string.inject_text_type_text),
-                            stringResource(R.string.inject_text_type_shell),
-                            stringResource(R.string.inject_text_type_ai),
-                        ),
-                        onSelect = { onChange(current.copy(type = it)) },
-                    )
+                    if (current.type.isAttachment) {
+                        Text(
+                            text = stringResource(R.string.inject_text_attachment_name_hint),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(
+                            InjectTextEntryType.TEXT,
+                            InjectTextEntryType.SHELL,
+                            InjectTextEntryType.AI,
+                            InjectTextEntryType.IMAGE,
+                            InjectTextEntryType.VIDEO,
+                            InjectTextEntryType.FILE,
+                        ).forEach { type ->
+                            InjectTextGroupChip(
+                                name = stringResource(type.labelRes()),
+                                selected = current.type == type,
+                                contentColor = MiuixTheme.colorScheme.onSurface,
+                                mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                onClick = { onChange(current.copy(type = type)) },
+                                onLongClick = null,
+                            )
+                        }
+                    }
                     // 所属分组：与设置页一致的分组芯片行（只用来选，不在这里增删）。
                     val allGroups = remember(current.groupId) {
                         InjectTextStore.loadGroups(context)
@@ -1633,38 +1803,67 @@ private fun EntryEditorDialog(
                             )
                         }
                     }
-                    MiuixLabeledTextField(
-                        state = contentState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { state ->
-                                if (state.isFocused) focusedField = EditorField.CONTENT
+                    if (current.type.isAttachment) {
+                        Text(
+                            text = stringResource(R.string.inject_text_attachment_path_hint),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        InjectTextAttachmentPathsEditor(
+                            paths = InjectTextAttachments.attachmentEditorPaths(current.content),
+                            onPathsChange = { paths ->
+                                val next = paths.joinToString("\n")
+                                onChange(current.copy(content = next))
+                                if (contentState.text.toString() != next) {
+                                    val oldLength = contentState.text.length
+                                    contentState.edit { replace(0, oldLength, next) }
+                                }
                             },
-                        label = stringResource(
-                            when (current.type) {
-                                InjectTextEntryType.SHELL -> R.string.inject_text_content_shell
-                                InjectTextEntryType.AI -> R.string.inject_text_content_ai
-                                else -> R.string.inject_text_content_text
+                            contentColor = MiuixTheme.colorScheme.onSurface,
+                            mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            pathPlaceholder = stringResource(R.string.inject_text_content_attachment),
+                            pickFileLabel = stringResource(R.string.inject_text_pick_file),
+                            addPathLabel = stringResource(R.string.inject_text_add_path),
+                            removePathLabel = stringResource(R.string.inject_text_remove_path),
+                            onPickFile = { _, onPicked ->
+                                InjectTextFilePickerTrampolineActivity.launch(context) { picked ->
+                                    onPicked(picked)
+                                }
                             },
-                        ),
-                        singleLine = false,
-                        minLines = 12,
-                        maxLines = 24,
-                    )
-                    // 占位符：多行紧凑铺开（原来的 TextButton 自带 48dp 最小高度，行间距过大）。
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        InjectTextPlaceholders.KEYS.chunked(4).forEach { rowKeys ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                rowKeys.forEach { key ->
-                                    EditorPlaceholderChip(
-                                        text = InjectTextPlaceholders.describe(key),
-                                        onClick = {
-                                            insertToken(InjectTextPlaceholders.token(key))
-                                        },
+                        )
+                    } else {
+                        MiuixLabeledTextField(
+                            state = contentState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { state ->
+                                    if (state.isFocused) focusedField = EditorField.CONTENT
+                                },
+                            label = stringResource(
+                                when (current.type) {
+                                    InjectTextEntryType.SHELL -> R.string.inject_text_content_shell
+                                    InjectTextEntryType.AI -> R.string.inject_text_content_ai
+                                    else -> R.string.inject_text_content_text
+                                },
+                            ),
+                            singleLine = false,
+                            minLines = 12,
+                            maxLines = 24,
+                        )
+                    }
+                    // 占位符：按日期时间 / 输入内容 / 光标位置分区，组内多行紧凑铺开。
+                    if (!current.type.isAttachment) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            InjectTextPlaceholders.GROUPS.forEach { group ->
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = placeholderGroupTitle(group),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     )
+                                    PlaceholderChipsFlow(group) { key ->
+                                        insertToken(InjectTextPlaceholders.token(key))
+                                    }
                                 }
                             }
                         }
@@ -1731,71 +1930,18 @@ private fun SyncTextFieldState(
  * 现在两者同一份 UI，尺寸 / 色调 / 透明度 / 网格列数一定一致。
  */
 @Composable
-private fun PanelPreview(panel: InjectTextPanelSettings) {
+private fun PanelPreview() {
     val context = LocalContext.current
-    // 组合期先取好文案：remember 的 lambda 不是 @Composable，里面不能调 stringResource。
-    val sampleTextLabel = stringResource(R.string.inject_text_preview_sample_text)
-    val sampleShellLabel = stringResource(R.string.inject_text_preview_sample_shell)
-    val groups = remember { InjectTextStore.loadGroups(context) }
-    val firstGroup = groups.firstOrNull()
-    val realEntries = remember(groups) {
-        firstGroup?.let { InjectTextStore.entriesOf(context, it.id) }.orEmpty()
-    }
-    val entries = if (realEntries.isNotEmpty()) {
-        realEntries.take(6)
-    } else {
-        // 空库也要看得出排布，给两条示例（仅预览，不写库）
-        listOf(
-            InjectTextEntry(
-                id = "preview-1",
-                groupId = firstGroup?.id.orEmpty(),
-                name = sampleTextLabel,
-                type = InjectTextEntryType.TEXT,
-            ),
-            InjectTextEntry(
-                id = "preview-2",
-                groupId = firstGroup?.id.orEmpty(),
-                name = sampleShellLabel,
-                type = InjectTextEntryType.SHELL,
-            ),
-        )
-    }
-    Column(
+    Button(
+        onClick = { InjectTextOverlayWindow.show(context) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        colors = ButtonDefaults.buttonColorsPrimary(),
     ) {
         Text(
-            text = stringResource(R.string.inject_text_preview_hint),
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            text = stringResource(R.string.inject_text_run_now),
+            style = MiuixTheme.textStyles.button,
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            InjectTextPanelContent(
-                groups = groups,
-                selectedGroupId = groups.firstOrNull()?.id,
-                entries = entries,
-                panel = panel,
-                interactive = false,
-            )
-        }
-        Button(
-            onClick = { InjectTextOverlayWindow.show(context) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColorsPrimary(),
-        ) {
-            Text(
-                text = stringResource(R.string.inject_text_run_now),
-                style = MiuixTheme.textStyles.button,
-            )
-        }
     }
 }

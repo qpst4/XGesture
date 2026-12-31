@@ -1,0 +1,905 @@
+package com.slideindex.app.inject
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.provider.OpenableColumns
+import android.util.TypedValue
+import android.view.View
+import android.widget.TextView
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.slideindex.app.R
+import com.slideindex.app.clipboard.ClipboardDragClipHelper
+import com.slideindex.app.overlay.history.HistoryDragPreview
+import com.slideindex.app.overlay.history.HistoryEntryDragHelper
+import com.slideindex.app.clipboard.ClipboardForeground
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
+import kotlin.math.max
+
+/** 图片 / 视频 / 文件附件：显示、缩略图、跨应用拖拽和分享的公共逻辑。 */
+internal val InjectTextEntryType.isAttachment: Boolean
+    get() = this == InjectTextEntryType.IMAGE ||
+        this == InjectTextEntryType.VIDEO ||
+        this == InjectTextEntryType.FILE
+
+/** 文件类型的显示资源；文本类型保持原有的纯文本标签。 */
+internal fun InjectTextEntryType.labelRes(): Int = when (this) {
+    InjectTextEntryType.TEXT -> R.string.inject_text_type_text
+    InjectTextEntryType.SHELL -> R.string.inject_text_type_shell
+    InjectTextEntryType.AI -> R.string.inject_text_type_ai
+    InjectTextEntryType.IMAGE -> R.string.inject_text_type_image
+    InjectTextEntryType.VIDEO -> R.string.inject_text_type_video
+    InjectTextEntryType.FILE -> R.string.inject_text_type_file
+}
+
+internal object InjectTextAttachments {
+    /** 内置备份文件目录（位于 filesDir 下，随设置备份整目录打包）。 */
+    const val INTERNAL_BACKUP_DIR = "inject_text_files"
+    private const val INTERNAL_BACKUP_SCHEME = "xgfile"
+
+    fun isInternalBackupPath(raw: String): Boolean =
+        runCatching { Uri.parse(raw.trim()).scheme?.lowercase() == INTERNAL_BACKUP_SCHEME }
+            .getOrDefault(false)
+
+    /** 把内部备份 URI 解析成 filesDir/inject_text_files 下的真实文件。 */
+    fun internalBackupFile(context: Context, raw: String): File? {
+        val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return null
+        if (uri.scheme?.lowercase() != INTERNAL_BACKUP_SCHEME) return null
+        val segments = uri.pathSegments.map { Uri.decode(it) }
+        if (segments.isEmpty() || segments.any { it.isBlank() || it == "." || it == ".." }) return null
+        val root = File(context.applicationContext.filesDir, INTERNAL_BACKUP_DIR)
+        val target = File(root, segments.joinToString(File.separator))
+        val rootPath = root.canonicalPath + File.separator
+        return target.takeIf { it.canonicalPath.startsWith(rootPath) }
+    }
+
+    /** 选择文件或长按转换时，把源文件复制进内置备份目录，返回稳定的 xgfile:// URI。 */
+    fun embedToInternalBackup(context: Context, rawPath: String): String? = runCatching {
+        val raw = rawPath.trim()
+        if (raw.isEmpty()) return null
+        if (isInternalBackupPath(raw)) return raw
+        val app = context.applicationContext
+        val parsed = runCatching { Uri.parse(raw) }.getOrNull()
+        val scheme = parsed?.scheme?.lowercase()
+        val sourceName = when (scheme) {
+            "content" -> queryDisplayName(app, parsed!!)
+            "file" -> parsed?.path?.substringAfterLast('/')
+            "xgfile" -> parsed?.lastPathSegment
+            else -> File(raw).name
+        }.orEmpty().ifBlank { fileNameFromPath(raw).ifBlank { "file" } }
+        val safeName = sourceName.replace('/', '_').replace('\\', '_').trim().ifBlank { "file" }
+        val id = java.util.UUID.randomUUID().toString()
+        val root = File(app.filesDir, INTERNAL_BACKUP_DIR)
+        val targetDir = File(root, id).apply { mkdirs() }
+        val target = File(targetDir, safeName)
+        val input = when (scheme) {
+            "content" -> app.contentResolver.openInputStream(parsed!!)
+            "file" -> parsed?.path?.let { FileInputStream(File(it)) }
+            else -> FileInputStream(File(raw))
+        } ?: return null
+        input.use { source ->
+            target.outputStream().use { out -> source.copyTo(out, DEFAULT_BUFFER_SIZE) }
+        }
+        "xgfile://inject/$id/${Uri.encode(safeName)}"
+    }.getOrNull()
+
+    /** 从路径或 content URI 取文件名；取不到时回退到路径尾部。 */
+    fun fileNameFromPath(path: String): String {
+        val raw = path.trim()
+        if (raw.isEmpty()) return ""
+        val parsed = runCatching { Uri.parse(raw) }.getOrNull()
+        val name = when (parsed?.scheme?.lowercase()) {
+            "content" -> parsed.lastPathSegment.orEmpty()
+            "file" -> parsed.path?.substringAfterLast('/').orEmpty()
+            "xgfile" -> parsed.lastPathSegment.orEmpty()
+            else -> File(raw).name
+        }
+        return Uri.decode(name).ifBlank {
+            raw.trimEnd('/').substringAfterLast('/')
+        }
+    }
+
+    /** 附件条目的路径集合：每行一个，空行忽略；兼容旧版的单个路径。 */
+    fun attachmentPaths(content: String): List<String> =
+        content.lines().map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** 编辑器用的路径行：保留空行，新增的空白路径输入框才能显示出来。 */
+    fun attachmentEditorPaths(content: String): List<String> {
+        if (content.isEmpty()) return listOf("")
+        val rows = ArrayList<String>()
+        val current = StringBuilder()
+        for (ch in content) {
+            if (ch == '\n') {
+                rows += current.toString()
+                current.clear()
+            } else {
+                current.append(ch)
+            }
+        }
+        rows += current.toString()
+        return rows
+    }
+
+    /** 显示名称：附件优先用户填写的名称，空则使用第一个文件路径中的文件名；其它类型沿用正文首行。 */
+    fun displayName(entry: InjectTextEntry, expandedName: String? = null): String {
+        val explicit = expandedName?.takeIf { it.isNotBlank() } ?: entry.name.trim()
+        val fallback = if (entry.type.isAttachment) {
+            fileNameFromPath(attachmentPaths(entry.content).firstOrNull().orEmpty())
+        } else {
+            entry.content.trim().lineSequence().firstOrNull().orEmpty()
+        }
+        return explicit.ifBlank { fallback }
+    }
+
+    /** 面板/快速输入里的路径摘要：多附件时显示第一个和剩余数量。 */
+    fun pathSummary(entry: InjectTextEntry): String {
+        val paths = attachmentPaths(entry.content)
+        val first = paths.firstOrNull().orEmpty().substringAfterLast('/')
+        return when {
+            paths.isEmpty() -> ""
+            paths.size > 1 -> "$first +${paths.size - 1}"
+            else -> first
+        }
+    }
+
+    fun typeLabel(entry: InjectTextEntry): String =
+        typeLabel(attachmentPaths(entry.content).firstOrNull().orEmpty(), entry.type)
+
+    fun typeLabel(path: String, type: InjectTextEntryType): String = when {
+        type == InjectTextEntryType.VIDEO -> "VID"
+        type == InjectTextEntryType.IMAGE -> "IMG"
+        else -> path.trim()
+            .substringAfterLast('.', "")
+            .substringAfterLast('/', "")
+            .uppercase()
+            .take(4)
+            .ifBlank { "FILE" }
+    }
+
+    /**
+     * 长按拖出到其它应用。返回 true 表示系统已接受起拖。
+     *
+     * 附件使用 FileProvider / 媒体库 URI；纯文本条目使用 ClipData.newPlainText。
+     * 起拖成功后临时隐藏来源浮窗并移除可触摸标记，否则全屏面板会挡住底层应用、
+     * 拖放事件永远到不了目标输入框。拖拽结束后恢复浮窗。
+     */
+    fun startDrag(
+        view: View,
+        entry: InjectTextEntry,
+        onDragEnd: (Boolean) -> Unit = {},
+    ): Boolean {
+        val context = view.context.applicationContext
+        val shadowLabel = displayName(entry)
+        val baseClip: ClipData
+        if (entry.type.isAttachment) {
+            val paths = attachmentPaths(entry.content)
+            val resolved = paths.mapNotNull { path ->
+                val uri = resolveUri(context, path) ?: return@mapNotNull null
+                uri to resolveMime(context, entry, uri, path)
+            }
+            if (resolved.isEmpty()) return false
+            val mimeTypes = linkedSetOf<String>()
+            resolved.forEach { (_, mime) ->
+                mimeTypes += mime
+                if (mime.contains('/')) mimeTypes += "${mime.substringBefore('/')}/*"
+            }
+            mimeTypes += "*/*"
+            baseClip = ClipData(
+                ClipDescription(shadowLabel, mimeTypes.toTypedArray()),
+                ClipData.Item(resolved.first().first),
+            )
+            resolved.drop(1).forEach { (uri, _) -> baseClip.addItem(ClipData.Item(uri)) }
+        } else {
+            val text = InjectTextPlaceholders.expand(context, entry.content)
+                .replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+            if (text.isBlank()) return false
+            baseClip = ClipData.newPlainText(shadowLabel, text)
+        }
+        // 复用剪贴板历史 / 文件浏览器已经验证过的跨应用拖拽链路：
+        // 监听先于 startDrag、显式给前台包授予 URI 权限、处理媒体库镜像、
+        // 拖拽期间隐藏面板。之前自己实现时漏掉了这些细节，导致底层应用收不到。
+        return HistoryEntryDragHelper.startDrag(
+            view = view,
+            clipData = baseClip,
+            preview = HistoryDragPreview(text = shadowLabel),
+            onDragStart = { InjectTextOverlayWindow.hideForDrag() },
+            onDragEnd = {
+                InjectTextOverlayWindow.restoreAfterDrag()
+                onDragEnd(true)
+            },
+            onDropRejected = {
+                // 目标应用不接受拖放时，给出与剪贴板面板一致的分享兜底。
+                if (entry.type.isAttachment) {
+                    share(context, entry)
+                }
+            },
+        )
+    }
+
+    /** 点击附件时的兜底：单个走 ACTION_SEND，多个路径走 ACTION_SEND_MULTIPLE。 */
+    fun share(context: Context, entry: InjectTextEntry): Boolean = runCatching {
+        val paths = attachmentPaths(entry.content)
+        val resolved = paths.mapNotNull { path ->
+            val uri = resolveUri(context, path) ?: return@mapNotNull null
+            uri to resolveMime(context, entry, uri, path)
+        }
+        if (resolved.isEmpty()) return false
+        val mimes = resolved.map { it.second }.toSet()
+        val mime = when {
+            mimes.size == 1 -> mimes.first()
+            mimes.all { it.startsWith("image/") } -> "image/*"
+            mimes.all { it.startsWith("video/") } -> "video/*"
+            else -> "*/*"
+        }
+        val uris = resolved.map { it.first }
+        val clipList = ClipData(
+            ClipDescription(displayName(entry), arrayOf(mime)),
+            ClipData.Item(uris.first()),
+        )
+        uris.drop(1).forEach { clipList.addItem(ClipData.Item(it)) }
+        val multiple = uris.size > 1
+        val intent = Intent(if (multiple) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
+            type = mime
+            if (multiple) {
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            } else {
+                putExtra(Intent.EXTRA_STREAM, uris.first())
+            }
+            clipData = clipList
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(Intent.createChooser(intent, displayName(entry)).apply {
+            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+        true
+    }.getOrDefault(false)
+
+    private fun resolveUri(context: Context, rawPath: String): Uri? {
+        val raw = rawPath.trim()
+        if (raw.isEmpty()) return null
+        val parsed = runCatching { Uri.parse(raw) }.getOrNull()
+        val scheme = parsed?.scheme?.lowercase()
+        if (scheme == "content") return parsed ?: return null
+        if (scheme == "xgfile") {
+            val file = internalBackupFile(context, raw) ?: return null
+            if (!file.isFile) return null
+            val authority = "${context.packageName}.fileprovider"
+            return runCatching { FileProvider.getUriForFile(context, authority, file) }.getOrNull()
+        }
+        val path = if (scheme == "file") parsed?.path else raw
+        if (path.isNullOrBlank()) return null
+        val file = File(path)
+        if (!file.exists()) return null
+        val authority = "${context.packageName}.fileprovider"
+        return runCatching {
+            FileProvider.getUriForFile(context, authority, file)
+        }.getOrNull() ?: mirrorToCache(context, file, authority)
+    }
+
+    private fun mirrorToCache(context: Context, file: File, authority: String): Uri? = runCatching {
+        val dir = File(context.cacheDir, "drag_forward").apply { mkdirs() }
+        val safeName = file.name.ifBlank { "attachment" }
+        val target = File(dir, "${System.currentTimeMillis()}-$safeName")
+        file.inputStream().use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        }
+        FileProvider.getUriForFile(context, authority, target)
+    }.getOrNull()
+
+    private fun resolveMime(
+        context: Context,
+        entry: InjectTextEntry,
+        uri: Uri,
+        path: String,
+    ): String {
+        val fromResolver = runCatching { context.contentResolver.getType(uri) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() && it != "*/*" }
+        if (fromResolver != null && fromResolver != "application/octet-stream") return fromResolver
+        val ext = (fileNameFromPath(path).substringAfterLast('.', "")
+            .ifBlank { fileNameFromPath(uri.toString()).substringAfterLast('.', "") })
+            .lowercase()
+        val fromExt = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+        return fromExt ?: fromResolver ?: when (entry.type) {
+            InjectTextEntryType.IMAGE -> "image/*"
+            InjectTextEntryType.VIDEO -> "video/*"
+            else -> "application/octet-stream"
+        }
+    }
+
+    private fun makeShadowView(context: Context, label: String): View {
+        val density = context.resources.displayMetrics.density
+        return TextView(context).apply {
+            text = label.ifBlank { "file" }
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(0xFFF4F4F7.toInt())
+            setPadding(
+                (18 * density).toInt(),
+                (12 * density).toInt(),
+                (18 * density).toInt(),
+                (12 * density).toInt(),
+            )
+            background = GradientDrawable().apply {
+                cornerRadius = 18 * density
+                setColor(0xE62B2B30.toInt())
+            }
+            measure(
+                View.MeasureSpec.makeMeasureSpec((260 * density).toInt(), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec((80 * density).toInt(), View.MeasureSpec.AT_MOST),
+            )
+            layout(0, 0, measuredWidth, measuredHeight)
+        }
+    }
+}
+
+private enum class InjectTextFileKind { PDF, WORD, EXCEL, PPT, TEXT, OTHER }
+
+private data class InjectTextFileInfo(
+    val kind: InjectTextFileKind,
+    val badge: String,
+)
+
+private fun injectTextFileExtension(path: String): String =
+    path.substringBefore('?').substringAfterLast('.', "").lowercase()
+
+private fun injectTextFileKindFromExtension(path: String): InjectTextFileKind =
+    when (injectTextFileExtension(path)) {
+        "pdf" -> InjectTextFileKind.PDF
+        "doc", "docx", "rtf", "odt" -> InjectTextFileKind.WORD
+        "xls", "xlsx", "csv", "ods" -> InjectTextFileKind.EXCEL
+        "ppt", "pptx", "odp" -> InjectTextFileKind.PPT
+        "txt", "md", "log", "json", "xml", "yaml", "yml", "ini", "conf" -> InjectTextFileKind.TEXT
+        else -> InjectTextFileKind.OTHER
+    }
+
+private fun injectTextFileKindFromMime(mime: String?): InjectTextFileKind? {
+    val type = mime?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+    if (type.isEmpty()) return null
+    return when {
+        type == "application/pdf" -> InjectTextFileKind.PDF
+        type == "application/msword" ||
+            type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+            type == "application/vnd.oasis.opendocument.text" ||
+            type == "application/rtf" || type == "text/rtf" -> InjectTextFileKind.WORD
+        type == "application/vnd.ms-excel" ||
+            type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+            type == "application/vnd.oasis.opendocument.spreadsheet" ||
+            type == "text/csv" -> InjectTextFileKind.EXCEL
+        type == "application/vnd.ms-powerpoint" ||
+            type == "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
+            type == "application/vnd.oasis.opendocument.presentation" -> InjectTextFileKind.PPT
+        type.startsWith("text/") || type == "application/json" ||
+            type == "application/xml" || type == "application/x-yaml" -> InjectTextFileKind.TEXT
+        else -> null
+    }
+}
+
+private fun injectTextFileBadge(kind: InjectTextFileKind, path: String): String = when (kind) {
+    InjectTextFileKind.PDF -> "PDF"
+    InjectTextFileKind.WORD -> "DOC"
+    InjectTextFileKind.EXCEL -> "XLS"
+    InjectTextFileKind.PPT -> "PPT"
+    InjectTextFileKind.TEXT -> "TXT"
+    InjectTextFileKind.OTHER -> injectTextFileExtension(path).uppercase().take(4).ifBlank { "FILE" }
+}
+
+private fun fallbackFileInfo(path: String): InjectTextFileInfo {
+    val kind = injectTextFileKindFromExtension(path)
+    return InjectTextFileInfo(kind, injectTextFileBadge(kind, path))
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+    }
+}.getOrNull()?.takeIf { it.isNotBlank() }
+
+private fun resolveInjectTextFileInfo(context: Context, path: String): InjectTextFileInfo {
+    val uri = runCatching { Uri.parse(path) }.getOrNull()
+    val mime = runCatching { uri?.let { context.contentResolver.getType(it) } }.getOrNull()
+    val displayName = when (uri?.scheme?.lowercase()) {
+        "content" -> queryDisplayName(context, uri)
+        "xgfile" -> uri?.lastPathSegment?.let { Uri.decode(it) }
+        else -> File(path).name
+    }
+    val kind = injectTextFileKindFromMime(mime)
+        ?: injectTextFileKindFromExtension(displayName ?: path)
+    return InjectTextFileInfo(
+        kind = kind,
+        badge = injectTextFileBadge(kind, displayName ?: path),
+    )
+}
+
+/** 专业文件类型图标：按 PDF / Word / Excel / PowerPoint / 文本区分配色与 Material 图标。 */
+@Composable
+private fun InjectTextFileTypeThumbnail(path: String, sizeDp: Int) {
+    val context = LocalContext.current
+    val info by produceState<InjectTextFileInfo?>(
+        initialValue = null,
+        path,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            resolveInjectTextFileInfo(context.applicationContext, path)
+        }
+    }
+    val resolved = info ?: fallbackFileInfo(path)
+    val kind = resolved.kind
+    val color = when (kind) {
+        InjectTextFileKind.PDF -> Color(0xFFD93025)
+        InjectTextFileKind.WORD -> Color(0xFF2B579A)
+        InjectTextFileKind.EXCEL -> Color(0xFF217346)
+        InjectTextFileKind.PPT -> Color(0xFFD24726)
+        InjectTextFileKind.TEXT -> Color(0xFF5F6B7A)
+        InjectTextFileKind.OTHER -> Color(0xFF7A5AF8)
+    }
+    val icon = when (kind) {
+        InjectTextFileKind.PDF -> Icons.Outlined.PictureAsPdf
+        InjectTextFileKind.WORD -> Icons.Outlined.Description
+        InjectTextFileKind.EXCEL -> Icons.Outlined.TableChart
+        InjectTextFileKind.PPT -> Icons.Outlined.Slideshow
+        InjectTextFileKind.TEXT -> Icons.Outlined.Article
+        InjectTextFileKind.OTHER -> Icons.AutoMirrored.Outlined.InsertDriveFile
+    }
+    val badge = resolved.badge
+    val textSize = (sizeDp * 0.18f).coerceAtLeast(7f).sp
+    Column(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(color.copy(alpha = 0.14f)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = badge,
+            tint = color,
+            modifier = Modifier.size((sizeDp * 0.56f).dp),
+        )
+        Text(
+            text = badge,
+            color = color,
+            fontSize = textSize,
+            // 固定行高，避免继承正文 24sp 行高导致图标和文字之间出现大片空白。
+            lineHeight = textSize,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 面板 / 快速输入共用的附件预览：FlowRow 自适应多行多列，较小预览可换行，大预览独立成行。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun InjectTextAttachmentPreview(
+    entry: InjectTextEntry,
+    sizeDp: Int,
+    contentColor: Color,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+) {
+    val paths = InjectTextAttachments.attachmentPaths(entry.content).ifEmpty { listOf("") }
+    val visible = paths.take(8)
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.End,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        visible.forEachIndexed { index, path ->
+            Box(
+                modifier = Modifier.size(sizeDp.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                InjectTextAttachmentSinglePreview(
+                    path = path,
+                    type = entry.type,
+                    sizeDp = sizeDp,
+                    contentColor = contentColor,
+                )
+                if (index == 7 && paths.size > 8) {
+                    Box(
+                        modifier = Modifier
+                            .size(sizeDp.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.55f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "+${paths.size - 8}",
+                            color = Color.White,
+                            fontSize = (sizeDp * 0.28f).sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InjectTextAttachmentSinglePreview(
+    path: String,
+    type: InjectTextEntryType,
+    sizeDp: Int,
+    contentColor: Color,
+) {
+    val context = LocalContext.current
+    val thumbnail by produceState<ImageBitmap?>(
+        initialValue = null,
+        path,
+        type,
+    ) {
+        value = if (type == InjectTextEntryType.IMAGE || type == InjectTextEntryType.VIDEO) {
+            withContext(Dispatchers.IO) {
+                loadThumbnail(context.applicationContext, path, type)
+            }
+        } else {
+            null
+        }
+    }
+    val badge = InjectTextAttachments.typeLabel(path, type)
+    if (type == InjectTextEntryType.FILE) {
+        InjectTextFileTypeThumbnail(path = path, sizeDp = sizeDp)
+        return
+    }
+    Box(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(contentColor.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (thumbnail != null) {
+            Image(
+                bitmap = thumbnail!!,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(sizeDp.dp),
+            )
+        } else {
+            Text(
+                text = badge,
+                color = contentColor,
+                fontSize = (sizeDp * 0.30f).sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun loadThumbnail(
+    context: Context,
+    path: String,
+    type: InjectTextEntryType,
+): ImageBitmap? {
+    if (path.isBlank()) return null
+    val uri = runCatching { Uri.parse(path) }.getOrNull()
+    return if (type == InjectTextEntryType.VIDEO) {
+        loadVideoThumbnail(context, path, uri)
+    } else {
+        loadImageThumbnail(context, path, uri)
+    }
+}
+
+private fun openStream(context: Context, raw: String, uri: Uri?): InputStream? = runCatching {
+    val scheme = uri?.scheme?.lowercase()
+    if (scheme == "content") {
+        context.contentResolver.openInputStream(uri ?: return null)
+    } else if (scheme == "xgfile") {
+        InjectTextAttachments.internalBackupFile(context, raw)?.takeIf { it.isFile }
+            ?.let { FileInputStream(it) }
+    } else {
+        val path = if (scheme == "file") uri?.path else raw
+        path?.let { FileInputStream(File(it)) }
+    }
+}.getOrNull()
+
+private fun loadImageThumbnail(context: Context, raw: String, uri: Uri?): ImageBitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    openStream(context, raw, uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val sample = max(1, max(bounds.outWidth, bounds.outHeight) / 256)
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = sample
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val bitmap = openStream(context, raw, uri)?.use {
+        BitmapFactory.decodeStream(it, null, options)
+    } ?: return null
+    fitThumbnail(bitmap, 256).asImageBitmap()
+}.getOrNull()
+
+private fun loadVideoThumbnail(context: Context, raw: String, uri: Uri?): ImageBitmap? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        val scheme = uri?.scheme?.lowercase()
+        if (scheme == "content") {
+            retriever.setDataSource(context, uri ?: return null)
+        } else if (scheme == "xgfile") {
+            val file = InjectTextAttachments.internalBackupFile(context, raw) ?: return null
+            retriever.setDataSource(file.absolutePath)
+        } else {
+            val path = if (scheme == "file") uri?.path else raw
+            if (path.isNullOrBlank()) return null
+            retriever.setDataSource(path)
+        }
+        val frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            ?: retriever.getFrameAtTime()
+            ?: return null
+        fitThumbnail(frame, 256).asImageBitmap()
+    } catch (_: Throwable) {
+        null
+    } finally {
+        runCatching { retriever.release() }
+    }
+}
+
+private fun fitThumbnail(bitmap: Bitmap, maxSize: Int): Bitmap {
+    val largest = max(bitmap.width, bitmap.height)
+    if (largest <= maxSize) return bitmap
+    val scale = maxSize.toFloat() / largest
+    val scaled = Bitmap.createScaledBitmap(
+        bitmap,
+        max(1, (bitmap.width * scale).toInt()),
+        max(1, (bitmap.height * scale).toInt()),
+        true,
+    )
+    if (scaled !== bitmap) bitmap.recycle()
+    return scaled
+}
+
+/**
+ * 附件路径编辑区：同一张卡片里放多行紧凑输入框 + “选择文件”按钮。
+ * 每一行独立选择文件，选中后路径直接回填到对应输入框；可继续添加/移除行。
+ */
+@Composable
+internal fun InjectTextAttachmentPathsEditor(
+    paths: List<String>,
+    onPathsChange: (List<String>) -> Unit,
+    contentColor: Color,
+    mutedColor: Color,
+    pathPlaceholder: String,
+    pickFileLabel: String,
+    addPathLabel: String,
+    removePathLabel: String,
+    onPickFile: (Int, (String?) -> Unit) -> Unit,
+) {
+    val rows = paths.ifEmpty { listOf("") }
+    val latestPaths by rememberUpdatedState(paths.ifEmpty { listOf("") })
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun replace(index: Int, value: String) {
+        val copy = latestPaths.toMutableList()
+        if (index in copy.indices) copy[index] = value
+        onPathsChange(copy)
+    }
+    fun embedAndReplace(index: Int, rawPath: String, fallback: String?) {
+        if (rawPath.isBlank()) return
+        scope.launch {
+            val embedded = withContext(Dispatchers.IO) {
+                InjectTextAttachments.embedToInternalBackup(context.applicationContext, rawPath)
+            }
+            if (embedded != null) {
+                replace(index, embedded)
+            } else if (fallback != null) {
+                replace(index, fallback)
+            }
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(contentColor.copy(alpha = 0.07f))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rows.forEachIndexed { index, path ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                BasicTextField(
+                    value = path,
+                    onValueChange = { replace(index, it) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = contentColor),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(contentColor.copy(alpha = 0.08f))
+                        .padding(horizontal = 10.dp),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (path.isEmpty()) {
+                                Text(
+                                    text = pathPlaceholder,
+                                    color = mutedColor.copy(alpha = 0.75f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                )
+                Box(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(contentColor.copy(alpha = 0.12f))
+                        .combinedClickable(
+                            onClick = {
+                                onPickFile(index) { picked ->
+                                    if (!picked.isNullOrBlank()) {
+                                        embedAndReplace(index, picked, fallback = picked)
+                                    }
+                                }
+                            },
+                            onLongClick = {
+                                val currentPath = latestPaths.getOrNull(index).orEmpty()
+                                if (currentPath.isNotBlank() &&
+                                    !InjectTextAttachments.isInternalBackupPath(currentPath)
+                                ) {
+                                    embedAndReplace(index, currentPath, fallback = null)
+                                }
+                            },
+                        )
+                        .padding(horizontal = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = pickFileLabel,
+                        color = contentColor,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
+                if (rows.size > 1) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                onPathsChange(rows.filterIndexed { i, _ -> i != index })
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(text = "×", color = mutedColor, fontSize = 18.sp)
+                    }
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onPathsChange(rows + "") }
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = addPathLabel,
+                color = contentColor,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+
+/**
+ * 附件条目的“名称左栏 + 预览右栏”布局。
+ * 右栏宽度随可见预览列数增长（向左挤压名称栏），预览图在右栏内按宽度自动换行。
+ */
+@Composable
+internal fun InjectTextAttachmentEntryContent(
+    entry: InjectTextEntry,
+    displayName: String,
+    nameSizeSp: Float,
+    previewSizeDp: Float,
+    contentColor: Color,
+) {
+    val pathCount = InjectTextAttachments.attachmentPaths(entry.content).size.coerceAtLeast(1)
+    val previewSize = previewSizeDp.toInt().coerceAtLeast(12)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val gap = 3
+        val nameReserve = 28
+        val maxPreviewWidth = (maxWidth.value - nameReserve).coerceAtLeast(previewSize.toFloat())
+        val maxColumns = ((maxPreviewWidth + gap) / (previewSize + gap))
+            .toInt().coerceAtLeast(1)
+        val columns = pathCount.coerceAtMost(maxColumns)
+        val rightWidth = (previewSize * columns + gap * (columns - 1)).dp
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = displayName,
+                color = contentColor,
+                fontSize = nameSizeSp.sp,
+                lineHeight = (nameSizeSp * 1.2f).sp,
+                textAlign = TextAlign.Start,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            InjectTextAttachmentPreview(
+                entry = entry,
+                sizeDp = previewSize,
+                contentColor = contentColor,
+                modifier = Modifier.width(rightWidth),
+            )
+        }
+    }
+}

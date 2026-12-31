@@ -11,6 +11,9 @@ enum class InjectTextEntryType(val storageKey: String) {
     TEXT("text"),
     SHELL("shell"),
     AI("ai"),
+    IMAGE("image"),
+    VIDEO("video"),
+    FILE("file"),
     ;
 
     companion object {
@@ -62,6 +65,14 @@ data class InjectTextTag(
     val order: Int = 0,
 )
 
+/** 毛玻璃作用范围。 */
+enum class InjectTextBlurScope {
+    /** 整块屏幕背景都模糊（窗口级 FLAG_BLUR_BEHIND）。 */
+    SCREEN,
+    /** 只在悬浮面板窗口区域内模糊（用打开前的屏幕截图作面板背景）。 */
+    PANEL,
+}
+
 /** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
 data class InjectTextPanelSettings(
     val widthPercent: Float = 0.94f,
@@ -70,8 +81,10 @@ data class InjectTextPanelSettings(
     /** 自动适配系统亮/暗主题：亮色用浅底、暗色用深底。默认开启。 */
     val followSystemTheme: Boolean = true,
     val opacity: Float = 1f,
-    /** 毛玻璃模糊（dp）。0 = 关；只作用于面板背后的屏幕内容（系统跨窗口模糊）。 */
+    /** 毛玻璃模糊（dp）。0 = 关；作用范围见 [blurScope]。 */
     val blurRadiusDp: Float = 0f,
+    /** 毛玻璃作用范围；默认沿用旧版的屏幕背景模糊。 */
+    val blurScope: InjectTextBlurScope = InjectTextBlurScope.SCREEN,
     val gridColumns: Int = 3,
     /** 悬浮面板里分组标签显示几行（1–3）；超出可横向滑动。 */
     val groupRows: Int = 2,
@@ -83,6 +96,10 @@ data class InjectTextPanelSettings(
     val entryHeightDp: Float = 84f,
     /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
     val entryNameSizeSp: Float = 13f,
+    /** 面板条目里附件预览图的大小（dp）。 */
+    val panelPreviewSizeDp: Float = 44f,
+    /** 快速输入悬浮窗里附件预览图的大小（dp）。 */
+    val quickPreviewSizeDp: Float = 32f,
     /** 注入方式开关：开启后才参与注入链路（默认只开无障碍方式）。 */
     val injectMethodAccessibility: Boolean = true,
     val injectMethodShellInput: Boolean = false,
@@ -96,6 +113,10 @@ data class InjectTextPanelSettings(
     val keepOpenAfterInject: Boolean = false,
     /** 是否启用快速输入悬浮窗（触发词命中时弹出）。 */
     val quickInputEnabled: Boolean = true,
+    /** 快速输入悬浮窗：是否显示条目输入内容（默认开启）。 */
+    val quickShowEntryContent: Boolean = true,
+    /** 快速输入悬浮窗：是否显示附件预览缩略图（默认开启）。 */
+    val quickShowPreviewThumbnail: Boolean = true,
     /** 快速输入悬浮窗：条目名称 / 注入内容的字号（sp）。 */
     val quickNameSizeSp: Float = 14f,
     val quickContentSizeSp: Float = 12f,
@@ -132,6 +153,8 @@ object InjectTextPanelLimits {
     const val MAX_ENTRY_HEIGHT_DP = 140f
 
     const val MIN_ENTRY_NAME_SIZE_SP = 8f
+    const val MIN_ATTACHMENT_PREVIEW_DP = 16f
+    const val MAX_ATTACHMENT_PREVIEW_DP = 72f
     const val MAX_ENTRY_NAME_SIZE_SP = 22f
 
     const val MIN_INJECT_TIMEOUT_SECONDS = 1

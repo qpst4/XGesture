@@ -94,16 +94,18 @@ object InjectTextStore {
      */
     fun quickWindowOffsetFraction(context: Context): Pair<Float, Float> {
         val p = prefs(context)
-        val dx = p.getFloat("quick_offset_frac_dx", Float.NaN)
-        val dy = p.getFloat("quick_offset_frac_dy", Float.NaN)
+        val dx = p.getFloat("quick_edge_frac_dx", Float.NaN)
+        val dy = p.getFloat("quick_edge_frac_dy", Float.NaN)
         return if (dx.isFinite() && dy.isFinite()) dx to dy else Float.NaN to Float.NaN
     }
 
     fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
         prefs(context).edit()
-            .putFloat("quick_offset_frac_dx", dxFraction)
-            .putFloat("quick_offset_frac_dy", dyFraction)
+            .putFloat("quick_edge_frac_dx", dxFraction)
+            .putFloat("quick_edge_frac_dy", dyFraction)
             // 丢弃旧的像素偏移键（跨设备无意义）。
+            .remove("quick_offset_frac_dx")
+            .remove("quick_offset_frac_dy")
             .remove("quick_offset_dx")
             .remove("quick_offset_dy")
             .apply()
@@ -181,6 +183,9 @@ object InjectTextStore {
                         InjectTextPanelLimits.MIN_BLUR_DP,
                         InjectTextPanelLimits.MAX_BLUR_DP,
                     ),
+                blurScope = runCatching {
+                    InjectTextBlurScope.valueOf(obj.optString("blurScope", "SCREEN"))
+                }.getOrDefault(InjectTextBlurScope.SCREEN),
                 groupRows = obj.optInt("group_rows", 2).coerceIn(
                     InjectTextPanelLimits.MIN_GROUP_ROWS,
                     InjectTextPanelLimits.MAX_GROUP_ROWS,
@@ -197,6 +202,16 @@ object InjectTextStore {
                 maxHeightPercent = obj.optDouble("maxHeightPercent", 0.6).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT,
                     InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
+                ),
+                panelPreviewSizeDp = obj.optDouble("panelPreviewSize", 44.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP,
+                    InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
+                ),
+                quickShowEntryContent = obj.optBoolean("quickShowEntryContent", true),
+                quickShowPreviewThumbnail = obj.optBoolean("quickShowPreviewThumbnail", true),
+                quickPreviewSizeDp = obj.optDouble("quickPreviewSize", 32.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP,
+                    InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
                 ),
                 entryHeightDp = obj.optDouble("entryHeight", 84.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
@@ -239,11 +254,16 @@ object InjectTextStore {
             .put("followSystemTheme", settings.followSystemTheme)
             .put("opacity", settings.opacity.toDouble())
             .put("blur", settings.blurRadiusDp.toDouble())
+            .put("blurScope", settings.blurScope.name)
             .put("group_rows", settings.groupRows)
             .put("columns", settings.gridColumns)
             .put("topMarginPercent", settings.topMarginPercent.toDouble())
             .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
+            .put("panelPreviewSize", settings.panelPreviewSizeDp.toDouble())
+            .put("quickShowEntryContent", settings.quickShowEntryContent)
+            .put("quickShowPreviewThumbnail", settings.quickShowPreviewThumbnail)
+            .put("quickPreviewSize", settings.quickPreviewSizeDp.toDouble())
             .put("entryNameSize", settings.entryNameSizeSp.toDouble())
             .put("injectA11ySetText", settings.injectMethodAccessibility)
             .put("injectShellInput", settings.injectMethodShellInput)

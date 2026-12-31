@@ -32,12 +32,24 @@ object InjectTextPlaceholders {
     const val HOUR = "HH"
     const val MINUTE = "mm"
     const val SECOND = "ss"
+    /** 注入后的光标落点占位符：最终文本中会被移除，只用于定位光标。 */
+    const val CURSOR = "cursor"
+    /** expansion 内部的光标哨兵，注入前必须剥离并换算为光标位置。 */
+    const val CURSOR_MARKER = "\uE000"
 
-    /** 编辑框下方标签按钮的顺序。 */
-    val KEYS: List<String> = listOf(
-        DATE, TIME, DATETIME, WEEKDAY, TIMESTAMP, CLIPBOARD, MATCH,
-        YEAR, MONTH, DAY, HOUR, MINUTE, SECOND,
-    )
+    enum class PlaceholderGroup(val keys: List<String>) {
+        DATE_TIME(
+            listOf(DATETIME, DATE, TIME, WEEKDAY, TIMESTAMP, YEAR, MONTH, DAY, HOUR, MINUTE, SECOND),
+        ),
+        INPUT(listOf(CLIPBOARD, MATCH)),
+        CURSOR_POSITION(listOf(CURSOR)),
+    }
+
+    /** 编辑框下方占位符按类别分区。 */
+    val GROUPS: List<PlaceholderGroup> = PlaceholderGroup.entries
+
+    /** 兼容旧调用：所有占位符的扁平顺序。 */
+    val KEYS: List<String> = GROUPS.flatMap { it.keys }
 
     fun token(key: String): String = "\${$key}"
 
@@ -77,6 +89,7 @@ object InjectTextPlaceholders {
         out = out.replace(token(HOUR), hour)
         out = out.replace(token(MINUTE), minute)
         out = out.replace(token(SECOND), second)
+        out = out.replace(token(CURSOR), CURSOR_MARKER)
         if (out.contains(token(CLIPBOARD))) {
             out = out.replace(token(CLIPBOARD), clipboardText(context))
         }
@@ -98,4 +111,17 @@ object InjectTextPlaceholders {
 
     /** 面板里标签按钮上显示的字面量（`${date}` 原样展示，避免用户以为要写日期格式）。 */
     fun describe(key: String): String = token(key)
+
+    /** 去掉光标哨兵；返回清除后的文本和光标位置（无占位符时位于末尾）。 */
+    fun expandWithCursor(
+        context: Context,
+        content: String,
+        now: Date = Date(),
+        match: String = "",
+    ): Pair<String, Int> {
+        val expanded = expand(context, content, now = now, match = match)
+        val marker = expanded.indexOf(CURSOR_MARKER)
+        val clean = expanded.replace(CURSOR_MARKER, "")
+        return clean to (if (marker >= 0) marker.coerceAtMost(clean.length) else clean.length)
+    }
 }
