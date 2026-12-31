@@ -891,7 +891,7 @@ private fun WordTapTokenChip(
     val isDark = LocalAppDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
     val textColor = if (isDark) Color(0xFFE8E8ED) else Color(0xFF1E2430)
-    val selectedFill = primaryColor.copy(alpha = if (isDark) 0.24f else 0.14f)
+    val selectedFill = primaryColor.copy(alpha = if (isDark) 0.28f else 0.18f)
     val background = lerp(
         if (isDark) Color(0x0EFFFFFF) else Color(0x08000000),
         selectedFill,
@@ -899,7 +899,7 @@ private fun WordTapTokenChip(
     )
     val borderColor = lerp(
         if (isDark) Color(0x14FFFFFF) else Color(0x0C000000),
-        primaryColor.copy(alpha = if (isDark) 0.52f else 0.38f),
+        primaryColor.copy(alpha = if (isDark) 0.34f else 0.24f),
         selectionProgress,
     )
     val chipShape = RoundedCornerShape(6.dp)
