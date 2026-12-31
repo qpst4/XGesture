@@ -1,6 +1,14 @@
 package com.slideindex.app.overlay.pickresult
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithCache
+import com.slideindex.app.overlay.OverlaySelectionToolbarState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
@@ -686,6 +694,45 @@ fun PickResultInteractiveTextSection(
         }
     }
 
+    val selectionScope = rememberCoroutineScope()
+    val selectionMotion = remember(text, textMode, textSource) { PickSelectionMotion(selectionScope) }
+    fun toggleAll() {
+        if (text.isBlank() || (textMode == PickResultTextMode.WORD_TAP && effectiveWordTokens.isEmpty())) return
+        selectionMotion.start(!allSelected, selectedWordIndices)
+        when (textMode) {
+            PickResultTextMode.WORD_TAP -> {
+                selectedWordIndices = if (allSelected) {
+                    emptySet()
+                } else {
+                    effectiveWordTokens.indices.toSet()
+                }
+            }
+            PickResultTextMode.SELECT -> {
+                val length = text.length
+                if (allSelected) {
+                    deselectAllRequest++
+                    selectionStart = 0
+                    selectionEnd = 0
+                } else {
+                    selectAllRequest++
+                    selectionStart = 0
+                    selectionEnd = length
+                }
+            }
+            PickResultTextMode.EDIT -> {
+                textFieldValue = if (allSelected) {
+                    textFieldValue.copy(
+                        selection = TextRange(textFieldValue.text.length),
+                    )
+                } else {
+                    textFieldValue.copy(
+                        selection = TextRange(0, textFieldValue.text.length),
+                    )
+                }
+            }
+        }
+    }
+
     Column(
         modifier = if (expandTextBlock && pinActionBarOutside) {
             modifier.fillMaxSize()
@@ -745,40 +792,7 @@ fun PickResultInteractiveTextSection(
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
                         onRemoveAllSpaces = { onRemoveSpaces(text, true) },
-                        onSelectAll = {
-                            when (textMode) {
-                                PickResultTextMode.WORD_TAP -> {
-                                    selectedWordIndices = if (allSelected) {
-                                        emptySet()
-                                    } else {
-                                        effectiveWordTokens.indices.toSet()
-                                    }
-                                }
-                                PickResultTextMode.SELECT -> {
-                                    val length = text.length
-                                    if (allSelected) {
-                                        deselectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = 0
-                                    } else {
-                                        selectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = length
-                                    }
-                                }
-                                PickResultTextMode.EDIT -> {
-                                    textFieldValue = if (allSelected) {
-                                        textFieldValue.copy(
-                                            selection = TextRange(textFieldValue.text.length),
-                                        )
-                                    } else {
-                                        textFieldValue.copy(
-                                            selection = TextRange(0, textFieldValue.text.length),
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        onSelectAll = ::toggleAll,
                     )
                     Spacer(modifier = Modifier.height(PickResultTextToolbarBodySpacing))
                 }
@@ -821,40 +835,7 @@ fun PickResultInteractiveTextSection(
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
                         onRemoveAllSpaces = { onRemoveSpaces(text, true) },
-                        onSelectAll = {
-                            when (textMode) {
-                                PickResultTextMode.WORD_TAP -> {
-                                    selectedWordIndices = if (allSelected) {
-                                        emptySet()
-                                    } else {
-                                        effectiveWordTokens.indices.toSet()
-                                    }
-                                }
-                                PickResultTextMode.SELECT -> {
-                                    val length = text.length
-                                    if (allSelected) {
-                                        deselectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = 0
-                                    } else {
-                                        selectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = length
-                                    }
-                                }
-                                PickResultTextMode.EDIT -> {
-                                    textFieldValue = if (allSelected) {
-                                        textFieldValue.copy(
-                                            selection = TextRange(textFieldValue.text.length),
-                                        )
-                                    } else {
-                                        textFieldValue.copy(
-                                            selection = TextRange(0, textFieldValue.text.length),
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        onSelectAll = ::toggleAll,
                     )
                 }
             }
@@ -936,6 +917,7 @@ fun PickResultInteractiveTextSection(
                                 snapshot?.second ?: emptyList()
                             }
                             PickResultTextBody(
+                                selectionMotion = selectionMotion.takeIf { isActiveLayer },
                                 textMode = textMode,
                                 textFieldValue = layerFieldValue,
                                 wordTokens = layerTokens,
@@ -961,7 +943,10 @@ fun PickResultInteractiveTextSection(
                                     }
                                 },
                                 onWordSelectionChange = {
-                                    if (isActiveLayer) selectedWordIndices = it
+                                    if (isActiveLayer) {
+                                        selectionMotion.cancel()
+                                        selectedWordIndices = it
+                                    }
                                 },
                                 onWordLongPress = { idx ->
                                     if (isActiveLayer) splitWordAt(idx)
@@ -1121,6 +1106,7 @@ fun PickResultInteractiveTextSection(
                 }
                 else -> {
                     PickResultTextBody(
+                    selectionMotion = selectionMotion,
                     textMode = textMode,
                     textFieldValue = textFieldValue,
                     wordTokens = effectiveWordTokens,
@@ -1140,7 +1126,10 @@ fun PickResultInteractiveTextSection(
                         selectionStart = start
                         selectionEnd = end
                     },
-                    onWordSelectionChange = { selectedWordIndices = it },
+                    onWordSelectionChange = {
+                        selectionMotion.cancel()
+                        selectedWordIndices = it
+                    },
                     onWordLongPress = ::splitWordAt,
                     wordTapChipFree = wordTapGranularity ==
                         com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
@@ -1388,6 +1377,7 @@ fun PickResultTextToolbar(
                 // 2. Select All / Deselect All icon (做法一：全选线框，全选中切取消且变亮蓝)
                 PickResultTitleIcon(
                     icon = if (allSelected) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                    animateIcon = true,
                     selected = allSelected,
                     contentDescription = selectAllText,
                     onClick = onSelectAll,
@@ -1486,6 +1476,7 @@ private fun PickResultSourceChip(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun PickResultTitleIcon(
+    animateIcon: Boolean = false,
     icon: ImageVector,
     selected: Boolean,
     contentDescription: String,
@@ -1503,14 +1494,6 @@ private fun PickResultTitleIcon(
         animationSpec = tween(durationMillis = 140),
         label = "pick-title-icon-tint",
     )
-    val iconContent: @Composable () -> Unit = {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = modifier.size(18.dp),
-        )
-    }
     val clickModifier = if (onLongClick != null) {
         Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
@@ -1523,7 +1506,35 @@ private fun PickResultTitleIcon(
             .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
-        iconContent()
+        if (animateIcon) {
+            val progress by animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = tween(if (selected) 240 else 180),
+                label = "pick-select-all-icon",
+            )
+            Icon(
+                imageVector = Icons.Outlined.SelectAll,
+                contentDescription = if (selected) null else contentDescription,
+                tint = tint,
+                modifier = modifier.size(18.dp).graphicsLayer {
+                    alpha = 1f - progress
+                    scaleX = 1f - progress * 0.16f
+                    scaleY = scaleX
+                },
+            )
+            Icon(
+                imageVector = Icons.Outlined.Deselect,
+                contentDescription = if (selected) contentDescription else null,
+                tint = tint,
+                modifier = modifier.size(18.dp).graphicsLayer {
+                    alpha = progress
+                    scaleX = 0.84f + progress * 0.16f
+                    scaleY = scaleX
+                },
+            )
+        } else {
+            Icon(icon, contentDescription, modifier.size(18.dp), tint = tint)
+        }
     }
 }
 
@@ -1580,8 +1591,67 @@ fun PickResultTranslateLoadingBody(
     }
 }
 
+/** 选区立即生效，整段正文只共用一个高亮进度。连续点击从当前进度反向播放。 */
+internal class PickSelectionMotion(private val scope: CoroutineScope) {
+    private val progress = Animatable(0f)
+    private var job: Job? = null
+    var active by mutableStateOf(false)
+        private set
+    var selecting by mutableStateOf(false)
+        private set
+    var previousWords by mutableStateOf(emptySet<Int>())
+        private set
+    val fraction: Float get() = progress.value
+
+    fun start(select: Boolean, words: Set<Int>) {
+        val reversing = active && selecting != select
+        job?.cancel()
+        if (!reversing) previousWords = if (select) words else emptySet()
+        selecting = select
+        active = true
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (!reversing) progress.snapTo(if (select) 0f else 1f)
+            progress.animateTo(if (select) 1f else 0f, tween(if (select) 240 else 180))
+            active = false
+            previousWords = emptySet()
+        }
+    }
+
+    fun cancel() {
+        job?.cancel()
+        active = false
+        previousWords = emptySet()
+    }
+}
+
+// 取消全选时原生选区已经折叠，短暂保留布局的高亮路径，手柄和光标继续由输入框管理。
 @Composable
-fun PickResultTextBody(
+private fun AnimatedSelectionField(
+    motion: PickSelectionMotion?,
+    toolbar: OverlaySelectionToolbarState,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val colors = LocalTextSelectionColors.current
+    val active = motion != null && motion.active
+    val highlight = if (active && motion != null) Modifier.drawWithCache {
+        val layout = toolbar.textLayoutResult
+        val path = layout?.getPathForRange(0, layout.layoutInput.text.length)
+        onDrawBehind {
+            if (path != null) drawPath(path, colors.backgroundColor, alpha = motion.fraction)
+        }
+    } else Modifier
+    CompositionLocalProvider(
+        LocalTextSelectionColors provides if (active) {
+            TextSelectionColors(colors.handleColor, Color.Transparent)
+        } else colors
+    ) {
+        content(highlight)
+    }
+}
+
+@Composable
+internal fun PickResultTextBody(
+    selectionMotion: PickSelectionMotion?,
     textMode: PickResultTextMode,
     textFieldValue: TextFieldValue,
     wordTokens: List<String>,
@@ -1759,6 +1829,7 @@ fun PickResultTextBody(
                     onTextFieldValueChange(updated)
                 },
                 onSelectAll = {
+                    selectionMotion?.start(true, emptySet())
                     onTextFieldValueChange(
                         textFieldValue.copy(
                             selection = TextRange(0, textFieldValue.text.length),
@@ -1811,6 +1882,7 @@ fun PickResultTextBody(
                         }.collect { (text, sel) ->
                             val current = latestEditValue
                             if (text != current.text || sel != current.selection) {
+                                selectionMotion?.cancel()
                                 latestOnEditChange(TextFieldValue(text = text, selection = sel))
                             }
                         }
@@ -1832,32 +1904,34 @@ fun PickResultTextBody(
                             }
                         }
                     }
-                    BasicTextField(
-                        state = editFieldState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(editFocusRequester)
-                            .suppressSystemTextContextMenu()
-                            .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { getResult -> toolbarState.textLayoutResult = getResult() },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = bodyTextSize,
-                            lineHeight = editLineHeight,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorator = { innerTextField ->
-                            Box(modifier = Modifier.padding(vertical = 8.dp)) {
-                                if (editFieldState.text.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.float_ball_text_not_found),
-                                        style = placeholderStyle,
-                                    )
+                    AnimatedSelectionField(selectionMotion, toolbarState) { highlight ->
+                        BasicTextField(
+                            state = editFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(editFocusRequester)
+                                .suppressSystemTextContextMenu()
+                                .then(Modifier.fieldModifier(toolbarState)),
+                            onTextLayout = { getResult -> toolbarState.textLayoutResult = getResult() },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = bodyTextSize,
+                                lineHeight = editLineHeight,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            decorator = { innerTextField ->
+                                Box(modifier = Modifier.padding(vertical = 8.dp)) {
+                                    if (editFieldState.text.isEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.float_ball_text_not_found),
+                                            style = placeholderStyle,
+                                        )
+                                    }
+                                    Box(highlight) { innerTextField() }
                                 }
-                                innerTextField()
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
                 if (editToolbarActions != null) {
                     OverlaySelectionToolbarOverlay(
@@ -1888,6 +1962,7 @@ fun PickResultTextBody(
                 }
             } else {
                 PickResultWordTapBody(
+                    selectionMotion = selectionMotion,
                     wordTokens = wordTokens,
                     selectedWordIndices = selectedWordIndices,
                     onSelectionChange = onWordSelectionChange,
@@ -2019,6 +2094,7 @@ fun PickResultTextBody(
                     LaunchedEffect(selectFieldState) {
                         androidx.compose.runtime.snapshotFlow { selectFieldState.selection }.collect { sel ->
                             if (sel != selection) {
+                                selectionMotion?.cancel()
                                 selection = sel
                                 latestOnSelectionChanged(sel.start, sel.end)
                             }
@@ -2034,47 +2110,50 @@ fun PickResultTextBody(
                                 if (asCharSequence().toString() != targetText) {
                                     replace(0, length, targetText)
                                 }
-                                selection = TextRange(
+                                this.selection = TextRange(
                                     targetSel.start.coerceIn(0, length),
                                     targetSel.end.coerceIn(0, length),
                                 )
                             }
                         }
                     }
-                    BasicTextField(
-                        state = selectFieldState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .suppressSystemTextContextMenu()
-                            .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { getResult ->
-                            val layoutResult = getResult() ?: return@BasicTextField
-                            toolbarState.textLayoutResult = layoutResult
-                            selectMorphGeometry.update(
-                                layout = layoutResult,
-                                text = textFieldValue.text,
-                                tokens = wordTokens,
-                                scrollY = selectScrollState.value,
-                            )
-                            // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
-                            // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
-                            // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
-                            val measured = with(density) {
-                                (layoutResult.size.height +
-                                    PickResultTextBodyTopPadding.toPx() * 2f).toDp()
-                            }
-                            if (measured != selectContentHeightDp) {
-                                // 与上面的测量器取值同一口径（都夹在可用空间内），避免两边算出不同高度又来一次跳变。
-                                selectContentHeightDp = measured.coerceAtMost(effectiveMaxHeight)
-                            }
-                        },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = bodyTextSize,
-                            lineHeight = editLineHeight,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        readOnly = true,
-                    )
+                    AnimatedSelectionField(selectionMotion, toolbarState) { highlight ->
+                        BasicTextField(
+                            state = selectFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(highlight)
+                                .suppressSystemTextContextMenu()
+                                .then(Modifier.fieldModifier(toolbarState)),
+                            onTextLayout = { getResult ->
+                                val layoutResult = getResult() ?: return@BasicTextField
+                                toolbarState.textLayoutResult = layoutResult
+                                selectMorphGeometry.update(
+                                    layout = layoutResult,
+                                    text = textFieldValue.text,
+                                    tokens = wordTokens,
+                                    scrollY = selectScrollState.value,
+                                )
+                                // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
+                                // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
+                                // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
+                                val measured = with(density) {
+                                    (layoutResult.size.height +
+                                        PickResultTextBodyTopPadding.toPx() * 2f).toDp()
+                                }
+                                if (measured != selectContentHeightDp) {
+                                    // 与上面的测量器取值同一口径（都夹在可用空间内），避免两边算出不同高度又来一次跳变。
+                                    selectContentHeightDp = measured.coerceAtMost(effectiveMaxHeight)
+                                }
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = bodyTextSize,
+                                lineHeight = editLineHeight,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            readOnly = true,
+                        )
+                    }
                 }
                 if (selectToolbarActions != null) {
                     OverlaySelectionToolbarOverlay(
@@ -2088,6 +2167,7 @@ fun PickResultTextBody(
                         viewportHeightPx = viewportHeightPx,
                         actions = selectToolbarActions.copy(
                             onSelectAll = {
+                                selectionMotion?.start(true, emptySet())
                                 selection = TextRange(0, textFieldValue.text.length)
                                 onSelectionChanged(0, textFieldValue.text.length)
                             },
