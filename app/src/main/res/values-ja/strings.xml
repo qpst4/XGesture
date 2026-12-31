@@ -7504,4 +7504,10 @@
     <string name="inject_text_quick_show_content_summary">オフにするとクイック入力ウィンドウには項目名のみ表示されます</string>
     <string name="inject_text_quick_show_preview">プレビューサムネイルを表示</string>
     <string name="inject_text_quick_show_preview_summary">オフにすると添付項目は項目名のみ表示されます</string>
+    <string name="inject_text_direct_long_press">直接長押し</string>
+    <string name="inject_text_regex_section">正規表現テキスト抽出</string>
+    <string name="inject_text_regex_source">一致させるテキスト</string>
+    <string name="inject_text_regex_pattern">正規表現</string>
+    <string name="inject_text_regex_hint">一致後は本文で ${1}、${2} のグループを参照できます</string>
+    <string name="inject_text_hub_title">注入</string>
 </resources>

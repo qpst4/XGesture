@@ -7530,4 +7530,10 @@ RAM</string>
     <string name="inject_text_quick_show_content_summary">关闭后快速输入悬浮窗只显示条目名称</string>
     <string name="inject_text_quick_show_preview">显示预览缩略图</string>
     <string name="inject_text_quick_show_preview_summary">关闭后附件条目只显示条目名称</string>
+    <string name="inject_text_direct_long_press">直接长按</string>
+    <string name="inject_text_regex_section">正则文本提取</string>
+    <string name="inject_text_regex_source">待匹配的文本</string>
+    <string name="inject_text_regex_pattern">正则匹配式</string>
+    <string name="inject_text_regex_hint">匹配成功后可在正文中使用 ${1}、${2} 引用分组</string>
+    <string name="inject_text_hub_title">注入</string>
 </resources>

@@ -191,7 +191,7 @@ fun ExtensionHubScreen(
                                     contentDescription = label,
                                 )
                             },
-                            title = stringResource(R.string.gesture_action_inject_text),
+                            title = stringResource(R.string.inject_text_hub_title),
                             subtitle = stringResource(R.string.inject_text_hub_subtitle),
                             onClick = onOpenInjectText,
                         )

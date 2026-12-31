@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -182,6 +183,9 @@ object InjectTextOverlayWindow {
         val tagId: String? = null,
         /** 触发词（每行一个正则）。 */
         val triggerWords: String = "",
+        /** 正则文本提取分区。 */
+        val regexText: String = "",
+        val regexPattern: String = "",
     )
 
     /** 分组名输入 / 重命名确认。 */
@@ -655,6 +659,8 @@ object InjectTextOverlayWindow {
                                 groupId = entry.groupId,
                                 tagId = entry.tagId,
                                 triggerWords = entry.triggerWords,
+                                regexText = entry.regexText,
+                                regexPattern = entry.regexPattern,
                             )
                         },
                         onEditorChange = { state -> editorState.value = state },
@@ -687,6 +693,8 @@ object InjectTextOverlayWindow {
                                 streamInjection = state.streamInjection,
                                 tagId = state.tagId,
                                 triggerWords = state.triggerWords,
+                                regexText = state.regexText,
+                                regexPattern = state.regexPattern,
                             )
                             InjectTextStore.upsertEntry(context, entry)
                             reload(context)
@@ -948,6 +956,8 @@ object InjectTextOverlayWindow {
                         context.applicationContext,
                         entry.content,
                         match = matchValue.orEmpty(),
+                        regexText = entry.regexText,
+                        regexPattern = entry.regexPattern,
                     ),
                 )
             InjectTextEntryType.SHELL -> {
@@ -994,6 +1004,8 @@ object InjectTextOverlayWindow {
             app,
             entry.content,
             match = matchValue.orEmpty(),
+            regexText = entry.regexText,
+            regexPattern = entry.regexPattern,
         ).replace(InjectTextPlaceholders.CURSOR_MARKER, "").trim()
         if (prompt.isEmpty()) {
             toast(app, R.string.inject_text_ai_empty)
@@ -1061,6 +1073,8 @@ object InjectTextOverlayWindow {
             context.applicationContext,
             entry.content,
             match = matchValue.orEmpty(),
+            regexText = entry.regexText,
+            regexPattern = entry.regexPattern,
         ).replace(InjectTextPlaceholders.CURSOR_MARKER, "").trim()
         if (raw.isEmpty()) return null
         // 单引号转义：命令里出现 ' 时不能把外层 sh -c 的引号提前闭合。
@@ -1098,7 +1112,7 @@ object InjectTextOverlayWindow {
             ?.coerceIn(0, text.length)
         if (text.isBlank()) return
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { inject(context, text) }
+            mainHandler.post { inject(context, rawText) }
             return
         }
         val app = context.applicationContext
@@ -1606,6 +1620,7 @@ private fun EntryEditorOverlay(
     // 新建/编辑条目：打开就聚焦名称输入框。
     val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
+    var regexSourceFocused by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
@@ -1827,6 +1842,33 @@ private fun EntryEditorOverlay(
                     },
                 )
             } else {
+                Text(
+                    text = stringResource(R.string.inject_text_regex_section),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = mutedColor,
+                )
+                OutlinedTextField(
+                    value = state.regexText,
+                    onValueChange = { onChange(state.copy(regexText = it)) },
+                    label = { Text(stringResource(R.string.inject_text_regex_source)) },
+                    minLines = 2,
+                    maxLines = 6,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused) regexSourceFocused = true },
+                )
+                OutlinedTextField(
+                    value = state.regexPattern,
+                    onValueChange = { onChange(state.copy(regexPattern = it)) },
+                    label = { Text(stringResource(R.string.inject_text_regex_pattern)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.inject_text_regex_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedColor,
+                )
                 OutlinedTextField(
                     value = state.content,
                     onValueChange = { onChange(state.copy(content = it)) },
@@ -1843,14 +1885,17 @@ private fun EntryEditorOverlay(
                     },
                     minLines = 10,
                     maxLines = 20,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { if (it.isFocused) regexSourceFocused = false },
                 )
-                PlaceholderGroups(includeCursor = true) { key ->
-                    onChange(
-                        state.copy(
-                            content = state.content + InjectTextPlaceholders.token(key),
-                        ),
-                    )
+                PlaceholderGroups(includeCursor = state.type == InjectTextEntryType.TEXT) { key ->
+                    val token = InjectTextPlaceholders.token(key)
+                    if (regexSourceFocused) {
+                        onChange(state.copy(regexText = state.regexText + token))
+                    } else {
+                        onChange(state.copy(content = state.content + token))
+                    }
                 }
             }
             if (state.type == InjectTextEntryType.SHELL) {

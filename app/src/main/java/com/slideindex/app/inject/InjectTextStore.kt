@@ -53,10 +53,18 @@ object InjectTextStore {
         return seeded
     }
 
+    @Volatile private var lastAttachmentCleanupAt = 0L
+
     fun loadEntries(context: Context): List<InjectTextEntry> {
         val raw = prefs(context).getString(KEY_ENTRIES, null) ?: return emptyList()
-        return runCatching { parseEntries(raw) }.getOrDefault(emptyList())
+        val entries = runCatching { parseEntries(raw) }.getOrDefault(emptyList())
             .sortedBy { it.order }
+        val now = System.currentTimeMillis()
+        if (now - lastAttachmentCleanupAt > 30_000L) {
+            lastAttachmentCleanupAt = now
+            InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
+        }
+        return entries
     }
 
     /** 长按拖动排序：按传入顺序重排分组。 */
@@ -96,7 +104,29 @@ object InjectTextStore {
         val p = prefs(context)
         val dx = p.getFloat("quick_edge_frac_dx", Float.NaN)
         val dy = p.getFloat("quick_edge_frac_dy", Float.NaN)
-        return if (dx.isFinite() && dy.isFinite()) dx to dy else Float.NaN to Float.NaN
+        if (dx.isFinite() && dy.isFinite()) return dx to dy
+        // 旧版本保存的是顶边偏移，只用于一次性迁移读取。
+        val oldDx = p.getFloat("quick_offset_frac_dx", Float.NaN)
+        val oldDy = p.getFloat("quick_offset_frac_dy", Float.NaN)
+        return if (oldDx.isFinite() && oldDy.isFinite()) oldDx to oldDy
+        else Float.NaN to Float.NaN
+    }
+
+    fun quickWindowOffsetIsLegacy(context: Context): Boolean {
+        val p = prefs(context)
+        return p.getFloat("quick_edge_frac_dx", Float.NaN).isNaN() &&
+            p.getFloat("quick_offset_frac_dx", Float.NaN).isFinite()
+    }
+
+    /** 上次保存的快速输入窗位于输入框上方（true）还是下方（false）；旧数据返回 null。 */
+    fun quickWindowPlacementAbove(context: Context): Boolean? {
+        val p = prefs(context)
+        if (!p.contains("quick_edge_above")) return null
+        return p.getBoolean("quick_edge_above", true)
+    }
+
+    fun setQuickWindowPlacementAbove(context: Context, above: Boolean) {
+        prefs(context).edit().putBoolean("quick_edge_above", above).apply()
     }
 
     fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
@@ -392,11 +422,14 @@ object InjectTextStore {
                     .put("streamInjection", entry.streamInjection)
                     .put("trigger", entry.triggerWords)
                     .put("tagId", entry.tagId ?: "")
-                    .put("order", entry.order),
+                    .put("order", entry.order)
+                    .put("regexText", entry.regexText)
+                    .put("regexPattern", entry.regexPattern),
             )
         }
         prefs(context).edit().putString(KEY_ENTRIES, array.toString()).apply()
         revision++
+        InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
     }
 
     private fun parseGroups(raw: String): List<InjectTextGroup> {
@@ -471,6 +504,8 @@ object InjectTextStore {
                         triggerWords = obj.optString("trigger"),
                         tagId = obj.optString("tagId").takeIf { it.isNotBlank() },
                         order = obj.optInt("order", 0),
+                        regexText = obj.optString("regexText"),
+                        regexPattern = obj.optString("regexPattern"),
                         timeoutSeconds = obj.optInt(
                             "timeout",
                             InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,

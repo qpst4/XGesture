@@ -75,6 +75,28 @@ class ClipboardHistoryStore(
         }
     }
 
+    /** 按复制时间倒序取最近 [limit] 条（不看置顶），供占位符按时间下标引用。 */
+    fun queryLatestEntries(limit: Int): List<ClipboardEntry> {
+        val pageSize = limit.coerceAtLeast(1)
+        val db = readableDatabase
+        return db.query(
+            TABLE,
+            arrayOf(COL_JSON, COL_PINNED, COL_STARRED),
+            JSON_SIZE_GUARD,
+            null,
+            null,
+            null,
+            "$COL_CREATED DESC",
+            pageSize.toString()
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    decodeEntry(cursor)?.let(::add)
+                }
+            }
+        }
+    }
+
     fun queryPageBefore(
         createdBeforeMs: Long?,
         limit: Int,

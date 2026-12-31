@@ -13,10 +13,13 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -25,6 +28,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +71,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -129,6 +135,10 @@ object InjectTextQuickInputWindow {
     private val windowYState = androidx.compose.runtime.mutableStateOf(0)
     private val heightReserveState = androidx.compose.runtime.mutableStateOf(false)
     private var heightReserveGeneration = 0L
+    private var dragHiddenView: View? = null
+    private var dragSavedVisibility = View.VISIBLE
+    private var dragSavedFlags = 0
+    private var resizeActive = false
     private var anchorCursorX: Int? = null
     private var pendingAnchorFrame = false
     private var heightSettleGeneration = 0L
@@ -213,7 +223,7 @@ object InjectTextQuickInputWindow {
                                 heightReserveState.value = false
                                 composeView?.post { applyAnchorPosition() }
                             }
-                        }, 230L)
+                        }, 520L)
                     }
                     if (composeView == null) {
                         if (fieldRect != null) {
@@ -501,6 +511,13 @@ object InjectTextQuickInputWindow {
 
     private fun show(app: Context, fieldRect: Rect, packageName: String) {
         if (composeView != null) return
+        val initialSettings = InjectTextStore.loadPanelSettings(app)
+        if (initialSettings.blurRadiusDp <= 0f) {
+            // 用户关闭毛玻璃时不要为了截图等待一帧，也不要强制磨砂背景。
+            setBackdrop(null)
+            showNow(app, fieldRect, packageName)
+            return
+        }
         val generation = ++showGeneration
         val started = runCatching {
             SlideIndexAccessibilityService.captureDisplayBitmap { outcome ->
@@ -558,8 +575,15 @@ object InjectTextQuickInputWindow {
                             pendingItemAction = {
                                 appContext?.let { ctx ->
                                     if (entry.type.isAttachment) {
-                                        InjectTextAttachments.share(ctx, entry)
-                                        dismiss()
+                                        if (InjectTextAttachments.share(ctx, entry)) {
+                                            dismiss()
+                                        } else {
+                                            android.widget.Toast.makeText(
+                                                ctx,
+                                                R.string.inject_text_attachment_share_failed,
+                                                android.widget.Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
                                     } else {
                                         dismiss()
                                         clearTriggerThenRun(ctx, entry)
@@ -577,12 +601,15 @@ object InjectTextQuickInputWindow {
                             }
                             schedulePendingItemAction(48L)
                         },
+                        onSwipeRight = { entry, centerScreenY ->
+                            showAttachmentPicker(entry, centerScreenY)
+                        },
                         onMove = { dx, dy -> moveBy(dx, dy) },
                         onMoveEnd = { persistOffset() },
                         onResize = { dx, dy -> resizeBy(dx, dy) },
-                        onResizeEnd = { persistSize() },
+                        onResizeEnd = { endManualResize() },
                         onHeightDrag = { dy -> resizeHeightBy(dy) },
-                        onHeightDragEnd = { persistSize() },
+                        onHeightDragEnd = { endManualResize() },
                         onSizeChanged = { onQuickWindowSizeChanged() },
                     )
                 }
@@ -680,7 +707,76 @@ object InjectTextQuickInputWindow {
         windowYState.value = windowTop
     }
 
+    private fun showAttachmentPicker(entry: InjectTextEntry, centerScreenY: Float? = null) {
+        val app = appContext ?: return
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        val density = view.resources.displayMetrics.density
+        val wm = windowManager ?: return
+        val (screenW, _) = OverlayScreenMetrics.sizePx(view.context)
+        val desiredWidth = minOf((230f * density).toInt(), view.width)
+        var quickRight = params.x + view.width
+        val availableBefore = screenW - quickRight
+        if (availableBefore < desiredWidth) {
+            // 右侧空间不足时，先把快速输入窗向左让出位置，再在它右侧打开多选窗。
+            val shift = (desiredWidth - availableBefore).coerceAtMost(params.x.coerceAtLeast(0))
+            if (shift > 0) {
+                params.x -= shift
+                windowXState.value = params.x
+                runCatching { wm.updateViewLayout(view, params) }
+                quickRight = params.x + view.width
+            }
+        }
+        val availableWidth = (screenW - quickRight).coerceAtLeast(1)
+        val popupWidthPx = minOf(desiredWidth, availableWidth)
+        InjectTextQuickAttachmentPickerWindow.show(
+            context = app,
+            entry = entry,
+            anchorX = quickRight,
+            anchorY = windowYState.value.coerceAtLeast(0),
+            anchorCenterY = centerScreenY,
+            maxWidthPx = popupWidthPx,
+            maxHeightPx = view.height.coerceAtLeast(1),
+            settings = panelState.value,
+            onHideQuickWindow = { hideForExternalDrag() },
+            onRestoreQuickWindow = { restoreAfterExternalDrag() },
+        )
+    }
+
+    fun hideForExternalDrag() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { hideForExternalDrag() }
+            return
+        }
+        if (dragHiddenView != null) return
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        dragHiddenView = view
+        dragSavedVisibility = view.visibility
+        dragSavedFlags = params.flags
+        view.visibility = View.INVISIBLE
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    fun restoreAfterExternalDrag() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { restoreAfterExternalDrag() }
+            return
+        }
+        val view = dragHiddenView ?: return
+        dragHiddenView = null
+        if (composeView !== view) return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        view.visibility = dragSavedVisibility
+        params.flags = dragSavedFlags
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
     private fun scheduleHeightAnchorUpdate() {
+        if (resizeActive) return
         val view = composeView ?: return
         val generation = ++heightSettleGeneration
         mainHandler.postDelayed({
@@ -702,6 +798,22 @@ object InjectTextQuickInputWindow {
         val w = view.width.coerceAtLeast(1)
         val h = view.height.coerceAtLeast(1)
         val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        if (InjectTextStore.quickWindowOffsetIsLegacy(app) && savedFx.isFinite() &&
+            savedFy.isFinite()
+        ) {
+            // 旧版保存的是顶边偏移；恢复一次原位，用户下次拖动后写入新格式。
+            params.gravity = Gravity.TOP or Gravity.START
+            params.x = (anchor.left + savedFx * screenW).toInt()
+                .coerceIn(0, (screenW - w).coerceAtLeast(0))
+            params.y = (anchor.top + savedFy * screenH).toInt()
+                .coerceIn(0, (screenH - h).coerceAtLeast(0))
+            if (updateBackdropState) {
+                windowXState.value = params.x
+                windowYState.value = params.y
+            }
+            runCatching { wm.updateViewLayout(view, params) }
+            return
+        }
         val baseX = anchorCursorX ?: anchor.left
         val x = if (savedFx.isFinite()) baseX + (savedFx * screenW).toInt()
         else baseX
@@ -709,7 +821,12 @@ object InjectTextQuickInputWindow {
 
         // savedFy 保存靠近光标一侧边缘的偏移：
         // 负值 = 在光标上方，固定底边（使用 BOTTOM gravity）；正值 = 在下方，固定顶边。
-        val above = if (savedFy.isFinite()) savedFy < 0f else true
+        val savedAbove = InjectTextStore.quickWindowPlacementAbove(app)
+        val above = if (savedFy.isFinite()) {
+            savedAbove ?: (savedFy < 0f)
+        } else {
+            true
+        }
         if (above) {
             val bottomY = if (savedFy.isFinite()) {
                 anchor.top + (savedFy * screenH).toInt()
@@ -773,10 +890,37 @@ object InjectTextQuickInputWindow {
             (params.x - baseX).toFloat() / screenW,
             edgeY.toFloat() / screenH,
         )
+        InjectTextStore.setQuickWindowPlacementAbove(app, above)
+    }
+
+    /** 手动缩放时先把上方锚定的窗口切到顶边固定，避免底边手柄与手势方向相反。 */
+    private fun beginManualResize() {
+        if (resizeActive) return
+        resizeActive = true
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        if (params.gravity and Gravity.BOTTOM != 0) {
+            val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
+            val top = screenH - params.y - view.height
+            params.gravity = Gravity.TOP or Gravity.START
+            params.y = top.coerceIn(0, (screenH - view.height).coerceAtLeast(0))
+            runCatching { wm.updateViewLayout(view, params) }
+            updateWindowOriginState()
+        }
+    }
+
+    private fun endManualResize() {
+        if (!resizeActive) return
+        resizeActive = false
+        persistSize()
+        persistOffset()
+        composeView?.post { applyAnchorPosition() }
     }
 
     /** 右下角自由拖拽：宽度、高度分别按拖动量改变（无上限，仅保证为正数）。 */
     private fun resizeBy(dx: Float, dy: Float) {
+        beginManualResize()
         val view = composeView ?: return
         val density = view.resources.displayMetrics.density.coerceAtLeast(0.1f)
         val current = panelState.value
@@ -797,11 +941,11 @@ object InjectTextQuickInputWindow {
             quickWidthDp = nextWidth,
             quickWindowHeightDp = nextHeight,
         )
-        mainHandler.post { composeView?.post { applyAnchorPosition() } }
     }
 
     /** 底边拖拽：只改高度（无上限）。 */
     private fun resizeHeightBy(dy: Float) {
+        beginManualResize()
         val view = composeView ?: return
         val density = view.resources.displayMetrics.density.coerceAtLeast(0.1f)
         val current = panelState.value
@@ -849,6 +993,8 @@ object InjectTextQuickInputWindow {
                     app,
                     entry.content,
                     match = match.text,
+                    regexText = entry.regexText,
+                    regexPattern = entry.regexPattern,
                 )
                 val markerIndex = expanded.indexOf(InjectTextPlaceholders.CURSOR_MARKER)
                 val cleanExpanded = expanded.replace(InjectTextPlaceholders.CURSOR_MARKER, "")
@@ -937,6 +1083,9 @@ object InjectTextQuickInputWindow {
 
     fun dismiss() {
         showGeneration++
+        resizeActive = false
+        InjectTextQuickAttachmentPickerWindow.dismiss()
+        dragHiddenView = null
         checkGeneration++
         restoreGeneration++
         watchdog?.let { mainHandler.removeCallbacks(it) }
@@ -979,6 +1128,7 @@ private fun QuickInputContent(
     heightReserve: Boolean,
     onClick: (InjectTextEntry) -> Unit,
     onLongClick: (InjectTextEntry) -> Unit,
+    onSwipeRight: (InjectTextEntry, Float?) -> Unit,
     onMove: (Float, Float) -> Unit,
     onMoveEnd: () -> Unit,
     onResize: (Float, Float) -> Unit,
@@ -991,13 +1141,7 @@ private fun QuickInputContent(
     val attachmentDragView = LocalView.current
     val haptic = LocalHapticFeedback.current
     val tint = Color(settings.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
-    val effectiveBackgroundAlpha = if (
-        backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    ) {
-        settings.opacity.coerceAtMost(0.58f)
-    } else {
-        settings.opacity
-    }
+    val effectiveBackgroundAlpha = settings.opacity
     val contentColor = if (tint.luminance() > 0.55f) Color(0xFF141414) else Color.White
     val mutedColor = contentColor.copy(alpha = 0.78f)
     val appear = remember { Animatable(0f) }
@@ -1048,7 +1192,11 @@ private fun QuickInputContent(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize(
-                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                // 与多选悬浮窗一致的弹性展开：少项↔多项的高度变化带轻微回弹。
+                animationSpec = spring(
+                    dampingRatio = 0.64f,
+                    stiffness = Spring.StiffnessMedium,
+                ),
             )
             .clip(RoundedCornerShape(16.dp))
             .onGloballyPositioned { coordinates ->
@@ -1062,7 +1210,7 @@ private fun QuickInputContent(
     ) {
         // 背景固定按高度上限裁剪，并贴住面板底部：高度动画时只有父布局裁剪高度变化，
         // 模糊图层本身不改变尺寸，避免增长过程反复创建 RenderEffect 大图层。
-        if (backdrop != null) {
+        if (backdrop != null && settings.blurRadiusDp > 0f) {
             val density = LocalDensity.current
             val reserveContentHeightPx = with(density) { heightLimit.toPx() }
             val (screenW, screenH) = OverlayScreenMetrics.sizePx(context)
@@ -1074,7 +1222,7 @@ private fun QuickInputContent(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(heightLimit)
-                    .blur(18.dp),
+                    .blur(settings.blurRadiusDp.dp),
             ) {
                 Canvas(modifier = Modifier.matchParentSize()) {
                     if (screenW <= 0 || screenH <= 0) return@Canvas
@@ -1128,6 +1276,12 @@ private fun QuickInputContent(
                 mutedColor = mutedColor,
                 onClick = onClick,
                 onLongClick = onLongClick,
+                onSwipeRight = { entry, centerInWindow ->
+                    onSwipeRight(
+                        entry,
+                        centerInWindow?.let { windowOffsetY + it },
+                    )
+                },
             )
         }
         // 条目较少时用普通 Column：一次性完成所有条目的组合与测量，避免高度增长动画
@@ -1232,16 +1386,38 @@ private fun QuickInputEntryRow(
     mutedColor: Color,
     onClick: (InjectTextEntry) -> Unit,
     onLongClick: (InjectTextEntry) -> Unit,
+    onSwipeRight: (InjectTextEntry, Float?) -> Unit,
 ) {
     val context = LocalContext.current
     val attachmentDragView = LocalView.current
     val haptic = LocalHapticFeedback.current
+    val rowCenterInWindow = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = settings.quickEntryHeightDp.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(contentColor.copy(alpha = 0.08f))
+            .onGloballyPositioned { coordinates ->
+                rowCenterInWindow.value = coordinates.positionInWindow().y +
+                    coordinates.size.height / 2f
+            }
+            .pointerInput(entry.id, entry.content) {
+                if (entry.type.isAttachment) {
+                    var dragged = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = 0f },
+                        onHorizontalDrag = { change, dragAmount ->
+                            dragged += dragAmount
+                            if (dragged > 48.dp.toPx()) {
+                                change.consume()
+                                dragged = -Float.MAX_VALUE
+                                onSwipeRight(entry, rowCenterInWindow.value)
+                            }
+                        },
+                    )
+                }
+            }
             .combinedClickable(
                 onClick = { onClick(entry) },
                 onLongClick = {
@@ -1298,6 +1474,8 @@ private fun QuickInputEntryRow(
                         context,
                         entry.name,
                         match = matchText,
+                        regexText = entry.regexText,
+                        regexPattern = entry.regexPattern,
                     ).replace(InjectTextPlaceholders.CURSOR_MARKER, ""),
                 ).ifBlank { entry.content.take(24) },
                 color = contentColor,
@@ -1312,6 +1490,8 @@ private fun QuickInputEntryRow(
                         context,
                         entry.content,
                         match = matchText,
+                        regexText = entry.regexText,
+                        regexPattern = entry.regexPattern,
                     ).replace(InjectTextPlaceholders.CURSOR_MARKER, ""),
                     color = mutedColor,
                     fontSize = settings.quickContentSizeSp.sp,

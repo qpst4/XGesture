@@ -7516,4 +7516,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="inject_text_quick_show_content_summary">Si está desactivado, la ventana rápida solo muestra los nombres</string>
     <string name="inject_text_quick_show_preview">Mostrar miniaturas</string>
     <string name="inject_text_quick_show_preview_summary">Si está desactivado, los adjuntos solo muestran sus nombres</string>
+    <string name="inject_text_direct_long_press">Pulsación larga directa</string>
+    <string name="inject_text_regex_section">Extracción de texto por regex</string>
+    <string name="inject_text_regex_source">Texto a coincidir</string>
+    <string name="inject_text_regex_pattern">Expresión regular</string>
+    <string name="inject_text_regex_hint">Tras coincidir, usa ${1}, ${2} en el contenido para las grupos</string>
+    <string name="inject_text_hub_title">Inyectar</string>
 </resources>

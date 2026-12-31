@@ -7536,4 +7536,10 @@ RAM</string>
     <string name="inject_text_quick_show_content_summary">При выключении окно быстрого ввода показывает только названия</string>
     <string name="inject_text_quick_show_preview">Показывать миниатюры</string>
     <string name="inject_text_quick_show_preview_summary">При выключении вложения показывают только названия</string>
+    <string name="inject_text_direct_long_press">Прямое долгое нажатие</string>
+    <string name="inject_text_regex_section">Извлечение текста по регулярному выражению</string>
+    <string name="inject_text_regex_source">Текст для сопоставления</string>
+    <string name="inject_text_regex_pattern">Регулярное выражение</string>
+    <string name="inject_text_regex_hint">После совпадения используйте ${1}, ${2} в содержимом для групп</string>
+    <string name="inject_text_hub_title">Вставить</string>
 </resources>

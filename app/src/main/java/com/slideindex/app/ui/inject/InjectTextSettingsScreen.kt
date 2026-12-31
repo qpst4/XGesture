@@ -402,6 +402,8 @@ fun InjectTextSettingsScreen(
                                                             streamInjection = entry.streamInjection,
                                                             tagId = entry.tagId,
                                                             triggerWords = entry.triggerWords,
+                                                            regexText = entry.regexText,
+                                                            regexPattern = entry.regexPattern,
                                                         )
                                                     }
                                                     InjectTextEntryTile(
@@ -1051,6 +1053,8 @@ fun InjectTextSettingsScreen(
                     tagId = state.tagId,
                     streamInjection = state.streamInjection,
                     triggerWords = state.triggerWords,
+                    regexText = state.regexText,
+                    regexPattern = state.regexPattern,
                 )
                 InjectTextStore.upsertEntry(context, entry)
                 reloadGroupData()
@@ -1177,6 +1181,8 @@ fun InjectTextGroupEntriesScreen(
                                 streamInjection = entry.streamInjection,
                                 tagId = entry.tagId,
                                 triggerWords = entry.triggerWords,
+                                regexText = entry.regexText,
+                                regexPattern = entry.regexPattern,
                             )
                         },
                     )
@@ -1231,6 +1237,8 @@ fun InjectTextGroupEntriesScreen(
                     tagId = state.tagId,
                     streamInjection = state.streamInjection,
                     triggerWords = state.triggerWords,
+                    regexText = state.regexText,
+                    regexPattern = state.regexPattern,
                 )
                 InjectTextStore.upsertEntry(context, entry)
                 reload()
@@ -1301,7 +1309,7 @@ private fun TagPromptDialog(
 }
 
 /** 编辑弹窗里"当前光标在哪个框"，决定占位符插到哪里。 */
-private enum class EditorField { NAME, CONTENT }
+private enum class EditorField { NAME, CONTENT, REGEX_TEXT }
 
 private data class GroupPrompt(val group: InjectTextGroup?, val name: String)
 
@@ -1318,6 +1326,9 @@ private data class EntryEditor(
     val tagId: String? = null,
     /** 触发词（每行一个正则）。 */
     val triggerWords: String = "",
+    /** 正则文本提取分区。 */
+    val regexText: String = "",
+    val regexPattern: String = "",
 )
 
 @Composable
@@ -1613,6 +1624,12 @@ private fun EntryEditorDialog(
                 val contentState = key(fieldKey) {
                     rememberTextFieldState(initialText = current.content)
                 }
+                val regexTextState = key(fieldKey) {
+                    rememberTextFieldState(initialText = current.regexText)
+                }
+                val regexPatternState = key(fieldKey) {
+                    rememberTextFieldState(initialText = current.regexPattern)
+                }
                 // 占位符插到"当前有光标的那个框"：名称还是内容。
                 var focusedField by remember(fieldKey) {
                     mutableStateOf(EditorField.CONTENT)
@@ -1626,10 +1643,17 @@ private fun EntryEditorDialog(
                 SyncTextFieldState(contentState) { text ->
                     if (text != current.content) onChange(current.copy(content = text))
                 }
+                SyncTextFieldState(regexTextState) { text ->
+                    if (text != current.regexText) onChange(current.copy(regexText = text))
+                }
+                SyncTextFieldState(regexPatternState) { text ->
+                    if (text != current.regexPattern) onChange(current.copy(regexPattern = text))
+                }
                 val insertToken: (String) -> Unit = { token ->
                     val target = when (focusedField) {
                         EditorField.NAME -> nameState
                         EditorField.CONTENT -> contentState
+                        EditorField.REGEX_TEXT -> regexTextState
                     }
                     target.edit {
                         val start = selection.min
@@ -1641,6 +1665,8 @@ private fun EntryEditorDialog(
                         EditorField.NAME -> onChange(current.copy(name = target.text.toString()))
                         EditorField.CONTENT ->
                             onChange(current.copy(content = target.text.toString()))
+                        EditorField.REGEX_TEXT ->
+                            onChange(current.copy(regexText = target.text.toString()))
                     }
                 }
                 Column(
@@ -1832,6 +1858,34 @@ private fun EntryEditorDialog(
                             },
                         )
                     } else {
+                        Text(
+                            text = stringResource(R.string.inject_text_regex_section),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        MiuixLabeledTextField(
+                            state = regexTextState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { state ->
+                                    if (state.isFocused) focusedField = EditorField.REGEX_TEXT
+                                },
+                            label = stringResource(R.string.inject_text_regex_source),
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 6,
+                        )
+                        MiuixLabeledTextField(
+                            state = regexPatternState,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = stringResource(R.string.inject_text_regex_pattern),
+                            singleLine = true,
+                        )
+                        Text(
+                            text = stringResource(R.string.inject_text_regex_hint),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
                         MiuixLabeledTextField(
                             state = contentState,
                             modifier = Modifier
@@ -1855,6 +1909,11 @@ private fun EntryEditorDialog(
                     if (!current.type.isAttachment) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             InjectTextPlaceholders.GROUPS.forEach { group ->
+                                if (group == InjectTextPlaceholders.PlaceholderGroup.CURSOR_POSITION &&
+                                    current.type != InjectTextEntryType.TEXT
+                                ) {
+                                    return@forEach
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         text = placeholderGroupTitle(group),

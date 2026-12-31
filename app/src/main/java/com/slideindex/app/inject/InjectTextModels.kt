@@ -40,6 +40,10 @@ data class InjectTextEntry(
     val tagId: String? = null,
     /** 组内顺序（长按拖动排序后重排）。 */
     val order: Int = 0,
+    /** 正则文本提取：待匹配文本（支持普通占位符）。 */
+    val regexText: String = "",
+    /** 正则文本提取：正则匹配式，分组用 `${1}`、`${2}` 在 content 中引用。 */
+    val regexPattern: String = "",
 )
 
 /** 分组（面板顶部的标签；[order] 越小越靠左）。 */

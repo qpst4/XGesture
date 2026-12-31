@@ -46,7 +46,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -105,7 +108,7 @@ internal object InjectTextAttachments {
     fun internalBackupFile(context: Context, raw: String): File? {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return null
         if (uri.scheme?.lowercase() != INTERNAL_BACKUP_SCHEME) return null
-        val segments = uri.pathSegments.map { Uri.decode(it) }
+        val segments = uri.pathSegments
         if (segments.isEmpty() || segments.any { it.isBlank() || it == "." || it == ".." }) return null
         val root = File(context.applicationContext.filesDir, INTERNAL_BACKUP_DIR)
         val target = File(root, segments.joinToString(File.separator))
@@ -132,16 +135,75 @@ internal object InjectTextAttachments {
         val root = File(app.filesDir, INTERNAL_BACKUP_DIR)
         val targetDir = File(root, id).apply { mkdirs() }
         val target = File(targetDir, safeName)
-        val input = when (scheme) {
-            "content" -> app.contentResolver.openInputStream(parsed!!)
-            "file" -> parsed?.path?.let { FileInputStream(File(it)) }
-            else -> FileInputStream(File(raw))
-        } ?: return null
-        input.use { source ->
-            target.outputStream().use { out -> source.copyTo(out, DEFAULT_BUFFER_SIZE) }
+        val temp = File(targetDir, "$safeName.part")
+        try {
+            val input = when (scheme) {
+                "content" -> app.contentResolver.openInputStream(parsed!!)
+                "file" -> parsed?.path?.let { FileInputStream(File(it)) }
+                else -> FileInputStream(File(raw))
+            } ?: return null
+            input.use { source ->
+                temp.outputStream().use { out -> source.copyTo(out, DEFAULT_BUFFER_SIZE) }
+            }
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+                temp.delete()
+            }
+            if (scheme == "content") {
+                runCatching {
+                    app.contentResolver.releasePersistableUriPermission(
+                        parsed!!,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+            }
+            "xgfile://inject/$id/${Uri.encode(safeName)}"
+        } catch (t: Throwable) {
+            runCatching { temp.delete() }
+            runCatching { targetDir.deleteRecursively() }
+            throw t
         }
-        "xgfile://inject/$id/${Uri.encode(safeName)}"
     }.getOrNull()
+
+    private val activeDraftPaths =
+        java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    /** 编辑中的草稿路径，孤儿清理时不能误删尚未保存的新文件。 */
+    fun updateDraftPaths(draftId: String, paths: Collection<String>) {
+        activeDraftPaths[draftId] = paths.filter { isInternalBackupPath(it) }.toSet()
+    }
+
+    fun removeDraftPaths(draftId: String) {
+        activeDraftPaths.remove(draftId)
+    }
+
+    /** 删除未被任何已保存条目或编辑草稿引用的内置附件。 */
+    fun cleanupUnreferencedFiles(context: Context, entries: List<InjectTextEntry>) {
+        runCatching {
+            val app = context.applicationContext
+            val root = File(app.filesDir, INTERNAL_BACKUP_DIR)
+            if (!root.isDirectory) return
+            val referenced = HashSet<String>()
+            entries.forEach { entry ->
+                attachmentPaths(entry.content).forEach { path ->
+                    internalBackupFile(app, path)?.let { referenced += it.canonicalPath }
+                }
+            }
+            activeDraftPaths.values.forEach { paths ->
+                paths.forEach { path ->
+                    internalBackupFile(app, path)?.let { referenced += it.canonicalPath }
+                }
+            }
+            root.walkBottomUp().forEach { file ->
+                if (file == root) return@forEach
+                if (file.isFile && file.canonicalPath !in referenced) {
+                    runCatching { file.delete() }
+                } else if (file.isDirectory && file.list()?.isEmpty() == true) {
+                    runCatching { file.delete() }
+                }
+            }
+        }
+    }
 
     /** 从路径或 content URI 取文件名；取不到时回退到路径尾部。 */
     fun fileNameFromPath(path: String): String {
@@ -154,7 +216,7 @@ internal object InjectTextAttachments {
             "xgfile" -> parsed.lastPathSegment.orEmpty()
             else -> File(raw).name
         }
-        return Uri.decode(name).ifBlank {
+        return name.ifBlank {
             raw.trimEnd('/').substringAfterLast('/')
         }
     }
@@ -250,8 +312,12 @@ internal object InjectTextAttachments {
             )
             resolved.drop(1).forEach { (uri, _) -> baseClip.addItem(ClipData.Item(uri)) }
         } else {
-            val text = InjectTextPlaceholders.expand(context, entry.content)
-                .replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+            val text = InjectTextPlaceholders.expand(
+                context,
+                entry.content,
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
             if (text.isBlank()) return false
             baseClip = ClipData.newPlainText(shadowLabel, text)
         }
@@ -273,6 +339,53 @@ internal object InjectTextAttachments {
                     share(context, entry)
                 }
             },
+        )
+    }
+
+    /** 对指定路径开始跨应用拖拽（多选悬浮窗用）。 */
+    fun startDragPaths(
+        view: View,
+        type: InjectTextEntryType,
+        paths: List<String>,
+        label: String,
+        onDragStart: () -> Unit = {},
+        onDragEnd: (Boolean) -> Unit = {},
+        onDropRejected: () -> Unit = {},
+    ): Boolean {
+        val context = view.context.applicationContext
+        val resolved = paths.mapNotNull { path ->
+            val uri = resolveUri(context, path) ?: return@mapNotNull null
+            val fromResolver = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+                ?.takeIf { it.isNotBlank() && it != "*/*" && it != "application/octet-stream" }
+            val ext = path.substringBefore('?').substringAfterLast('.', "").lowercase()
+            val fromExt = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            uri to (fromResolver ?: fromExt ?: when (type) {
+                InjectTextEntryType.IMAGE -> "image/*"
+                InjectTextEntryType.VIDEO -> "video/*"
+                else -> "application/octet-stream"
+            })
+        }
+        if (resolved.isEmpty()) return false
+        val mimeTypes = linkedSetOf<String>()
+        resolved.forEach { (_, mime) ->
+            mimeTypes += mime
+            if (mime.contains('/')) mimeTypes += "${mime.substringBefore('/')}/*"
+        }
+        mimeTypes += "*/*"
+        val clip = ClipData(
+            ClipDescription(label.ifBlank { "file" }, mimeTypes.toTypedArray()),
+            ClipData.Item(resolved.first().first),
+        )
+        resolved.drop(1).forEach { (uri, _) -> clip.addItem(ClipData.Item(uri)) }
+        return HistoryEntryDragHelper.startDrag(
+            view = view,
+            clipData = clip,
+            preview = HistoryDragPreview(text = label),
+            onDragStart = onDragStart,
+            onDragEnd = {
+                onDragEnd(true)
+            },
+            onDropRejected = onDropRejected,
         )
     }
 
@@ -469,7 +582,7 @@ private fun resolveInjectTextFileInfo(context: Context, path: String): InjectTex
     val mime = runCatching { uri?.let { context.contentResolver.getType(it) } }.getOrNull()
     val displayName = when (uri?.scheme?.lowercase()) {
         "content" -> queryDisplayName(context, uri)
-        "xgfile" -> uri?.lastPathSegment?.let { Uri.decode(it) }
+        "xgfile" -> uri?.lastPathSegment
         else -> File(path).name
     }
     val kind = injectTextFileKindFromMime(mime)
@@ -586,7 +699,7 @@ internal fun InjectTextAttachmentPreview(
 }
 
 @Composable
-private fun InjectTextAttachmentSinglePreview(
+internal fun InjectTextAttachmentSinglePreview(
     path: String,
     type: InjectTextEntryType,
     sizeDp: Int,
@@ -737,6 +850,13 @@ internal fun InjectTextAttachmentPathsEditor(
     val latestPaths by rememberUpdatedState(paths.ifEmpty { listOf("") })
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val draftId = remember { java.util.UUID.randomUUID().toString() }
+    LaunchedEffect(paths) {
+        InjectTextAttachments.updateDraftPaths(draftId, paths.ifEmpty { listOf("") })
+    }
+    DisposableEffect(draftId) {
+        onDispose { InjectTextAttachments.removeDraftPaths(draftId) }
+    }
     fun replace(index: Int, value: String) {
         val copy = latestPaths.toMutableList()
         if (index in copy.indices) copy[index] = value
