@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.overlay.layout.QuickWheelLayoutEngine
 import com.slideindex.app.overlay.layout.QuickWheelShape
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.ui.miuix.CardSegment
@@ -348,32 +347,33 @@ private fun QuickWheelRow(
 
 internal val QuickWheelAccent = Color(0xFF3478F6)
 
-/** 「整圆 360° · 2环 · 6个动作 + 1个留白」 */
+/** 「一级圆形 · 二级矩形 · 6个动作 + 1个空白」：不显示扇区度数与环数（真机扇区自适应求解）。 */
 @Composable
 internal fun quickWheelSummary(wheel: QuickWheel): String {
-    // 摘要与预览口径一致：按用户实际选的扇区算跨度与环数（不再做归一化）。
-    val sectorMask = QuickWheelLayoutEngine.normalizeSectorMask(wheel.sectorMask)
-    val shapeText = when (wheel.primaryShape) {
-        QuickWheelShape.CIRCLE -> stringResource(
-            R.string.quick_wheel_sector_span,
-            QuickWheelLayoutEngine.sectorSpanDeg(sectorMask),
-        )
-
-        QuickWheelShape.RECT -> stringResource(R.string.quick_wheel_shape_rect)
-    }
-    // 统计与环数都基于真实槽位（含用户主动留出的空位）。
-    val slots = wheel.slots
-    val rings = QuickWheelLayoutEngine.estimateRingCount(
-        slotCount = slots.size,
-        shape = wheel.primaryShape,
-        style = wheel.primaryStyle,
-        availableWidthPx = 1080f,
-        sectorMask = sectorMask,
+    // 摘要只统计真实槽位（含用户主动留出的空位）。
+    // ⚠️ 不展示扇区度数 / 环数：真机扇区由 solveSectorMaskForAnchor 按触发点自适应求解，
+    // 配置页里的 sectorMask 只用于编辑与预览，写进列表摘要会误导成"固定扇区形态"。
+    val shapeText = stringResource(
+        R.string.quick_wheel_action_shape_combo,
+        stringResource(
+            if (wheel.primaryShape == QuickWheelShape.CIRCLE) {
+                R.string.quick_wheel_shape_circle
+            } else {
+                R.string.quick_wheel_shape_rect
+            },
+        ),
+        stringResource(
+            if (wheel.secondaryShape == QuickWheelShape.CIRCLE) {
+                R.string.quick_wheel_shape_circle
+            } else {
+                R.string.quick_wheel_shape_rect
+            },
+        ),
     )
+    val slots = wheel.slots
     return stringResource(
         R.string.quick_wheel_summary,
         shapeText,
-        rings,
         slots.count { it.isConfigured },
         slots.count { !it.isConfigured },
     )

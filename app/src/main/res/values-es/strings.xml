@@ -5333,7 +5333,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_open_animation_expand">Ampliar desde el centro</string>
     <string name="quick_wheel_animation_speed">Velocidad de animación</string>
     <string name="quick_wheel_animation_speed_desc">Solo cambia la velocidad de la expansión; el tiempo de pulsación no cambia</string>
-    <string name="quick_wheel_summary">Anillos %1$s·%2$d·%3$d acciones +%4$d vacío</string>
+    <string name="quick_wheel_summary">%1$s · %2$d acciones + %3$d vacío</string>
     <string name="quick_wheel_shape_circle">Círculo</string>
     <string name="quick_wheel_shape_rect">Rect</string>
     <string name="quick_wheel_shape_circle_desc">Anillos concéntricos, de dentro hacia fuera</string>
@@ -5411,6 +5411,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_preview_desc">Se abre en el sitio para probar las acciones de la rueda</string>
     <string name="quick_wheel_function">Diseño de ruedas</string>
     <string name="quick_wheel_function_desc">Arrastra para ordenar, añade o quita contenedores y configura acciones</string>
+    <string name="quick_wheel_library_desc">Sectores adaptativos · Rueda de dos niveles · Acciones de toque y pulsación larga</string>
     <string name="quick_wheel_hint_preview">Previsualización en vivo · espacio en blanco para descartar</string>
     <string name="quick_wheel_hint_canvas">Pulsa un contenedor para editar ·mantener presionadopara el nivel 2 · arrastrar a reorden · gota en la basura para eliminar</string>
     <string name="quick_wheel_level_primary">Nivel 1</string>
