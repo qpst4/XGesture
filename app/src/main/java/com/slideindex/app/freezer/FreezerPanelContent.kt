@@ -146,6 +146,8 @@ fun FreezerPanelContent(
     // 而这个状态丢了也只是退出多选，不值得为它写一个 Saver。
     var selectionMode by remember { mutableStateOf(false) }
     var selectedTargets by remember { mutableStateOf(emptySet<String>()) }
+    // 长按应用弹出的单项操作菜单目标（提升到这里，返回键 / 顶栏 ← 才能先关菜单）。
+    var actionMenuTarget by remember { mutableStateOf<AppInfo?>(null) }
     val searchFocusRequester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val screenTitle = title ?: stringResource(R.string.extension_freezer_title)
@@ -285,6 +287,10 @@ fun FreezerPanelContent(
      * 免得三处各判一遍、判出三种行为。
      */
     fun consumeInnerBack(): Boolean {
+        if (actionMenuTarget != null) {
+            actionMenuTarget = null
+            return true
+        }
         if (selectionMode) {
             exitSelection()
             return true
@@ -321,13 +327,15 @@ fun FreezerPanelContent(
     } else if (backChain == FreezerBackChain.NAVIGATION_EVENT) {
         // NavDisplay 子页：必须走 navigationevent 链。这里混用 activity 的 BackHandler 会吞掉
         // 系统预测性返回的 progress 事件（见 `MiuixNavigationBackHandler` 的注释）。
-        MiuixNavigationBackHandler(enabled = selectionMode || searchExpanded) {
+        MiuixNavigationBackHandler(
+            enabled = selectionMode || searchExpanded || actionMenuTarget != null,
+        ) {
             consumeInnerBack()
         }
     } else {
         // 独立 Activity：没有 NavDisplay 在抢返回，也没装 navigationevent 的 owner，
         // activity 的 BackHandler 才是这条路上对的那个（enabled=false 时交回系统默认 finish）。
-        BackHandler(enabled = selectionMode || searchExpanded) {
+        BackHandler(enabled = selectionMode || searchExpanded || actionMenuTarget != null) {
             consumeInnerBack()
         }
     }
@@ -627,6 +635,8 @@ fun FreezerPanelContent(
                         onAppLaunched = onAppLaunched,
                         onManageApps = onManageApps,
                         overlayMode = overlayMode,
+                        actionMenuTarget = actionMenuTarget,
+                        onActionMenuTargetChange = { actionMenuTarget = it },
                         selectionMode = selectionMode,
                         selectedTargets = selectedTargets,
                         onToggleSelection = { target ->

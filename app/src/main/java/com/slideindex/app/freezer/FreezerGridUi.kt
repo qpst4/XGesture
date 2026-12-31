@@ -1,6 +1,10 @@
 package com.slideindex.app.freezer
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -100,12 +104,26 @@ fun FreezerGridUi(
      * 它的最后一行在它自己的滚动区里，外层留白再多也顶不上来（实测就是这么失败的）。
      */
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
+    /**
+     * 单项操作菜单的当前目标（由宿主持有）。
+     *
+     * 菜单目标原本是网格的局部状态，宿主（面板 / 浮窗）的返回键漏斗看不到它，
+     * 按返回会直接关掉面板。提升到宿主后，返回键可以先关菜单。
+     */
+    actionMenuTarget: AppInfo? = null,
+    onActionMenuTargetChange: (AppInfo?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var actionTarget by remember { mutableStateOf<AppInfo?>(null) }
     /** `show` 驱动后的退场数据：菜单数据先置空，靠它保住退场动画期间的内容。 */
     var lastActionTarget by remember { mutableStateOf<AppInfo?>(null) }
+    /**
+     * 打开菜单时的状态快照。
+     *
+     * 冻结 / 暂停成功会立刻改变 `stateOf(app)`：若退场期间仍读实时状态，菜单文案会在
+     * 淡出的那 300ms 里先翻成「解冻 / 继续暂停」再消失，看起来就是"闪一下"。
+     */
+    var lastActionState by remember { mutableStateOf<FreezerAppState?>(null) }
 
     val filteredApps = remember(memberApps, searchQuery) {
         val query = searchQuery.trim().lowercase()
@@ -221,7 +239,7 @@ fun FreezerGridUi(
                                 if (selectionMode) {
                                     onToggleSelection(FreezerOperations.keyOf(app))
                                 } else {
-                                    actionTarget = app
+                                    onActionMenuTargetChange(app)
                                 }
                             },
                         )
@@ -232,12 +250,17 @@ fun FreezerGridUi(
 
         // 常驻组合 + show 驱动：以前整块包在 `actionTarget?.let {}` 里，dismissMenu 一置空
         // 弹窗就直接离开组合，退场动画丢失。lastActionTarget 保住退场期间的内容。
-        val menuTarget = actionTarget
-        if (menuTarget != null) lastActionTarget = menuTarget
+        val menuTarget = actionMenuTarget
+        val menuState = menuTarget?.let { FreezerOperations.stateOf(context, it) }
+        if (menuTarget != null && menuState != null) {
+            lastActionTarget = menuTarget
+            lastActionState = menuState
+        }
         val app = menuTarget ?: lastActionTarget
         if (app != null) {
-            val state = FreezerOperations.stateOf(context, app)
-            val dismissMenu = { actionTarget = null }
+            // 打开时用实时状态；退场（menuTarget 已置空）期间用快照，避免文案翻转闪动。
+            val state = menuState ?: lastActionState ?: FreezerOperations.stateOf(context, app)
+            val dismissMenu = { onActionMenuTargetChange(null) }
             val menuActions = FreezerAppActionCallbacks(
                 onLaunchFreeWindow = {
                     scope.launch {
@@ -313,12 +336,22 @@ fun FreezerGridUi(
                 },
             )
             if (overlayMode) {
-                FreezerAppActionOverlayMenu(
-                    app = app,
-                    state = state,
-                    onDismiss = dismissMenu,
-                    callbacks = menuActions,
-                )
+                // 浮窗模式此前没有 `show` 门控：dismissMenu() 置空目标后，菜单仍会靠
+                // lastActionTarget 一直留在屏幕上（点「取消」也没反应）。这里补上显隐与退场回调。
+                FreezerAppActionMenuHost(
+                    show = menuTarget != null,
+                    onDismissFinished = {
+                        lastActionTarget = null
+                        lastActionState = null
+                    },
+                ) {
+                    FreezerAppActionOverlayMenu(
+                        app = app,
+                        state = state,
+                        onDismiss = dismissMenu,
+                        callbacks = menuActions,
+                    )
+                }
             } else {
                 FreezerAppActionOverlayDialog(
                     app = app,
@@ -326,7 +359,10 @@ fun FreezerGridUi(
                     onDismiss = dismissMenu,
                     callbacks = menuActions,
                     show = menuTarget != null,
-                    onDismissFinished = { lastActionTarget = null },
+                    onDismissFinished = {
+                        lastActionTarget = null
+                        lastActionState = null
+                    },
                 )
             }
         }
@@ -389,6 +425,32 @@ private fun FreezerAppActionOverlayDialog(
         onDismissFinished = { onDismissFinished?.invoke() },
         dropdownColors = DropdownDefaults.dropdownColors(),
     )
+}
+
+@Composable
+private fun FreezerAppActionMenuHost(
+    show: Boolean,
+    onDismissFinished: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    // 常驻组合 + 显隐驱动：把「显隐 + 退场后再清空数据」封装成宿主。
+    val state = remember { MutableTransitionState(show) }
+    LaunchedEffect(show) {
+        if (state.targetState != show) state.targetState = show
+    }
+    AnimatedVisibility(
+        visibleState = state,
+        enter = fadeIn(),
+        exit = fadeOut(),
+    ) {
+        content()
+    }
+    // 退场动画播完（isIdle 且当前不可见）才清数据。
+    LaunchedEffect(state.isIdle, state.currentState, show) {
+        if (state.isIdle && !state.currentState && !show) {
+            onDismissFinished()
+        }
+    }
 }
 
 @Composable
