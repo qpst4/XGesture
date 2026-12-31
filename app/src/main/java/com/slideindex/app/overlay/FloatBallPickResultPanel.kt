@@ -498,7 +498,7 @@ object FloatBallPickResultPanel {
     private fun exitEditModeFromBack() {
         hidePanelKeyboard()
         session.textModeState?.value = PickResultTextMode.WORD_TAP
-        rememberTextModeForNextOpen(PickResultTextMode.WORD_TAP)
+        session.rememberedTextMode = PickResultTextMode.WORD_TAP
     }
 
     private fun handlePanelBack() {
@@ -1251,8 +1251,8 @@ object FloatBallPickResultPanel {
         session.imageViewerVisibleState?.value = false
         session.dragSuspended = false
         clearDragImageCache()
-        // 「记住上次」：面板隐藏时记录当前模式，下次进入按它还原。
-        session.textModeState?.value?.let { rememberTextModeForNextOpen(it) }
+        // 退场中重开也能读到最后的模式，写盘留到窗口真正隐藏后。
+        session.textModeState?.value?.let { session.rememberedTextMode = it }
         FloatBallOverlay.cancelPickPanelChromeRaiseDeferred()
         OverlaySceneController.onContentPanelHidden()
         session.panelRevealGeneration++
@@ -1298,6 +1298,7 @@ object FloatBallPickResultPanel {
                 }
                 clearTranslateState()
                 applyPanelShellPassive()
+                persistTextModeAfterClose()
                 session.pickPanelVisible = false
                 session.panelDismissing = false
                 scheduleIdleDestroy()
@@ -1306,6 +1307,7 @@ object FloatBallPickResultPanel {
             }
         } else {
             session.panelDismissing = false
+            persistTextModeAfterClose()
         }
     }
 
@@ -1325,6 +1327,10 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             window.detach()
+            if (session.pickPanelVisible || session.panelDismissing) {
+                session.textModeState?.value?.let { session.rememberedTextMode = it }
+                persistTextModeAfterClose()
+            }
             session.screenOffReceiver?.let { receiver ->
                 appContext?.let { ctx -> runCatching { ctx.unregisterReceiver(receiver) } }
             }
@@ -1775,7 +1781,7 @@ object FloatBallPickResultPanel {
                         ) {
                             updateWindowFocusableForMode(mode)
                         }
-                        rememberTextModeForNextOpen(mode)
+                        session.rememberedTextMode = mode
                         if (previousMode == PickResultTextMode.EDIT && mode != PickResultTextMode.EDIT) {
                             requestPanelFocus()
                         }
@@ -2244,14 +2250,9 @@ object FloatBallPickResultPanel {
         )
     }
 
-    /**
-     * 记录「上次退出面板时的点词状态」。
-     *
-     * 同步更新内存值（DataStore 回流有延迟，短时间重开面板要立刻生效），
-     * 同时异步写盘（跨进程/重启后仍能读到）。
-     */
-    private fun rememberTextModeForNextOpen(mode: PickResultTextMode) {
-        session.rememberedTextMode = mode
+    /** 每次写入都会触发设置快照解析，等面板关闭后再保存最后一次选择。 */
+    private fun persistTextModeAfterClose() {
+        val mode = session.rememberedTextMode ?: return
         if (session.persistedTextMode == mode) return
         val context = appContext ?: return
         val repository = OverlayDependencyAccess.overlayDependencies(context)?.settingsRepository ?: return
