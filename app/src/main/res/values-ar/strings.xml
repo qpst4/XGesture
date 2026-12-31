@@ -5317,7 +5317,7 @@
     <string name="quick_wheel_open_animation_expand">توسّع من المركز</string>
     <string name="quick_wheel_animation_speed">سرعة الحركة</string>
     <string name="quick_wheel_animation_speed_desc">يغيّر سرعة التوسّع فقط، ولا يؤثر في زمن الضغط الطويل</string>
-    <string name="quick_wheel_summary">%1$s · %2$d حلقات · %3$d إجراءات + %4$d فارغة</string>
+    <string name="quick_wheel_summary">%1$s · %2$d إجراءات + %3$d فارغة</string>
     <string name="quick_wheel_shape_circle">دائري</string>
     <string name="quick_wheel_shape_rect">مستطيل</string>
     <string name="quick_wheel_shape_circle_desc">حلقات متحدة المركز تتوسّع من الداخل إلى الخارج</string>
@@ -5395,6 +5395,7 @@
     <string name="quick_wheel_preview_desc">يفتح العجلة في مكانها لتجربة إجراءاتها</string>
     <string name="quick_wheel_function">تخطيط العجلة</string>
     <string name="quick_wheel_function_desc">اسحب للترتيب، وأضف الحاويات أو احذفها، واضبط الإجراءات</string>
+    <string name="quick_wheel_library_desc">قطاعات تكيفية · عجلة بمستويين · إجراءات النقر والضغط المطوّل</string>
     <string name="quick_wheel_hint_preview">معاينة مباشرة · انقر على مساحة فارغة للإغلاق</string>
     <string name="quick_wheel_hint_canvas">انقر على حاوية للتحرير · اضغط مطولاً للمستوى الثاني · اسحب لإعادة الترتيب · أفلتها على سلة المهملات للحذف</string>
     <string name="quick_wheel_level_primary">المستوى الأول</string>

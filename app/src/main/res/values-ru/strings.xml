@@ -5453,7 +5453,7 @@
     <string name="quick_wheel_open_animation_expand">Раскрытие из центра</string>
     <string name="quick_wheel_animation_speed">Скорость анимации</string>
     <string name="quick_wheel_animation_speed_desc">Меняет только скорость раскрытия; таймер удержания не меняется</string>
-    <string name="quick_wheel_summary">%1$s · колец: %2$d · действий: %3$d + пустых: %4$d</string>
+    <string name="quick_wheel_summary">%1$s · действий: %2$d + пустых: %3$d</string>
     <string name="quick_wheel_shape_circle">Круг</string>
     <string name="quick_wheel_shape_rect">Прямоугольник</string>
     <string name="quick_wheel_shape_circle_desc">Концентрические кольца, раскрываются изнутри наружу</string>
@@ -5531,6 +5531,7 @@
     <string name="quick_wheel_preview_desc">Вызывает колесо на месте, чтобы попробовать действия</string>
     <string name="quick_wheel_function">Расположение колеса</string>
     <string name="quick_wheel_function_desc">Перетаскивайте для сортировки, добавляйте и удаляйте контейнеры, настраивайте действия</string>
+    <string name="quick_wheel_library_desc">Адаптивные секторы · Двухуровневое колесо · Действия по нажатию и долгому нажатию</string>
     <string name="quick_wheel_hint_preview">Живой предпросмотр · нажмите на пустое место, чтобы закрыть</string>
     <string name="quick_wheel_hint_canvas">Нажмите на контейнер для редактирования · долгое нажатие — уровень 2 · перетаскивание — порядок · перетащите на корзину для удаления</string>
     <string name="quick_wheel_level_primary">Уровень 1</string>
