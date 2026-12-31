@@ -13,6 +13,8 @@ import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
 import com.slideindex.app.inject.InjectTextStore
 import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.eta.data.datastore.SettingsDataStore
+import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
@@ -34,6 +36,7 @@ import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
 import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.settings.SettingsBackupExternalStore
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import com.slideindex.app.settings.SearchLibraryPrefs
 import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.stash.StashMetaRepository
@@ -139,6 +142,8 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.DOCK_SETTINGS ->
             prefs(DockSettingsStore.PREFS_NAME)
         SettingsBackupExternalStore.AI_SERVICE -> prefs(AiServiceStore.PREFS_NAME)
+        SettingsBackupExternalStore.AI_PROVIDER_SETTINGS -> SettingsDataStore.exportBackupJson()
+        SettingsBackupExternalStore.AI_PROVIDERS -> ProviderRepository.exportBackupJson()
         SettingsBackupExternalStore.TODO -> prefs(TodoStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
@@ -317,6 +322,10 @@ class SettingsBackupExternalStores @Inject constructor(
             }
             SettingsBackupExternalStore.AI_SERVICE ->
                 SharedPreferencesBackupCodec.import(context, AiServiceStore.PREFS_NAME, raw)
+            SettingsBackupExternalStore.AI_PROVIDER_SETTINGS ->
+                SettingsDataStore.importBackupJson(raw)
+            SettingsBackupExternalStore.AI_PROVIDERS ->
+                ProviderRepository.importBackupJson(raw)
             SettingsBackupExternalStore.TODO ->
                 SharedPreferencesBackupCodec.import(context, TodoStore.PREFS_NAME, raw)
         }

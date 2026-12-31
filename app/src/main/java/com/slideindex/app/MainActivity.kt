@@ -65,6 +65,9 @@ import com.slideindex.app.ui.compose.LocalAppDependencies
 import com.slideindex.app.ui.miuix.LocalTopLayer
 import com.slideindex.app.ui.miuix.theme.ModuleTheme
 import com.slideindex.app.ui.miuix.theme.toModuleThemeSettings
+import com.slideindex.app.eta.ui.app.LocalTopLayer as EtaLocalTopLayer
+import com.slideindex.app.eta.ui.components.TopLayerHost as EtaTopLayerHost
+import com.slideindex.app.eta.ui.components.TopLayerState as EtaTopLayerState
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.slideindex.app.ui.miuix.MiuixPageBackdropBox
 import com.slideindex.app.ui.miuix.TopLayerHost
@@ -190,10 +193,12 @@ open class MainActivity : ComponentActivity() {
             val editorScope = rememberCoroutineScope()
             // 根层覆盖层：玻璃下拉菜单等需要盖住顶栏 / 底栏的浮层通过 TopLayer 提升到这里。
             val topLayer = remember { TopLayerState() }
+            val etaTopLayer = remember { EtaTopLayerState() }
             CompositionLocalProvider(
                 LocalAppDependencies provides deps,
                 LocalBareSettingIcons provides !homeMainSettings.settingIconPlateEnabled,
                 LocalTopLayer provides topLayer,
+                EtaLocalTopLayer provides etaTopLayer,
             ) {
                 ModuleTheme(settings = overlaySettings.toModuleThemeSettings()) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -254,6 +259,7 @@ open class MainActivity : ComponentActivity() {
                             )
                         }
                         TopLayerHost(topLayer)
+                        EtaTopLayerHost(etaTopLayer)
                     }
                 }
             }

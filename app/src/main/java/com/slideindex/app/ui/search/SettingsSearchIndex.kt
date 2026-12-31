@@ -172,6 +172,18 @@ internal object SettingsSearchIndex {
             parent = AppNavKey.AiServiceHub,
         )
         page(
+            R.string.catalog_i18n_title,
+            MainBottomNavDestination.Extension,
+            AppNavKey.AiCommunityCatalog,
+            parent = AppNavKey.AiServiceModels,
+        )
+        page(
+            R.string.magpie_title,
+            MainBottomNavDestination.Extension,
+            AppNavKey.AiMagpieGateway,
+            parent = AppNavKey.AiServiceModels,
+        )
+        page(
             R.string.ai_service_recognition_title,
             MainBottomNavDestination.Extension,
             AppNavKey.AiServiceRecognition,

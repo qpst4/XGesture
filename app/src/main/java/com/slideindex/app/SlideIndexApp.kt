@@ -225,6 +225,15 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        com.slideindex.app.eta.EtaProviderRuntime.init(this)
+        if (AppProcess.isMain) {
+            hookScope.launch {
+                runCatching {
+                    com.slideindex.app.ai.AiProviderMigration.migrateIfNeeded(this@SlideIndexApp)
+                    com.slideindex.app.eta.data.repository.RuntimeConfigRepository.ensureDefaults()
+                }
+            }
+        }
         com.slideindex.app.util.SelfAppForeground.install(this)
         val themeFilter = android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_CONFIGURATION_CHANGED)

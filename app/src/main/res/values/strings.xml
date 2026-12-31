@@ -1452,7 +1452,12 @@
     <string name="ocr_models_section_cloud">Vision-Language Models</string>
     <string name="ocr_models_clear_selection">Clear current selection</string>
     <string name="ocr_models_hint">Offline models run locally on device without network. Download on demand. ML Kit Chinese uses Play services.</string>
-    <string name="ocr_models_cloud_hint">Cloud VLMs recognize complex formulas, handwritten layouts, and tables via API. Easily switch or add custom models.</string>
+    <string name="ocr_models_cloud_hint">Cloud vision models are called over the network and excel at complex formulas, handwriting and tables. A provider\'s key is shared with cloud translation.</string>
+    <string name="ocr_cloud_active_title">Cloud OCR in use</string>
+    <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
+    <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
+    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_providers_title">Providers</string>
     <string name="ocr_download_step_engine">Downloading OCR engine (%1$d/%2$d)…</string>
     <string name="ocr_download_step_model">Downloading model (%1$d/%2$d)…</string>
     <string name="translate_download_step_engine">Downloading translate engine (%1$d/%2$d)…</string>
@@ -5269,6 +5274,7 @@ Questions: open a GitHub Issue on the project repository.</string>
     <string name="vlm_custom_preset_hint">A preset fills in the endpoint and a recommended model; you can still edit both afterwards. Model names go stale as vendors update them, so prefer the list loaded from the provider.</string>
     <string name="vlm_ocr_section_model">Model selection &amp; test</string>
     <string name="vlm_ocr_model_label">Model name</string>
+    <string name="vlm_ocr_pick_model">Select model</string>
     <string name="vlm_ocr_recommended_models">Quick-select recommended models:</string>
     <string name="vlm_model_auto">Auto (recommended)</string>
     <string name="vlm_model_deprecated_warning">This model is deprecated. Recommended: %1$s</string>
@@ -7470,9 +7476,9 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="pick_result_todo_added">Added to to-dos</string>
     <string name="pick_result_todo_image_title">Image to-do</string>
     <string name="ai_recognition_voice">Voice recording</string>
-    <string name="ai_recognition_voice_start_sub">Tap to start recording; tap again to stop</string>
-    <string name="ai_recognition_voice_recording_sub">Recording, tap to stop</string>
-    <string name="ai_recognition_voice_recorded_sub">Recording ready, tap to record again</string>
+    <string name="ai_recognition_voice_start_sub">Record a clip and transcribe it into test text</string>
+    <string name="ai_recognition_voice_recording_sub">Recording…</string>
+    <string name="ai_recognition_voice_recorded_sub">Recording ready; transcribe or record again</string>
     <string name="ai_recognition_voice_failed">Recording failed</string>
     <string name="ai_recognition_voice_read_failed">Audio read failed</string>
     <string name="ai_recognition_voice_remove">Delete recording</string>

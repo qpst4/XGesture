@@ -90,5 +90,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("carrier", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "运营商话费流量查询缓存，可联网重建"),
         SettingsStorageEntry("ai_audio", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "AI 识别测试用的临时录音，只服务当前测试请求，不承载用户设置"),
         SettingsStorageEntry("todo_holidays", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "在线节假日与调休缓存（holiday-cn），可联网重新拉取且离线有内置库兜底"),
+        SettingsStorageEntry("catalog", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "models.dev 目录缓存：可联网重新拉取，APK 内置快照兜底"),
+        SettingsStorageEntry("magpie", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "Magpie 官方可执行文件、网关日志/进程号及其独立配置目录；二进制按官方清单校验重下，独立网关数据不纳入应用设置备份"),
     )
 }

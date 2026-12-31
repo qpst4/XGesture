@@ -123,7 +123,7 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 ### 5.4 页面导航硬约束
 
 1. 页面跳转必须走 `AppNavKey` + 现有 Miuix NavHost。
-2. **禁止**用 `AnimatedContent`、`Dialog`、全屏 `Surface` 冒充页面导航。
+2. **禁止**用 `AnimatedContent`、`Dialog`、全屏 `Surface` 冒充页面导航。仅用于页内局部内容切换、不改变页面路由的 `AnimatedContent` 可以保留，但必须在调用处用 `// ui-patterns-ignore: local-transition` 标注并在同一行或上一行说明用途；该标记只豁免本处调用。
 3. 进入、返回必须使用 Miuix 页面转场和真实返回栈。
 4. 选择器类页面（选择操作类型、选择应用、选择快捷方式）必须复用现有页面，不能自建精简列表。
 
@@ -140,7 +140,7 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 1. `.\gradlew.bat :app:compileFullDebugKotlin --offline`
 2. 搜索并确认没有新增：
    - `summary = ""` 的导航行
-   - 业务页面里的 `AnimatedContent`
+   - 业务页面里用于页面导航的 `AnimatedContent`（局部内容切换须就地标注 `// ui-patterns-ignore: local-transition`）
    - 用 `Dialog` 当页面
    - 裸 `Card(`
    - 只靠 `remember(revision)` 刷新列表

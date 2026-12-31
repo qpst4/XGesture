@@ -65,6 +65,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -105,7 +106,6 @@ fun OcrModelSettingsScreen(
     val clearSelectionText = stringResource(R.string.ocr_models_clear_selection)
     val localSectionTitle = stringResource(R.string.ocr_models_section_available)
     val localHint = stringResource(R.string.ocr_models_hint)
-    val cloudSectionTitle = stringResource(R.string.ocr_models_section_cloud)
     val cloudHint = stringResource(R.string.ocr_models_cloud_hint)
     // VlmOcrConfigManager 直接读写 SharedPreferences，不参与 Compose 的观察体系：
     // 改 prefs 不会让界面重组。订阅 configVersion 并在其变化时重新读取，勾号 /
@@ -202,20 +202,20 @@ fun OcrModelSettingsScreen(
                         downloadState.phase != OcrModelDownloadPhase.CANCELLED
                     Column(modifier = Modifier.fillMaxWidth()) {
                         CardSegment(isFirst = true, isLast = false) {
+                            OcrEngineStatusRow(
+                                ocrEngineInstalled = ocrEngineInstalled,
+                                ocrEngineSizeBytes = ocrEngineSizeBytes,
+                                ocrEngineVersionState = ocrEngineVersionState,
+                                onOpenEngineManagement = onOpenEngineManagement,
+                            )
+                        }
+                        CardSegment(isFirst = false, isLast = true, outerBottomPadding = 12.dp) {
                             SwitchPreference(
                                 title = wifiOnlyTitle,
                                 summary = wifiOnlyDesc,
                                 checked = settings.ocrDownloadWifiOnly,
                                 enabled = true,
                                 onCheckedChange = onWifiOnlyChange,
-                            )
-                        }
-                        CardSegment(isFirst = false, isLast = true, outerBottomPadding = 12.dp) {
-                            OcrEngineStatusRow(
-                                ocrEngineInstalled = ocrEngineInstalled,
-                                ocrEngineSizeBytes = ocrEngineSizeBytes,
-                                ocrEngineVersionState = ocrEngineVersionState,
-                                onOpenEngineManagement = onOpenEngineManagement,
                             )
                         }
                         top.yukonga.miuix.kmp.basic.SmallTitle(text = localSectionTitle)
@@ -261,14 +261,48 @@ fun OcrModelSettingsScreen(
                     }
                 } else {
                     // ==================== 云端 (多厂商大模型) TAB ====================
-                    val providers = VlmProvider.entries
+                    val providers = VlmProvider.entries.sortedWith(
+                        compareByDescending<VlmProvider> { it.id == activeProviderId }
+                            .thenByDescending { vlmConfigManager?.isProviderConfigured(it) == true },
+                    )
                     val commonPromptSummary = if (vlmConfigManager?.isCommonPromptCustomized() == true) {
-                        commonPromptCustomized
+                        vlmConfigManager.commonPrompt.trim()
+                            .lineSequence()
+                            .firstOrNull()
+                            .orEmpty()
+                            .take(64)
+                            .ifBlank { commonPromptCustomized }
                     } else {
                         commonPromptDefault
                     }
+                    val activeVlmProvider = VlmProvider.entries.firstOrNull { it.id == activeProviderId }
+                    val activeVlmModel = activeVlmProvider?.let {
+                        vlmConfigManager?.getModel(it) ?: it.defaultModel
+                    }.orEmpty()
+                    val localModelId = settings.floatBallOcrModelId.takeIf {
+                        it.isNotBlank() && it != "vlm-formula-qwen"
+                    }
+                    val localModelName = if (localModelId != null) {
+                        ocrModelDisplayName(localModelId)
+                    } else {
+                        null
+                    }
+                    val inactiveSubtitle = if (localModelName != null) {
+                        stringResource(R.string.ocr_cloud_inactive_sub_local, localModelName)
+                    } else {
+                        stringResource(R.string.ocr_cloud_inactive_sub_none)
+                    }
+                    val providersTitle = stringResource(R.string.ocr_providers_title)
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        top.yukonga.miuix.kmp.basic.SmallTitle(text = cloudSectionTitle)
+                        CardSegment(isFirst = true, isLast = true, outerBottomPadding = 12.dp) {
+                            OcrCloudActiveSummary(
+                                active = isVlmSelected,
+                                providerName = activeVlmProvider?.displayName(context).orEmpty(),
+                                modelName = activeVlmModel,
+                                inactiveSubtitle = inactiveSubtitle,
+                            )
+                        }
+                        top.yukonga.miuix.kmp.basic.SmallTitle(text = providersTitle)
                         providers.forEachIndexed { index, provider ->
                             val isProviderConfigured = vlmConfigManager?.isProviderConfigured(provider) == true
                             val isProviderActive = isVlmSelected && activeProviderId == provider.id
@@ -478,6 +512,8 @@ private fun OcrCommonPromptRow(
                 text = summary,
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         EngineActionPillButton(
@@ -577,6 +613,39 @@ private fun OcrModelRow(
 }
 
 @Composable
+private fun OcrCloudActiveSummary(
+    active: Boolean,
+    providerName: String,
+    modelName: String,
+    inactiveSubtitle: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .miuixGroupedRowInsets(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(
+                if (active) R.string.ocr_cloud_active_title else R.string.ocr_cloud_inactive_title,
+            ),
+            style = MiuixTheme.textStyles.title4,
+        )
+        Text(
+            text = if (active) "$providerName · $modelName" else inactiveSubtitle,
+            style = MiuixTheme.textStyles.body2,
+            color = if (active) {
+                MiuixTheme.colorScheme.primary
+            } else {
+                MiuixTheme.colorScheme.onSurfaceSecondary
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 private fun OcrCloudProviderRow(
     provider: VlmProvider,
     isConfigured: Boolean,
@@ -587,20 +656,23 @@ private fun OcrCloudProviderRow(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val rowClickableModifier = if (isConfigured) {
-        Modifier.clickable { onSelect() }
-    } else {
-        Modifier.clickable { onOpenSettings() }
-    }
+    val configuredLabel = stringResource(R.string.ai_models_configured)
+    val selectedLabel = stringResource(R.string.ocr_model_status_selected)
+    val notConfiguredLabel = stringResource(R.string.ocr_model_status_not_configured)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(rowClickableModifier)
+            .clickable(onClick = onOpenSettings)
             .miuixGroupedRowInsets(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        RadioButton(
+            selected = isActive,
+            onClick = { if (!isActive) onSelect() },
+            enabled = isConfigured,
+        )
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -613,10 +685,15 @@ private fun OcrCloudProviderRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                val (badgeText, badgeColor) = when {
-                    isActive -> stringResource(R.string.ocr_model_status_active) to MiuixTheme.colorScheme.primary
-                    isConfigured -> stringResource(R.string.ocr_engine_status_ready) to MiuixTheme.colorScheme.primary
-                    else -> stringResource(R.string.ocr_model_status_not_configured) to MiuixTheme.colorScheme.error
+                val badgeText = when {
+                    isActive -> selectedLabel
+                    isConfigured -> configuredLabel
+                    else -> notConfiguredLabel
+                }
+                val badgeColor = when {
+                    isActive -> MiuixTheme.colorScheme.primary
+                    isConfigured -> MiuixTheme.colorScheme.onSurfaceSecondary
+                    else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
                 }
                 Text(
                     text = badgeText,
@@ -726,4 +803,3 @@ private fun formatMegabytes(bytes: Long): String {
         "${mb.roundToInt()} MB"
     }
 }
-

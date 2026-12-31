@@ -14,11 +14,22 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiProviderStatus
+import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.settings.ExtensionHubSettings
@@ -61,10 +72,30 @@ fun ExtensionHubScreen(
     onOpenAbout: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val context = LocalContext.current
     BottomNavReselectScrollEffect(
         reselectCount = bottomNavReselectCount,
         listState = listState
     )
+    val providers by ProviderRepository.providersFlow()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val aiConfiguredCount = providers.count { AiProviderStatus.isReady(it) }
+    var aiRecognitionEnabled by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        aiRecognitionEnabled = AiServiceStore.loadRecognitionSettings(context).enabled
+        onPauseOrDispose { }
+    }
+    val aiServiceSubtitle = when {
+        aiConfiguredCount == 0 -> stringResource(R.string.ai_service_hub_subtitle_unconfigured)
+        aiRecognitionEnabled -> stringResource(
+            R.string.ai_service_hub_subtitle_on,
+            aiConfiguredCount,
+        )
+        else -> stringResource(
+            R.string.ai_service_hub_subtitle_off,
+            aiConfiguredCount,
+        )
+    }
 
     val messagesTitle = stringResource(R.string.main_nav_notification)
     val toolsTitle = stringResource(R.string.extension_section_tools)
@@ -197,6 +228,16 @@ fun ExtensionHubScreen(
                         )
                     }
                 )
+                add(
+                    settingsCardScopeItem("ai-service") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
+                            title = stringResource(R.string.ai_service_section_title),
+                            subtitle = aiServiceSubtitle,
+                            onClick = onOpenAiService,
+                        )
+                    },
+                )
             }
         )
 
@@ -261,18 +302,6 @@ fun ExtensionHubScreen(
                             onClick = onOpenSettingsBackup
                         )
                     }
-                )
-                add(
-                    settingsCardScopeItem("ai-service") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
-                            title = stringResource(R.string.ai_service_section_title),
-                            subtitle = stringResource(R.string.ai_service_models_title) + " · " +
-                                stringResource(R.string.ai_service_recognition_title) + " · " +
-                                stringResource(R.string.ai_service_ocr_rules_title),
-                            onClick = onOpenAiService,
-                        )
-                    },
                 )
                 add(
                     settingsCardScopeItem("native-engine-packs") {

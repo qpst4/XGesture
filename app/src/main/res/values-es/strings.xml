@@ -1322,7 +1322,7 @@
     <string name="ocr_models_section_cloud">Modelos de lenguaje de visión</string>
     <string name="ocr_models_clear_selection">Selección actual clara</string>
     <string name="ocr_models_hint">Los modelos Offline funcionan localmente en el dispositivo sin red. Descarga bajo demanda. ML Kit Chino utiliza los servicios de Play.</string>
-    <string name="ocr_models_cloud_hint">Cloud VLMs reconoce fórmulas complejas, diseños manuscritos y tablas a través de API. Cambiar o agregar fácilmente modelos personalizados.</string>
+    <string name="ocr_models_cloud_hint">Los modelos de visión en la nube se llaman por API y son ideales para fórmulas, escritura manual y tablas. La clave del mismo proveedor se comparte con la traducción en la nube.</string>
     <string name="ocr_download_step_engine">Descarga del motor OCR (%1$d/%2$d)...</string>
     <string name="ocr_download_step_model">Modelo de descarga (%1$d/%2$d)...</string>
     <string name="translate_download_step_engine">Descarga del motor de traducción (%1$d/%2$d)...</string>
@@ -7426,9 +7426,9 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="pick_result_todo_added">Added to to-dos</string>
     <string name="pick_result_todo_image_title">Image to-do</string>
     <string name="ai_recognition_voice">Voice recording</string>
-    <string name="ai_recognition_voice_start_sub">Tap to start recording; tap again to stop</string>
-    <string name="ai_recognition_voice_recording_sub">Recording, tap to stop</string>
-    <string name="ai_recognition_voice_recorded_sub">Recording ready, tap to record again</string>
+    <string name="ai_recognition_voice_start_sub">Record a clip and transcribe it into test text</string>
+    <string name="ai_recognition_voice_recording_sub">Recording…</string>
+    <string name="ai_recognition_voice_recorded_sub">Recording ready; transcribe or record again</string>
     <string name="ai_recognition_voice_failed">Recording failed</string>
     <string name="ai_recognition_voice_read_failed">Audio read failed</string>
     <string name="ai_recognition_voice_remove">Delete recording</string>
@@ -7501,4 +7501,10 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="side_gestures_dial_dir_up_right">Arriba der.</string>
     <string name="side_gestures_compound_group_up_first">Deslizar arriba primero</string>
     <string name="side_gestures_compound_group_down_first">Deslizar abajo primero</string>
+    <string name="ocr_cloud_active_title">Cloud OCR in use</string>
+    <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
+    <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
+    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_providers_title">Providers</string>
+    <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

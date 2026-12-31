@@ -1368,7 +1368,7 @@
     <string name="ocr_models_section_cloud">Модели зрения и языка</string>
     <string name="ocr_models_clear_selection">Очистить текущий выбор</string>
     <string name="ocr_models_hint">Офлайн-модели работают локально на устройстве без сети. Загружаются по требованию. ML Kit Chinese использует сервисы Play.</string>
-    <string name="ocr_models_cloud_hint">Облачные VLM распознают сложные формулы, рукописные макеты и таблицы через API. Легко переключайтесь и добавляйте свои модели.</string>
+    <string name="ocr_models_cloud_hint">Облачные VLM вызываются по API и лучше всего подходят для сложных формул, рукописи и таблиц. Ключ того же провайдера используется и в облачном переводе.</string>
     <string name="ocr_download_step_engine">Загрузка движка OCR (%1$d/%2$d)…</string>
     <string name="ocr_download_step_model">Загрузка модели (%1$d/%2$d)…</string>
     <string name="translate_download_step_engine">Загрузка движка перевода (%1$d/%2$d)…</string>
@@ -7446,9 +7446,9 @@ RAM</string>
     <string name="pick_result_todo_added">Added to to-dos</string>
     <string name="pick_result_todo_image_title">Image to-do</string>
     <string name="ai_recognition_voice">Voice recording</string>
-    <string name="ai_recognition_voice_start_sub">Tap to start recording; tap again to stop</string>
-    <string name="ai_recognition_voice_recording_sub">Recording, tap to stop</string>
-    <string name="ai_recognition_voice_recorded_sub">Recording ready, tap to record again</string>
+    <string name="ai_recognition_voice_start_sub">Record a clip and transcribe it into test text</string>
+    <string name="ai_recognition_voice_recording_sub">Recording…</string>
+    <string name="ai_recognition_voice_recorded_sub">Recording ready; transcribe or record again</string>
     <string name="ai_recognition_voice_failed">Recording failed</string>
     <string name="ai_recognition_voice_read_failed">Audio read failed</string>
     <string name="ai_recognition_voice_remove">Delete recording</string>
@@ -7521,4 +7521,10 @@ RAM</string>
     <string name="side_gestures_dial_dir_up_right">Вверх-вправо</string>
     <string name="side_gestures_compound_group_up_first">Сначала вверх</string>
     <string name="side_gestures_compound_group_down_first">Сначала вниз</string>
+    <string name="ocr_cloud_active_title">Cloud OCR in use</string>
+    <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
+    <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
+    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_providers_title">Providers</string>
+    <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

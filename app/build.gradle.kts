@@ -442,6 +442,7 @@ dependencies {
     implementation(files(rootProject.file("vendor/sherpa-onnx/sherpa-onnx-372085d359.jar")))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    ksp(libs.room.compiler)
     // Hilt 2.61 resolves metadata 2.3.21 by default, which cannot read Kotlin 2.5 classes.
     ksp(libs.kotlin.metadata.jvm)
 
@@ -462,6 +463,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.webkit)
     implementation(libs.okhttp)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    implementation(libs.nimbus.jose.jwt)
     implementation(libs.zxing.core)
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)

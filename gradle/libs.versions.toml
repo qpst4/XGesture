@@ -38,6 +38,8 @@ tesseract4android = "4.9.0"
 onnxruntime = "1.32.0"
 opencv = "5.1.0"
 okhttp = "5.5.1"
+room = "2.8.5"
+nimbusJoseJwt = "10.11"
 profileinstaller = "1.4.1"
 zxing = "3.6.0"
 camera = "1.7.0"
@@ -122,6 +124,10 @@ camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "
 opencv-android = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+nimbus-jose-jwt = { group = "com.nimbusds", name = "nimbus-jose-jwt", version.ref = "nimbusJoseJwt" }
 profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }

@@ -70,6 +70,45 @@ class MainTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("AnimatedContent", out)
 
+    def test_marked_local_transition_is_exempt(self):
+        path = self.write(
+            "ui/Screen.kt",
+            "// ui-patterns-ignore: local-transition — 标题切换，不改变路由\n"
+            "AnimatedContent(targetState = 1) { }\n",
+        )
+        code, out = self.run_main(str(path), "--strict")
+        self.assertEqual(0, code)
+        self.assertIn("通过", out)
+
+    def test_inline_local_transition_marker_is_exempt(self):
+        path = self.write(
+            "ui/Screen.kt",
+            "AnimatedContent(targetState = 1) { } // ui-patterns-ignore: local-transition\n",
+        )
+        code, out = self.run_main(str(path), "--strict")
+        self.assertEqual(0, code)
+        self.assertIn("通过", out)
+
+    def test_marker_only_exempts_the_following_call(self):
+        path = self.write(
+            "ui/Screen.kt",
+            "// ui-patterns-ignore: local-transition — 第一处是页内标题切换\n"
+            "AnimatedContent(targetState = \"title\") { }\n"
+            "AnimatedContent(targetState = \"page\") { }\n",
+        )
+        code, out = self.run_main(str(path), "--strict")
+        self.assertEqual(1, code)
+        self.assertIn("新增命中 1 处", out)
+
+    def test_animated_content_import_alone_is_not_reported(self):
+        path = self.write(
+            "ui/Screen.kt",
+            "import androidx.compose.animation.AnimatedContent\n",
+        )
+        code, out = self.run_main(str(path), "--strict")
+        self.assertEqual(0, code)
+        self.assertIn("通过", out)
+
     def test_overlay_animated_content_is_exempt(self):
         path = self.write("overlay/Panel.kt", "AnimatedContent(targetState = 1) { }\n")
         code, out = self.run_main(str(path), "--strict")

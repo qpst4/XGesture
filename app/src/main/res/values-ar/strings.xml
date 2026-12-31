@@ -2256,7 +2256,7 @@
     <string name="ocr_models_section_cloud">النماذج السحابية (الكبيرة)</string>
     <string name="ocr_models_clear_selection">مسح الاختيار الحالي</string>
     <string name="ocr_models_hint">النماذج المحلية لا تتطلب اتصالاً بالإنترنت ويمكنها التعرف محليًا؛ يُنصح بتنزيل النماذج المطلوبة حسب الحاجة. يتم تثبيت نموذج ML Kit الصيني عبر خدمات Play.</string>
-    <string name="ocr_models_cloud_hint">النماذج البصرية السحابية تُستدعى عبر الإنترنت، وتتميز بدقة عالية في التعرف على المعادلات والكتابة اليدوية والجداول؛ يمكن تبديل النموذج بسرعة أو إضافة نماذج مخصصة.</string>
+    <string name="ocr_models_cloud_hint">تُستدعى نماذج VLM السحابية عبر API وتناسب المعادلات والكتابة اليدوية والجداول. يُشارك مفتاح المزوّد نفسه مع الترجمة السحابية.</string>
     <string name="ocr_download_step_engine">جارٍ تنزيل محرك OCR (%1$d/%2$d)…</string>
     <string name="ocr_download_step_model">جارٍ تنزيل النموذج (%1$d/%2$d)…</string>
     <string name="translate_download_step_engine">جارٍ تنزيل محرك الترجمة (%1$d/%2$d)…</string>
@@ -7419,9 +7419,9 @@ RAM</string>
     <string name="pick_result_todo_added">Added to to-dos</string>
     <string name="pick_result_todo_image_title">Image to-do</string>
     <string name="ai_recognition_voice">Voice recording</string>
-    <string name="ai_recognition_voice_start_sub">Tap to start recording; tap again to stop</string>
-    <string name="ai_recognition_voice_recording_sub">Recording, tap to stop</string>
-    <string name="ai_recognition_voice_recorded_sub">Recording ready, tap to record again</string>
+    <string name="ai_recognition_voice_start_sub">Record a clip and transcribe it into test text</string>
+    <string name="ai_recognition_voice_recording_sub">Recording…</string>
+    <string name="ai_recognition_voice_recorded_sub">Recording ready; transcribe or record again</string>
     <string name="ai_recognition_voice_failed">Recording failed</string>
     <string name="ai_recognition_voice_read_failed">Audio read failed</string>
     <string name="ai_recognition_voice_remove">Delete recording</string>
@@ -7494,4 +7494,10 @@ RAM</string>
     <string name="side_gestures_dial_dir_up_right">أعلى اليمين</string>
     <string name="side_gestures_compound_group_up_first">السحب لأعلى أولاً</string>
     <string name="side_gestures_compound_group_down_first">السحب لأسفل أولاً</string>
+    <string name="ocr_cloud_active_title">Cloud OCR in use</string>
+    <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
+    <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
+    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_providers_title">Providers</string>
+    <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

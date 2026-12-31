@@ -74,7 +74,8 @@ class OcrModelSettingsViewModel @Inject constructor(
             vlmConfigManager.setModel(provider, model)
         }
         vlmConfigManager.setProviderPromptConfig(provider, promptEnabled, promptDraft)
-        vlmConfigManager.setActiveProvider(provider)
+        // 保存配置不等于启用该服务商：启用由 OCR 模型页的显式单选入口触达，
+        // 避免只是进来改个 Key 就把当前 OCR 模型切走。
     }
 
     fun selectProviderAndModel(provider: com.slideindex.app.ocr.vlm.VlmProvider) {

@@ -1,0 +1,90 @@
+package com.slideindex.app.eta.agent.model.provider.gemini
+
+import com.slideindex.app.eta.agent.model.provider.AgentHttpClient
+import com.slideindex.app.eta.agent.model.provider.AgentModelFailure
+import com.slideindex.app.eta.agent.model.provider.AgentProviderClient
+import com.slideindex.app.eta.agent.model.provider.ProviderHttp
+import com.slideindex.app.eta.agent.model.provider.EndpointKind
+import com.slideindex.app.eta.agent.model.provider.ProtocolCompat
+import com.slideindex.app.eta.agent.model.provider.ProviderCapabilities
+import com.slideindex.app.eta.agent.model.provider.ProviderEvent
+import com.slideindex.app.eta.agent.model.provider.ProviderRequest
+import com.slideindex.app.eta.agent.model.provider.ProviderRequestHeaders
+import com.slideindex.app.eta.agent.model.provider.ProviderResponse
+import com.slideindex.app.eta.agent.model.provider.ProviderUrls
+import com.slideindex.app.eta.agent.runtime.AgentRunController
+import okhttp3.Headers
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+/**
+ * 标准 Gemini `models/{model}:streamGenerateContent?alt=sse`（`/v1beta`）协议适配器。
+ *
+ * 适用于 Google AI Studio 原生 `generateContent` 接口以及提供 `@ai-sdk/google` 兼容路由的聚合网关。
+ */
+internal object GeminiGenerateContentProvider : AgentProviderClient {
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    override val id: String = "gemini_generate_content"
+    override val capabilities = ProviderCapabilities(
+        endpoint = EndpointKind.GEMINI_GENERATE_CONTENT,
+        toolResultImages = true,
+    )
+
+    override fun complete(
+        request: ProviderRequest,
+        runController: AgentRunController,
+        onEvent: (ProviderEvent) -> Unit,
+    ): ProviderResponse {
+        val config = request.effectiveConfig
+        val headers = Headers.Builder()
+            .apply {
+                if (config.apiKey.isNotBlank()) add("x-goog-api-key", config.apiKey)
+                ProviderRequestHeaders.mergeInto(this, config.baseUrl, config.customHeaders, request.sessionId)
+                set("Content-Type", "application/json; charset=utf-8")
+                set("Accept", "text/event-stream")
+            }
+            .build()
+        val url = ProviderUrls.geminiStreamGenerateContentUrl(
+            baseUrl = config.baseUrl,
+            model = config.model,
+        )
+        val payload = GeminiGenerateContentRequest.build(
+            config = config,
+            messages = request.messages,
+            tools = request.effectiveTools,
+            purpose = request.purpose,
+            toolResultImages = request.toolResultImages,
+        ).toString()
+        val httpRequest = Request.Builder()
+            .url(url)
+            .headers(headers)
+            .post(payload.toRequestBody(jsonMediaType))
+            .build()
+        runController.throwIfCancelled()
+        onEvent(ProviderEvent.RequestStarted)
+        return ProviderHttp.execute(
+            client = AgentHttpClient.modelClient(request.purpose),
+            providerId = config.providerId,
+            authMode = config.authMode,
+            request = httpRequest,
+            controller = runController,
+        ) { response ->
+            onEvent(ProviderEvent.ResponseHeaders(response.code))
+            if (!response.isSuccessful) {
+                throw AgentModelFailure.http(
+                    response.code,
+                    response.peekBody(16_384).string(),
+                    includeParameterDetails = true,
+                )
+            }
+            val assistant = VertexGenerateContentStream(
+                onEvent = onEvent,
+                origin = ProtocolCompat.replayOrigin(EndpointKind.GEMINI_GENERATE_CONTENT, config),
+            ).read(response.body.byteStream(), runController)
+            onEvent(ProviderEvent.Completed(assistant.rawStopReason.ifBlank { null }))
+            ProviderResponse(assistant)
+        }
+    }
+}

@@ -102,6 +102,7 @@ import kotlin.math.roundToInt
 fun InjectTextSettingsScreen(
     onBack: () -> Unit,
     onOpenGroup: (String) -> Unit,
+    onOpenAiService: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var groups by remember { mutableStateOf(InjectTextStore.loadGroups(context)) }
@@ -916,6 +917,10 @@ fun InjectTextSettingsScreen(
         show = entryEditor != null,
         state = entryEditor,
         tags = groupTags,
+        onOpenAiService = {
+            entryEditor = null
+            onOpenAiService()
+        },
         onChange = { entryEditor = it },
         onDismiss = { entryEditor = null },
         onSave = {
@@ -960,6 +965,7 @@ fun InjectTextSettingsScreen(
 fun InjectTextGroupEntriesScreen(
     groupId: String,
     onBack: () -> Unit,
+    onOpenAiService: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var groups by remember { mutableStateOf(InjectTextStore.loadGroups(context)) }
@@ -1091,6 +1097,10 @@ fun InjectTextGroupEntriesScreen(
         show = entryEditor != null,
         state = entryEditor,
         tags = entryEditor?.groupId?.let { InjectTextStore.tagsOfGroup(context, it) }.orEmpty(),
+        onOpenAiService = {
+            entryEditor = null
+            onOpenAiService()
+        },
         onChange = { entryEditor = it },
         onDismiss = { entryEditor = null },
         onSave = {
@@ -1433,6 +1443,7 @@ private fun EntryEditorDialog(
     show: Boolean,
     state: EntryEditor?,
     tags: List<InjectTextTag>,
+    onOpenAiService: () -> Unit,
     onChange: (EntryEditor) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
@@ -1630,6 +1641,44 @@ private fun EntryEditorDialog(
                             Switch(
                                 checked = current.streamInjection,
                                 onCheckedChange = { onChange(current.copy(streamInjection = it)) },
+                            )
+                        }
+                    }
+                    if (current.type == InjectTextEntryType.AI) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MiuixTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f))
+                                .clickable(onClick = onOpenAiService)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SymbolsIcon(
+                                "Key",
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.ai_service_section_title),
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(R.string.inject_text_ai_config_sub),
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            SymbolsIcon(
+                                "ArrowForward",
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.size(18.dp),
+                                mirrored = true,
                             )
                         }
                     }

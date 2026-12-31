@@ -2285,7 +2285,7 @@
     <string name="ocr_models_section_cloud">Vision-Language モデル</string>
     <string name="ocr_models_clear_selection">現在の選択を解除</string>
     <string name="ocr_models_hint">オフラインモデルはネットワークなしでデバイス上で動作します。必要に応じてダウンロードしてください。ML Kit Chinese は Play サービスを使用します。</string>
-    <string name="ocr_models_cloud_hint">クラウド VLM は API 経由で複雑な数式、手書きレイアウト、表を認識します。簡単に切り替えたりカスタムモデルを追加できます。</string>
+    <string name="ocr_models_cloud_hint">クラウド VLM は API 経由で呼び出し、複雑な数式・手書き・表の認識に適しています。同じプロバイダーのキーはクラウド翻訳と共用です。</string>
     <string name="ocr_download_step_engine">OCR エンジンをダウンロード中（%1$d/%2$d）…</string>
     <string name="ocr_download_step_model">モデルをダウンロード中（%1$d/%2$d）…</string>
     <string name="translate_download_step_engine">翻訳エンジンをダウンロード中（%1$d/%2$d）…</string>
@@ -7414,9 +7414,9 @@
     <string name="pick_result_todo_added">Added to to-dos</string>
     <string name="pick_result_todo_image_title">Image to-do</string>
     <string name="ai_recognition_voice">Voice recording</string>
-    <string name="ai_recognition_voice_start_sub">Tap to start recording; tap again to stop</string>
-    <string name="ai_recognition_voice_recording_sub">Recording, tap to stop</string>
-    <string name="ai_recognition_voice_recorded_sub">Recording ready, tap to record again</string>
+    <string name="ai_recognition_voice_start_sub">Record a clip and transcribe it into test text</string>
+    <string name="ai_recognition_voice_recording_sub">Recording…</string>
+    <string name="ai_recognition_voice_recorded_sub">Recording ready; transcribe or record again</string>
     <string name="ai_recognition_voice_failed">Recording failed</string>
     <string name="ai_recognition_voice_read_failed">Audio read failed</string>
     <string name="ai_recognition_voice_remove">Delete recording</string>
@@ -7489,4 +7489,10 @@
     <string name="side_gestures_dial_dir_up_right">右上</string>
     <string name="side_gestures_compound_group_up_first">先に上スワイプ</string>
     <string name="side_gestures_compound_group_down_first">先に下スワイプ</string>
+    <string name="ocr_cloud_active_title">Cloud OCR in use</string>
+    <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
+    <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
+    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_providers_title">Providers</string>
+    <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

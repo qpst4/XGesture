@@ -31,16 +31,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiProviderStatus
+import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.eta.data.repository.ProviderRepository
+import com.slideindex.app.eta.data.repository.RuntimeConfigRepository
 import com.slideindex.app.todo.TodoRecognitionMode
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoStore
+import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -55,11 +65,31 @@ const val TODO_RECOGNIZE_DEEP_LINK_AI =
     "floatwidget://action?id=app.todo_recognize&mode=ai"
 
 @Composable
-fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
+fun TodoRecognitionSettingsScreen(
+    onBack: () -> Unit,
+    onOpenAiService: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(TodoStore.loadRecognitionMode(context)) }
     var running by remember { mutableStateOf(false) }
+    val providers by ProviderRepository.providersFlow()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow()
+        .collectAsStateWithLifecycle(initialValue = null)
+    val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow()
+        .collectAsStateWithLifecycle(initialValue = null)
+    var aiScenesReady by remember { mutableStateOf(false) }
+
+    LifecycleResumeEffect(Unit) {
+        aiScenesReady = AiServiceStore.loadScenes(context).any { it.enabled }
+        onPauseOrDispose { }
+    }
+    val selectedProvider = providers.firstOrNull { it.id == selectedProviderId }
+    val aiConnectionReady = AiProviderStatus.isReady(selectedProvider)
+    val aiModelReady = selectedProvider?.models?.any {
+        it.id == selectedModelId && it.isEnabled
+    } == true
 
     val title = stringResource(R.string.todo_recognition_title)
     val basicSection = stringResource(R.string.todo_recognition_section_basic)
@@ -78,6 +108,13 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
     val successTemplate = stringResource(R.string.todo_recognition_success)
     val noneLabel = stringResource(R.string.todo_recognition_none)
     val failedTemplate = stringResource(R.string.todo_recognition_failed)
+    val setupNeededLabel = stringResource(R.string.ai_recognition_setup_needed)
+    val aiReady = aiConnectionReady && aiModelReady && aiScenesReady
+    val aiIssueSubtitle = when {
+        !aiConnectionReady -> stringResource(R.string.ai_recognition_no_connection)
+        !aiModelReady -> stringResource(R.string.ai_recognition_no_model)
+        else -> stringResource(R.string.ai_recognition_no_scenes)
+    }
 
     SettingsScreenScaffold(
         title = title,
@@ -147,7 +184,7 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
                                 )
                             }
                         },
-                        enabled = !running,
+                        enabled = !running && (mode != TodoRecognitionMode.AI || aiReady),
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColorsPrimary(),
                     ) {
@@ -200,6 +237,22 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
+        }
+        if (mode == TodoRecognitionMode.AI && !aiReady) {
+            groupedCardItems(
+                keyPrefix = "todo-recognition-ai-setup",
+                outerTopPadding = 12.dp,
+                items = listOf(
+                    settingsCardScopeItem("setup") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("Warning", contentDescription = label) },
+                            title = setupNeededLabel,
+                            subtitle = aiIssueSubtitle,
+                            onClick = onOpenAiService,
+                        )
+                    },
+                ),
+            )
         }
     }
 }

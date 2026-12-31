@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.slideindex.app.ai.AiOcrRuleSet
 import com.slideindex.app.ai.AiScene
-import com.slideindex.app.ai.AiServiceClient
+import com.slideindex.app.ai.AiModelGateway
 import com.slideindex.app.ai.AiServiceResult
 import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.ai.AiTimeRule
@@ -94,24 +94,18 @@ object TodoRecognitionRunner {
         input: String,
     ): Result<TodoDraftRecognition?> {
         if (input.isBlank()) return Result.failure(IllegalStateException("未获取到文字")) // i18n-ignore
-        val settings = AiServiceStore.loadRecognitionSettings(context)
-        val connection = settings.connectionId?.let { AiServiceStore.connectionById(context, it) }
-            ?: return Result.failure(IllegalStateException("请先在模型接入中配置服务商和 API Key")) // i18n-ignore
-        if (settings.model.isBlank()) {
-            return Result.failure(IllegalStateException("请选择模型")) // i18n-ignore
-        }
+        val config = AiModelGateway.currentConfig()
+            ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) {
             return Result.failure(IllegalStateException("没有启用的识别场景")) // i18n-ignore
         }
-        val outcome = AiServiceClient.recognizeStream(
-            baseUrl = connection.baseUrl,
-            apiKey = connection.apiKey,
-            model = settings.model,
+        val outcome = AiModelGateway.recognizeStream(
             scenes = scenes,
             input = input,
             imageDataUrl = null,
             onDelta = {},
+            config = config,
         )
         val raw = when (outcome) {
             is AiServiceResult.Success -> outcome.value
@@ -137,26 +131,20 @@ object TodoRecognitionRunner {
         imagePath: String,
         hint: String = "",
     ): Result<TodoDraftRecognition?> {
-        val settings = AiServiceStore.loadRecognitionSettings(context)
-        val connection = settings.connectionId?.let { AiServiceStore.connectionById(context, it) }
-            ?: return Result.failure(IllegalStateException("请先在模型接入中配置服务商和 API Key")) // i18n-ignore
-        if (settings.model.isBlank()) {
-            return Result.failure(IllegalStateException("请选择模型")) // i18n-ignore
-        }
+        val config = AiModelGateway.currentConfig()
+            ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) {
             return Result.failure(IllegalStateException("没有启用的识别场景")) // i18n-ignore
         }
-        val imageData = AiServiceClient.imageDataUrl(context, Uri.fromFile(File(imagePath)))
+        val imageData = AiModelGateway.imageDataUrl(context, Uri.fromFile(File(imagePath)))
             ?: return Result.failure(IllegalStateException("图片读取失败")) // i18n-ignore
-        val outcome = AiServiceClient.recognizeStream(
-            baseUrl = connection.baseUrl,
-            apiKey = connection.apiKey,
-            model = settings.model,
+        val outcome = AiModelGateway.recognizeStream(
             scenes = scenes,
             input = hint,
             imageDataUrl = imageData,
             onDelta = {},
+            config = config,
         )
         val raw = when (outcome) {
             is AiServiceResult.Success -> outcome.value
@@ -253,20 +241,16 @@ object TodoRecognitionRunner {
         context: Context,
         input: String,
     ): Result<List<RecognizedTodo>> {
-        val settings = AiServiceStore.loadRecognitionSettings(context)
-        val connection = settings.connectionId?.let { AiServiceStore.connectionById(context, it) }
-        if (connection == null) return Result.failure(IllegalStateException("请先在模型接入中配置服务商和 API Key")) // i18n-ignore
-        if (settings.model.isBlank()) return Result.failure(IllegalStateException("请选择模型")) // i18n-ignore
+        val config = AiModelGateway.currentConfig()
+            ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) return Result.failure(IllegalStateException("没有启用的识别场景")) // i18n-ignore
-        val outcome = AiServiceClient.recognizeStream(
-            baseUrl = connection.baseUrl,
-            apiKey = connection.apiKey,
-            model = settings.model,
+        val outcome = AiModelGateway.recognizeStream(
             scenes = scenes,
             input = input,
             imageDataUrl = null,
             onDelta = {},
+            config = config,
         )
         val raw = (outcome as? AiServiceResult.Success)?.value
             ?: return Result.failure(IllegalStateException((outcome as? AiServiceResult.Failure)?.message ?: "AI 识别失败")) // i18n-ignore

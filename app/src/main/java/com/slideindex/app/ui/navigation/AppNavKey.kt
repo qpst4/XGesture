@@ -507,6 +507,24 @@ sealed interface AppNavKey : NavKey {
 /** 「AI 服务」连接编辑；null 表示新建。 */
 @Serializable data class AiServiceConnectionEdit(val connectionId: String? = null) : AppNavKey
 
+/** Eta 模型提供商页的新建入口（按 NewProviderType 名称创建）。 */
+@Serializable data class AiProviderNew(val newType: String = "Custom") : AppNavKey
+
+/** Eta 模型编辑页；modelId 为空表示新增。 */
+@Serializable data class AiProviderModelEdit(
+    val providerId: String,
+    val modelId: String? = null,
+) : AppNavKey
+
+/** models.dev 社区目录浏览。 */
+@Serializable data object AiCommunityCatalog : AppNavKey
+
+/** models.dev 目录中的某个提供商模型选择页。 */
+@Serializable data class AiCommunityCatalogProvider(val catalogId: String) : AppNavKey
+
+/** Magpie 本机网关安装、启停与 Provider 接入页。 */
+@Serializable data object AiMagpieGateway : AppNavKey
+
 /** 「AI 服务」AI 识别设置与测试。 */
 @Serializable data object AiServiceRecognition : AppNavKey
 

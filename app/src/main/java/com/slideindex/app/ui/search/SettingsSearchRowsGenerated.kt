@@ -475,7 +475,28 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.AiServiceHub to listOf(
         R.string.ai_service_models_title,
         R.string.ai_service_recognition_title,
+        R.string.ocr_models_title,
         R.string.ai_service_ocr_rules_title,
+    ),
+    AppNavKey.AiServiceModels to listOf(
+        R.string.provider_i18n_add_custom,
+        R.string.catalog_i18n_title,
+        R.string.magpie_provider_shortcut_title,
+    ),
+    AppNavKey.AiCommunityCatalog to listOf(
+        R.string.catalog_i18n_community_title,
+        R.string.catalog_i18n_candidate_title,
+        R.string.catalog_i18n_loading_local,
+        R.string.catalog_i18n_updating_online,
+        R.string.catalog_i18n_update_failed,
+        R.string.catalog_i18n_local_load_failed,
+    ),
+    AppNavKey.AiMagpieGateway to listOf(
+        R.string.magpie_open_web_title,
+        R.string.magpie_provider_link_title,
+        R.string.magpie_gateway_url_title,
+        R.string.magpie_version_title,
+        R.string.magpie_logs_title,
     ),
     AppNavKey.AiServiceRecognition to listOf(
         R.string.ai_recognition_switch_title,
@@ -828,6 +849,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.todo_recognition_link_ocr,
         R.string.todo_recognition_link_ai,
         R.string.todo_recognition_mode,
+        R.string.ai_recognition_setup_needed,
     ),
     AppNavKey.TodoSidebarSettings to listOf(
         R.string.todo_sidebar_width_title,
@@ -860,10 +882,10 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.todo_title,
         R.string.extension_freezer_title,
         R.string.gesture_action_inject_text,
+        R.string.ai_service_section_title,
         R.string.share_sheet_settings_title,
         R.string.extension_icon_theme_title,
         R.string.extension_icon_library_title,
-        R.string.ai_service_section_title,
         R.string.about_section_title,
         R.string.diagnostic_report_entry_title,
         R.string.extension_native_engine_packs_entry_title,

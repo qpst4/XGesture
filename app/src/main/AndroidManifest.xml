@@ -978,6 +978,15 @@
         </service>
 
         <service
+            android:name=".eta.agent.magpie.MagpieRuntimeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="magpie_gateway" />
+        </service>
+
+        <service
             android:name=".service.HistoryFloatService"
             android:enabled="true"
             android:exported="false"

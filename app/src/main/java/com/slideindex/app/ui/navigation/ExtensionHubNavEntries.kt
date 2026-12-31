@@ -146,7 +146,10 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.TodoRecognitionSettings> {
-        com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(onBack = { ctx.navigateBack() })
+        com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
+        )
     }
 
     hiltEntry<AppNavKey.TodoSidebarSettings> {
@@ -159,6 +162,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenGroup = { groupId ->
                 ctx.navigate(AppNavKey.InjectTextGroupEntries(groupId))
             },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
         )
     }
 
@@ -166,6 +170,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         com.slideindex.app.ui.inject.InjectTextGroupEntriesScreen(
             groupId = key.groupId,
             onBack = { ctx.navigateBack() },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
         )
     }
 

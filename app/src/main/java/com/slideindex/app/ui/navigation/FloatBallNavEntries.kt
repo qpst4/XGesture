@@ -1206,7 +1206,8 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             ocrEngineInstalled = viewModel.ocrEngineInstalled,
             ocrEngineSizeBytes = viewModel.ocrEngineSizeBytes,
             ocrEngineVersionState = viewModel.ocrEngineVersionState,
-            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallPick) },
+            // OCR 模型页有多个入口（取词设置 / AI 服务 / 搜索），返回来源页而不是固定跳回取词。
+            onBack = { ctx.navigateBack() },
             onSelectModel = viewModel::selectModel,
             onClearSelectedModel = viewModel::clearSelectedModel,
             onDownloadModel = viewModel::downloadModel,

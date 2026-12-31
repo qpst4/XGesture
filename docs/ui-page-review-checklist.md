@@ -66,7 +66,7 @@
 搜索本次改动文件：
 
 - [ ] `summary = ""`
-- [ ] `AnimatedContent`
+- [ ] 用于页面导航的 `AnimatedContent`；页内局部内容切换须就地标注 `// ui-patterns-ignore: local-transition`
 - [ ] `Dialog`
 - [ ] `Card(`
 - [ ] `remember(revision)`

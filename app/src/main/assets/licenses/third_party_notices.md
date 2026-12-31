@@ -300,6 +300,26 @@ XGesture（`com.slideindex.app`）在 [GNU Affero General Public License v3.0](L
 
 ---
 
+## Eta（模型提供商与 Magpie 本机网关移植）
+
+- **Copyright:** 蛮吉 (Mangi-11) 与 Eta contributors
+- **License:** [GNU General Public License v3.0](app/src/main/assets/licenses/GPL-3.0.txt)
+- **Source:** https://github.com/Mangi-11/Eta
+- **Used in:** 模型提供商数据/协议层、OAuth、models.dev 目录、全部提供商配置与模型管理页面、Magpie 本机网关页面与发布清单解析；`app/src/main/java/com/slideindex/app/eta/`
+- **Modifications:** 接入 XGesture 的 Extension → AI 服务入口与配置备份；移除本项目不包含的 Agent 对话功能；Magpie 改为下载官方 Android ARM64 原生 CLI，并通过随 APK 打包的 proot 加载器运行，不要求 Root 或完整 Linux 工具环境
+
+---
+
+## PRoot / libandroid-shmem / talloc
+
+- **Copyright:** STMicroelectronics、PRoot contributors、Termux contributors、Samba Team
+- **License:** GPL-2.0-or-later（[proot-5.1.107.92.txt](app/src/main/assets/licenses/proot-5.1.107.92.txt)）、BSD-2-Clause（[libandroid-shmem-0.7.txt](app/src/main/assets/licenses/libandroid-shmem-0.7.txt)）、LGPL-3.0（[talloc-2.4.3.txt](app/src/main/assets/licenses/talloc-2.4.3.txt)）
+- **Source:** https://github.com/termux/proot、https://github.com/termux/libandroid-shmem、https://github.com/samba-team/talloc
+- **Used in:** `app/src/main/jniLibs/arm64-v8a/libproot_exec.so`、`libproot_loader.so`
+- **Modifications:** 直接复用 Eta 随应用分发的预编译 ARM64 库，通过 `MagpieStorage.processBuilder` 加载应用私有目录内的 Magpie 原生二进制；不修改加载器源码
+
+---
+
 ## 许可证全文
 
 - [Apache License 2.0](app/src/main/assets/licenses/Apache-2.0.txt)

@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,7 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,7 +40,11 @@ import com.slideindex.app.ocr.vlm.VlmFormulaOcrEngine
 import com.slideindex.app.ocr.vlm.VlmOcrConfigManager
 import com.slideindex.app.ocr.vlm.VlmProvider
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixBottomSheet
+import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
+import com.slideindex.app.ui.miuix.MiuixSecretTextField
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.at
@@ -48,6 +57,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -97,6 +107,16 @@ fun VlmOcrSettingsScreen(
     var customPrompt by remember(targetProvider) {
         mutableStateOf(vlmConfigManager.getProviderPromptDraft(targetProvider))
     }
+    val savedApiKey = remember(targetProvider) { vlmConfigManager.getApiKey(targetProvider) }
+    val savedBaseUrl = remember(targetProvider) { vlmConfigManager.getBaseUrl(targetProvider) }
+    val savedModel = remember(targetProvider) { vlmConfigManager.getModel(targetProvider) }
+    val savedModelAuto = remember(targetProvider) { vlmConfigManager.isModelAuto(targetProvider) }
+    val savedUseCustomPrompt = remember(targetProvider) {
+        vlmConfigManager.isProviderPromptEnabled(targetProvider)
+    }
+    val savedCustomPrompt = remember(targetProvider) {
+        vlmConfigManager.getProviderPromptDraft(targetProvider)
+    }
     val savedCustomModels = remember(targetProvider) {
         vlmConfigManager.getCustomModels(targetProvider)
             .filter { it !in targetProvider.presetModels }
@@ -106,6 +126,9 @@ fun VlmOcrSettingsScreen(
     var isTesting by remember { mutableStateOf(false) }
     var testStatusText by remember { mutableStateOf<String?>(null) }
     var lastTestSucceeded by remember { mutableStateOf<Boolean?>(null) }
+    var showKey by remember(targetProvider) { mutableStateOf(false) }
+    var modelPickerOpen by remember { mutableStateOf(false) }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
     val modelDeprecation = vlmConfigManager.deprecationOf(targetProvider, model)
 
     val connectionTestFailedSaved = stringResource(R.string.vlm_ocr_connection_test_failed_saved)
@@ -116,13 +139,24 @@ fun VlmOcrSettingsScreen(
     val sectionPromptTitle = stringResource(R.string.vlm_ocr_section_prompt)
     val customPromptHint = stringResource(R.string.vlm_ocr_custom_prompt_hint, targetProvider.displayName(context))
     val defaultEndpointHint = stringResource(R.string.vlm_ocr_default_endpoint, targetProvider.defaultBaseUrl)
+    val autoModelLabel = stringResource(R.string.vlm_model_auto)
+    val pickModelLabel = stringResource(R.string.vlm_ocr_pick_model)
+    val resolvedModel = if (modelAuto) targetProvider.defaultModel else model.trim()
+    val hasUnsavedChanges = apiKey.trim() != savedApiKey.trim() ||
+        baseUrl.trim() != savedBaseUrl.trim() ||
+        resolvedModel != savedModel.trim() ||
+        modelAuto != savedModelAuto ||
+        useCustomPrompt != savedUseCustomPrompt ||
+        customPrompt.trim() != savedCustomPrompt.trim()
+    val requestBack = {
+        if (hasUnsavedChanges) showDiscardConfirm = true else onBack()
+    }
 
     val onSaveAndBack = {
         if (lastTestSucceeded == false) {
             onNotifyWarning?.invoke(connectionTestFailedSaved)
         }
         val promptDraft = customPrompt.trim()
-        val resolvedModel = if (modelAuto) targetProvider.defaultModel else model.trim()
         if (onUpdateProviderConfig != null) {
             onUpdateProviderConfig(
                 targetProvider,
@@ -142,7 +176,6 @@ fun VlmOcrSettingsScreen(
                 vlmConfigManager.setModel(targetProvider, resolvedModel)
             }
             vlmConfigManager.setProviderPromptConfig(targetProvider, useCustomPrompt, promptDraft)
-            vlmConfigManager.setActiveProvider(targetProvider)
             onUpdateVlmConfig(apiKey.trim(), baseUrl.trim(), resolvedModel, useCustomPrompt, promptDraft)
         }
         onBack()
@@ -151,7 +184,7 @@ fun VlmOcrSettingsScreen(
     SettingsScreenScaffold(
         title = stringResource(R.string.vlm_ocr_provider_config_title, targetProvider.displayName(context)),
         subtitle = targetProvider.description(context),
-        onBack = onSaveAndBack,
+        onBack = requestBack,
         actions = {
             MiuixTopBarIconButton(onClick = onSaveAndBack) {
                 MiuixSymbolIcon(
@@ -217,7 +250,7 @@ fun VlmOcrSettingsScreen(
                         )
                     }
 
-                    MiuixLabeledTextField(
+                    MiuixSecretTextField(
                         value = apiKey,
                         onValueChange = {
                             apiKey = it
@@ -225,7 +258,15 @@ fun VlmOcrSettingsScreen(
                             lastTestSucceeded = null
                         },
                         label = stringResource(R.string.vlm_ocr_api_key_label),
-                        singleLine = true,
+                        visible = showKey,
+                        trailingIcon = {
+                            MiuixTopBarIconButton(onClick = { showKey = !showKey }) {
+                                SymbolsIcon(
+                                    name = if (showKey) "VisibilityOff" else "Visibility",
+                                    contentDescription = stringResource(R.string.vlm_ocr_api_key_label),
+                                )
+                            }
+                        },
                     )
 
                     MiuixLabeledTextField(
@@ -270,84 +311,38 @@ fun VlmOcrSettingsScreen(
                         singleLine = true,
                     )
 
-                    Button(
-                        onClick = {
-                            modelAuto = true
-                            model = targetProvider.defaultModel
-                            testStatusText = null
-                            lastTestSucceeded = null
-                        },
-                        colors = if (modelAuto) {
-                            ButtonDefaults.buttonColorsPrimary()
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(R.string.vlm_model_auto),
-                            style = MiuixTheme.textStyles.body2,
-                        )
+                    val modelSummary = if (modelAuto) {
+                        "$autoModelLabel · ${targetProvider.defaultModel}"
+                    } else {
+                        model.ifBlank { "—" }
                     }
-
-                    Text(
-                        text = stringResource(R.string.vlm_ocr_recommended_models),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    val pickerShape = RoundedCornerShape(12.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(pickerShape)
+                            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                            .clickable { modelPickerOpen = true }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        targetProvider.presetModels.forEach { presetModelName ->
-                            val isSelected = model.trim() == presetModelName
-                            Button(
-                                onClick = {
-                                    model = presetModelName
-                                    modelAuto = false
-                                    testStatusText = null
-                                    lastTestSucceeded = null
-                                },
-                                colors = if (isSelected) {
-                                    ButtonDefaults.buttonColorsPrimary()
-                                } else {
-                                    ButtonDefaults.buttonColors()
-                                },
-                            ) {
-                                Text(presetModelName, style = MiuixTheme.textStyles.body2)
-                            }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = pickModelLabel,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                            )
+                            Text(
+                                text = modelSummary,
+                                style = MiuixTheme.textStyles.body1,
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
                         }
-                    }
-
-                    if (savedCustomModels.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.vlm_ocr_saved_custom_models),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                        SymbolsIcon(
+                            "ExpandMore",
+                            contentDescription = pickModelLabel,
+                            tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            savedCustomModels.forEach { customModelName ->
-                                val isSelected = model.trim() == customModelName
-                                Button(
-                                    onClick = {
-                                        model = customModelName
-                                        modelAuto = false
-                                        testStatusText = null
-                                        lastTestSucceeded = null
-                                    },
-                                    colors = if (isSelected) {
-                                        ButtonDefaults.buttonColorsPrimary()
-                                    } else {
-                                        ButtonDefaults.buttonColors()
-                                    },
-                                ) {
-                                    Text(customModelName, style = MiuixTheme.textStyles.body2)
-                                }
-                            }
-                        }
                     }
 
                     modelDeprecation?.let { deprecation ->
@@ -490,5 +485,88 @@ fun VlmOcrSettingsScreen(
             key = "prompt-hint",
             text = customPromptHint,
         )
+    }
+
+    val pickerOptions = remember(targetProvider, savedCustomModels) {
+        (targetProvider.presetModels + savedCustomModels).distinct()
+    }
+    if (modelPickerOpen) {
+        MiuixBottomSheet(
+            show = modelPickerOpen,
+            onDismissRequest = { modelPickerOpen = false },
+            title = pickModelLabel,
+            insideMargin = androidx.compose.ui.unit.DpSize(12.dp, 8.dp),
+        ) {
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                item(key = "auto") {
+                    ModelOptionRow(
+                        text = autoModelLabel,
+                        selected = modelAuto,
+                        onClick = {
+                            modelAuto = true
+                            model = targetProvider.defaultModel
+                            testStatusText = null
+                            lastTestSucceeded = null
+                            modelPickerOpen = false
+                        },
+                    )
+                }
+                items(pickerOptions) { option ->
+                    ModelOptionRow(
+                        text = option,
+                        selected = !modelAuto && model.trim() == option,
+                        onClick = {
+                            model = option
+                            modelAuto = false
+                            testStatusText = null
+                            lastTestSucceeded = null
+                            modelPickerOpen = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    MiuixAdaptiveDialog(
+        show = showDiscardConfirm,
+        onDismissRequest = { showDiscardConfirm = false },
+        title = stringResource(R.string.activity_shortcut_discard_title),
+        summary = stringResource(R.string.activity_shortcut_discard_message),
+        actions = listOf(
+            MiuixDialogAction(stringResource(R.string.cancel), { showDiscardConfirm = false }),
+            MiuixDialogAction(
+                stringResource(R.string.activity_shortcut_discard_confirm),
+                onClick = {
+                    showDiscardConfirm = false
+                    onBack()
+                },
+                destructive = true,
+            ),
+        ),
+        content = {},
+    )
+}
+
+@Composable
+private fun ModelOptionRow(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body1,
+            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        RadioButton(selected = selected, onClick = onClick)
     }
 }

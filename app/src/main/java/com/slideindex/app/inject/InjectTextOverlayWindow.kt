@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
 import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.ai.AiServiceResult
-import com.slideindex.app.ai.AiServiceClient
+import com.slideindex.app.ai.AiModelGateway
 import com.slideindex.app.clipboard.ClipboardEntry
 import com.slideindex.app.clipboard.ClipboardEntryType
 import com.slideindex.app.clipboardfloat.ClipboardPasteHelper
@@ -823,12 +823,6 @@ object InjectTextOverlayWindow {
         matchValue: String? = null,
     ) {
         val app = context.applicationContext
-        val recognition = AiServiceStore.loadRecognitionSettings(app)
-        val connection = recognition.connectionId?.let { AiServiceStore.connectionById(app, it) }
-        if (connection == null || !connection.hasRequiredCredentials || recognition.model.isBlank()) {
-            toast(app, R.string.inject_text_ai_not_configured)
-            return
-        }
         val prompt = InjectTextPlaceholders.expand(
             app,
             entry.content,
@@ -843,13 +837,15 @@ object InjectTextOverlayWindow {
         if (entry.streamInjection) {
             ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
+                val config = AiModelGateway.currentConfig()
+                if (config == null) {
+                    toastOnMain(app, R.string.inject_text_ai_not_configured)
+                    return@launch
+                }
                 var receivedAny = false
                 var streamedAny = false
                 var streamFailed = false
-                val outcome = AiServiceClient.chatTextStream(
-                    baseUrl = connection.baseUrl,
-                    apiKey = connection.apiKey,
-                    model = recognition.model,
+                val outcome = AiModelGateway.chatTextStream(
                     prompt = prompt,
                     onDelta = { delta ->
                         receivedAny = true
@@ -861,6 +857,7 @@ object InjectTextOverlayWindow {
                             if (ok) streamedAny = true else streamFailed = true
                         }
                     },
+                    config = config,
                 )
                 when (outcome) {
                     is AiServiceResult.Success -> {
@@ -874,11 +871,14 @@ object InjectTextOverlayWindow {
         } else {
             ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
-                val outcome = AiServiceClient.chatText(
-                    baseUrl = connection.baseUrl,
-                    apiKey = connection.apiKey,
-                    model = recognition.model,
+                val config = AiModelGateway.currentConfig()
+                if (config == null) {
+                    toastOnMain(app, R.string.inject_text_ai_not_configured)
+                    return@launch
+                }
+                val outcome = AiModelGateway.chatText(
                     prompt = prompt,
+                    config = config,
                 )
                 when (outcome) {
                     is AiServiceResult.Success -> inject(app, outcome.value)

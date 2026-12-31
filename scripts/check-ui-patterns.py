@@ -3,7 +3,9 @@
 
 拦什么（全部来自真实事故）：
 - `summary = ""`：导航行没有副标题，页面看起来像半成品（2026-11 多次返工）。
-- 业务页面用 `AnimatedContent` 冒充页面导航：返回栈是假的，返回键行为错乱。
+- 业务页面用 `AnimatedContent` 冒充页面导航：返回栈是假的，返回键行为错乱；
+  只承载页内局部内容切换、不改变页面路由的调用，就地标注
+  `// ui-patterns-ignore: local-transition` 后豁免。
 - `remember(revision)` 刷新列表：保存后列表不更新（AGENTS 5.5）。
 - 业务页面直接 `import ...basic.Card`：手拼 Card 破坏 Lazy 虚拟化（2026-11-20）。
 
@@ -40,7 +42,11 @@ from pathlib import Path
 
 PATTERNS = [
     ('summary = ""', "导航行/控制行 summary 为空"),
-    ("AnimatedContent", "业务页面用 AnimatedContent 冒充页面导航"),
+    (
+        "AnimatedContent",
+        "业务页面用 AnimatedContent 冒充页面导航（仅局部内容切换须就地标注 "
+        "// ui-patterns-ignore: local-transition）",
+    ),
     ("remember(revision)", "列表只靠本地 revision 刷新"),
     # 精确匹配「import Card」这一行：CardDefaults / CardSegment 是允许的，不能被前缀误判。
     (r"import top\.yukonga\.miuix\.kmp\.basic\.Card\s*(?:as\s+\w+)?$", "业务页面直接 import Card"),
@@ -48,6 +54,7 @@ PATTERNS = [
 
 # 以 `import ` 开头的模式按正则匹配（精确到符号名），其余按字面量包含判断。
 _REGEX_PATTERNS = {pattern for pattern, _ in PATTERNS if pattern.startswith("import ")}
+_LOCAL_TRANSITION_MARKER = re.compile(r"ui-patterns-ignore\s*:\s*local-transition\b")
 
 DEFAULT_BASELINE = "scripts/ui-patterns-baseline.txt"
 
@@ -56,6 +63,35 @@ def is_overlay_path(path: Path) -> bool:
     """overlay 窗/面板模块（app/overlay、feature/overlay-panels 等）不是业务页面。"""
     parts = {p.lower() for p in path.parts}
     return "overlay" in parts or "overlay-panels" in parts
+
+
+def _is_comment_or_import(line: str) -> bool:
+    stripped = line.strip()
+    return (
+        stripped.startswith("import ")
+        or stripped.startswith("//")
+        or stripped.startswith("/*")
+        or stripped.startswith("*")
+    )
+
+
+def _has_unmarked_animated_content(text: str) -> bool:
+    """只把未标注的业务页面调用当作“用 AnimatedContent 冒充导航”。
+
+    局部内容切换（标题、行内操作区等）不改变页面路由；调用处用
+    `// ui-patterns-ignore: local-transition` 显式声明后豁免。标记可放在调用行
+    本身或紧邻的上一行，避免同一文件内其他未标注调用被整文件放行。
+    """
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if "AnimatedContent" not in line or _is_comment_or_import(line):
+            continue
+        if _LOCAL_TRANSITION_MARKER.search(line):
+            continue
+        if index > 0 and _LOCAL_TRANSITION_MARKER.search(lines[index - 1]):
+            continue
+        return True
+    return False
 
 
 def _git(args: list[str]) -> str:
@@ -124,7 +160,9 @@ def scan(files: list[Path]) -> tuple[list[tuple[str, str]], list[str], int]:
             # overlay 面板内部的模式转场（如扩展面板选择器）不是页面导航，不在该规则范围内。
             if pattern == "AnimatedContent" and is_overlay_path(path):
                 continue
-            if pattern in _REGEX_PATTERNS:
+            if pattern == "AnimatedContent":
+                hit = _has_unmarked_animated_content(text)
+            elif pattern in _REGEX_PATTERNS:
                 hit = re.search(pattern, text, re.MULTILINE) is not None
             else:
                 hit = pattern in text
