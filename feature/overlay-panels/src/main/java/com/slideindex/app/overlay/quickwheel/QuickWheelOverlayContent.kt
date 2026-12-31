@@ -572,8 +572,11 @@ fun QuickWheelOverlayContent(
                 dimScope = backdropDimScope,
                 featherPx = backdropFeatherPx,
                 regions = regions,
-                // 二级展开时才让「一级区域减去二级区域」跟着一级容器一起压暗。
-                primaryDimStrength = if (expandedPrimary >= 0) primaryDimStrength else 0f,
+                // 「一级区域减去二级区域」与一级容器共用 appearSecondary 进度，动画期间同步压暗。
+                primaryDimStrength = primaryDimStrength,
+                primaryDimProgress = {
+                    if (expandedPrimary >= 0) appearSecondary.value else 0f
+                },
             )
         }
         val touchModifier = if (externalTracking) {
