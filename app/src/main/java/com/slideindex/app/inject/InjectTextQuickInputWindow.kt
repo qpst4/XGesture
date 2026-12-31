@@ -1,9 +1,12 @@
 package com.slideindex.app.inject
 
+import kotlin.math.roundToInt
 import android.accessibilityservice.AccessibilityService
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
+import android.graphics.Point
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
@@ -15,7 +18,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -87,6 +89,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.view.accessibility.AccessibilityNodeInfo
+import com.slideindex.app.link.readAccessibilityCharacterLocations
 import com.slideindex.app.R
 import com.slideindex.app.clipboardfloat.ClipboardPasteHelper
 import com.slideindex.app.overlay.MessageOverlayHost
@@ -139,7 +143,16 @@ object InjectTextQuickInputWindow {
     private var dragSavedVisibility = View.VISIBLE
     private var dragSavedFlags = 0
     private var resizeActive = false
+    private var moveActive = false
+    private var xAnimator: ValueAnimator? = null
     private var anchorCursorX: Int? = null
+    private var anchorCursorY: Int? = null
+    private var anchorAbove = true
+    private var lastWindowBottom: Int? = null
+    /** 高度过渡期间冻结的“靠近光标侧边缘”绝对 y，整个过渡不再重算它。 */
+    private var pinnedBottom: Int? = null
+    private var sizeOriginUpdateGeneration = 0L
+    private var heightTransitionGeneration = 0L
     private var pendingAnchorFrame = false
     private var heightSettleGeneration = 0L
     private var anchorRect: Rect? = null
@@ -160,6 +173,19 @@ object InjectTextQuickInputWindow {
 
     val isShowing: Boolean get() = composeView != null
 
+    /** 统一加载条目/分组/标签后匹配触发词（分组/标签触发会展开其下全部条目）。 */
+    private fun findTriggerMatches(
+        app: Context,
+        text: String,
+        cursor: Int,
+    ): List<InjectTextEntry> = InjectTextTrigger.matchingEntriesAtCursor(
+        InjectTextStore.loadEntries(app),
+        InjectTextStore.loadGroups(app),
+        InjectTextStore.loadTags(app),
+        text,
+        cursor,
+    )
+
     /** 无障碍服务收到输入框文本变化时调用。 */
     fun onTextChanged(
         context: Context,
@@ -167,6 +193,8 @@ object InjectTextQuickInputWindow {
         text: String,
         fieldRect: Rect?,
         cursorOverride: Int? = null,
+        cursorScreenX: Int? = null,
+        cursorScreenY: Int? = null,
     ) {
         if (packageName == null) return
         if (packageName == context.packageName) return
@@ -190,8 +218,7 @@ object InjectTextQuickInputWindow {
             }
             if (generation != checkGeneration) return@Runnable
             matchExecutor.execute {
-                val entries = InjectTextStore.loadEntries(app)
-                val matches = InjectTextTrigger.matchingEntriesAtCursor(entries, text, cursor)
+                val matches = findTriggerMatches(app, text, cursor)
                 mainHandler.post {
                     if (generation != checkGeneration) return@post
                     pendingPackage = null
@@ -200,44 +227,41 @@ object InjectTextQuickInputWindow {
                         return@post
                     }
                     panelState.value = settings
+                    val groups = InjectTextStore.loadGroups(app)
+                    val tags = InjectTextStore.loadTags(app)
                     val newMatchTexts = matches.associate { entry ->
-                        val match = InjectTextTrigger.findNearestTriggerBeforeCursor(entry, text, cursor)
-                            ?: InjectTextTrigger.findFirstTriggerMatch(entry, text)
+                        val match = InjectTextTrigger.findNearestTriggerForEntry(
+                            entry, groups, tags, text, cursor,
+                        ) ?: InjectTextTrigger.findFirstTriggerForEntry(
+                            entry, groups, tags, text,
+                        )
                         entry.id to match?.text.orEmpty()
                     }
-                    val previousItemCount = itemsState.value.size
                     val contentChanged = matches != itemsState.value ||
                         newMatchTexts != matchTextsState.value
+                    if (contentChanged && composeView != null && !resizeActive) {
+                        // 内容变化前一次性切到底边锚定；之后高度动画由系统固定底边，
+                        // 不再在 onSizeChanged 里逐帧计算和更新 y。
+                        pinBottomGravityIfAbove()
+                    }
                     itemsState.value = matches
                     matchTextsState.value = newMatchTexts
-                    // 只对“匹配项增多”的高度增长预留窗口高度；收缩保留原来的轻量动画路径。
-                    if (composeView != null && contentChanged && matches.size > previousItemCount) {
-                        // 动画期间先让窗口保持高度上限，只在窗口内部做内容高度过渡，
-                        // 避免“变高”时每一帧都重新分配更高的大窗口 surface。
-                        heightReserveState.value = true
-                        val reserveGeneration = ++heightReserveGeneration
-                        mainHandler.postDelayed({
-                            if (reserveGeneration == heightReserveGeneration &&
-                                composeView != null
-                            ) {
-                                heightReserveState.value = false
-                                composeView?.post { applyAnchorPosition() }
-                            }
-                        }, 520L)
+                    if (fieldRect != null) {
+                        anchorRect = Rect(fieldRect)
+                        // 始终用同一套可复现的估算锚点：输入框左缘 + 光标前文本宽度，
+                        // 纵向取输入框中心。不要在保存/恢复之间混用无障碍字符矩形，
+                        // 不同应用/不同时机可能返回空矩形，导致同一光标得到不同锚点。
+                        anchorCursorX = estimateCursorX(app, fieldRect, text, cursor)
+                        anchorCursorY = fieldRect.top + fieldRect.height() / 2
+                        anchorPackage = packageName
                     }
                     if (composeView == null) {
                         if (fieldRect != null) {
-                            anchorRect = Rect(fieldRect)
-                            anchorCursorX = estimateCursorX(app, fieldRect, text, cursor)
                             show(app, fieldRect, packageName)
                         }
                     } else {
-                        if (fieldRect != null) {
-                            anchorRect = Rect(fieldRect)
-                            anchorCursorX = estimateCursorX(app, fieldRect, text, cursor)
-                            anchorPackage = packageName
-                        }
-                        composeView?.post { applyAnchorPosition() }
+                        // 恢复高度动画路径；横向位置单独平滑过渡。
+                        composeView?.post { animateWindowXToSavedAnchor() }
                     }
                 }
             }
@@ -344,8 +368,7 @@ object InjectTextQuickInputWindow {
         if (pkg == imePkg) return
         val settings = InjectTextStore.loadPanelSettings(app)
         if (!settings.quickInputEnabled) return
-        val entries = InjectTextStore.loadEntries(app)
-        if (InjectTextTrigger.matchingEntriesAtCursor(entries, text, cursor).isEmpty()) return
+        if (findTriggerMatches(app, text, cursor).isEmpty()) return
         if (fieldRect == null) return
         onTextChanged(service, pkg, text, fieldRect, cursorOverride = cursor)
     }
@@ -395,13 +418,9 @@ object InjectTextQuickInputWindow {
             val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return false
             val settings = InjectTextStore.loadPanelSettings(app)
             if (!settings.quickInputEnabled) return true
-            val entries = InjectTextStore.loadEntries(app)
-            if (InjectTextTrigger.matchingEntriesAtCursor(
-                    entries,
-                    snapshot.text,
-                    snapshot.selectionStart,
-                ).isEmpty()
-            ) return true
+            if (findTriggerMatches(app, snapshot.text, snapshot.selectionStart).isEmpty()) {
+                return true
+            }
             onTextChanged(
                 service,
                 expectedPackage,
@@ -471,8 +490,8 @@ object InjectTextQuickInputWindow {
                         return
                     }
                 } else {
-                    val matches = InjectTextTrigger.matchingEntriesAtCursor(
-                        InjectTextStore.loadEntries(app),
+                    val matches = findTriggerMatches(
+                        app,
                         snapshot.text,
                         snapshot.selectionStart,
                     )
@@ -604,8 +623,17 @@ object InjectTextQuickInputWindow {
                         onSwipeRight = { entry, centerScreenY ->
                             showAttachmentPicker(entry, centerScreenY)
                         },
+                        onSwipeLeft = { entry ->
+                            pendingItemAction = {
+                                appContext?.let { ctx ->
+                                    dismiss()
+                                    InjectTextOverlayWindow.editEntry(ctx, entry.id)
+                                }
+                            }
+                            schedulePendingItemAction(48L)
+                        },
                         onMove = { dx, dy -> moveBy(dx, dy) },
-                        onMoveEnd = { persistOffset() },
+                        onMoveEnd = { endManualMove() },
                         onResize = { dx, dy -> resizeBy(dx, dy) },
                         onResizeEnd = { endManualResize() },
                         onHeightDrag = { dy -> resizeHeightBy(dy) },
@@ -641,8 +669,10 @@ object InjectTextQuickInputWindow {
         appContext = app
         anchorRect = Rect(fieldRect)
         if (anchorCursorX == null) anchorCursorX = fieldRect.left
+        if (anchorCursorY == null) anchorCursorY = fieldRect.top + fieldRect.height() / 2
         pendingAnchorFrame = false
         heightSettleGeneration++
+        lastWindowBottom = null
         anchorPackage = packageName
         windowManager = wm
         composeView = view
@@ -653,6 +683,56 @@ object InjectTextQuickInputWindow {
         // 首次布局后按「输入框相对位置」重新摆正（含记住的偏移与屏幕边界收拢）。
         view.post { applyAnchorPosition() }
         startWatchdog()
+    }
+
+    /** 从事件源节点读取真实光标坐标（优先于重新查找焦点节点）。 */
+    fun readCaretPoint(
+        node: AccessibilityNodeInfo,
+        text: String,
+        cursorIndex: Int,
+    ): Point? = try {
+        if (text.isEmpty()) return null
+        val cursor = cursorIndex.coerceIn(0, text.length)
+        val bounds = readAccessibilityCharacterLocations(node, text).bounds ?: return null
+        val charIndex = (if (cursor < text.length) cursor else text.length - 1)
+            .coerceIn(0, bounds.lastIndex)
+        val rect = bounds.getOrNull(charIndex) ?: return null
+        // 无障碍字符矩形在不可见/滚动区域可能是 0 尺寸，不能拿来当光标锚点。
+        if (rect.width() <= 0f || rect.height() <= 0f) return null
+        val x = if (cursor < text.length) rect.left else rect.right
+        if (!x.isFinite() || !rect.centerY().isFinite()) return null
+        Point(x.roundToInt(), rect.centerY().roundToInt())
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** 读取输入框里真实光标所在字符的屏幕坐标；应用不支持时返回 null，走估算兜底。 */
+    private fun resolveCaretPoint(service: AccessibilityService?): Point? {
+        if (service == null) return null
+        val root = runCatching { service.rootInActiveWindow }.getOrNull() ?: return null
+        val focus = runCatching {
+            root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        }.getOrNull() ?: return null
+        return try {
+            if (!focus.isEditable) return null
+            val text = focus.text?.toString() ?: return null
+            val cursor = focus.textSelectionStart
+            if (cursor !in 0..text.length) return null
+            readCaretPoint(focus, text, cursor)
+        } catch (_: Throwable) {
+            null
+        } finally {
+            runCatching { focus.recycle() }
+            runCatching { root.recycle() }
+        }
+    }
+
+    /** 拖动结束前重新读取当前真实光标，避免键盘/布局变化后仍用触发瞬间的旧锚点。 */
+    private fun refreshAnchorFromCurrentCaret() {
+        val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return
+        val caret = resolveCaretPoint(service) ?: return
+        anchorCursorX = caret.x
+        anchorCursorY = caret.y
     }
 
     /**
@@ -689,16 +769,55 @@ object InjectTextQuickInputWindow {
      * 高度变化现在通过窗口 gravity 自动固定靠近光标的一侧边缘，不再需要在动画每帧
      * 调用 updateViewLayout；这里只在动画结束后补一次对齐（主要更新磨砂背景偏移）。
      */
+
+    private fun pinBottomGravityIfAbove() {
+        if (!anchorAbove) return
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        val wm = windowManager ?: return
+        val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        if (pinnedBottom == null) {
+            pinnedBottom = if (isBottomGravity(params.gravity)) {
+                screenH - params.y
+            } else {
+                params.y + view.height.coerceAtLeast(1)
+            }
+        }
+        if (!isBottomGravity(params.gravity)) {
+            params.gravity = Gravity.BOTTOM or Gravity.START
+            params.y = (screenH - pinnedBottom!!).coerceIn(
+                0, (screenH - view.height.coerceAtLeast(1)).coerceAtLeast(0),
+            )
+            runCatching { wm.updateViewLayout(view, params) }
+        }
+    }
+
     private fun onQuickWindowSizeChanged() {
-        updateWindowOriginState()
-        scheduleHeightAnchorUpdate()
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        val wm = windowManager ?: return
+        val newHeight = view.height.coerceAtLeast(1)
+        if (!resizeActive && anchorAbove && isBottomGravity(params.gravity) &&
+            pinnedBottom != null
+        ) {
+            // 系统 BOTTOM gravity 已固定底边，不在这里逐帧 updateViewLayout。
+            lastWindowBottom = pinnedBottom
+        } else {
+            lastWindowBottom = params.y + newHeight
+        }
+        // 高度动画期间每帧写 Compose state 会触发整棵列表重组，造成卡顿。
+        // 位置状态等尺寸稳定后再更新；绘制层仍能及时跟上窗口位置。
+        sizeOriginUpdateGeneration++
+        mainHandler.postDelayed({
+            updateWindowOriginState()
+        }, 180L)
     }
 
     private fun updateWindowOriginState() {
         val view = composeView ?: return
         val params = layoutParams ?: return
         val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
-        val windowTop = if (params.gravity and Gravity.BOTTOM != 0) {
+        val windowTop = if (isBottomGravity(params.gravity)) {
             screenH - params.y - view.height
         } else {
             params.y
@@ -786,6 +905,11 @@ object InjectTextQuickInputWindow {
         }, 220L)
     }
 
+
+    /** Gravity 的 TOP/BOTTOM 是互斥常量，不能用 `and Gravity.BOTTOM != 0` 判断（TOP 也会命中）。 */
+    private fun isBottomGravity(gravity: Int): Boolean =
+        (gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM
+
     private fun applyAnchorPosition(updateBackdropState: Boolean = true) {
         val view = composeView ?: return
         val wm = windowManager ?: return
@@ -827,48 +951,155 @@ object InjectTextQuickInputWindow {
         } else {
             true
         }
-        if (above) {
-            val bottomY = if (savedFy.isFinite()) {
-                anchor.top + (savedFy * screenH).toInt()
+        val anchorY = anchorCursorY ?: anchor.top
+        val savedTopOffsetPx = if (savedFy.isFinite()) {
+            val saved = (savedFy * screenH).toInt()
+            if (InjectTextStore.quickWindowTopOffsetV3(app)) {
+                saved
+            } else if (InjectTextStore.quickWindowTopOffsetV2(app)) {
+                saved + anchor.top - anchorY
+            } else if (above) {
+                saved - h + anchor.top - anchorY
             } else {
-                anchor.top - margin
+                saved + anchor.top - anchorY
             }
-            params.gravity = Gravity.BOTTOM or Gravity.START
-            // BOTTOM gravity 下 y 是窗口底边距屏幕底部的偏移，窗口高度变化时底边自动不动。
-            params.y = (screenH - bottomY).coerceIn(0, (screenH - h).coerceAtLeast(0))
         } else {
-            val topY = anchor.top + (savedFy * screenH).toInt()
+            anchor.top - anchorY - h - margin
+        }
+        val absoluteTop = InjectTextStore.quickWindowAbsoluteTopFraction(app)
+        val savedAnchorTop = InjectTextStore.quickWindowAnchorTopFraction(app)
+        val topY = if (absoluteTop.isFinite() && absoluteTop >= 0f) {
+            val absolutePx = (absoluteTop * screenH).toInt()
+            val anchorDelta = if (savedAnchorTop.isFinite()) {
+                anchor.top - (savedAnchorTop * screenH).toInt()
+            } else {
+                0
+            }
+            if (InjectTextStore.quickWindowAbsoluteEdgeIsBottom(app)) {
+                absolutePx + anchorDelta - h
+            } else {
+                absolutePx + anchorDelta
+            }
+        } else {
+            anchorY + savedTopOffsetPx
+        }
+        // 始终用 TOP gravity 定位和恢复；需要固定底边时在高度变化回调里调整 y，
+        // 不在恢复瞬间切换 BOTTOM gravity（部分 ROM 上 updateViewLayout 不会按新 gravity 重新布局）。
+        anchorAbove = above
+        pinnedBottom = null
+        heightTransitionGeneration++
+        if (above) {
+            val bottomY = (topY + h).coerceIn(0, screenH)
+            params.gravity = Gravity.BOTTOM or Gravity.START
+            params.y = (screenH - bottomY).coerceIn(0, (screenH - h).coerceAtLeast(0))
+            pinnedBottom = bottomY
+        } else {
             params.gravity = Gravity.TOP or Gravity.START
             params.y = topY.coerceIn(0, (screenH - h).coerceAtLeast(0))
         }
+        lastWindowBottom = if (above) pinnedBottom else params.y + h
         if (updateBackdropState) {
             windowXState.value = params.x
-            windowYState.value = if (above) screenH - params.y - h else params.y
+            windowYState.value = params.y
         }
         runCatching { wm.updateViewLayout(view, params) }
     }
+
+    /** 手动拖动/缩放统一用 TOP gravity，避免 BOTTOM gravity 的 y 语义导致方向反转。 */
+    private fun switchToTopGravityAtCurrentPosition() {
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        if (!isBottomGravity(params.gravity)) return
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        val w = view.width.coerceAtLeast(1)
+        val h = view.height.coerceAtLeast(1)
+        params.gravity = Gravity.TOP or Gravity.START
+        params.x = location[0].coerceIn(0, (screenW - w).coerceAtLeast(0))
+        params.y = location[1].coerceIn(0, (screenH - h).coerceAtLeast(0))
+        runCatching { wm.updateViewLayout(view, params) }
+        lastWindowBottom = params.y + h
+        updateWindowOriginState()
+    }
+
+    private object XAnimatorTag
+
+    /** 触发词变化导致光标横向位置变化时，平滑移动窗口，不重置高度锚定。 */
+    private fun animateWindowXToSavedAnchor() {
+        val view = composeView ?: return
+        val wm = windowManager ?: return
+        val params = layoutParams ?: return
+        val app = appContext ?: return
+        val anchor = anchorRect ?: return
+        val (savedFx, _) = InjectTextStore.quickWindowOffsetFraction(app)
+        val baseX = anchorCursorX ?: anchor.left
+        val target = (if (savedFx.isFinite()) baseX + (savedFx * screenWOf(view)).toInt()
+        else baseX).coerceIn(0, (screenWOf(view) - view.width.coerceAtLeast(1)).coerceAtLeast(0))
+        if (params.x == target) return
+        xAnimator?.cancel()
+        xAnimator = ValueAnimator.ofInt(params.x, target).apply {
+            duration = 180L
+            addUpdateListener { animation ->
+                if (composeView !== view) return@addUpdateListener
+                params.x = animation.animatedValue as Int
+                windowXState.value = params.x
+                runCatching { wm.updateViewLayout(view, params) }
+            }
+            start()
+        }
+    }
+
+    private fun screenWOf(view: View): Int = OverlayScreenMetrics.sizePx(view.context).first
 
     private fun moveBy(dx: Float, dy: Float) {
         val view = composeView ?: return
         val wm = windowManager ?: return
         val params = layoutParams ?: return
+        if (!moveActive) {
+            moveActive = true
+            pinnedBottom = null
+            heightTransitionGeneration++
+        }
         val screen = OverlayScreenMetrics.sizePx(view.context)
         val w = view.width.coerceAtLeast(1)
         val h = view.height.coerceAtLeast(1)
         params.x = (params.x + dx.toInt()).coerceIn(0, (screen.first - w).coerceAtLeast(0))
-        if (params.gravity and Gravity.BOTTOM != 0) {
-            // BOTTOM gravity：y 越大窗口越靠上。
-            params.y = (params.y - dy.toInt()).coerceIn(0, (screen.second - h).coerceAtLeast(0))
+        if (isBottomGravity(params.gravity)) {
+            // BOTTOM gravity 下 y 是从屏幕底部到窗口底边的距离：向下拖动应减小 y。
+            params.y = (params.y - dy.toInt())
+                .coerceIn(0, (screen.second - h).coerceAtLeast(0))
         } else {
-            params.y = (params.y + dy.toInt()).coerceIn(0, (screen.second - h).coerceAtLeast(0))
+            params.y = (params.y + dy.toInt())
+                .coerceIn(0, (screen.second - h).coerceAtLeast(0))
         }
-        windowXState.value = params.x
-        windowYState.value = if (params.gravity and Gravity.BOTTOM != 0) {
+        val windowTop = if (isBottomGravity(params.gravity)) {
             screen.second - params.y - h
         } else {
             params.y
         }
+        windowXState.value = params.x
+        windowYState.value = windowTop
+        lastWindowBottom = windowTop + h
         runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    private fun endManualMove() {
+        if (!moveActive) return
+        moveActive = false
+        persistOffset()
+        // 拖到光标下方后改为 TOP gravity，后续高度变化固定顶边。
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        if (!anchorAbove && isBottomGravity(params.gravity)) {
+            val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
+            val top = screenH - params.y - view.height.coerceAtLeast(1)
+            params.gravity = Gravity.TOP or Gravity.START
+            params.y = top.coerceIn(0, (screenH - view.height.coerceAtLeast(1)).coerceAtLeast(0))
+            windowManager?.let { wm -> runCatching { wm.updateViewLayout(view, params) } }
+            updateWindowOriginState()
+        }
     }
 
     /** 记录悬浮窗相对输入框的位置；纵向保存靠近光标一侧边缘的偏移。 */
@@ -880,34 +1111,41 @@ object InjectTextQuickInputWindow {
         val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
         if (screenW <= 0 || screenH <= 0) return
         val baseX = anchorCursorX ?: anchor.left
-        val bottomGravity = params.gravity and Gravity.BOTTOM != 0
+        val anchorY = anchorCursorY ?: anchor.top
+        val bottomGravity = isBottomGravity(params.gravity)
         val windowTop = if (bottomGravity) screenH - params.y - view.height else params.y
         val windowBottom = windowTop + view.height
-        val above = windowBottom <= anchor.top
-        val edgeY = if (above) windowBottom - anchor.top else windowTop - anchor.top
+        val above = windowBottom <= anchorY
+        // 位置统一存相对真实光标的顶边偏移；above 只决定自动高度固定哪条边。
+        val topOffsetY = windowTop - anchorY
+        anchorAbove = above
+        val anchoredY = if (above) windowTop + view.height else windowTop
+        InjectTextStore.setQuickWindowAbsoluteTopFraction(
+            app,
+            anchoredY.coerceIn(0, screenH).toFloat() / screenH,
+        )
+        InjectTextStore.setQuickWindowAbsoluteEdgeIsBottom(app, above)
+        InjectTextStore.setQuickWindowAnchorTopFraction(
+            app,
+            anchor.top.coerceIn(0, screenH).toFloat() / screenH,
+        )
         InjectTextStore.setQuickWindowOffsetFraction(
             app,
             (params.x - baseX).toFloat() / screenW,
-            edgeY.toFloat() / screenH,
+            topOffsetY.toFloat() / screenH,
         )
         InjectTextStore.setQuickWindowPlacementAbove(app, above)
+        InjectTextStore.setQuickWindowTopOffsetV2(app)
+        InjectTextStore.setQuickWindowTopOffsetV3(app)
     }
 
-    /** 手动缩放时先把上方锚定的窗口切到顶边固定，避免底边手柄与手势方向相反。 */
+    /** 手动缩放时固定顶边、向右下扩展；窗口统一使用 TOP gravity，方向与手势一致。 */
     private fun beginManualResize() {
         if (resizeActive) return
         resizeActive = true
-        val view = composeView ?: return
-        val wm = windowManager ?: return
-        val params = layoutParams ?: return
-        if (params.gravity and Gravity.BOTTOM != 0) {
-            val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
-            val top = screenH - params.y - view.height
-            params.gravity = Gravity.TOP or Gravity.START
-            params.y = top.coerceIn(0, (screenH - view.height).coerceAtLeast(0))
-            runCatching { wm.updateViewLayout(view, params) }
-            updateWindowOriginState()
-        }
+        pinnedBottom = null
+        heightTransitionGeneration++
+        switchToTopGravityAtCurrentPosition()
     }
 
     private fun endManualResize() {
@@ -984,8 +1222,10 @@ object InjectTextQuickInputWindow {
                     ?: return@runCatching false
                 val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service)
                     ?: return@runCatching false
-                val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+                val match = InjectTextTrigger.findNearestTriggerForEntry(
                     entry = entry,
+                    groups = InjectTextStore.loadGroups(app),
+                    tags = InjectTextStore.loadTags(app),
                     input = snapshot.text,
                     cursor = snapshot.selectionStart,
                 ) ?: return@runCatching false
@@ -1022,8 +1262,10 @@ object InjectTextQuickInputWindow {
         runCatching {
             val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return@runCatching
             val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return@runCatching
-            val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+            val match = InjectTextTrigger.findNearestTriggerForEntry(
                 entry = entry,
+                groups = InjectTextStore.loadGroups(app),
+                tags = InjectTextStore.loadTags(app),
                 input = snapshot.text,
                 cursor = snapshot.selectionStart,
             ) ?: return@runCatching
@@ -1043,20 +1285,29 @@ object InjectTextQuickInputWindow {
     }
 
     /** 当前输入框里该条目命中的触发词原文：优先光标左侧最近，其次任意位置第一个。 */
-    private fun currentMatchText(entry: InjectTextEntry): String = runCatching {
+    private fun currentMatchText(app: Context, entry: InjectTextEntry): String = runCatching {
         val service = SlideIndexAccessibilityService.accessibilityInstance() ?: return@runCatching ""
         val snapshot = ClipboardPasteHelper.focusedEditableSnapshot(service) ?: return@runCatching ""
-        val match = InjectTextTrigger.findNearestTriggerBeforeCursor(
+        val groups = InjectTextStore.loadGroups(app)
+        val tags = InjectTextStore.loadTags(app)
+        val match = InjectTextTrigger.findNearestTriggerForEntry(
             entry = entry,
+            groups = groups,
+            tags = tags,
             input = snapshot.text,
             cursor = snapshot.selectionStart,
-        ) ?: InjectTextTrigger.findFirstTriggerMatch(entry, snapshot.text)
+        ) ?: InjectTextTrigger.findFirstTriggerForEntry(
+            entry = entry,
+            groups = groups,
+            tags = tags,
+            input = snapshot.text,
+        )
         match?.text.orEmpty()
     }.getOrDefault("")
 
     /** 长按：不改输入框内容，直接把条目内容注入（`${match}` 取当前命中的触发词原文）。 */
     private fun runWithCurrentMatch(app: Context, entry: InjectTextEntry) {
-        val matchText = currentMatchText(entry)
+        val matchText = currentMatchText(app, entry)
         InjectTextOverlayWindow.runEntryById(
             app,
             entry.id,
@@ -1084,6 +1335,9 @@ object InjectTextQuickInputWindow {
     fun dismiss() {
         showGeneration++
         resizeActive = false
+        moveActive = false
+        xAnimator?.cancel()
+        xAnimator = null
         InjectTextQuickAttachmentPickerWindow.dismiss()
         dragHiddenView = null
         checkGeneration++
@@ -1106,6 +1360,11 @@ object InjectTextQuickInputWindow {
         windowManager = null
         anchorRect = null
         anchorCursorX = null
+        anchorCursorY = null
+        anchorAbove = true
+        lastWindowBottom = null
+        pinnedBottom = null
+        heightTransitionGeneration++
         pendingAnchorFrame = false
         heightSettleGeneration++
         heightReserveGeneration++
@@ -1129,6 +1388,7 @@ private fun QuickInputContent(
     onClick: (InjectTextEntry) -> Unit,
     onLongClick: (InjectTextEntry) -> Unit,
     onSwipeRight: (InjectTextEntry, Float?) -> Unit,
+    onSwipeLeft: (InjectTextEntry) -> Unit,
     onMove: (Float, Float) -> Unit,
     onMoveEnd: () -> Unit,
     onResize: (Float, Float) -> Unit,
@@ -1191,13 +1451,7 @@ private fun QuickInputContent(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .animateContentSize(
-                // 与多选悬浮窗一致的弹性展开：少项↔多项的高度变化带轻微回弹。
-                animationSpec = spring(
-                    dampingRatio = 0.64f,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-            )
+            // 匹配项数量变化时直接出最终列表，不做条目/高度过渡动画。
             .clip(RoundedCornerShape(16.dp))
             .onGloballyPositioned { coordinates ->
                 val pos = coordinates.positionInWindow()
@@ -1282,6 +1536,7 @@ private fun QuickInputContent(
                         centerInWindow?.let { windowOffsetY + it },
                     )
                 },
+                onSwipeLeft = onSwipeLeft,
             )
         }
         // 条目较少时用普通 Column：一次性完成所有条目的组合与测量，避免高度增长动画
@@ -1377,6 +1632,14 @@ private fun QuickInputContent(
 }
 
 
+/** 标签设置覆盖分组设置，二者都没有时沿用全局设置（由调用方再与面板总开关合并）。 */
+private fun entryShowsContent(context: android.content.Context, entry: InjectTextEntry): Boolean {
+    val tags = InjectTextStore.loadTags(context)
+    val group = InjectTextStore.loadGroups(context).firstOrNull { it.id == entry.groupId }
+    val tag = entry.tagId?.let { id -> tags.firstOrNull { it.id == id } }
+    return tag?.showEntryContent ?: group?.showEntryContent ?: true
+}
+
 @Composable
 private fun QuickInputEntryRow(
     entry: InjectTextEntry,
@@ -1387,6 +1650,7 @@ private fun QuickInputEntryRow(
     onClick: (InjectTextEntry) -> Unit,
     onLongClick: (InjectTextEntry) -> Unit,
     onSwipeRight: (InjectTextEntry, Float?) -> Unit,
+    onSwipeLeft: (InjectTextEntry) -> Unit,
 ) {
     val context = LocalContext.current
     val attachmentDragView = LocalView.current
@@ -1403,20 +1667,29 @@ private fun QuickInputEntryRow(
                     coordinates.size.height / 2f
             }
             .pointerInput(entry.id, entry.content) {
-                if (entry.type.isAttachment) {
-                    var dragged = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { dragged = 0f },
-                        onHorizontalDrag = { change, dragAmount ->
-                            dragged += dragAmount
-                            if (dragged > 48.dp.toPx()) {
-                                change.consume()
-                                dragged = -Float.MAX_VALUE
-                                onSwipeRight(entry, rowCenterInWindow.value)
-                            }
-                        },
-                    )
-                }
+                var dragged = 0f
+                var firedRight = false
+                var firedLeft = false
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        dragged = 0f
+                        firedRight = false
+                        firedLeft = false
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        dragged += dragAmount
+                        val threshold = 48.dp.toPx()
+                        if (!firedRight && entry.type.isAttachment && dragged > threshold) {
+                            change.consume()
+                            firedRight = true
+                            onSwipeRight(entry, rowCenterInWindow.value)
+                        } else if (!firedLeft && dragged < -threshold) {
+                            change.consume()
+                            firedLeft = true
+                            onSwipeLeft(entry)
+                        }
+                    },
+                )
             }
             .combinedClickable(
                 onClick = { onClick(entry) },
@@ -1484,7 +1757,7 @@ private fun QuickInputEntryRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (settings.quickShowEntryContent) {
+            if (settings.quickShowEntryContent && entryShowsContent(context, entry)) {
                 Text(
                     text = InjectTextPlaceholders.expand(
                         context,

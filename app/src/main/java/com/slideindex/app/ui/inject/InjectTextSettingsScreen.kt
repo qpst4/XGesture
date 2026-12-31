@@ -1,5 +1,18 @@
 package com.slideindex.app.ui.inject
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -186,7 +199,7 @@ fun InjectTextSettingsScreen(
 
     SettingsScreenScaffold(
         listState = listState,
-        title = stringResource(R.string.gesture_action_inject_text),
+        title = stringResource(R.string.inject_text_hub_title),
         subtitle = stringResource(R.string.inject_text_page_subtitle),
         onBack = onBack,
     ) {
@@ -233,9 +246,9 @@ fun InjectTextSettingsScreen(
                                             reloadGroupData()
                                         }
                                     },
-                                    onAddGroup = { groupPrompt = GroupPrompt(group = null, name = "") },
+                                    onAddGroup = { groupPrompt = GroupPrompt(group = null, name = "", triggerWords = "", showEntryContent = true) },
                                     onEditGroup = { group ->
-                                        groupPrompt = GroupPrompt(group = group, name = group.name)
+                                        groupPrompt = GroupPrompt(group = group, name = group.name, triggerWords = group.triggerWords, showEntryContent = group.showEntryContent)
                                     },
                                     onReorderGroups = { orderedIds ->
                                         val byId = groups.associateBy { it.id }
@@ -270,9 +283,9 @@ fun InjectTextSettingsScreen(
                                             selectedTag1Id = id
                                             selectedTag2Id = null
                                         },
-                                        onAdd = { tagPrompt = TagPrompt(tag = null, parentId = null, name = "") },
+                                        onAdd = { tagPrompt = TagPrompt(tag = null, parentId = null, name = "", triggerWords = "", showEntryContent = true) },
                                         onEdit = { tag ->
-                                            tagPrompt = TagPrompt(tag = tag, parentId = null, name = tag.name)
+                                            tagPrompt = TagPrompt(tag = tag, parentId = null, name = tag.name, triggerWords = tag.triggerWords, showEntryContent = tag.showEntryContent)
                                         },
                                         onReorder = { ids ->
                                             val scope = injectTextTopLevelTags(groupTags, selectedGroupId)
@@ -317,6 +330,8 @@ fun InjectTextSettingsScreen(
                                                     tag = null,
                                                     parentId = parent.id,
                                                     name = "",
+                                                    triggerWords = "",
+                                                    showEntryContent = true,
                                                 )
                                             }
                                         },
@@ -325,6 +340,8 @@ fun InjectTextSettingsScreen(
                                                 tag = tag,
                                                 parentId = tag.parentId,
                                                 name = tag.name,
+                                                triggerWords = tag.triggerWords,
+                                                showEntryContent = tag.showEntryContent,
                                             )
                                         },
                                         onReorder = { ids ->
@@ -356,74 +373,49 @@ fun InjectTextSettingsScreen(
                                         },
                                     )
                                 }
-                                // ---- 条目按钮网格（与悬浮窗一致）----
+                                // ---- 条目按钮网格：长按拖动排序，松手落盘 ----
                                 val columns = panel.gridColumns.coerceAtLeast(1)
-                                val gridTiles: List<InjectTextEntry?> =
-                                    visibleEntries + listOf<InjectTextEntry?>(null)
-                                gridTiles.chunked(columns).forEach { rowTiles ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        rowTiles.forEach { entryOrNull ->
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                if (entryOrNull == null) {
-                                                    InjectTextAddTile(
-                                                        contentColor = MiuixTheme.colorScheme.onSurface,
-                                                        heightDp = panel.entryHeightDp,
-                                                        onClick = {
-                                                            val gid = selectedGroupId
-                                                                ?: return@InjectTextAddTile
-                                                            entryEditor = EntryEditor(
-                                                                entry = null,
-                                                                groupId = gid,
-                                                                name = "",
-                                                                type = InjectTextEntryType.TEXT,
-                                                                content = "",
-                                                                timeoutSeconds = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
-                                                                streamInjection = false,
-                                                                // 新条目默认落到当前筛选的标签。
-                                                                tagId = selectedTag2Id ?: selectedTag1Id,
-                                                            )
-                                                        },
-                                                    )
-                                                } else {
-                                                    val entry = entryOrNull
-                                                    val openEditor = {
-                                                        entryEditor = EntryEditor(
-                                                            entry = entry,
-                                                            groupId = entry.groupId,
-                                                            name = entry.name,
-                                                            type = entry.type,
-                                                            content = entry.content,
-                                                            timeoutSeconds = entry.timeoutSeconds,
-                                                            streamInjection = entry.streamInjection,
-                                                            tagId = entry.tagId,
-                                                            triggerWords = entry.triggerWords,
-                                                            regexText = entry.regexText,
-                                                            regexPattern = entry.regexPattern,
-                                                        )
-                                                    }
-                                                    InjectTextEntryTile(
-                                                        entry = entry,
-                                                        contentColor = MiuixTheme.colorScheme.onSurface,
-                                                        mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                        heightDp = panel.entryHeightDp,
-                                                        nameSizeSp = panel.entryNameSizeSp,
-                                                        previewSizeDp = panel.panelPreviewSizeDp,
-                                                        onClick = openEditor,
-                                                        onLongClick = openEditor,
-                                                    )
-                                                }
-                                            }
+                                ReorderableInjectEntriesGrid(
+                                    entries = visibleEntries,
+                                    columns = columns,
+                                    panel = panel,
+                                    onOpenEntry = { entry ->
+                                        entryEditor = EntryEditor(
+                                            entry = entry,
+                                            groupId = entry.groupId,
+                                            name = entry.name,
+                                            type = entry.type,
+                                            content = entry.content,
+                                            timeoutSeconds = entry.timeoutSeconds,
+                                            streamInjection = entry.streamInjection,
+                                            tagId = entry.tagId,
+                                            triggerWords = entry.triggerWords,
+                                            regexText = entry.regexText,
+                                            regexPattern = entry.regexPattern,
+                                        )
+                                    },
+                                    onAddClick = {
+                                        val gid = selectedGroupId
+                                        if (gid != null) {
+                                            entryEditor = EntryEditor(
+                                                entry = null,
+                                                groupId = gid,
+                                                name = "",
+                                                type = InjectTextEntryType.TEXT,
+                                                content = "",
+                                                timeoutSeconds = InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,
+                                                streamInjection = false,
+                                                tagId = selectedTag2Id ?: selectedTag1Id,
+                                            )
                                         }
-                                        repeat(columns - rowTiles.size) {
-                                            Spacer(modifier = Modifier.weight(1f))
+                                    },
+                                    onReorder = { orderedIds ->
+                                        selectedGroupId?.let { gid ->
+                                            InjectTextStore.reorderEntries(context, gid, orderedIds)
+                                            reloadGroupData()
                                         }
-                                    }
-                                }
+                                    },
+                                )
                                 if (visibleEntries.isEmpty()) {
                                     Text(
                                         text = stringResource(R.string.inject_text_empty_hint),
@@ -953,6 +945,10 @@ fun InjectTextSettingsScreen(
         show = groupPrompt != null,
         prompt = groupPrompt,
         onNameChange = { groupPrompt = groupPrompt?.copy(name = it) },
+        onTriggerWordsChange = { words -> groupPrompt = groupPrompt?.copy(triggerWords = words) },
+        onShowEntryContentChange = { show ->
+            groupPrompt = groupPrompt?.copy(showEntryContent = show)
+        },
         onDismiss = { groupPrompt = null },
         onSave = {
             groupPrompt?.let { prompt ->
@@ -960,7 +956,14 @@ fun InjectTextSettingsScreen(
                 if (name.isNotBlank()) {
                     val target = prompt.group
                         ?: InjectTextGroup(id = InjectTextStore.newId(), name = name)
-                    InjectTextStore.upsertGroup(context, target.copy(name = name))
+                    InjectTextStore.upsertGroup(
+                        context,
+                        target.copy(
+                            name = name,
+                            triggerWords = groupPrompt?.triggerWords.orEmpty(),
+                            showEntryContent = groupPrompt?.showEntryContent ?: true,
+                        ),
+                    )
                     reload()
                 }
             }
@@ -978,6 +981,10 @@ fun InjectTextSettingsScreen(
         show = tagPrompt != null,
         prompt = tagPrompt,
         onNameChange = { tagPrompt = tagPrompt?.copy(name = it) },
+        onTriggerWordsChange = { words -> tagPrompt = tagPrompt?.copy(triggerWords = words) },
+        onShowEntryContentChange = { show ->
+            tagPrompt = tagPrompt?.copy(showEntryContent = show)
+        },
         onDismiss = { tagPrompt = null },
         onSave = {
             tagPrompt?.let { prompt ->
@@ -989,7 +996,14 @@ fun InjectTextSettingsScreen(
                         parentId = prompt.parentId,
                         name = name,
                     )
-                    InjectTextStore.upsertTag(context, target.copy(name = name))
+                    InjectTextStore.upsertTag(
+                        context,
+                        target.copy(
+                            name = name,
+                            triggerWords = tagPrompt?.triggerWords.orEmpty(),
+                            showEntryContent = tagPrompt?.showEntryContent ?: true,
+                        ),
+                    )
                     if (prompt.tag == null) {
                         // 新建后自动选中：一级 → 清空二级；二级 → 选中它所属的一级。
                         if (target.parentId == null) {
@@ -1065,6 +1079,32 @@ fun InjectTextSettingsScreen(
             entryEditor?.entry?.let { InjectTextStore.deleteEntry(context, it.id) }
             reloadGroupData()
             entryEditor = null
+        },
+        onCopy = {
+            entryEditor?.let { state ->
+                state.entry?.let { source ->
+                    val copy = source.copy(
+                        id = InjectTextStore.newId(),
+                        groupId = state.groupId,
+                        name = state.name.trim().ifBlank { source.name },
+                        type = state.type,
+                        content = state.content,
+                        timeoutSeconds = state.timeoutSeconds.coerceIn(
+                            InjectTextLimits.MIN_TIMEOUT_SECONDS,
+                            InjectTextLimits.MAX_TIMEOUT_SECONDS,
+                        ),
+                        streamInjection = state.streamInjection,
+                        tagId = state.tagId,
+                        triggerWords = state.triggerWords,
+                        regexText = state.regexText,
+                        regexPattern = state.regexPattern,
+                    )
+                    InjectTextStore.upsertEntry(context, copy)
+                    reloadGroupData()
+                    // 保持编辑窗口，之后继续编辑/保存的是副本。
+                    entryEditor = state.copy(entry = copy)
+                }
+            }
         },
         onDismissFinished = { entryEditor = null },
     )
@@ -1250,6 +1290,32 @@ fun InjectTextGroupEntriesScreen(
             reload()
             entryEditor = null
         },
+        onCopy = {
+            entryEditor?.let { state ->
+                state.entry?.let { source ->
+                    val copy = source.copy(
+                        id = InjectTextStore.newId(),
+                        groupId = state.groupId,
+                        name = state.name.trim().ifBlank { source.name },
+                        type = state.type,
+                        content = state.content,
+                        timeoutSeconds = state.timeoutSeconds.coerceIn(
+                            InjectTextLimits.MIN_TIMEOUT_SECONDS,
+                            InjectTextLimits.MAX_TIMEOUT_SECONDS,
+                        ),
+                        streamInjection = state.streamInjection,
+                        tagId = state.tagId,
+                        triggerWords = state.triggerWords,
+                        regexText = state.regexText,
+                        regexPattern = state.regexPattern,
+                    )
+                    InjectTextStore.upsertEntry(context, copy)
+                    reload()
+                    // 保持编辑窗口，之后继续编辑/保存的是副本。
+                    entryEditor = state.copy(entry = copy)
+                }
+            }
+        },
         onDismissFinished = { entryEditor = null },
     )
 }
@@ -1259,6 +1325,8 @@ private data class TagPrompt(
     val tag: InjectTextTag?,
     val parentId: String?,
     val name: String,
+    val triggerWords: String = "",
+    val showEntryContent: Boolean = true,
 )
 
 @Composable
@@ -1266,6 +1334,8 @@ private fun TagPromptDialog(
     show: Boolean,
     prompt: TagPrompt?,
     onNameChange: (String) -> Unit,
+    onTriggerWordsChange: (String) -> Unit,
+    onShowEntryContentChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -1293,6 +1363,32 @@ private fun TagPromptDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    MiuixLabeledTextField(
+                        value = current.triggerWords,
+                        onValueChange = onTriggerWordsChange,
+                        label = stringResource(R.string.inject_text_trigger_words),
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.inject_text_quick_show_content),
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = current.showEntryContent,
+                            onCheckedChange = onShowEntryContentChange,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     MiuixDialogActionsRow(
                         actions = buildList {
                             if (current.tag != null) {
@@ -1311,7 +1407,12 @@ private fun TagPromptDialog(
 /** 编辑弹窗里"当前光标在哪个框"，决定占位符插到哪里。 */
 private enum class EditorField { NAME, CONTENT, REGEX_TEXT }
 
-private data class GroupPrompt(val group: InjectTextGroup?, val name: String)
+private data class GroupPrompt(
+    val group: InjectTextGroup?,
+    val name: String,
+    val triggerWords: String = "",
+    val showEntryContent: Boolean = true,
+)
 
 private data class EntryEditor(
     val entry: InjectTextEntry?,
@@ -1546,6 +1647,8 @@ private fun GroupPromptDialog(
     show: Boolean,
     prompt: GroupPrompt?,
     onNameChange: (String) -> Unit,
+    onTriggerWordsChange: (String) -> Unit,
+    onShowEntryContentChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -1573,6 +1676,32 @@ private fun GroupPromptDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    MiuixLabeledTextField(
+                        value = current.triggerWords,
+                        onValueChange = onTriggerWordsChange,
+                        label = stringResource(R.string.inject_text_trigger_words),
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.inject_text_quick_show_content),
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = current.showEntryContent,
+                            onCheckedChange = onShowEntryContentChange,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     MiuixDialogActionsRow(
                         actions = buildList {
                             if (current.group != null) {
@@ -1597,6 +1726,7 @@ private fun EntryEditorDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onCopy: () -> Unit,
     onDismissFinished: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1951,6 +2081,7 @@ private fun EntryEditorDialog(
                         actions = buildList {
                             if (current.entry != null) {
                                 add(MiuixDialogAction(stringResource(R.string.inject_text_delete), onDelete, destructive = true))
+                                add(MiuixDialogAction(stringResource(R.string.inject_text_copy), onCopy))
                             }
                             add(MiuixDialogAction(stringResource(R.string.inject_text_cancel), onDismiss))
                             add(MiuixDialogAction(stringResource(R.string.inject_text_save), onSave, primary = true))
@@ -2002,5 +2133,202 @@ private fun PanelPreview() {
             text = stringResource(R.string.inject_text_run_now),
             style = MiuixTheme.textStyles.button,
         )
+    }
+}
+
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReorderableInjectEntriesGrid(
+    entries: List<InjectTextEntry>,
+    columns: Int,
+    panel: InjectTextPanelSettings,
+    onOpenEntry: (InjectTextEntry) -> Unit,
+    onAddClick: () -> Unit,
+    onReorder: (List<String>) -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val currentEntries by rememberUpdatedState(entries)
+    val currentOnReorder by rememberUpdatedState(onReorder)
+    val entriesById = remember(entries) { entries.associateBy { it.id } }
+    var orderedIds by remember { mutableStateOf(entries.map { it.id }) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragPointer by remember { mutableStateOf(Offset.Zero) }
+    var dragStartOrder by remember { mutableStateOf<List<String>>(emptyList()) }
+    var dragStartRects by remember { mutableStateOf<List<Rect?>>(emptyList()) }
+    val slotRects = remember { mutableStateMapOf<String, Rect>() }
+    val orderedState = rememberUpdatedState(orderedIds)
+    LaunchedEffect(entries) {
+        if (draggingId == null && orderedIds != entries.map { it.id }) {
+            orderedIds = entries.map { it.id }
+        }
+    }
+    val orderedEntries = orderedIds.mapNotNull { entriesById[it] }
+
+    /**
+     * 用拖动开始时的固定格子位置判断落点，不能读取会随重排实时变化的 slotRects：
+     * 否则拖动项跨过相邻项后，同一指针坐标会立刻命中“刚让位”的格子，在两个位置间来回跳。
+     */
+    fun targetIndexAt(pointer: Offset): Int {
+        val rects = dragStartRects
+        if (rects.isEmpty()) return -1
+        rects.indexOfFirst { it?.contains(pointer) == true }
+            .takeIf { it >= 0 }
+            ?.let { return it }
+        var best = -1
+        var bestDistance = Float.MAX_VALUE
+        rects.forEachIndexed { index, rect ->
+            if (rect == null) return@forEachIndexed
+            val distance = (rect.center - pointer).getDistanceSquared()
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = index
+            }
+        }
+        // 指针在网格外时，夹到最近的边界格。
+        return if (best < 0) 0 else best.coerceIn(0, rects.lastIndex)
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val gap = 8.dp
+        val tileWidth = ((maxWidth - gap * (columns - 1).coerceAtLeast(0)) / columns)
+            .coerceAtLeast(1.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = columns.coerceAtLeast(1),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            key("entries-grid-${entries.firstOrNull()?.id.orEmpty()}-${entries.size}") {
+                orderedEntries.forEach { entry ->
+                    key(entry.id) {
+                        val isDragging = draggingId == entry.id
+                        val suppressTap = remember(entry.id) {
+                            mutableStateOf(false)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(tileWidth)
+                                .onGloballyPositioned { coordinates ->
+                                    slotRects[entry.id] = coordinates.boundsInWindow()
+                                }
+                                .pointerInput(entry.id) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val down = awaitPointerEvent(PointerEventPass.Final)
+                                                .changes
+                                                .firstOrNull { it.changedToDownIgnoreConsumed() }
+                                                ?: continue
+                                            suppressTap.value = false
+                                            var moved = false
+                                            var up = false
+                                            while (true) {
+                                                val event = awaitPointerEvent(PointerEventPass.Final)
+                                                val change = event.changes
+                                                    .firstOrNull { it.id == down.id }
+                                                    ?: break
+                                                if (change.positionChanged()) moved = true
+                                                if (!change.pressed) {
+                                                    up = true
+                                                    break
+                                                }
+                                            }
+                                            if (up && !moved && !suppressTap.value) {
+                                                onOpenEntry(entry)
+                                            }
+                                        }
+                                    }
+                                },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        if (draggingId == entry.id) {
+                                            val rect = slotRects[entry.id]
+                                            if (rect != null) {
+                                                translationX = dragPointer.x - rect.center.x
+                                                translationY = dragPointer.y - rect.center.y
+                                            }
+                                            scaleX = 1.03f
+                                            scaleY = 1.03f
+                                            alpha = 0.96f
+                                        }
+                                    }
+                                    .zIndex(if (isDragging) 10f else 0f)
+                                    .pointerInput(entry.id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { local ->
+                                                val rect = slotRects[entry.id]
+                                                if (rect != null) {
+                                                    haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress,
+                                                    )
+                                                    val order = orderedState.value
+                                                    dragStartOrder = order
+                                                    dragStartRects = order.map { slotRects[it] }
+                                                    draggingId = entry.id
+                                                    suppressTap.value = true
+                                                    dragPointer = rect.topLeft + local
+                                                }
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                if (draggingId == entry.id) {
+                                                    change.consume()
+                                                    dragPointer += dragAmount
+                                                    val order = orderedState.value
+                                                    val from = order.indexOf(entry.id)
+                                                    val target = targetIndexAt(dragPointer)
+                                                        .coerceIn(0, order.lastIndex.coerceAtLeast(0))
+                                                    if (from >= 0 && target != from) {
+                                                        val next = order.toMutableList()
+                                                        next.add(target, next.removeAt(from))
+                                                        orderedIds = next
+                                                    }
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                if (draggingId == entry.id) {
+                                                    draggingId = null
+                                                    dragStartRects = emptyList()
+                                                    if (orderedState.value != dragStartOrder) {
+                                                        currentOnReorder(orderedState.value)
+                                                    }
+                                                }
+                                            },
+                                            onDragCancel = {
+                                                if (draggingId == entry.id) {
+                                                    orderedIds = dragStartOrder
+                                                    dragStartRects = emptyList()
+                                                    draggingId = null
+                                                }
+                                            },
+                                        )
+                                    },
+                            ) {
+                                InjectTextEntryTile(
+                                    entry = entry,
+                                    contentColor = MiuixTheme.colorScheme.onSurface,
+                                    mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    heightDp = panel.entryHeightDp,
+                                    nameSizeSp = panel.entryNameSizeSp,
+                                    previewSizeDp = panel.panelPreviewSizeDp,
+                                    onClick = {},
+                                    onLongClick = {},
+                                    longClickEnabled = false,
+                                    gestureEnabled = false,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Box(modifier = Modifier.width(tileWidth)) {
+                InjectTextAddTile(
+                    contentColor = MiuixTheme.colorScheme.onSurface,
+                    heightDp = panel.entryHeightDp,
+                    onClick = onAddClick,
+                )
+            }
+        }
     }
 }

@@ -7510,4 +7510,5 @@
     <string name="inject_text_regex_pattern">正規表現</string>
     <string name="inject_text_regex_hint">一致後は本文で ${1}、${2} のグループを参照できます</string>
     <string name="inject_text_hub_title">注入</string>
+    <string name="inject_text_copy">コピー</string>
 </resources>

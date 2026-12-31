@@ -7536,4 +7536,5 @@ RAM</string>
     <string name="inject_text_regex_pattern">正则匹配式</string>
     <string name="inject_text_regex_hint">匹配成功后可在正文中使用 ${1}、${2} 引用分组</string>
     <string name="inject_text_hub_title">注入</string>
+    <string name="inject_text_copy">复制</string>
 </resources>

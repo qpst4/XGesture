@@ -12,6 +12,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -47,6 +48,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.focus.focusRequester
@@ -138,6 +141,9 @@ object InjectTextOverlayWindow {
     /** 第二层选中的标签 id；null = 「全部」。 */
     private val selectedTag2State = mutableStateOf<String?>(null)
     private val editorState = mutableStateOf<EntryEditorState?>(null)
+    private var pendingEditEntryId: String? = null
+    /** true：只显示条目编辑窗口，不显示注入面板本体。 */
+    private val editorOnlyState = mutableStateOf(false)
     private val groupPromptState = mutableStateOf<GroupPromptState?>(null)
     private val tagPromptState = mutableStateOf<TagPromptState?>(null)
     private val panelSettingsState = mutableStateOf(InjectTextPanelSettings())
@@ -192,6 +198,8 @@ object InjectTextOverlayWindow {
     data class GroupPromptState(
         val group: InjectTextGroup?,
         val draftName: String,
+        val triggerWords: String = "",
+        val showEntryContent: Boolean = true,
         val askDelete: Boolean = false,
     )
 
@@ -202,10 +210,43 @@ object InjectTextOverlayWindow {
         /** null = 第一层；非空 = 该第一层标签的子标签。 */
         val parentId: String?,
         val draftName: String,
+        val triggerWords: String = "",
+        val showEntryContent: Boolean = true,
         val askDelete: Boolean = false,
     )
 
     val isShowing: Boolean get() = composeView != null
+
+    /** 从快速输入悬浮窗左滑打开某条目的编辑窗口。 */
+    fun editEntry(context: Context, entryId: String) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { editEntry(context, entryId) }
+            return
+        }
+        pendingEditEntryId = entryId
+        show(context)
+    }
+
+    private fun openEntryEditor(entry: InjectTextEntry) {
+        setImeMode(true)
+        pendingGroupId = entry.groupId
+        editorState.value = EntryEditorState(
+            entry = entry,
+            name = entry.name,
+            type = entry.type,
+            content = entry.content,
+            timeoutSeconds = entry.timeoutSeconds.coerceIn(
+                InjectTextLimits.MIN_TIMEOUT_SECONDS,
+                InjectTextLimits.MAX_TIMEOUT_SECONDS,
+            ),
+            streamInjection = entry.streamInjection,
+            groupId = entry.groupId,
+            tagId = entry.tagId,
+            triggerWords = entry.triggerWords,
+            regexText = entry.regexText,
+            regexPattern = entry.regexPattern,
+        )
+    }
 
     fun show(context: Context) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -214,6 +255,7 @@ object InjectTextOverlayWindow {
         }
         val app = context.applicationContext
         appContext = app
+        editorOnlyState.value = pendingEditEntryId != null
         val generation = ++showGeneration
         if (composeView != null) {
             showNow(app)
@@ -258,6 +300,14 @@ object InjectTextOverlayWindow {
         if (!ensureWindow(context.applicationContext)) {
             setBlurBackdrop(null)
             toast(context.applicationContext, R.string.inject_text_open_failed)
+            pendingEditEntryId = null
+        } else {
+            pendingEditEntryId?.let { id ->
+                pendingEditEntryId = null
+                InjectTextStore.loadEntries(context.applicationContext)
+                    .firstOrNull { it.id == id }
+                    ?.let(::openEntryEditor)
+            }
         }
     }
 
@@ -335,6 +385,44 @@ object InjectTextOverlayWindow {
         runCatching { wm.updateViewLayout(view, params) }
     }
 
+    /** 面板附件条目右滑：在面板右侧（空间不足时左侧）打开与快速输入一致的多选悬浮窗。 */
+    private fun openAttachmentPicker(entry: InjectTextEntry, centerY: Float?) {
+        val app = appContext ?: return
+        val view = composeView ?: return
+        val density = view.resources.displayMetrics.density
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        val panel = panelSettingsState.value
+        val desired = minOf((230f * density).toInt(), (screenW * 0.45f).toInt())
+            .coerceAtLeast(1)
+        // 以实际条目按钮的屏幕矩形定位：默认紧贴按钮右边缘；右侧放不下时放到按钮左侧。
+        val entryRect = hitRects["e:${entry.id}"]
+        val viewLoc = IntArray(2).also { view.getLocationOnScreen(it) }
+        val entryLeft = if (entryRect != null) viewLoc[0] + entryRect.left.toInt() else 0
+        val entryRight = if (entryRect != null) viewLoc[0] + entryRect.right.toInt() else screenW
+        val rightSpace = screenW - entryRight
+        val maxWidth = desired
+        val x = when {
+            rightSpace >= desired -> entryRight
+            entryLeft >= desired -> entryLeft - desired
+            else -> (screenW - desired).coerceAtLeast(0)
+        }
+        val anchorY = (centerY ?: (view.height / 2f)).toInt().coerceIn(0, screenH)
+        val posX = x.coerceIn(0, screenW - maxWidth)
+        InjectTextQuickAttachmentPickerWindow.show(
+            context = app,
+            entry = entry,
+            anchorX = posX,
+            anchorY = anchorY,
+            anchorCenterY = centerY,
+            maxWidthPx = maxWidth,
+            maxHeightPx = view.height.coerceAtLeast(1),
+            settings = panel,
+            panelStyle = true,
+            onHideQuickWindow = { hideForDrag() },
+            onRestoreQuickWindow = { restoreAfterDrag() },
+        )
+    }
+
     fun dismiss() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { dismiss() }
@@ -357,6 +445,9 @@ object InjectTextOverlayWindow {
         tagPromptState.value = null
         editModeState.value = false
         hitRects.clear()
+        pendingEditEntryId = null
+        editorOnlyState.value = false
+        InjectTextQuickAttachmentPickerWindow.dismiss()
         hoveredEntryIdState.value = null
         hoveredGroupIdState.value = null
         pointerOnPanelState.value = false
@@ -422,9 +513,17 @@ object InjectTextOverlayWindow {
         val view = OverlayCompose.createComposeView(host, owner).apply {
             isClickable = true
             isFocusable = false
+            setOnTouchListener { _, event ->
+                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
+                    // 点击面板内任意位置先关闭多选悬浮窗；不消费事件，不关闭面板。
+                    InjectTextQuickAttachmentPickerWindow.dismiss()
+                }
+                false
+            }
             setContent {
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     InjectTextPanel(
+                        editorOnly = editorOnlyState.value,
                         groups = groupsState.value,
                         selectedGroupId = selectedGroupState.value,
                         entries = entriesState.value,
@@ -479,6 +578,8 @@ object InjectTextOverlayWindow {
                                 groupId = groupId,
                                 parentId = null,
                                 draftName = "",
+                                triggerWords = "",
+                                showEntryContent = true,
                             )
                         },
                         onAddTag2 = {
@@ -490,6 +591,8 @@ object InjectTextOverlayWindow {
                                 groupId = groupId,
                                 parentId = parentId,
                                 draftName = "",
+                                triggerWords = "",
+                                showEntryContent = true,
                             )
                         },
                         onEditTag = { tag ->
@@ -499,10 +602,19 @@ object InjectTextOverlayWindow {
                                 groupId = tag.groupId,
                                 parentId = tag.parentId,
                                 draftName = tag.name,
+                                triggerWords = tag.triggerWords,
+                                showEntryContent = tag.showEntryContent,
                             )
                         },
                         onTagPromptNameChange = { name ->
                             tagPromptState.value = tagPromptState.value?.copy(draftName = name)
+                        },
+                        onTagPromptTriggerWordsChange = { words ->
+                            tagPromptState.value = tagPromptState.value?.copy(triggerWords = words)
+                        },
+                        onTagPromptShowEntryContentChange = { show ->
+                            tagPromptState.value =
+                                tagPromptState.value?.copy(showEntryContent = show)
                         },
                         onTagPromptDeleteRequest = {
                             tagPromptState.value = tagPromptState.value?.copy(askDelete = true)
@@ -522,7 +634,14 @@ object InjectTextOverlayWindow {
                                         parentId = prompt.parentId,
                                         name = name,
                                     )
-                                InjectTextStore.upsertTag(context, target.copy(name = name))
+                                InjectTextStore.upsertTag(
+                                    context,
+                                    target.copy(
+                                        name = name,
+                                        triggerWords = prompt.triggerWords,
+                                        showEntryContent = prompt.showEntryContent,
+                                    ),
+                                )
                                 // 新建后自动选中它；改名保持原来的选中状态。
                                 if (prompt.tag == null) {
                                     if (target.parentId == null) {
@@ -580,6 +699,8 @@ object InjectTextOverlayWindow {
                             groupPromptState.value = GroupPromptState(
                                 group = null,
                                 draftName = "",
+                                triggerWords = "",
+                                showEntryContent = true,
                             )
                         },
                         onEditGroup = { group ->
@@ -587,10 +708,19 @@ object InjectTextOverlayWindow {
                             groupPromptState.value = GroupPromptState(
                                 group = group,
                                 draftName = group.name,
+                                triggerWords = group.triggerWords,
+                                showEntryContent = group.showEntryContent,
                             )
                         },
                         onGroupPromptNameChange = { name ->
                             groupPromptState.value = groupPromptState.value?.copy(draftName = name)
+                        },
+                        onGroupPromptTriggerWordsChange = { words ->
+                            groupPromptState.value = groupPromptState.value?.copy(triggerWords = words)
+                        },
+                        onGroupPromptShowEntryContentChange = { show ->
+                            groupPromptState.value =
+                                groupPromptState.value?.copy(showEntryContent = show)
                         },
                         onGroupPromptDeleteRequest = {
                             groupPromptState.value = groupPromptState.value?.copy(askDelete = true)
@@ -605,7 +735,14 @@ object InjectTextOverlayWindow {
                             } else {
                                 val target = prompt.group
                                     ?: InjectTextGroup(id = InjectTextStore.newId(), name = name)
-                                InjectTextStore.upsertGroup(context, target.copy(name = name))
+                                InjectTextStore.upsertGroup(
+                                    context,
+                                    target.copy(
+                                        name = name,
+                                        triggerWords = prompt.triggerWords,
+                                        showEntryContent = prompt.showEntryContent,
+                                    ),
+                                )
                                 selectedGroupState.value = target.id
                                 reload(context)
                                 groupPromptState.value = null
@@ -643,26 +780,7 @@ object InjectTextOverlayWindow {
                             // 记住要加到哪个组：编辑器只编辑内容，组由当前标签决定。
                             pendingGroupId = groupId
                         },
-                        onEditEntry = { entry ->
-                            setImeMode(true)
-                            pendingGroupId = entry.groupId
-                            editorState.value = EntryEditorState(
-                                entry = entry,
-                                name = entry.name,
-                                type = entry.type,
-                                content = entry.content,
-                                timeoutSeconds = entry.timeoutSeconds.coerceIn(
-                                    InjectTextLimits.MIN_TIMEOUT_SECONDS,
-                                    InjectTextLimits.MAX_TIMEOUT_SECONDS,
-                                ),
-                                streamInjection = entry.streamInjection,
-                                groupId = entry.groupId,
-                                tagId = entry.tagId,
-                                triggerWords = entry.triggerWords,
-                                regexText = entry.regexText,
-                                regexPattern = entry.regexPattern,
-                            )
-                        },
+                        onEditEntry = { entry -> openEntryEditor(entry) },
                         onEditorChange = { state -> editorState.value = state },
                         onEditorSave = {
                             val state = editorState.value ?: return@InjectTextPanel
@@ -700,18 +818,49 @@ object InjectTextOverlayWindow {
                             reload(context)
                             editorState.value = null
                             setImeMode(false)
+                            if (editorOnlyState.value) dismiss()
                         },
                         onEditorDismiss = {
                             editorState.value = null
                             setImeMode(false)
+                            if (editorOnlyState.value) dismiss()
                         },
                         onDeleteEntry = { entry ->
                             InjectTextStore.deleteEntry(context, entry.id)
                             reload(context)
                             editorState.value = null
                             setImeMode(false)
+                            if (editorOnlyState.value) dismiss()
+                        },
+                        onCopyEntry = { state ->
+                            state.entry?.let { source ->
+                                val copy = source.copy(
+                                    id = InjectTextStore.newId(),
+                                    groupId = state.groupId.ifBlank { source.groupId },
+                                    name = state.name.trim().ifBlank { source.name },
+                                    type = state.type,
+                                    content = state.content,
+                                    timeoutSeconds = state.timeoutSeconds.coerceIn(
+                                        InjectTextLimits.MIN_TIMEOUT_SECONDS,
+                                        InjectTextLimits.MAX_TIMEOUT_SECONDS,
+                                    ),
+                                    streamInjection = state.streamInjection,
+                                    tagId = state.tagId,
+                                    triggerWords = state.triggerWords,
+                                    regexText = state.regexText,
+                                    regexPattern = state.regexPattern,
+                                )
+                                InjectTextStore.upsertEntry(context, copy)
+                                reload(context)
+                                // 复制后保持编辑窗口，并把当前编辑对象切到副本；
+                                // 继续保存只会更新副本，不会改到原条目。
+                                editorState.value = state.copy(entry = copy)
+                            }
                         },
                         onRunEntry = { entry -> runEntry(context, entry) },
+                        onSwipeRightAttachment = { entry, centerY ->
+                            openAttachmentPicker(entry, centerY)
+                        },
                         onRegisterHit = { key, rect -> hitRects[key] = rect },
                         hoveredEntryId = hoveredEntryIdState.value,
                         hoveredGroupId = hoveredGroupIdState.value,
@@ -1442,6 +1591,7 @@ private fun rememberInjectImeBottom(): androidx.compose.ui.unit.Dp {
 
 @Composable
 private fun InjectTextPanel(
+    editorOnly: Boolean,
     blurBackdrop: ImageBitmap?,
     editMode: Boolean,
     onToggleEditMode: () -> Unit,
@@ -1467,6 +1617,8 @@ private fun InjectTextPanel(
     onAddTag2: () -> Unit,
     onEditTag: (InjectTextTag) -> Unit,
     onTagPromptNameChange: (String) -> Unit,
+    onTagPromptTriggerWordsChange: (String) -> Unit,
+    onTagPromptShowEntryContentChange: (Boolean) -> Unit,
     onTagPromptDeleteRequest: () -> Unit,
     onTagPromptConfirm: () -> Unit,
     onTagPromptDelete: () -> Unit,
@@ -1474,6 +1626,8 @@ private fun InjectTextPanel(
     onReorderTags: (parentId: String?, orderedIds: List<String>) -> Unit,
     onReorderTagsDone: (parentId: String?, orderedIds: List<String>) -> Unit,
     onGroupPromptNameChange: (String) -> Unit,
+    onGroupPromptTriggerWordsChange: (String) -> Unit,
+    onGroupPromptShowEntryContentChange: (Boolean) -> Unit,
     onGroupPromptDeleteRequest: () -> Unit,
     onGroupPromptConfirm: () -> Unit,
     onGroupPromptDelete: () -> Unit,
@@ -1484,7 +1638,9 @@ private fun InjectTextPanel(
     onEditorSave: () -> Unit,
     onEditorDismiss: () -> Unit,
     onDeleteEntry: (InjectTextEntry) -> Unit,
+    onCopyEntry: (InjectTextOverlayWindow.EntryEditorState) -> Unit,
     onRunEntry: (InjectTextEntry) -> Unit,
+    onSwipeRightAttachment: (InjectTextEntry, Float?) -> Unit,
     onRegisterHit: (String, androidx.compose.ui.geometry.Rect) -> Unit,
     hoveredEntryId: String?,
     hoveredGroupId: String?,
@@ -1496,6 +1652,7 @@ private fun InjectTextPanel(
         androidx.compose.foundation.isSystemInDarkTheme(),
     )
     Box(modifier = Modifier.fillMaxSize()) {
+        if (!editorOnly) {
         // 点面板外收起；整屏压暗一点，让浮层和后面的内容分得开。
         Box(
             modifier = Modifier
@@ -1509,8 +1666,27 @@ private fun InjectTextPanel(
             selectedGroupId = selectedGroupId,
             entries = entries,
             panel = panel,
+            editing = editMode,
             blurBackdrop = blurBackdrop,
             modifier = Modifier
+                // 每次触摸面板（包括条目内部）都先关闭多选悬浮窗；不消费事件。
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                InjectTextQuickAttachmentPickerWindow.dismiss()
+                            }
+                        }
+                    }
+                }
+                // 空白区域也吃掉点击，避免穿透到后面的遮罩层导致面板关闭；
+                // 子条目/标签自己的点击仍优先处理。
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
                 // 从"贴底 + 距底偏移"改成"贴顶 + 距顶偏移"。
                 .align(Alignment.TopCenter)
                 .padding(top = topPaddingDp),
@@ -1532,6 +1708,7 @@ private fun InjectTextPanel(
             onAddEntry = onAddEntry,
             onEditEntry = onEditEntry,
             onRunEntry = { entry -> if (editMode) onEditEntry(entry) else onRunEntry(entry) },
+            onSwipeRightAttachment = onSwipeRightAttachment,
             onRegisterHit = onRegisterHit,
             hoveredEntryId = hoveredEntryId,
             hoveredGroupId = hoveredGroupId,
@@ -1550,6 +1727,7 @@ private fun InjectTextPanel(
             },
         )
 
+        }
         editor?.let { state ->
             EntryEditorOverlay(
                 state = state,
@@ -1558,6 +1736,7 @@ private fun InjectTextPanel(
                 onChange = onEditorChange,
                 onSave = onEditorSave,
                 onDelete = { state.entry?.let(onDeleteEntry) },
+                onCopy = { onCopyEntry(state) },
                 onDismiss = onEditorDismiss,
             )
         }
@@ -1566,6 +1745,8 @@ private fun InjectTextPanel(
                 state = prompt,
                 tintArgb = resolvedTintArgb,
                 onNameChange = onGroupPromptNameChange,
+                onTriggerWordsChange = onGroupPromptTriggerWordsChange,
+                onShowEntryContentChange = onGroupPromptShowEntryContentChange,
                 onDeleteRequest = onGroupPromptDeleteRequest,
                 onConfirm = onGroupPromptConfirm,
                 onDelete = onGroupPromptDelete,
@@ -1577,6 +1758,8 @@ private fun InjectTextPanel(
                 state = prompt,
                 tintArgb = resolvedTintArgb,
                 onNameChange = onTagPromptNameChange,
+                onTriggerWordsChange = onTagPromptTriggerWordsChange,
+                onShowEntryContentChange = onTagPromptShowEntryContentChange,
                 onDeleteRequest = onTagPromptDeleteRequest,
                 onConfirm = onTagPromptConfirm,
                 onDelete = onTagPromptDelete,
@@ -1596,6 +1779,7 @@ private fun EntryEditorOverlay(
     onChange: (InjectTextOverlayWindow.EntryEditorState) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onCopy: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val cardColor = androidx.compose.ui.graphics.Color(tintArgb)
@@ -1933,6 +2117,9 @@ private fun EntryEditorOverlay(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
+                    TextButton(onClick = onCopy) {
+                        Text(stringResource(R.string.inject_text_copy))
+                    }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) {
@@ -1981,6 +2168,8 @@ private fun GroupPromptOverlay(
     /** 面板底色（跟随悬浮窗的色调设置，而不是主题白）。 */
     tintArgb: Long,
     onNameChange: (String) -> Unit,
+    onTriggerWordsChange: (String) -> Unit,
+    onShowEntryContentChange: (Boolean) -> Unit,
     onDeleteRequest: () -> Unit,
     onConfirm: () -> Unit,
     onDelete: () -> Unit,
@@ -2039,6 +2228,29 @@ private fun GroupPromptOverlay(
                     .fillMaxWidth()
                     .focusRequester(nameFocus),
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = state.triggerWords,
+                onValueChange = onTriggerWordsChange,
+                label = { Text(stringResource(R.string.inject_text_trigger_words)) },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.inject_text_quick_show_content),
+                    color = contentColor,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Switch(
+                    checked = state.showEntryContent,
+                    onCheckedChange = onShowEntryContentChange,
+                )
+            }
             if (state.askDelete) {
                 Text(
                     text = stringResource(R.string.inject_text_group_delete_confirm),
@@ -2079,6 +2291,8 @@ private fun TagPromptOverlay(
     /** 面板底色（跟随悬浮窗的色调设置，而不是主题白）。 */
     tintArgb: Long,
     onNameChange: (String) -> Unit,
+    onTriggerWordsChange: (String) -> Unit,
+    onShowEntryContentChange: (Boolean) -> Unit,
     onDeleteRequest: () -> Unit,
     onConfirm: () -> Unit,
     onDelete: () -> Unit,
@@ -2133,6 +2347,29 @@ private fun TagPromptOverlay(
                         .fillMaxWidth()
                         .focusRequester(nameFocus),
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = state.triggerWords,
+                    onValueChange = onTriggerWordsChange,
+                    label = { Text(stringResource(R.string.inject_text_trigger_words)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 3,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.inject_text_quick_show_content),
+                        color = contentColor,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Switch(
+                        checked = state.showEntryContent,
+                        onCheckedChange = onShowEntryContentChange,
+                    )
+                }
                 if (state.askDelete) {
                     Text(
                         text = stringResource(R.string.inject_text_tag_delete_confirm),

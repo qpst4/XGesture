@@ -93,6 +93,7 @@ object InjectTextQuickAttachmentPickerWindow {
         maxWidthPx: Int,
         maxHeightPx: Int,
         settings: InjectTextPanelSettings,
+        panelStyle: Boolean = false,
         onHideQuickWindow: () -> Unit,
         onRestoreQuickWindow: () -> Unit,
     ) {
@@ -115,6 +116,7 @@ object InjectTextQuickAttachmentPickerWindow {
                     settings = settings,
                     maxWidthPx = maxWidthPx,
                     maxHeightPx = maxHeightPx,
+                    panelStyle = panelStyle,
                     onSend = { paths -> send(view, entry, paths) },
                 )
             }
@@ -231,6 +233,7 @@ private fun AttachmentPickerContent(
     settings: InjectTextPanelSettings,
     maxWidthPx: Int,
     maxHeightPx: Int,
+    panelStyle: Boolean,
     onSend: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -242,7 +245,9 @@ private fun AttachmentPickerContent(
     val tint = Color(settings.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
     val contentColor = if (tint.luminance() > 0.55f) Color(0xFF141414) else Color.White
     val mutedColor = contentColor.copy(alpha = 0.78f)
-    val effectiveAlpha = settings.opacity
+    // 多选窗背景不透明：不再绘制模糊截图，避免模糊区域与窗口错位。
+    val effectiveAlpha = if (panelStyle) 1f else settings.opacity
+    val cornerRadius = if (panelStyle) 22.dp else 16.dp
     val paths = remember(entry.content) {
         InjectTextAttachments.attachmentPaths(entry.content)
     }
@@ -289,26 +294,34 @@ private fun AttachmentPickerContent(
             .width(maxWidthDp)
             .heightIn(max = maxHeightDp),
     ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind {
-                drawPickerShadow(insetDp.toPx(), 16.dp.toPx())
+                drawPickerShadow(insetDp.toPx(), (if (panelStyle) 22.dp else 16.dp).toPx())
             }
             .padding(insetDp)
             .heightIn(max = contentMaxHeight)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(cornerRadius)),
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = contentMaxHeight - insetDp * 2)
             .background(tint.copy(alpha = effectiveAlpha))
-            .padding(8.dp)
+            .padding(if (panelStyle) 10.dp else 8.dp)
             .pointerInput(selected) {
                 detectTapGestures(onLongPress = { sendSelected() })
             },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (panelStyle) 6.dp else 4.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = (contentMaxHeight - 16.dp).coerceAtLeast(18.dp))
+                .heightIn(
+                    max = (contentMaxHeight - insetDp * 2 -
+                        (if (panelStyle) 20.dp else 16.dp)).coerceAtLeast(18.dp),
+                )
                 .verticalScroll(rememberScrollState())
                 .pointerInput(paths) {
                     detectDragGestures(
@@ -334,7 +347,7 @@ private fun AttachmentPickerContent(
                             val top = coordinates.positionInParent().y
                             rowBounds[path] = top..(top + coordinates.size.height)
                         }
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(if (panelStyle) 12.dp else 8.dp))
                         .background(
                             if (isSelected) {
                                 contentColor.copy(alpha = 0.20f)
@@ -373,6 +386,7 @@ private fun AttachmentPickerContent(
                 }
             }
         }
+    }
     }
     }
 }

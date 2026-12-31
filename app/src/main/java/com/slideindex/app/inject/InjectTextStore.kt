@@ -129,6 +129,46 @@ object InjectTextStore {
         prefs(context).edit().putBoolean("quick_edge_above", above).apply()
     }
 
+    /** 新格式：quick_edge_frac_dy 存窗口顶边相对输入框顶边的偏移，不再存“近光标边”。 */
+    fun quickWindowTopOffsetV2(context: Context): Boolean =
+        prefs(context).getBoolean("quick_top_offset_v2", false)
+
+    fun setQuickWindowTopOffsetV2(context: Context) {
+        prefs(context).edit().putBoolean("quick_top_offset_v2", true).apply()
+    }
+
+    /** 相对真实光标坐标保存顶边偏移（v3）。 */
+    fun quickWindowTopOffsetV3(context: Context): Boolean =
+        prefs(context).getBoolean("quick_top_offset_v3", false)
+
+    fun setQuickWindowTopOffsetV3(context: Context) {
+        prefs(context).edit().putBoolean("quick_top_offset_v3", true).apply()
+    }
+
+    /** 悬浮窗顶边占屏幕高度的绝对比例；用于保证重复触发时纵向位置完全一致。 */
+    fun quickWindowAbsoluteTopFraction(context: Context): Float =
+        prefs(context).getFloat("quick_abs_top_frac", Float.NaN)
+
+    fun setQuickWindowAbsoluteTopFraction(context: Context, fraction: Float) {
+        prefs(context).edit().putFloat("quick_abs_top_frac", fraction).apply()
+    }
+
+    /** 保存绝对位置时输入框顶边在屏幕中的比例，用于输入框随键盘移动时同步平移窗口。 */
+    fun quickWindowAnchorTopFraction(context: Context): Float =
+        prefs(context).getFloat("quick_abs_anchor_top_frac", Float.NaN)
+
+    fun setQuickWindowAnchorTopFraction(context: Context, fraction: Float) {
+        prefs(context).edit().putFloat("quick_abs_anchor_top_frac", fraction).apply()
+    }
+
+    /** 绝对位置保存的是靠近光标侧边缘：上方时存底边，下方时存顶边。 */
+    fun quickWindowAbsoluteEdgeIsBottom(context: Context): Boolean =
+        prefs(context).getBoolean("quick_abs_edge_bottom", false)
+
+    fun setQuickWindowAbsoluteEdgeIsBottom(context: Context, bottom: Boolean) {
+        prefs(context).edit().putBoolean("quick_abs_edge_bottom", bottom).apply()
+    }
+
     fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
         prefs(context).edit()
             .putFloat("quick_edge_frac_dx", dxFraction)
@@ -401,7 +441,9 @@ object InjectTextStore {
                     .put("id", group.id)
                     .put("name", group.name)
                     .put("order", group.order)
-                    .put("visible", group.visible),
+                    .put("visible", group.visible)
+                    .put("trigger", group.triggerWords)
+                    .put("showEntryContent", group.showEntryContent),
             )
         }
         prefs(context).edit().putString(KEY_GROUPS, array.toString()).apply()
@@ -444,6 +486,8 @@ object InjectTextStore {
                         name = obj.optString("name"),
                         order = obj.optInt("order", 0),
                         visible = obj.optBoolean("visible", true),
+                        triggerWords = obj.optString("trigger"),
+                        showEntryContent = obj.optBoolean("showEntryContent", true),
                     ),
                 )
             }
@@ -459,7 +503,9 @@ object InjectTextStore {
                     .put("groupId", tag.groupId)
                     .put("parentId", tag.parentId ?: "")
                     .put("name", tag.name)
-                    .put("order", tag.order),
+                    .put("order", tag.order)
+                    .put("trigger", tag.triggerWords)
+                    .put("showEntryContent", tag.showEntryContent),
             )
         }
         prefs(context).edit().putString(KEY_TAGS, array.toString()).apply()
@@ -480,6 +526,8 @@ object InjectTextStore {
                         parentId = obj.optString("parentId").takeIf { it.isNotBlank() },
                         name = obj.optString("name"),
                         order = obj.optInt("order", 0),
+                        triggerWords = obj.optString("trigger"),
+                        showEntryContent = obj.optBoolean("showEntryContent", true),
                     ),
                 )
             }

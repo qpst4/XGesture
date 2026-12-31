@@ -53,6 +53,10 @@ data class InjectTextGroup(
     val order: Int = 0,
     /** false = 不在悬浮面板里显示（设置页仍然列出来，方便重新打开）。 */
     val visible: Boolean = true,
+    /** 触发词（每行一个正则）：命中时显示该分组下全部条目。 */
+    val triggerWords: String = "",
+    /** 快速输入中是否显示该分组条目的输入框内容；标签可覆盖此设置。 */
+    val showEntryContent: Boolean = true,
 )
 
 /**
@@ -67,6 +71,10 @@ data class InjectTextTag(
     val parentId: String? = null,
     val name: String,
     val order: Int = 0,
+    /** 触发词（每行一个正则）：命中时显示该标签下全部条目。 */
+    val triggerWords: String = "",
+    /** 快速输入中是否显示该标签条目的输入框内容；覆盖分组设置。 */
+    val showEntryContent: Boolean = true,
 )
 
 /** 毛玻璃作用范围。 */

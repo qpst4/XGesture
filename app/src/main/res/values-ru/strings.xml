@@ -7542,4 +7542,5 @@ RAM</string>
     <string name="inject_text_regex_pattern">Регулярное выражение</string>
     <string name="inject_text_regex_hint">После совпадения используйте ${1}, ${2} в содержимом для групп</string>
     <string name="inject_text_hub_title">Вставить</string>
+    <string name="inject_text_copy">Копировать</string>
 </resources>

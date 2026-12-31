@@ -1,5 +1,7 @@
 package com.slideindex.app.inject
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -88,6 +91,8 @@ fun InjectTextPanelContent(
     panel: InjectTextPanelSettings,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    /** 面板右上角“编辑”模式：条目按钮右上角显示编辑标识。 */
+    editing: Boolean = false,
     onSelectGroup: (String) -> Unit = {},
     onAddGroup: () -> Unit = {},
     onEditGroup: (InjectTextGroup) -> Unit = {},
@@ -112,6 +117,8 @@ fun InjectTextPanelContent(
     onAddEntry: () -> Unit = {},
     onEditEntry: (InjectTextEntry) -> Unit = {},
     onRunEntry: (InjectTextEntry) -> Unit = {},
+    /** 附件条目右滑：打开多选悬浮窗（centerY 为条目中心屏幕坐标）。 */
+    onSwipeRightAttachment: ((InjectTextEntry, Float?) -> Unit)? = null,
     /** 命中区登记：把每个分组标签 / 条目的窗口内矩形报给宿主，供持续触发的指针命中用。 */
     onRegisterHit: (key: String, rect: androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
     /** 持续触发时手指悬停的条目 id（高亮用）。 */
@@ -308,8 +315,12 @@ fun InjectTextPanelContent(
                             nameSizeSp = panel.entryNameSizeSp,
                             previewSizeDp = panel.panelPreviewSizeDp,
                             hovered = entry.id == hoveredEntryId,
+                            editing = editing,
                             onClick = { onRunEntry(entry) },
                             onLongClick = { onEditEntry(entry) },
+                            onSwipeRightAttachment = onSwipeRightAttachment?.let { cb ->
+                                { centerY -> cb(entry, centerY) }
+                            },
                             onDragStart = {
                                 val started = InjectTextAttachments.startDrag(attachmentDragView, entry)
                                 if (!started && entry.type.isAttachment &&
@@ -717,9 +728,17 @@ internal fun InjectTextEntryTile(
     nameSizeSp: Float,
     previewSizeDp: Float = 44f,
     hovered: Boolean = false,
+    /** 编辑模式下在右上角显示铅笔标识。 */
+    editing: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDragStart: (() -> Unit)? = null,
+    /** 附件条目右滑回调（参数为条目中心屏幕 y）；null 时不启用右滑。 */
+    onSwipeRightAttachment: ((Float?) -> Unit)? = null,
+    /** 设置页条目网格由外层统一处理单击/长按拖动时关闭自身手势。 */
+    longClickEnabled: Boolean = true,
+    /** false 时只负责外观，点击和拖动由外层包装器分发。 */
+    gestureEnabled: Boolean = true,
 ) {
     // 名称也支持占位符：面板上显示**展开后的实际结果**，而不是 `${date}` 字面量。
     // remember 一次即可，格子每帧重组时不必反复读剪贴板/格式化日期。
@@ -733,9 +752,33 @@ internal fun InjectTextEntryTile(
         InjectTextAttachments.displayName(entry, expandedName)
     }
     val shape = RoundedCornerShape(14.dp)
+    val tileCenterY = remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     Box(
         modifier = Modifier
             .heightIn(min = heightDp.dp)
+            .onGloballyPositioned { coords ->
+                tileCenterY.value = coords.positionInWindow().y + coords.size.height / 2f
+            }
+            .pointerInput(entry.id, entry.content) {
+                if (entry.type.isAttachment && onSwipeRightAttachment != null) {
+                    var dragged = 0f
+                    var fired = false
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragged = 0f
+                            fired = false
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            dragged += dragAmount
+                            if (!fired && dragged > 48.dp.toPx()) {
+                                change.consume()
+                                fired = true
+                                onSwipeRightAttachment(tileCenterY.value)
+                            }
+                        },
+                    )
+                }
+            }
             .fillMaxWidth()
             .clip(shape)
             .background(contentColor.copy(alpha = 0.10f))
@@ -744,15 +787,21 @@ internal fun InjectTextEntryTile(
                 color = if (hovered) contentColor.copy(alpha = 0.85f) else contentColor.copy(alpha = 0.18f),
                 shape = shape,
             )
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = {
-                    if (onDragStart != null) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onDragStart()
-                    } else {
-                        onLongClick()
-                    }
+            .then(
+                when {
+                    !gestureEnabled -> Modifier
+                    longClickEnabled -> Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = {
+                            if (onDragStart != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onDragStart()
+                            } else {
+                                onLongClick()
+                            }
+                        },
+                    )
+                    else -> Modifier.clickable(onClick = onClick)
                 },
             )
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -778,6 +827,24 @@ internal fun InjectTextEntryTile(
                     .align(Alignment.Center)
                     .fillMaxWidth(),
             )
+        }
+        if (editing) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 5.dp)
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(contentColor.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
     }
 }

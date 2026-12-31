@@ -7524,4 +7524,5 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="inject_text_regex_pattern">Regular expression</string>
     <string name="inject_text_regex_hint">After matching, reference groups in the content with ${1}, ${2}</string>
     <string name="inject_text_hub_title">Inject</string>
+    <string name="inject_text_copy">Copy</string>
 </resources>
