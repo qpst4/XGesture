@@ -8,15 +8,15 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
@@ -263,44 +263,39 @@ private fun BackdropTintLayer(
     } else {
         Modifier
     }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (region) {
-            is QuickWheelBackdropRegion.Circle -> {
-                val sidePx = region.radiusPx * 2f
-                if (sidePx <= 0f) return@Box
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { (region.centerX - region.radiusPx).toDp() },
-                            y = with(density) { (region.centerY - region.radiusPx).toDp() },
+    // ⚠️ 不能用 offset + size + CircleShape：SizeNode 会用 enforceIncoming 把尺寸夹进
+    // 父 Box(fillMaxSize) 的约束里，圆超出屏幕时被压成椭圆/弓形，与模糊层的 BlurRegion
+    // （不受 Compose 布局约束）对不上。改为直接按 px 画在铺满的画布上，形状与坐标系
+    // 与 QuickWheelBlurView.drawLayer 的 RectF 完全一致。
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(featherModifier)
+            .drawBehind {
+                when (region) {
+                    is QuickWheelBackdropRegion.Circle -> {
+                        if (region.radiusPx <= 0f) return@drawBehind
+                        drawCircle(
+                            color = tintColor,
+                            radius = region.radiusPx,
+                            center = Offset(region.centerX, region.centerY),
                         )
-                        .size(with(density) { sidePx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, CircleShape))
-                }
-            }
+                    }
 
-            is QuickWheelBackdropRegion.RoundedBox -> {
-                val widthPx = (region.right - region.left).coerceAtLeast(0f)
-                val heightPx = (region.bottom - region.top).coerceAtLeast(0f)
-                if (widthPx <= 0f || heightPx <= 0f) return@Box
-                val shape = RoundedCornerShape(with(density) { region.cornerPx.coerceAtLeast(0f).toDp() })
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { region.left.toDp() },
-                            y = with(density) { region.top.toDp() },
+                    is QuickWheelBackdropRegion.RoundedBox -> {
+                        val widthPx = (region.right - region.left).coerceAtLeast(0f)
+                        val heightPx = (region.bottom - region.top).coerceAtLeast(0f)
+                        if (widthPx <= 0f || heightPx <= 0f) return@drawBehind
+                        drawRoundRect(
+                            color = tintColor,
+                            topLeft = Offset(region.left, region.top),
+                            size = Size(widthPx, heightPx),
+                            cornerRadius = CornerRadius(region.cornerPx, region.cornerPx),
                         )
-                        .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, shape))
-                }
-            }
+                    }
 
-            QuickWheelBackdropRegion.None -> Unit
-        }
-    }
+                    QuickWheelBackdropRegion.None -> Unit
+                }
+            },
+    )
 }
