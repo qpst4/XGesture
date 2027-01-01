@@ -258,9 +258,15 @@ private fun AttachmentPickerContent(
     // 多选窗背景不透明：不再绘制模糊截图，避免模糊区域与窗口错位。
     val effectiveAlpha = if (panelStyle) 1f else settings.opacity
     val cornerRadius = if (panelStyle) 22.dp else 16.dp
-    val paths = remember(entry.content) {
-        InjectTextAttachments.resolvedPaths(entry.content)
+    val pathsState = androidx.compose.runtime.produceState(
+        initialValue = InjectTextAttachments.attachmentPaths(entry.content),
+        entry.content,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            InjectTextAttachments.resolvedPaths(entry.content)
+        }
     }
+    val paths = pathsState.value
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     val rowBounds = remember { mutableMapOf<String, ClosedFloatingPointRange<Float>>() }
     val toggledInGesture = remember { mutableSetOf<String>() }

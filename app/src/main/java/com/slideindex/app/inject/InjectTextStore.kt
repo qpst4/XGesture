@@ -54,15 +54,35 @@ object InjectTextStore {
     }
 
     @Volatile private var lastAttachmentCleanupAt = 0L
+    private val attachmentCleanupExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "inject-text-attachment-cleanup").apply { isDaemon = true }
+    }
+
+    private fun parseStoredEntries(context: Context): List<InjectTextEntry> {
+        val raw = prefs(context).getString(KEY_ENTRIES, null) ?: return emptyList()
+        return runCatching { parseEntries(raw) }.getOrDefault(emptyList())
+            .sortedBy { it.order }
+    }
+
+    /** 清理改到后台并读取执行时的最新条目，避免主线程遍历目录或旧快照误删刚重新引用的文件。 */
+    private fun scheduleAttachmentCleanup(context: Context) {
+        val appContext = context.applicationContext
+        attachmentCleanupExecutor.execute {
+            runCatching {
+                InjectTextAttachments.cleanupUnreferencedFiles(
+                    appContext,
+                    parseStoredEntries(appContext),
+                )
+            }
+        }
+    }
 
     fun loadEntries(context: Context): List<InjectTextEntry> {
-        val raw = prefs(context).getString(KEY_ENTRIES, null) ?: return emptyList()
-        val entries = runCatching { parseEntries(raw) }.getOrDefault(emptyList())
-            .sortedBy { it.order }
+        val entries = parseStoredEntries(context)
         val now = System.currentTimeMillis()
         if (now - lastAttachmentCleanupAt > 30_000L) {
             lastAttachmentCleanupAt = now
-            InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
+            scheduleAttachmentCleanup(context)
         }
         return entries
     }
@@ -486,7 +506,7 @@ object InjectTextStore {
         }
         prefs(context).edit().putString(KEY_ENTRIES, array.toString()).apply()
         revision++
-        InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
+        scheduleAttachmentCleanup(context)
     }
 
     private fun parseGroups(raw: String): List<InjectTextGroup> {

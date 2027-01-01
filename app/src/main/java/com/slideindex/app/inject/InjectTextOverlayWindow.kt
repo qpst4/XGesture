@@ -60,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -854,7 +855,7 @@ object InjectTextOverlayWindow {
                                 name = state.name.trim().ifBlank {
                                     val fallback = if (state.type.isAttachment) {
                                         InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPathsCached(state.content).firstOrNull().orEmpty(),
                         )
                                     } else {
                                         state.content.trim().lineSequence().firstOrNull().orEmpty()
@@ -1184,17 +1185,16 @@ object InjectTextOverlayWindow {
         matchValue: String? = null,
     ) {
         when (entry.type) {
-            InjectTextEntryType.TEXT ->
-                inject(
-                    context,
-                    InjectTextPlaceholders.expand(
-                        context.applicationContext,
-                        entry.content,
-                        match = matchValue.orEmpty(),
-                        regexText = entry.regexText,
-                        regexPattern = entry.regexPattern,
-                    ),
+            InjectTextEntryType.TEXT -> ioScope.launch {
+                val expanded = InjectTextPlaceholders.expandAsync(
+                    context.applicationContext,
+                    entry.content,
+                    match = matchValue.orEmpty(),
+                    regexText = entry.regexText,
+                    regexPattern = entry.regexPattern,
                 )
+                inject(context, expanded)
+            }
             InjectTextEntryType.SHELL -> {
                 val timeout = entry.timeoutSeconds.coerceIn(
                     InjectTextLimits.MIN_TIMEOUT_SECONDS,
@@ -1229,21 +1229,23 @@ object InjectTextOverlayWindow {
         matchValue: String? = null,
     ) {
         val app = context.applicationContext
-        val prompt = InjectTextPlaceholders.expand(
-            app,
-            entry.content,
-            match = matchValue.orEmpty(),
-            regexText = entry.regexText,
-            regexPattern = entry.regexPattern,
-        ).replace(InjectTextPlaceholders.CURSOR_MARKER, "").trim()
-        if (prompt.isEmpty()) {
-            toast(app, R.string.inject_text_ai_empty)
-            return
-        }
-        val settings = InjectTextStore.loadPanelSettings(app)
-        if (!settings.keepOpenAfterInject) dismiss()
-        if (entry.streamInjection) {
-            ioScope.launch {
+        ioScope.launch {
+            val prompt = InjectTextPlaceholders.expandAsync(
+                app,
+                entry.content,
+                match = matchValue.orEmpty(),
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "").trim()
+            withContext(Dispatchers.Main) {
+                if (prompt.isEmpty()) {
+                    toast(app, R.string.inject_text_ai_empty)
+                    return@withContext
+                }
+                val settings = InjectTextStore.loadPanelSettings(app)
+                if (!settings.keepOpenAfterInject) dismiss()
+                if (entry.streamInjection) {
+                    ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
                 val config = AiModelGateway.configFor(AiModule.INJECT_TEXT)
                 if (config == null) {
@@ -1275,9 +1277,9 @@ object InjectTextOverlayWindow {
                         toastOnMain(app, R.string.inject_text_ai_failed)
                     }
                 }
-            }
-        } else {
-            ioScope.launch {
+                    }
+                } else {
+                    ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
                 val config = AiModelGateway.configFor(AiModule.INJECT_TEXT)
                 if (config == null) {
@@ -1291,6 +1293,8 @@ object InjectTextOverlayWindow {
                 when (outcome) {
                     is AiServiceResult.Success -> inject(app, outcome.value)
                     is AiServiceResult.Failure -> toastOnMain(app, R.string.inject_text_ai_failed)
+                }
+                    }
                 }
             }
         }
@@ -1964,10 +1968,18 @@ private fun EntryEditorOverlay(
             }
             if (state.name.contains("$")) {
                 val previewContext = androidx.compose.ui.platform.LocalContext.current
+                val namePreviewState = produceState(
+                    initialValue = state.name,
+                    state.name,
+                ) {
+                    value = withContext(Dispatchers.Default) {
+                        InjectTextPlaceholders.expand(previewContext.applicationContext, state.name)
+                            .replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+                    }
+                }
                 Text(
                     text = stringResource(R.string.inject_text_name_preview) + " " +
-                        InjectTextPlaceholders.expand(previewContext, state.name)
-                            .replace(InjectTextPlaceholders.CURSOR_MARKER, ""),
+                        namePreviewState.value,
                     style = MaterialTheme.typography.labelSmall,
                     color = mutedColor,
                     maxLines = 2,

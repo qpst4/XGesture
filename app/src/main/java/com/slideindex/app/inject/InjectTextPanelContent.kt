@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -748,10 +749,22 @@ internal fun InjectTextEntryTile(
     // remember 一次即可，格子每帧重组时不必反复读剪贴板/格式化日期。
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val expandedName = remember(entry.name) {
-        InjectTextPlaceholders.expand(context, entry.name)
-            .replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+    val expandedNameState = produceState(
+        initialValue = entry.name,
+        entry.name,
+        entry.regexText,
+        entry.regexPattern,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            InjectTextPlaceholders.expand(
+                context.applicationContext,
+                entry.name,
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+        }
     }
+    val expandedName = expandedNameState.value
     val displayName = remember(entry.name, entry.content, expandedName) {
         InjectTextAttachments.displayName(entry, expandedName)
     }

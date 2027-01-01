@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import com.slideindex.app.clipboard.ClipboardAccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,7 +62,18 @@ object InjectTextPlaceholders {
     fun token(key: String): String = "\${$key}"
 
     private val clipboardTokenRegex = Regex("""\$\{clipboard(?:\[([^\]]*)\])?\}""")
-    private const val MAX_CLIPBOARD_HISTORY_QUERY = 2000
+    internal const val MAX_CLIPBOARD_HISTORY_QUERY = 2000
+    private const val CLIPBOARD_HISTORY_CACHE_MS = 1_000L
+    private const val CLIPBOARD_HISTORY_CACHE_NS = CLIPBOARD_HISTORY_CACHE_MS * 1_000_000L
+
+    private data class ClipboardHistoryCache(
+        val loadedAtNanos: Long,
+        val fetchedLimit: Int,
+        val texts: List<String>,
+    )
+
+    @Volatile
+    private var clipboardHistoryCache: ClipboardHistoryCache? = null
 
     /**
      * 把 `content` 里的 `${key}` 换成当前值；[now] 只给单测注入固定时间用；
@@ -96,6 +109,25 @@ object InjectTextPlaceholders {
         }
         // match 最后替换：匹配原文里即使含 ${date}/${1} 这类字面量也不做二次展开。
         return out.replace(token(MATCH), match)
+    }
+
+    /** 重占位符展开的异步入口；剪贴板历史查询和用户正则不得阻塞 UI / 无障碍主线程。 */
+    suspend fun expandAsync(
+        context: Context,
+        content: String,
+        now: Date = Date(),
+        match: String = "",
+        regexText: String = "",
+        regexPattern: String = "",
+    ): String = withContext(Dispatchers.Default) {
+        expand(
+            context = context,
+            content = content,
+            now = now,
+            match = match,
+            regexText = regexText,
+            regexPattern = regexPattern,
+        )
     }
 
     /** 普通占位符展开；是否替换 match 由调用方决定（主文本最后替换）。 */
@@ -175,30 +207,40 @@ object InjectTextPlaceholders {
     private fun clipTextIfIndexZero(context: Context, index: Int): String =
         if (index == 0) clipboardText(context) else ""
 
-    private fun sliceHistory(history: List<String>, start: Int, end: Int): List<String> {
+    internal fun sliceHistory(history: List<String>, start: Int, end: Int): List<String> {
         val from = (if (start < 0) history.size + start else start).coerceIn(0, history.size)
         val to = (if (end < 0) history.size + end else end).coerceIn(0, history.size)
         if (to <= from) return emptyList()
         return history.subList(from, to)
     }
 
-    private fun normalizeIndex(index: Int, size: Int): Int? {
+    internal fun normalizeIndex(index: Int, size: Int): Int? {
         val normalized = if (index < 0) size + index else index
         return normalized.takeIf { it in 0 until size }
     }
 
-    private fun requiredHistoryCount(specs: List<String>): Int {
+    internal fun requiredHistoryCount(specs: List<String>): Int {
         var needed = 1
         specs.forEach { spec ->
             if (spec.isEmpty()) return@forEach
             val parts = spec.split(':')
             if (parts.size == 2) {
-                parts[1].trim().toIntOrNull()?.let { end ->
-                    if (end > needed) needed = end
+                val startRaw = parts[0].trim()
+                val endRaw = parts[1].trim()
+                val start = startRaw.toIntOrNull()
+                val end = endRaw.toIntOrNull()
+                // 开放结尾、负下标都依赖完整历史长度，必须取到上限；否则只能拿到截断列表。
+                if (startRaw.isNotEmpty() && (start == null || start < 0)) {
+                    return MAX_CLIPBOARD_HISTORY_QUERY
                 }
+                if (endRaw.isEmpty() || end == null || end < 0) {
+                    return MAX_CLIPBOARD_HISTORY_QUERY
+                }
+                if (end > needed) needed = end
             } else {
                 spec.trim().toIntOrNull()?.let { index ->
-                    if (index >= 0 && index + 1 > needed) needed = index + 1
+                    if (index < 0) return MAX_CLIPBOARD_HISTORY_QUERY
+                    if (index + 1 > needed) needed = index + 1
                 }
             }
         }
@@ -206,14 +248,33 @@ object InjectTextPlaceholders {
     }
 
     private fun clipboardHistory(context: Context, limit: Int): List<String> {
+        val nowNanos = System.nanoTime()
+        clipboardHistoryCache?.let { cached ->
+            if (nowNanos - cached.loadedAtNanos in 0 until CLIPBOARD_HISTORY_CACHE_NS &&
+                cached.fetchedLimit >= limit
+            ) {
+                return cached.texts.take(limit)
+            }
+        }
+        val appContext = context.applicationContext
         val repository = ClipboardAccess.repository
-        if (repository != null) {
+        var texts = if (repository != null) {
             val history = runCatching { repository.recentClipboardTexts(limit) }
                 .getOrDefault(emptyList())
-            if (history.isNotEmpty()) return history
+            history
+        } else {
+            emptyList()
         }
-        val fallback = clipboardText(context)
-        return if (fallback.isNotEmpty()) listOf(fallback) else emptyList()
+        if (texts.isEmpty()) {
+            val fallback = clipboardText(appContext)
+            if (fallback.isNotEmpty()) texts = listOf(fallback)
+        }
+        clipboardHistoryCache = ClipboardHistoryCache(
+            loadedAtNanos = nowNanos,
+            fetchedLimit = limit,
+            texts = texts,
+        )
+        return texts.take(limit)
     }
 
     /** 读系统剪贴板第一段文本；读不到就给空串（`${clipboard}` 不能留成字面量）。 */

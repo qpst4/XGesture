@@ -1490,7 +1490,12 @@ private fun QuickInputContent(
     val attachmentDragView = LocalView.current
     val haptic = LocalHapticFeedback.current
     val tint = Color(settings.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
-    val effectiveBackgroundAlpha = settings.opacity
+    // 有截图模糊底图时给透光留余量；否则 100% 不透明底色会把模糊完全遮住。
+    val effectiveBackgroundAlpha = if (backdrop != null && settings.blurRadiusDp > 0f) {
+        settings.opacity.coerceAtMost(0.58f)
+    } else {
+        settings.opacity
+    }
     val contentColor = if (tint.luminance() > 0.55f) Color(0xFF141414) else Color.White
     val mutedColor = contentColor.copy(alpha = 0.78f)
     val appear = remember { Animatable(0f) }
@@ -1742,6 +1747,43 @@ private fun QuickInputEntryRow(
     val attachmentDragView = LocalView.current
     val haptic = LocalHapticFeedback.current
     val rowCenterInWindow = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    // 占位符可能查询剪贴板历史或跑用户正则，放到后台计算，避免每次重组都卡触发窗。
+    val expandedNameState = androidx.compose.runtime.produceState(
+        initialValue = entry.name,
+        entry.name,
+        matchText,
+        entry.regexText,
+        entry.regexPattern,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            InjectTextPlaceholders.expand(
+                context.applicationContext,
+                entry.name,
+                match = matchText,
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+        }
+    }
+    val expandedContentState = androidx.compose.runtime.produceState(
+        initialValue = entry.content,
+        entry.content,
+        matchText,
+        entry.regexText,
+        entry.regexPattern,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            InjectTextPlaceholders.expand(
+                context.applicationContext,
+                entry.content,
+                match = matchText,
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+        }
+    }
+    val expandedName = expandedNameState.value
+    val expandedContent = expandedContentState.value
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1802,11 +1844,6 @@ private fun QuickInputEntryRow(
         verticalArrangement = Arrangement.Center,
     ) {
         if (entry.type.isAttachment) {
-            val expandedName = InjectTextPlaceholders.expand(
-                context,
-                entry.name,
-                match = matchText,
-            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
             if (settings.quickShowPreviewThumbnail) {
                 InjectTextAttachmentEntryContent(
                     entry = entry,
@@ -1829,13 +1866,7 @@ private fun QuickInputEntryRow(
             Text(
                 text = InjectTextAttachments.displayName(
                     entry,
-                    InjectTextPlaceholders.expand(
-                        context,
-                        entry.name,
-                        match = matchText,
-                        regexText = entry.regexText,
-                        regexPattern = entry.regexPattern,
-                    ).replace(InjectTextPlaceholders.CURSOR_MARKER, ""),
+                    expandedName,
                 ).ifBlank { entry.content.take(24) },
                 color = contentColor,
                 fontSize = settings.quickNameSizeSp.sp,
@@ -1845,13 +1876,7 @@ private fun QuickInputEntryRow(
             )
             if (settings.quickShowEntryContent && entryShowsContent(context, entry)) {
                 Text(
-                    text = InjectTextPlaceholders.expand(
-                        context,
-                        entry.content,
-                        match = matchText,
-                        regexText = entry.regexText,
-                        regexPattern = entry.regexPattern,
-                    ).replace(InjectTextPlaceholders.CURSOR_MARKER, ""),
+                    text = expandedContent,
                     color = mutedColor,
                     fontSize = settings.quickContentSizeSp.sp,
                     lineHeight = (settings.quickContentSizeSp * 1.2f).sp,

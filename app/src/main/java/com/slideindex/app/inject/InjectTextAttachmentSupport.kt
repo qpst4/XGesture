@@ -275,6 +275,15 @@ internal object InjectTextAttachments {
         return resolved
     }
 
+    /** UI 渲染只读短时缓存，缓存未命中时先展示原始路径，绝不在 Compose 线程扫描目录。 */
+    fun resolvedPathsCached(content: String): List<String> {
+        val now = System.currentTimeMillis()
+        resolvedPathsCache[content]?.let { (at, paths) ->
+            if (now - at < RESOLVED_PATHS_CACHE_MS) return paths
+        }
+        return attachmentPaths(content)
+    }
+
     /** 内置备份目录里的文件（不论通过 xgfile:// 还是绝对路径引用）都算被引用。 */
     private fun isInsideInternalBackupDir(context: Context, raw: String): String? {
         val app = context.applicationContext
@@ -307,6 +316,8 @@ internal object InjectTextAttachments {
             val app = context.applicationContext
             val root = File(app.filesDir, INTERNAL_BACKUP_DIR)
             if (!root.isDirectory) return
+            val now = System.currentTimeMillis()
+            val keepRecentBefore = now - 2L * 60L * 1000L
             val referenced = HashSet<String>()
             entries.forEach { entry ->
                 resolvedPaths(entry.content).forEach { path ->
@@ -322,6 +333,8 @@ internal object InjectTextAttachments {
             }
             root.walkBottomUp().forEach { file ->
                 if (file == root) return@forEach
+                // 复制中的 .part、刚改名但尚未被草稿登记的新文件都在宽限期内，不能抢删。
+                if (file.lastModified() > keepRecentBefore) return@forEach
                 if (file.isFile && file.canonicalPath !in referenced) {
                     runCatching { file.delete() }
                 } else if (file.isDirectory && file.list()?.isEmpty() == true) {
@@ -372,7 +385,7 @@ internal object InjectTextAttachments {
     fun displayName(entry: InjectTextEntry, expandedName: String? = null): String {
         val explicit = expandedName?.takeIf { it.isNotBlank() } ?: entry.name.trim()
         val fallback = if (entry.type.isAttachment) {
-            fileNameFromPath(resolvedPaths(entry.content).firstOrNull().orEmpty())
+            fileNameFromPath(resolvedPathsCached(entry.content).firstOrNull().orEmpty())
         } else {
             entry.content.trim().lineSequence().firstOrNull().orEmpty()
         }
@@ -381,7 +394,7 @@ internal object InjectTextAttachments {
 
     /** 面板/快速输入里的路径摘要：多附件时显示第一个和剩余数量。 */
     fun pathSummary(entry: InjectTextEntry): String {
-        val paths = resolvedPaths(entry.content)
+        val paths = resolvedPathsCached(entry.content)
         val first = paths.firstOrNull().orEmpty().substringAfterLast('/')
         return when {
             paths.isEmpty() -> ""
@@ -391,7 +404,7 @@ internal object InjectTextAttachments {
     }
 
     fun typeLabel(entry: InjectTextEntry): String =
-        typeLabel(resolvedPaths(entry.content).firstOrNull().orEmpty(), entry.type)
+        typeLabel(resolvedPathsCached(entry.content).firstOrNull().orEmpty(), entry.type)
 
     fun typeLabel(path: String, type: InjectTextEntryType): String = when {
         type == InjectTextEntryType.VIDEO -> "VID"
@@ -972,7 +985,15 @@ internal fun InjectTextAttachmentPreview(
     contentColor: Color,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
-    val paths = InjectTextAttachments.resolvedPaths(entry.content).ifEmpty { listOf("") }
+    val pathsState = produceState(
+        initialValue = InjectTextAttachments.attachmentPaths(entry.content).ifEmpty { listOf("") },
+        entry.content,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            InjectTextAttachments.resolvedPaths(entry.content).ifEmpty { listOf("") }
+        }
+    }
+    val paths = pathsState.value
     val visible = paths.take(8)
     FlowRow(
         modifier = modifier,
@@ -1322,7 +1343,15 @@ internal fun InjectTextAttachmentEntryContent(
     previewSizeDp: Float,
     contentColor: Color,
 ) {
-    val pathCount = InjectTextAttachments.resolvedPaths(entry.content).size.coerceAtLeast(1)
+    val pathCountState = produceState(
+        initialValue = InjectTextAttachments.attachmentPaths(entry.content).size.coerceAtLeast(1),
+        entry.content,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            InjectTextAttachments.resolvedPaths(entry.content).size.coerceAtLeast(1)
+        }
+    }
+    val pathCount = pathCountState.value
     val previewSize = previewSizeDp.toInt().coerceAtLeast(12)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val gap = 3

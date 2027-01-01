@@ -1073,7 +1073,7 @@ fun InjectTextSettingsScreen(
                     name = state.name.trim().ifBlank {
                         val fallback = if (state.type.isAttachment) {
                             InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPathsCached(state.content).firstOrNull().orEmpty(),
                         )
                         } else {
                             state.content.trim().lineSequence().firstOrNull().orEmpty()
@@ -1291,7 +1291,7 @@ fun InjectTextGroupEntriesScreen(
                     name = state.name.trim().ifBlank {
                         val fallback = if (state.type.isAttachment) {
                             InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPathsCached(state.content).firstOrNull().orEmpty(),
                         )
                         } else {
                             state.content.trim().lineSequence().firstOrNull().orEmpty()
