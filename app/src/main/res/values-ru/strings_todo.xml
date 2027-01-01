@@ -382,6 +382,6 @@
 <string name="todo_sidebar_background_follow_system_summary">Тёмная тема — чёрный фон, светлая — белый</string>
 <string name="todo_sidebar_background_follow_system_active">Следование теме системы (тёмная — чёрный / светлая — белый)</string>
     <string name="todo_voice_panel_position_title">Положение панели записи</string>
-    <string name="todo_voice_panel_position_summary">Вертикальный центр панели в процентах высоты экрана (по умолчанию 50%, по центру)</string>
+    <string name="todo_voice_panel_position_summary" formatted="false">Вертикальный центр панели в процентах высоты экрана (по умолчанию 50%, по центру)</string>
     <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

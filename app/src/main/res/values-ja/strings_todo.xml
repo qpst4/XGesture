@@ -382,6 +382,6 @@
 <string name="todo_sidebar_background_follow_system_summary">ダークテーマは黒、ライトテーマは白を背景に使用</string>
 <string name="todo_sidebar_background_follow_system_active">システムテーマに追従中（ダーク黒 / ライト白）</string>
     <string name="todo_voice_panel_position_title">録音パネルの位置</string>
-    <string name="todo_voice_panel_position_summary">画面の高さに対するパネル中心の位置（既定 50%、中央）</string>
+    <string name="todo_voice_panel_position_summary" formatted="false">画面の高さに対するパネル中心の位置（既定 50%、中央）</string>
     <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

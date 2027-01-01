@@ -382,6 +382,6 @@
 <string name="todo_sidebar_background_follow_system_summary">深色主题使用黑色，亮色主题使用白色</string>
 <string name="todo_sidebar_background_follow_system_active">跟随系统主题（深色黑色 / 亮色白色）</string>
     <string name="todo_voice_panel_position_title">录音面板位置</string>
-    <string name="todo_voice_panel_position_summary">面板中心在屏幕高度中的位置，默认 50% 居中</string>
+    <string name="todo_voice_panel_position_summary" formatted="false">面板中心在屏幕高度中的位置，默认 50% 居中</string>
     <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

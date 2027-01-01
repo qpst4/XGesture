@@ -382,6 +382,6 @@
 <string name="todo_sidebar_background_follow_system_summary">Tema oscuro usa negro y tema claro usa blanco para el fondo</string>
 <string name="todo_sidebar_background_follow_system_active">Siguiendo el tema del sistema (oscuro negro / claro blanco)</string>
     <string name="todo_voice_panel_position_title">Posición del panel de grabación</string>
-    <string name="todo_voice_panel_position_summary">Centro vertical del panel como porcentaje de la altura de la pantalla (por defecto 50%, centrado)</string>
+    <string name="todo_voice_panel_position_summary" formatted="false">Centro vertical del panel como porcentaje de la altura de la pantalla (por defecto 50%, centrado)</string>
     <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>
