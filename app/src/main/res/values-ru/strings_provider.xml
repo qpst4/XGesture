@@ -60,6 +60,8 @@
     <string name="catalog_i18n_import_in_progress">Catalog import is already in progress</string>
     <plurals name="catalog_i18n_importable_models_count">
         <item quantity="one">%d importable model</item>
+        <item quantity="few">%d importable models</item>
+        <item quantity="many">%d importable models</item>
         <item quantity="other">%d importable models</item>
     </plurals>
     <string name="catalog_i18n_importable_providers">Importable providers (%1$d)</string>
@@ -75,6 +77,8 @@
     <string name="catalog_i18n_provider_section">Provider</string>
     <plurals name="catalog_i18n_providers_count">
         <item quantity="one">%d importable provider</item>
+        <item quantity="few">%d importable providers</item>
+        <item quantity="many">%d importable providers</item>
         <item quantity="other">%d importable providers</item>
     </plurals>
     <string name="catalog_i18n_reasoning_always_on">Always-on reasoning</string>
@@ -159,6 +163,8 @@
     <string name="provider_auto_reasoning_unknown">Auto: unsupported or unknown</string>
     <plurals name="provider_configured_count">
 <item quantity="one">Настроено (%d)</item>
+<item quantity="few">Настроено (%d)</item>
+<item quantity="many">Настроено (%d)</item>
 <item quantity="other">Настроено (%d)</item>
     </plurals>
     <string name="provider_context_tag">%1$s context</string>
@@ -169,6 +175,8 @@
     <string name="provider_delete_failed">Couldn\'t delete provider</string>
     <plurals name="provider_delete_models_action">
         <item quantity="one">Delete %d model</item>
+        <item quantity="few">Delete %d models</item>
+        <item quantity="many">Delete %d models</item>
         <item quantity="other">Delete %d models</item>
     </plurals>
     <string name="provider_delete_summary">“%1$s” will be permanently deleted.</string>
@@ -238,6 +246,8 @@
     <string name="provider_i18n_custom_body">Custom request body</string>
     <plurals name="provider_i18n_custom_body_count">
         <item quantity="one">%d field set</item>
+        <item quantity="few">%d fields set</item>
+        <item quantity="many">%d fields set</item>
         <item quantity="other">%d fields set</item>
     </plurals>
     <string name="provider_i18n_custom_body_err_blank_key">Custom request body contains an empty field name</string>
@@ -266,6 +276,8 @@
     <string name="provider_i18n_header_value">Value</string>
     <plurals name="provider_i18n_headers_count">
         <item quantity="one">%d header set</item>
+        <item quantity="few">%d headers set</item>
+        <item quantity="many">%d headers set</item>
         <item quantity="other">%d headers set</item>
     </plurals>
     <string name="provider_i18n_headers_summary">Can override User-Agent; authentication and transport headers are managed by the system.</string>
@@ -287,6 +299,8 @@
     <string name="provider_i18n_login_sync_failed">Signed in, but model sync failed. Pull models again on the Models tab</string>
     <plurals name="provider_i18n_login_synced_models">
         <item quantity="one">Signed in, synced %d remote model</item>
+        <item quantity="few">Signed in, synced %d remote models</item>
+        <item quantity="many">Signed in, synced %d remote models</item>
         <item quantity="other">Signed in, synced %d remote models</item>
     </plurals>
     <string name="provider_i18n_login_syncing_models">Signed in. Fetching latest models…</string>
@@ -323,6 +337,8 @@
     <string name="provider_i18n_sign_out">Sign out</string>
     <plurals name="provider_i18n_synced_remote_models">
         <item quantity="one">Synced %d remote model</item>
+        <item quantity="few">Synced %d remote models</item>
+        <item quantity="many">Synced %d remote models</item>
         <item quantity="other">Synced %d remote models</item>
     </plurals>
     <string name="provider_i18n_vertex_config_invalid">Invalid Vertex AI connection configuration.</string>
@@ -334,23 +350,33 @@
     <string name="provider_model_saved">Saved: %1$s</string>
     <plurals name="provider_models_added">
         <item quantity="one">Added %d model</item>
+        <item quantity="few">Added %d models</item>
+        <item quantity="many">Added %d models</item>
         <item quantity="other">Added %d models</item>
     </plurals>
     <plurals name="provider_models_count">
         <item quantity="one">%d model</item>
+        <item quantity="few">%d models</item>
+        <item quantity="many">%d models</item>
         <item quantity="other">%d models</item>
     </plurals>
     <plurals name="provider_models_deleted">
         <item quantity="one">Deleted %d model</item>
+        <item quantity="few">Deleted %d models</item>
+        <item quantity="many">Deleted %d models</item>
         <item quantity="other">Deleted %d models</item>
     </plurals>
     <string name="provider_models_endpoint_summary">Read the /models list from %1$s</string>
     <plurals name="provider_models_fetched">
         <item quantity="one">Fetched %d model</item>
+        <item quantity="few">Fetched %d models</item>
+        <item quantity="many">Fetched %d models</item>
         <item quantity="other">Fetched %d models</item>
     </plurals>
     <plurals name="provider_models_selected">
         <item quantity="one">%d selected</item>
+        <item quantity="few">%d selected</item>
+        <item quantity="many">%d selected</item>
         <item quantity="other">%d selected</item>
     </plurals>
     <string name="provider_models_up_to_date">Up to date, no new models</string>
@@ -362,7 +388,9 @@
     <string name="provider_reset_summary">Restore the default settings and official model catalog for “%1$s”. The API key will be kept.</string>
     <string name="provider_save_failed">Couldn\'t save provider</string>
     <plurals name="provider_selected_delete_summary">
-        <item quantity="one">The selected model will be permanently deleted.</item>
+        <item quantity="one">The %d selected model will be permanently deleted.</item>
+        <item quantity="few">The %d selected models will be permanently deleted.</item>
+        <item quantity="many">The %d selected models will be permanently deleted.</item>
         <item quantity="other">The %d selected models will be permanently deleted.</item>
     </plurals>
     <string name="provider_sync_failed">Sync failed</string>
