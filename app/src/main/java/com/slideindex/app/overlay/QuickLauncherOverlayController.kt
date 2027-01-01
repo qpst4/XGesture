@@ -36,6 +36,7 @@ import com.slideindex.app.service.QuickLauncherAddTrampoline
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.util.PredictiveBackHelper
+import com.slideindex.app.util.coerceSafe
 import com.slideindex.app.settings.effectiveLongPressDurationMs
 import com.slideindex.app.settings.resolvedLaunchPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -1236,6 +1237,7 @@ internal class QuickLauncherOverlayController(
         invalidateQuickLauncherDerivedCaches()
         quickLauncherPageIndex = 0
         quickLauncherPanelController.onActivePanelChanged()
+        resizePinnedIdlePanelRect()
         host.hapticTick()
         host.invalidate()
     }
@@ -1252,8 +1254,33 @@ internal class QuickLauncherOverlayController(
         invalidateQuickLauncherDerivedCaches()
         quickLauncherPageIndex = 0
         quickLauncherPanelController.onActivePanelChanged()
+        resizePinnedIdlePanelRect()
         host.hapticTick()
         host.invalidate()
+    }
+
+    /**
+     * 钉住时切换面板：位置仍沿用冻结的那一块，只把宽高换成新面板的。
+     *
+     * 否则从 2 列切到 4 列时外框还是 2 列宽，多出来的列全被裁掉，看起来就是「有震动但没切过去」。
+     */
+    private fun resizePinnedIdlePanelRect() {
+        val frozen = pinnedIdlePanelRect ?: return
+        val target = computeQuickLauncherPanelRect()
+        val w = target.width()
+        val h = target.height()
+        if (w == frozen.width() && h == frozen.height()) return
+        val margin = host.dp(8f)
+        val marginY = host.dp(20f)
+        val left = (if (host.side() == PanelSide.RIGHT) frozen.right - w else frozen.left)
+            .coerceSafe(margin, host.viewWidth() - w - margin)
+        val top = if (h == frozen.height()) {
+            frozen.top
+        } else {
+            (frozen.centerY() - h / 2f).coerceSafe(marginY, host.viewHeight() - h - marginY)
+        }
+        pinnedIdlePanelRect = RectF(left, top, left + w, top + h)
+        host.notifyPresentationTouchRequirementChanged()
     }
 
     fun movePanelAnchor(deltaX: Float, deltaY: Float) {
@@ -1271,8 +1298,8 @@ internal class QuickLauncherOverlayController(
             val screenH = host.viewHeight().toFloat()
             val w = panel.width()
             val h = panel.height()
-            val newLeft = (panel.left + deltaX).coerceIn(host.dp(8f), screenW - w - host.dp(8f))
-            val newTop = (panel.top + deltaY).coerceIn(host.dp(20f), screenH - h - host.dp(20f))
+            val newLeft = (panel.left + deltaX).coerceSafe(host.dp(8f), screenW - w - host.dp(8f))
+            val newTop = (panel.top + deltaY).coerceSafe(host.dp(20f), screenH - h - host.dp(20f))
             panel.set(newLeft, newTop, newLeft + w, newTop + h)
         }
         host.notifyPresentationTouchRequirementChanged()
