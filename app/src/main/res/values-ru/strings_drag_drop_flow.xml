@@ -138,6 +138,8 @@
     <string name="drag_drop_flow_global_press_timeout_summary">Время, необходимое для фиксации жеста перетаскивания (сейчас: %1$d мс)</string>
     <string name="drag_drop_flow_global_press_vibrate_title">Вибрация при фиксации</string>
     <string name="drag_drop_flow_global_press_vibrate_summary">Лёгкая вибрация при фиксации жеста</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">Брать текст при отпускании</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">Отпустите палец без движения после фиксации удержания, чтобы сразу открыть разбиение на слова; перетаскивание после удержания по-прежнему открывает панель потока; при включении отключает «Запускать сразу при удержании»; если текст совпадает с правилами капсулы ссылок, сначала показывается капсула, иначе при отпускании открывается захват текста</string>
     <string name="drag_drop_flow_global_press_immediate_title">Запускать сразу при удержании</string>
     <string name="drag_drop_flow_global_press_immediate_summary">Начинать распознавание и открывать панель потока по истечении времени удержания без движения пальца</string>
     <string name="drag_drop_flow_global_press_early_text_title">Предварительно считывать текст удержания</string>

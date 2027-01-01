@@ -355,4 +355,60 @@ class AccessibilityTextExtractorTest {
         assertEquals(false, AccessibilityTextExtractor.entryOverlapsPreviewBand(history, preview))
         assertEquals(true, AccessibilityTextExtractor.entryOverlapsPreviewBand(tab, preview))
     }
+
+    @Test
+    fun preferWholeBlockText_prefersBlockContainingCurrent() {
+        val current = "刚刚看到一条推文"
+        val block = "刚刚看到一条推文\n后半段的内容也在这里"
+        assertEquals(block, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
+
+    @Test
+    fun preferWholeBlockText_ignoresWhitespaceWhenCheckingContainment() {
+        val current = "第一行 第二行"
+        val block = "第一行\n第二行\n第三行"
+        assertEquals(block, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
+
+    @Test
+    fun preferWholeBlockText_keepsCurrentWhenBlockIsUnrelated() {
+        val current = "目标文本"
+        val block = "完全无关的另一段更长内容"
+        assertEquals(current, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
+
+    @Test
+    fun preferWholeBlockText_usesBlockWhenCurrentEmpty() {
+        assertEquals("整块正文", AccessibilityTextExtractor.preferWholeBlockText(null, "整块正文"))
+        assertEquals("整块正文", AccessibilityTextExtractor.preferWholeBlockText("  ", "整块正文"))
+        assertEquals(null, AccessibilityTextExtractor.preferWholeBlockText(null, "  "))
+    }
+
+    @Test
+    fun preferWholeBlockText_keepsCurrentWhenBlockNotLonger() {
+        val current = "两行\n文字"
+        assertEquals(current, AccessibilityTextExtractor.preferWholeBlockText(current, "两行"))
+    }
+
+    @Test
+    fun preferWholeBlockText_usesBlockWhenOnlyPunctuationOrSpaceDiffers() {
+        val current = "今天\u00a0天气不错，出去走走…"
+        val block = "今天 天气不错, 出去走走... 顺便拍了几张照片，回来整理一下"
+        assertEquals(block, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
+
+    @Test
+    fun preferWholeBlockText_usesBlockWhenMostCharsOverlap() {
+        // 富文本节点里 emoji/特殊符号在聚合文本中被改写，包含判断会失败，靠重叠率兜底。
+        val current = "下雨天了怎么办我好想你"
+        val block = "下雨天了怎么办！我好想你呀，可是不敢打给你，我找不到原因"
+        assertEquals(block, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
+
+    @Test
+    fun preferWholeBlockText_keepsShortCurrentWhenNoOverlap() {
+        val current = "转发"
+        val block = "这是一条完全不相关的长推文正文，和按钮文字没有任何关系"
+        assertEquals(current, AccessibilityTextExtractor.preferWholeBlockText(current, block))
+    }
 }

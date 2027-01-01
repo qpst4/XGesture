@@ -137,6 +137,8 @@
     <string name="drag_drop_flow_global_press_timeout_summary">المدة اللازمة لتثبيت إيماءة السحب (الحالي: %1$d مللي ثانية)</string>
     <string name="drag_drop_flow_global_press_vibrate_title">اهتزاز عند التثبيت</string>
     <string name="drag_drop_flow_global_press_vibrate_summary">اهتزاز خفيف عند تثبيت الإيماءة</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">التقاط النص عند الإفلات</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">أفلت الإصبع دون تحريك بعد جاهزية الضغط المطول لفتح تقسيم الكلمات مباشرةً؛ ويظل السحب بعد الضغط المطول يفتح شريط التدفق؛ يؤدي التفعيل إلى إيقاف «التشغيل فورًا عند الضغط»؛ وعند تطابق النص مع قواعد كبسولة الروابط تظهر الكبسولة أولًا، وإلا يُفتح التقاط النص عند الإفلات</string>
     <string name="drag_drop_flow_global_press_immediate_title">التشغيل فورًا عند الضغط</string>
     <string name="drag_drop_flow_global_press_immediate_summary">بدء التعرف وفتح شريط التدفق عند انتهاء مدة الضغط دون الحاجة لتحريك الإصبع</string>
     <string name="drag_drop_flow_global_press_early_text_title">قراءة نص الضغط المطول مسبقًا</string>

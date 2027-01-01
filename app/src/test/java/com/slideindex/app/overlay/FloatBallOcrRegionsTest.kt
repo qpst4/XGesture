@@ -101,6 +101,56 @@ class FloatBallOcrRegionsTest {
     }
 
     @Test
+    fun expandPointToContentBlock_coversFullWidthBlockAroundPoint() {
+        val metrics = DisplayMetrics().apply {
+            density = 3f
+            widthPixels = 1200
+            heightPixels = 2608
+        }
+        val rect = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 1100f)
+        assertTrue(rect.contains(600, 1100))
+        assertEquals(0, rect.left)
+        assertEquals(1200, rect.right)
+        assertTrue(rect.height() >= (2608 * 0.5f).toInt())
+        assertTrue(rect.top >= (2608 * 0.05f).toInt())
+        assertTrue(rect.bottom <= (2608 * 0.96f).toInt())
+    }
+
+    @Test
+    fun expandPointToContentBlock_nearEdgesShiftsInsideMargins() {
+        val metrics = DisplayMetrics().apply {
+            density = 3f
+            widthPixels = 1200
+            heightPixels = 2608
+        }
+        val nearTop = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 120f)
+        assertTrue(nearTop.top >= (2608 * 0.05f).toInt())
+        assertEquals(nearTop.left, 0)
+        assertEquals(nearTop.right, 1200)
+        val nearBottom = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 2500f)
+        assertTrue(nearBottom.bottom <= (2608 * 0.96f).toInt())
+        assertTrue(nearBottom.height() >= (2608 * 0.5f).toInt())
+    }
+
+    @Test
+    fun expandPointToScreen_coversWholeWidthBetweenStatusAndNavMargins() {
+        val metrics = DisplayMetrics().apply {
+            density = 3f
+            widthPixels = 1200
+            heightPixels = 2608
+        }
+        val rect = FloatBallOcrRegions.expandPointToScreen(metrics, 300f, 700f)
+        assertEquals(0, rect.left)
+        assertEquals(1200, rect.right)
+        assertEquals((2608 * 0.06f).toInt(), rect.top)
+        assertEquals(2608 - (2608 * 0.06f).toInt(), rect.bottom)
+        // 整屏区域比内容块（0.58 屏高）更高，且不随按压点位置变化。
+        val other = FloatBallOcrRegions.expandPointToScreen(metrics, 900f, 2400f)
+        assertEquals(rect, other)
+        assertTrue(rect.height() > (2608 * 0.8f).toInt())
+    }
+
+    @Test
     fun mapScreenRectToBitmap_noOpWhenSizesMatch() {
         val screenRect = Rect(100, 200, 400, 500)
         val mapped = FloatBallOcrRegions.mapScreenRectToBitmap(
@@ -111,5 +161,33 @@ class FloatBallOcrRegionsTest {
             bitmapHeight = 2400,
         )
         assertEquals(screenRect, mapped)
+    }
+
+    @Test
+    fun shouldAutoExpandPickText_trueWhenBlankOrBelowThreshold() {
+        assertTrue(FloatBallOcrRegions.shouldAutoExpandPickText(null))
+        assertTrue(FloatBallOcrRegions.shouldAutoExpandPickText("   \n\t "))
+        assertTrue(FloatBallOcrRegions.shouldAutoExpandPickText("只取到几个字"))
+        val threshold = FloatBallOcrRegions.AUTO_EXPAND_MIN_TEXT_CHARS
+        val justBelow = "字".repeat(threshold - 1)
+        val exactlyAt = "字".repeat(threshold)
+        assertTrue(FloatBallOcrRegions.shouldAutoExpandPickText(justBelow))
+        assertTrue(FloatBallOcrRegions.shouldAutoExpandPickText("字 ".repeat(threshold - 1)))
+        // 达到阈值（不计空白）后不再扩大范围。
+        assertEquals(false, FloatBallOcrRegions.shouldAutoExpandPickText(exactlyAt))
+        assertEquals(false, FloatBallOcrRegions.shouldAutoExpandPickText("字\n".repeat(threshold)))
+    }
+
+    @Test
+    fun chooseExpandedPickText_keepsOriginalUnlessExpandedHasMoreEffectiveChars() {
+        val original = "短文本"
+        assertEquals(original, FloatBallOcrRegions.chooseExpandedPickText(original, null))
+        assertEquals(original, FloatBallOcrRegions.chooseExpandedPickText(original, "  \n"))
+        assertEquals(original, FloatBallOcrRegions.chooseExpandedPickText(original, "短文本 \n"))
+        val expanded = "这是一段扩大到整屏之后识别出来的更长的文本内容，明显比原来多很多字。"
+        assertEquals(expanded, FloatBallOcrRegions.chooseExpandedPickText(original, expanded))
+        // 原结果为空时直接采用扩大结果。
+        assertEquals(expanded, FloatBallOcrRegions.chooseExpandedPickText(null, expanded))
+        assertEquals(expanded, FloatBallOcrRegions.chooseExpandedPickText("", expanded))
     }
 }

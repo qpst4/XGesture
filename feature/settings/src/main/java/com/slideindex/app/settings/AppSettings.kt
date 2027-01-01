@@ -708,6 +708,7 @@ data class AppSettings(
     val dragDropFlowGlobalPressTimeoutMs get() = dragDropFlow.dragDropFlowGlobalPressTimeoutMs
     val dragDropFlowGlobalPressVibrate get() = dragDropFlow.dragDropFlowGlobalPressVibrate
     val dragDropFlowGlobalPressImmediate get() = dragDropFlow.dragDropFlowGlobalPressImmediate
+    val dragDropFlowGlobalPressReleasePick get() = dragDropFlow.dragDropFlowGlobalPressReleasePick
     val dragDropFlowGlobalPressEarlyText get() = dragDropFlow.dragDropFlowGlobalPressEarlyText
     val dragDropFlowGlobalPressWhitelist get() = dragDropFlow.dragDropFlowGlobalPressWhitelist
     val dragFlowTextEngines: List<SearchEngineConfig> get() = dragDropFlow.dragFlowTextEngines

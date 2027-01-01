@@ -38,6 +38,8 @@ object FloatBallTextPickCoordinator {
         regionalRect: Boolean,
         ocrFallbackEnabled: Boolean,
         ocrModelId: String,
+        preferDeferredOcr: Boolean = false,
+        preferWholeTextBlock: Boolean = false,
         onResult: (FloatBallPickResult) -> Unit
     ) = InspireCoordinator.pickOnRelease(
         service,
@@ -49,6 +51,8 @@ object FloatBallTextPickCoordinator {
         regionalRect,
         ocrFallbackEnabled,
         ocrModelId,
+        preferDeferredOcr,
+        preferWholeTextBlock,
         onResult
     )
 }

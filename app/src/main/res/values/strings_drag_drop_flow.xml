@@ -141,6 +141,8 @@
     <string name="drag_drop_flow_global_press_timeout_summary">Duration required to lock the drag gesture (current: %1$d ms)</string>
     <string name="drag_drop_flow_global_press_vibrate_title">Haptic feedback on lock</string>
     <string name="drag_drop_flow_global_press_vibrate_summary">Provide subtle vibration when the gesture is locked</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">Pick text on release</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">Release without moving once the long press is ready to open word segmentation directly; dragging after the long press still opens the flow bar; enabling this turns off \"Trigger immediately on hold\"; if the text matches the link capsule rules the capsule shows first, otherwise word pick opens on release</string>
     <string name="drag_drop_flow_global_press_immediate_title">Trigger immediately on hold</string>
     <string name="drag_drop_flow_global_press_immediate_summary">Directly start recognition and open the flow bar on hold timeout without requiring finger movement</string>
     <string name="drag_drop_flow_global_press_early_text_title">Prefetch long-press text</string>
