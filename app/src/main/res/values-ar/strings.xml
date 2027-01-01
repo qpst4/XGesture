@@ -6940,6 +6940,8 @@ RAM</string>
     <string name="link_data_management_section_smart_assist">مساعدة ذكية</string>
     <string name="link_data_management_title">إدارة البيانات</string>
     <string name="link_dispatch_history_cancel">إلغاء</string>
+    <string name="link_history_capacity_summary">عدد السجلات المحفوظة حاليًا: %1$d</string>
+    <string name="link_history_trim_message">هل تريد الاحتفاظ بأحدث %1$d سجل وحذف %2$d من السجلات الأقدم؟</string>
     <string name="link_dispatch_history_clear_action">مسح</string>
     <string name="link_dispatch_history_clear_message">هل تريد مسح كل سجل الانتقالات؟</string>
     <string name="link_dispatch_history_clear_title">مسح السجل</string>

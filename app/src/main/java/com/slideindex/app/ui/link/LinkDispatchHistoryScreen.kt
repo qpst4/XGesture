@@ -15,6 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.slideindex.app.ui.miuix.groupedCardItems
+import com.slideindex.app.ui.settings.components.SettingDropdownRow
+import com.slideindex.app.ui.settings.components.settingsCardScopeItem
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -66,7 +76,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 链接分发历史流水日志页面（毫秒级本地过滤，清晰记录每次跳转与命中）。
+ * 链接分发历史流水日志页面（按写入顺序倒序分页，搜索覆盖全部记录）。
  */
 @Composable
 fun LinkDispatchHistoryScreen(
@@ -77,29 +87,58 @@ fun LinkDispatchHistoryScreen(
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
 
-    val historyList by LinkDispatchHistoryRepository.observeHistory(context).collectAsStateWithLifecycle(initialValue = emptyList())
+    val repository = LinkDispatchHistoryRepository
+    val revision by repository.revisions.collectAsStateWithLifecycle()
+    var resumeCount by remember { mutableLongStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumeCount++
+        onPauseOrDispose {}
+    }
+    val listState = rememberLazyListState()
+    var page by remember { mutableStateOf<LinkDispatchHistoryRepository.Page?>(null) }
+    var pendingTrim by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var showClearDialog by remember { mutableStateOf(false) }
     var selectedItemForDetail by remember { mutableStateOf<LinkDispatchHistoryItem?>(null) }
 
-    val filteredList = remember(historyList, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isEmpty()) historyList
-        else historyList.filter {
-            it.rawUrl.contains(q, ignoreCase = true) ||
-                it.finalUrl.contains(q, ignoreCase = true) ||
-                (it.matchedRuleName?.contains(q, ignoreCase = true) == true) ||
-                (it.targetPackage?.contains(q, ignoreCase = true) == true)
+    val query = searchQuery.trim()
+    LaunchedEffect(query) {
+        listState.scrollToItem(0)
+    }
+    LaunchedEffect(query, revision, resumeCount) {
+        if (query.isNotEmpty()) delay(200)
+        var result = repository.page(context, query)
+        page = result
+        while (true) {
+            val startAt = result.next ?: break
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                val last = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+                last >= layout.totalItemsCount - 5 && layout.totalItemsCount >= result.items.size
+            }.first { it }
+            val more = repository.page(context, query, startAt)
+            result = more.copy(items = result.items + more.items)
+            page = result
         }
     }
 
+    fun selectCapacity(value: Int, confirmed: Int = 0) {
+        scope.launch {
+            val excess = repository.changeCapacity(context, value, confirmed)
+            pendingTrim = if (excess > 0) value to excess else null
+        }
+    }
+
+    val current = page
+    val filteredList = current?.items.orEmpty()
     val dateFormat = remember { SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault()) }
 
     SettingsScreenScaffold(
         title = stringResource(R.string.link_dispatch_history_title),
         onBack = onBack,
+        listState = listState,
         actions = {
-            if (historyList.isNotEmpty()) {
+            if (current != null && current.total > 0) {
                 MiuixTopBarIconButton(onClick = { showClearDialog = true }) {
                     MiuixSymbolIcon(
                         icon = MiuixIcons.Symbol.Delete.at(305f),
@@ -110,6 +149,23 @@ fun LinkDispatchHistoryScreen(
             }
         },
     ) {
+        if (current != null) {
+            groupedCardItems(
+                keyPrefix = "history",
+                items = listOf(settingsCardScopeItem("capacity") {
+                    SettingDropdownRow(
+                        title = stringResource(R.string.clipboard_history_capacity_title),
+                        subtitle = stringResource(R.string.link_history_capacity_summary, current.total),
+                        items = repository.capacities.map {
+                            if (it == repository.UNLIMITED) stringResource(R.string.clipboard_history_capacity_unlimited)
+                            else stringResource(R.string.search_panel_history_capacity_value, it)
+                        },
+                        selectedIndex = repository.capacities.indexOf(current.capacity),
+                        onSelectedIndexChange = { selectCapacity(repository.capacities[it]) },
+                    )
+                }),
+            )
+        }
         // 搜索栏
         item(key = "history_search_field") {
             Box(
@@ -127,20 +183,23 @@ fun LinkDispatchHistoryScreen(
             }
         }
 
+        if (current == null) return@SettingsScreenScaffold
         if (filteredList.isEmpty()) {
             item(key = "history_empty_state") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 60.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        MiuixText(
-                            text = if (searchQuery.isNotBlank()) stringResource(R.string.link_dispatch_history_no_matches) else stringResource(R.string.link_dispatch_history_empty),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+                CardSegment(isFirst = true, isLast = true) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 60.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            MiuixText(
+                                text = if (searchQuery.isNotBlank()) stringResource(R.string.link_dispatch_history_no_matches) else stringResource(R.string.link_dispatch_history_empty),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
                     }
                 }
             }
@@ -330,6 +389,19 @@ fun LinkDispatchHistoryScreen(
                 }
             }
         }
+    }
+
+    pendingTrim?.let { (value, excess) ->
+        MiuixConfirmDialog(
+            show = true,
+            title = stringResource(R.string.clipboard_history_capacity_title),
+            message = stringResource(R.string.link_history_trim_message, value, excess),
+            onDismissRequest = { pendingTrim = null },
+            onConfirm = {
+                pendingTrim = null
+                selectCapacity(value, excess)
+            },
+        )
     }
 
     // 清空确认弹窗

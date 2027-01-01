@@ -6947,6 +6947,8 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="link_data_management_section_smart_assist">Asistencia inteligente</string>
     <string name="link_data_management_title">Gestión de datos</string>
     <string name="link_dispatch_history_cancel">Cancelar</string>
+    <string name="link_history_capacity_summary">Registros guardados: %1$d</string>
+    <string name="link_history_trim_message">¿Conservar los %1$d registros más recientes y eliminar %2$d registros anteriores?</string>
     <string name="link_dispatch_history_clear_action">Borrar</string>
     <string name="link_dispatch_history_clear_message">¿Borrar todo el historial de saltos?</string>
     <string name="link_dispatch_history_clear_title">Borrar historial</string>

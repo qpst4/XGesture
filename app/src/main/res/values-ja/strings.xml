@@ -6935,6 +6935,8 @@
     <string name="link_data_management_section_smart_assist">スマート補助</string>
     <string name="link_data_management_title">データ管理</string>
     <string name="link_dispatch_history_cancel">キャンセル</string>
+    <string name="link_history_capacity_summary">現在の記録は %1$d 件です</string>
+    <string name="link_history_trim_message">最新の %1$d 件を残し、古い記録 %2$d 件を削除しますか？</string>
     <string name="link_dispatch_history_clear_action">消去</string>
     <string name="link_dispatch_history_clear_message">すべてのジャンプ履歴を消去しますか？</string>
     <string name="link_dispatch_history_clear_title">履歴を消去</string>

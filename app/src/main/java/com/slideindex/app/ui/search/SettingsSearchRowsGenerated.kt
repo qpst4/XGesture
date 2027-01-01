@@ -928,6 +928,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.honeycomb_display_settings_entry,
     ),
     AppNavKey.LinkDispatchHistory to listOf(
+        R.string.clipboard_history_capacity_title,
         R.string.link_dispatch_history_default_open,
     ),
     AppNavKey.LinkDispatchSettings to listOf(

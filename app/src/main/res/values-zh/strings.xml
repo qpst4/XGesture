@@ -7069,6 +7069,8 @@ RAM</string>
     <string name="link_data_management_section_smart_assist">智能辅助</string>
     <string name="link_data_management_title">数据管理中心</string>
     <string name="link_dispatch_history_cancel">取消</string>
+    <string name="link_history_capacity_summary">当前保留 %1$d 条记录</string>
+    <string name="link_history_trim_message">保留最近 %1$d 条记录，删除较早的 %2$d 条记录？</string>
     <string name="link_dispatch_history_clear_action">清空</string>
     <string name="link_dispatch_history_clear_message">确定要清空所有跳转历史记录吗？</string>
     <string name="link_dispatch_history_clear_title">清空记录</string>

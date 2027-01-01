@@ -48,6 +48,7 @@ internal data class SettingsStorageEntry(
 internal object SettingsStorageAudit {
     val entries: List<SettingsStorageEntry> = listOf(
         // —— SharedPreferences：主设置镜像 / 运行态 / 可重建 ——
+        SettingsStorageEntry("slide_index_link_history", SettingsStorageKind.DATASTORE, SettingsStoragePolicy.NEVER, "旧版跳转记录迁移源，SQLite 事务提交后移除历史键，备份由 link_dispatch_history.db 提供"),
         SettingsStorageEntry("gesture_service_enabled_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "服务开关镜像：service_enabled 在主设置里且已备份，启动时重写"),
         SettingsStorageEntry("shake_enabled_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "摇一摇开关镜像：shake_enabled 在主设置里，启动时重写"),
         SettingsStorageEntry("predictive_back_startup_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "预测性返回启动镜像：主设置已备份，attachBaseContext 期间重写"),

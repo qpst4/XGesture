@@ -7083,6 +7083,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="link_data_management_section_smart_assist">Smart assistance</string>
     <string name="link_data_management_title">Data management</string>
     <string name="link_dispatch_history_cancel">Cancel</string>
+    <string name="link_history_capacity_summary">Currently keeping %1$d records</string>
+    <string name="link_history_trim_message">Keep the latest %1$d records and delete %2$d older records?</string>
     <string name="link_dispatch_history_clear_action">Clear</string>
     <string name="link_dispatch_history_clear_message">Clear all jump history?</string>
     <string name="link_dispatch_history_clear_title">Clear history</string>

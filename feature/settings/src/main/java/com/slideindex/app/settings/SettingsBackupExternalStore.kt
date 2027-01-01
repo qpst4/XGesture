@@ -79,11 +79,11 @@ enum class SettingsBackupExternalStore(
     /** 链接分发全量配置；DataStore `slide_index_link_dispatch`。 */
     LINK_DISPATCH("link_dispatch", SettingsModule.LINK_DISPATCH, "slide_index_link_dispatch"),
 
-    /** 链接分发历史流水；DataStore `slide_index_link_history`。 */
+    /** 链接分发历史流水；SQLite `link_dispatch_history.db`。 */
     LINK_DISPATCH_HISTORY(
         "link_dispatch_history",
         SettingsModule.LINK_DISPATCH,
-        "slide_index_link_history",
+        "link_dispatch_history.db",
         sensitive = true,
     ),
 

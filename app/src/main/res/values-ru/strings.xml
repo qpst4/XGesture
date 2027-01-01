@@ -6968,6 +6968,8 @@ RAM</string>
     <string name="link_data_management_section_smart_assist">Умные помощники</string>
     <string name="link_data_management_title">Управление данными</string>
     <string name="link_dispatch_history_cancel">Отмена</string>
+    <string name="link_history_capacity_summary">Сохранено записей: %1$d</string>
+    <string name="link_history_trim_message">Сохранить последние %1$d записей и удалить более старые записи (%2$d)?</string>
     <string name="link_dispatch_history_clear_action">Очистить</string>
     <string name="link_dispatch_history_clear_message">Очистить всю историю переходов?</string>
     <string name="link_dispatch_history_clear_title">Очистить историю</string>
