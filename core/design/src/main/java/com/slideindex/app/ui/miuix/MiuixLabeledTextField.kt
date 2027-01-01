@@ -155,10 +155,11 @@ private fun LabeledTextFieldImpl(
 ) {
     val useGlass = LocalMiuixGlassSurface.current && !LocalMiuixInCard.current
     // supportingText 需要一个纵向容器把说明文字放在输入框下方。
-    // 没有说明文字时**不要**额外包一层 Column：调用方传给本组件的 Modifier.weight(1f)
-    // 和 Modifier.focusRequester(...) 才能直接落在 TextField 上（Row 的直接子项才可
-    // 分配权重，focusRequester 也必须挂在可聚焦的输入框上）。否则外层 Column 会吃掉
-    // 布局约束，导致 Row 内的输入框宽度为 0、看不见但还能输入。
+    // 没有说明文字时**不要**额外包一层 Column：调用方传入的 Modifier.weight(1f)
+    // 必须挂在 Row 的直接子项上才能参与宽度分配；被外层 Column 包住时会截走布局约束，
+    // 导致 Row 内的输入框宽度为 0、看不见但还能输入。
+    // 有说明文字时，modifier 统一作用在最外层 Column 上，保持“控制整个复合组件”的语义，
+    // 并与无说明文字分支保持 modifier.fillMaxWidth() 的顺序一致。
     if (supportingText == null) {
         if (useGlass) {
             GlassTextField(
@@ -185,7 +186,7 @@ private fun LabeledTextFieldImpl(
         }
         return
     }
-    Column(modifier = Modifier.fillMaxWidth().then(modifier)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         if (useGlass) {
             GlassTextField(
                 state = state,
