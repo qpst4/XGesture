@@ -33,6 +33,35 @@ object AccessibilityTextExtractor {
     private const val PREVIEW_AGGREGATE_MAX_AREA_MULTIPLIER = 4
     /** Preview height at or below this (px) is treated as a horizontal band (comment expand row). */
     private const val PREVIEW_NARROW_BAND_MAX_HEIGHT_PX = 120
+    /** 整块文本最大长度：超过视为跨块（列表/整屏），不再继续向上聚合；长推文也能整段取到。 */
+    private const val TEXT_BLOCK_MAX_CHARS = 2000
+    /** 从按压点所在节点向上最多找几层正文容器。 */
+    private const val TEXT_BLOCK_MAX_ANCESTOR_STEPS = 6
+    /** 整块聚合时子树递归的最大深度。 */
+    private const val TEXT_BLOCK_MAX_SUBTREE_DEPTH = 8
+    /** 归一化后原文本至少这么长才做重叠率兜底，避免三两个字被误配到无关块。 */
+    private const val TEXT_BLOCK_MIN_OVERLAP_CHARS = 6
+    /** 重叠率兜底阈值：归一化原文字符有八成出现在块文本里即认为是同一块。 */
+    private const val TEXT_BLOCK_OVERLAP_RATIO = 0.8f
+    /** 整块聚合遍历的节点上限，避免长列表页卡住取词。 */
+    private const val TEXT_BLOCK_MAX_NODES = 400
+    /** 内容块容器候选：宽度至少占屏宽比例。 */
+    private const val CONTENT_BLOCK_MIN_WIDTH_FRACTION = 0.6f
+    /** 内容块容器候选：高度至少占屏高比例（排除单行/按钮这类小块）。 */
+    private const val CONTENT_BLOCK_MIN_HEIGHT_FRACTION = 0.18f
+    /** 内容块容器候选：高度最多占屏高比例（排除整屏/全列表容器）。 */
+    private const val CONTENT_BLOCK_MAX_HEIGHT_FRACTION = 0.75f
+    /** 找内容块容器时向下遍历的最大层数。 */
+    private const val CONTENT_BLOCK_MAX_DEPTH = 16
+    /** 节点自身文字短于该长度且还有子节点时，认为只是标签，继续下钻合并正文。 */
+    private const val TEXT_BLOCK_SELF_TEXT_MAX_FOR_DESCEND = 48
+    /** 祖先容器高度上限（占屏高比例）：超过就当成整屏/列表容器。 */
+    private const val TEXT_BLOCK_MAX_ANCESTOR_HEIGHT_FRACTION = 0.5f
+    /** 泛化的图片/表情描述：整块聚合时跳过，避免把「图片」拼进正文。 */
+    private val BLOCK_GENERIC_IMAGE_LABELS = setOf(
+        "图片", "图像", "image", "photo", "picture", // i18n-ignore
+        "表情", "动画表情", "表情包", "emoji", "sticker", // i18n-ignore
+    )
 
     private class NodeTraversalBudget(private val maxNodes: Int) {
         var visited = 0
@@ -187,6 +216,307 @@ object AccessibilityTextExtractor {
             }
         }
         return best?.text?.trim()?.takeIf { it.isNotEmpty() }?.let(::dedupeTextLines)
+    }
+
+    /**
+     * 松手取词的「整块文本」：口径对齐拖拽链路（PressContentCapture 的 extractText 子树聚合），
+     * 从按压点所在最小节点开始聚合它及子树文本；仍不够完整时再向上最多 [maxAncestorSteps] 层
+     * 找最近的正文容器（祖先需仍包含按压点、高度不超半屏、聚合文本不超 [maxChars]）。
+     *
+     * 松手取词默认用控件预览矩形调 collectTextForPreviewRect，在正文被拆成多行/多片段的
+     * 应用（如 X）里只会命中手指下的那一小段；这里给出整块文本供上层择优。
+     * 只读无障碍节点文本，不截图、不抢抓取锁。
+     */
+    fun collectTextBlockAt(
+        service: AccessibilityService,
+        rawX: Float,
+        rawY: Float,
+        maxChars: Int = TEXT_BLOCK_MAX_CHARS,
+        maxAncestorSteps: Int = TEXT_BLOCK_MAX_ANCESTOR_STEPS
+    ): String? {
+        val root = service.rootInActiveWindow ?: return null
+        try {
+            if (shouldSkipWindowRoot(root, service)) return null
+            val px = rawX.toInt()
+            val py = rawY.toInt()
+            val pointNode = findSmallestNodeContaining(
+                root,
+                px,
+                py,
+                NodeTraversalBudget(TEXT_BLOCK_MAX_NODES)
+            ) ?: return null
+            try {
+                if (pointNode.isPassword) return null
+                if (isBlockImageNode(pointNode)) return null
+                val maxHeight = (
+                    service.resources.displayMetrics.heightPixels *
+                        TEXT_BLOCK_MAX_ANCESTOR_HEIGHT_FRACTION
+                    ).toInt().coerceAtLeast(1)
+                var best = aggregateBlockText(pointNode).orEmpty().trim()
+                // 超长不丢：截断到上限即可，长推文正文也能进取词面板。
+                if (best.length > maxChars) best = best.take(maxChars).trim()
+                var current: AccessibilityNodeInfo? = pointNode
+                var steps = 0
+                while (current != null && steps < maxAncestorSteps) {
+                    val parent = current.parent ?: break
+                    if (current !== pointNode) releaseNode(current)
+                    current = parent
+                    steps++
+                    val bounds = Rect().also { current.getBoundsInScreen(it) }
+                    if (!bounds.contains(px, py) || bounds.height() > maxHeight) break
+                    val aggregated = aggregateBlockText(current).orEmpty().trim()
+                    if (aggregated.isEmpty()) continue
+                    // 超过上限说明已经到列表/整屏容器，再往上只会更大，保留当前结果；
+                    // 当前结果还是空的话，至少用截断后的内容兜底。
+                    if (aggregated.length > maxChars) {
+                        if (best.isEmpty()) best = aggregated.take(maxChars).trim()
+                        break
+                    }
+                    if (aggregated.length > best.length &&
+                        preferWholeBlockText(best, aggregated) == aggregated
+                    ) {
+                        best = aggregated
+                    }
+                }
+                if (current != null && current !== pointNode) releaseNode(current)
+                return best.takeIf { it.isNotEmpty() }?.let(::dedupeTextLines)
+            } finally {
+                releaseNode(pointNode)
+            }
+        } catch (_: Exception) {
+            return null
+        } finally {
+            releaseNode(root)
+        }
+    }
+
+    /**
+     * 按压点所在的「内容块」容器 bounds：用于点选处无障碍取不到文字时（Compose/自绘页面，如 X）
+     * 把 OCR 截图区从按压点小方块扩大成整条内容卡片。
+     *
+     * 候选条件：包含按压点、宽度 ≥ 0.6 屏宽、高度在 0.18~0.75 屏高之间，取其中面积最小的容器；
+     * 整屏容器与单行/按钮这类小块都会被排除。没有合适容器时返回 null。
+     */
+    fun findContentBlockBoundsAt(
+        service: AccessibilityService,
+        rawX: Float,
+        rawY: Float,
+        screenWidth: Int,
+        screenHeight: Int
+    ): Rect? {
+        val root = service.rootInActiveWindow ?: return null
+        try {
+            if (shouldSkipWindowRoot(root, service)) return null
+            val px = rawX.toInt().coerceIn(0, (screenWidth - 1).coerceAtLeast(0))
+            val py = rawY.toInt().coerceIn(0, (screenHeight - 1).coerceAtLeast(0))
+            val minWidth = (screenWidth * CONTENT_BLOCK_MIN_WIDTH_FRACTION).toInt()
+            val minHeight = (screenHeight * CONTENT_BLOCK_MIN_HEIGHT_FRACTION).toInt()
+            val maxHeight = (screenHeight * CONTENT_BLOCK_MAX_HEIGHT_FRACTION).toInt()
+            var best: Rect? = null
+            var bestArea = Long.MAX_VALUE
+            var visited = 0
+            fun visit(node: AccessibilityNodeInfo, depth: Int) {
+                if (depth > CONTENT_BLOCK_MAX_DEPTH || visited >= TEXT_BLOCK_MAX_NODES) return
+                visited++
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                if (!bounds.contains(px, py)) return
+                val w = bounds.width()
+                val h = bounds.height()
+                if (w >= minWidth && h in minHeight..maxHeight) {
+                    val area = w.toLong() * h
+                    if (area < bestArea) {
+                        bestArea = area
+                        best = Rect(bounds)
+                    }
+                }
+                if (depth == CONTENT_BLOCK_MAX_DEPTH) return
+                for (i in 0 until node.childCount) {
+                    val child = node.getChild(i) ?: continue
+                    try {
+                        visit(child, depth + 1)
+                    } finally {
+                        releaseNode(child)
+                    }
+                }
+            }
+            visit(root, 0)
+            val found = best ?: return null
+            found.intersect(Rect(0, 0, screenWidth, screenHeight))
+            return found.takeIf { it.width() > 0 && it.height() > 0 }
+        } catch (_: Exception) {
+            return null
+        } finally {
+            releaseNode(root)
+        }
+    }
+
+    /** 按压点处的节点是否为图片控件（图片取词保持小区域，不扩成内容块 OCR）。 */
+    fun isImageNodeAt(service: AccessibilityService, rawX: Float, rawY: Float): Boolean {
+        val root = service.rootInActiveWindow ?: return false
+        try {
+            if (shouldSkipWindowRoot(root, service)) return false
+            val point = findSmallestNodeContaining(
+                root,
+                rawX.toInt(),
+                rawY.toInt(),
+                NodeTraversalBudget(TEXT_BLOCK_MAX_NODES)
+            ) ?: return false
+            try {
+                return isBlockImageNode(point)
+            } finally {
+                releaseNode(point)
+            }
+        } catch (_: Exception) {
+            return false
+        } finally {
+            releaseNode(root)
+        }
+    }
+
+    /**
+     * 整块文本择优：块文本为空保持原文本；当前文本为空直接用块文本；
+     * 块文本更长且（忽略空白后）包含当前文本时才替换，避免把相邻无关内容拼进取词结果。
+     */
+    internal fun preferWholeBlockText(current: String?, block: String?): String? {
+        val base = current?.trim().orEmpty()
+        val candidate = block?.trim().orEmpty()
+        if (candidate.isEmpty()) return base.takeIf { it.isNotEmpty() }
+        if (base.isEmpty()) return candidate
+        if (candidate.length <= base.length) return base
+        val compactCandidate = normalizeForBlockCompare(candidate)
+        val compactBase = normalizeForBlockCompare(base)
+        if (compactBase.isEmpty()) return candidate
+        if (compactCandidate.contains(compactBase)) return candidate
+        // 富文本节点（emoji/特殊空白/省略号）会让「包含」判断失败：
+        // 归一化后原文字符有足够比例出现在块文本里，也认为块文本是它的更大范围。
+        if (compactBase.length >= TEXT_BLOCK_MIN_OVERLAP_CHARS) {
+            val hit = compactBase.count { it in compactCandidate }
+            if (hit >= (compactBase.length * TEXT_BLOCK_OVERLAP_RATIO).toInt()) return candidate
+        }
+        return base
+    }
+
+    /** 整块比较用的归一化：去空白/零宽字符，统一大小写与常见标点变体。 */
+    private fun normalizeForBlockCompare(value: String): String = buildString(value.length) {
+        for (c in value) {
+            when {
+                c.isWhitespace() -> Unit
+                c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' -> Unit
+                else -> append(c.lowercaseChar())
+            }
+        }
+    }
+
+    /** 按压点所在最小节点（含按压点、面积最小的那个）。返回的节点由调用方释放。 */
+    private fun findSmallestNodeContaining(
+        node: AccessibilityNodeInfo,
+        px: Int,
+        py: Int,
+        budget: NodeTraversalBudget
+    ): AccessibilityNodeInfo? {
+        if (!budget.consume()) return null
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (!bounds.contains(px, py)) return null
+        var best: AccessibilityNodeInfo? = copyNode(node)
+        var bestArea = bounds.width().coerceAtLeast(1) * bounds.height().coerceAtLeast(1)
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            try {
+                if (shouldSkipAccessibilityNode(child)) continue
+                val found = findSmallestNodeContaining(child, px, py, budget) ?: continue
+                val foundBounds = Rect()
+                found.getBoundsInScreen(foundBounds)
+                val area = foundBounds.width().coerceAtLeast(1) * foundBounds.height().coerceAtLeast(1)
+                if (area in 1 until bestArea) {
+                    best?.let { releaseNode(it) }
+                    best = found
+                    bestArea = area
+                } else {
+                    releaseNode(found)
+                }
+            } finally {
+                releaseNode(child)
+            }
+        }
+        return best
+    }
+
+    /**
+     * 聚合节点子树文本（自身文字优先；容器无文字则按子节点顺序拼接）。
+     * 与拖拽的 extractText 口径一致：节点自身有正文就不再下钻；密码节点跳过；
+     * 图片/表情与可点击按钮的描述跳过。
+     */
+    private fun aggregateBlockText(root: AccessibilityNodeInfo): String? {
+        val pieces = ArrayList<String>()
+        val seen = LinkedHashSet<String>()
+        val stack = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+        stack.add(root to 0)
+        var visited = 0
+        while (stack.isNotEmpty() && visited < TEXT_BLOCK_MAX_NODES) {
+            val (node, depth) = stack.removeFirst()
+            val owned = node !== root
+            visited++
+            try {
+                if (shouldSkipAccessibilityNode(node)) continue
+                if (node.isPassword) continue
+                val text = node.text?.toString()?.trim().orEmpty()
+                if (text.isNotEmpty()) {
+                    if (seen.add(text)) pieces.add(text)
+                    // 自身文字只是一小段标签（如「显示更多」「翻译」）且还有子节点时，继续收集子树正文；
+                    // 自身文字足够长则视为完整正文，不再下钻，避免把按钮文字拼进来。
+                    if (node.childCount == 0 || text.length >= TEXT_BLOCK_SELF_TEXT_MAX_FOR_DESCEND) continue
+                    if (depth < TEXT_BLOCK_MAX_SUBTREE_DEPTH) {
+                        for (i in 0 until node.childCount) {
+                            val child = node.getChild(i) ?: continue
+                            stack.add(child to depth + 1)
+                        }
+                    }
+                    continue
+                }
+                if (isBlockImageNode(node)) continue
+                if (node.childCount == 0) {
+                    val description = node.contentDescription?.toString()?.trim().orEmpty()
+                    if (description.isNotEmpty() &&
+                        description !in BLOCK_GENERIC_IMAGE_LABELS &&
+                        !node.isClickable &&
+                        seen.add(description)
+                    ) {
+                        pieces.add(description)
+                    }
+                    continue
+                }
+                if (depth < TEXT_BLOCK_MAX_SUBTREE_DEPTH) {
+                    for (i in 0 until node.childCount) {
+                        val child = node.getChild(i) ?: continue
+                        stack.add(child to depth + 1)
+                    }
+                }
+            } finally {
+                if (owned) releaseNode(node)
+            }
+        }
+        return pieces.joinToString("\n").takeIf { it.isNotBlank() }
+    }
+
+    /** 整块聚合里的图片节点：图片控件，或叶子节点带泛化图片/表情描述。 */
+    private fun isBlockImageNode(node: AccessibilityNodeInfo): Boolean {
+        if (!node.text.isNullOrBlank()) return false
+        val className = node.className?.toString().orEmpty()
+        if (className.endsWith("ImageView") ||
+            className == "android.widget.Image" ||
+            className.contains("ImageButton")
+        ) {
+            return true
+        }
+        if (node.childCount != 0) return false
+        val description = node.contentDescription?.toString()?.trim().orEmpty()
+        if (description.isEmpty()) return false
+        val lower = description.lowercase()
+        if (lower in BLOCK_GENERIC_IMAGE_LABELS) return true
+        val parts = lower.split(Regex("""[\[\]]""")).map { it.trim() }.filter { it.isNotEmpty() }
+        return parts.isNotEmpty() && parts.all { it in BLOCK_GENERIC_IMAGE_LABELS }
     }
 
     internal fun collectTextAtPointInPreview(

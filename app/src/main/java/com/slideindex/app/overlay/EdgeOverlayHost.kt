@@ -411,6 +411,7 @@ class EdgeOverlayHost(
                         ocrFallbackEnabled = snapshot.floatBallOcrFallbackEnabled,
                         ocrModelId = snapshot.floatBallOcrModelId,
                         preferDeferredOcr = true,
+                        preferWholeTextBlock = true,
                     ) { result ->
                         // 识别期间切走应用或关掉开关：这次结果作废，避免把面板盖到别的界面。
                         val stillSameApp = SlideIndexAccessibilityService.currentForegroundPackage()
