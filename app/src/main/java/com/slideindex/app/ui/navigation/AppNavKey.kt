@@ -491,6 +491,8 @@ sealed interface AppNavKey : NavKey {
         val wheelId: String,
         /** `C` 中心容器 / `0:<i>` 一级 / `0:<i>>1:<j>` 二级。 */
         val path: String,
+        /** 直接从动作选择开始（点「+」/ 空容器）；选完仍进容器编辑页。 */
+        val startAtActionPick: Boolean = false,
     ) : AppNavKey
     @Serializable data object AppCarouselSwitcherSettings : AppNavKey
     @Serializable data object ExtensionExternalInvocations : AppNavKey

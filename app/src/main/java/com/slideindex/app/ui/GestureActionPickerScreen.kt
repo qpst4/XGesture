@@ -159,6 +159,13 @@ fun GestureActionPickerScreen(
     listState: LazyListState = rememberLazyListState(),
     /** 从子页返回时传 false，避免再次定位到当前动作而跳动。 */
     revealCurrent: Boolean = true,
+    /**
+     * 选择「打开应用」时**不弹**「启动方式」弹窗，直接用「跟随全局」落盘。
+     *
+     * 只给宿主自己有"打开方式"设置的入口用（快捷轮盘容器编辑页）：那里的启动方式由容器字段
+     * 统一控制，再弹一次就是重复设置。其它入口保持默认 false（弹窗预选 / 选择行为不变）。
+     */
+    skipLaunchWindowModeDialog: Boolean = false,
 ) {
     // 打开时先落在「当前已绑定动作」所属的那一页，而不是永远从第 0 页开始。
     var selectedTab by remember { mutableIntStateOf(current.pickerTab().ordinal) }
@@ -634,7 +641,18 @@ fun GestureActionPickerScreen(
                                 actionPickerAppItems(
                                     filtered = filteredApps,
                                     current = current,
-                                    onSelect = { app -> pendingLaunchApp = app },
+                                    onSelect = { app ->
+                                        if (skipLaunchWindowModeDialog) {
+                                            safeSelect(
+                                                GestureAction.LaunchApp(
+                                                    app.packageName,
+                                                    cloneUserId = app.cloneUserId,
+                                                ),
+                                            )
+                                        } else {
+                                            pendingLaunchApp = app
+                                        }
+                                    },
                                     highlightPulse = pickerHighlightPulse.value,
                                     columns = gridColumns,
                                 )

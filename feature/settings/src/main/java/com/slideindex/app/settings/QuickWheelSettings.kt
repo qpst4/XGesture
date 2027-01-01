@@ -164,10 +164,13 @@ data class QuickWheelSlot(
     /** 二级子盘；只有一级容器会持有（中心容器与二级容器恒为空）。 */
     val subSlots: List<QuickWheelSlot> = emptyList(),
     /**
-     * 用户主动留出的空位（「空白占位」）。
+     * 空白占位（「空位」）。
      *
      * 运行时该位置**完全透明**（不绘制任何东西，但仍占位），只在预览 / 配置里显示为"空白阴影"占位。
-     * 普通容器（哪怕点击 / 长按都没设动作）不属于这一类，会照常渲染成"全白空图标"。
+     *
+     * ⚠️ **持久化兼容字段，不再是判定来源**：判定一律看内容（[isEmpty]）。
+     * 旧版本按本标记区分"用户留出的空位"与"历史空容器"；现在两者显示 / 行为完全一致，
+     * 因此本字段只保留编解码兼容，[normalized] 会把它同步成 `!isConfigured`。
      */
     val placeholder: Boolean = false,
 ) {
@@ -190,6 +193,8 @@ data class QuickWheelSlot(
     fun normalized(): QuickWheelSlot = copy(
         name = name.trim(),
         subSlots = subSlots.take(QuickWheel.MAX_SUB_SLOTS).map { it.copy(subSlots = emptyList()) },
+        // 空白占位只由内容决定：保存 / 归一化时同步，避免字段与实际状态不一致。
+        placeholder = !isConfigured,
     )
 }
 
