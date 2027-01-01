@@ -5876,7 +5876,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="quick_wheel_action_sector_title">Sector (primary circle)</string>
     <!-- Action HUD: while a finger covers the container, show what releasing will do. -->
     <string name="quick_wheel_hud_tap">Tap: %1$s</string>
-    <string name="quick_wheel_hud_long_press">Long press: %1$s</string>
+    <string name="quick_wheel_hud_long_press">%1$s</string>
     <string name="quick_wheel_hud_no_action">No action</string>
     <string name="quick_wheel_action_sector_auto">Auto (from trigger position)</string>
     <string name="quick_wheel_action_sector_desc">None selected = automatic from the trigger position; a fixed one may go off screen</string>
