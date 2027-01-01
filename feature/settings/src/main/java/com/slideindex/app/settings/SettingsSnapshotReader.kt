@@ -1080,7 +1080,11 @@ internal object SettingsSnapshotReader {
                 dragDropFlowGlobalPressEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_ENABLED] ?: false,
                 dragDropFlowGlobalPressTimeoutMs = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_TIMEOUT] ?: 450,
                 dragDropFlowGlobalPressVibrate = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_VIBRATE] ?: true,
-                dragDropFlowGlobalPressImmediate = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] ?: false,
+                dragDropFlowGlobalPressImmediate =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] ?: false) &&
+                        !(prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] ?: false),
+                dragDropFlowGlobalPressReleasePick =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] ?: false,
                 dragDropFlowGlobalPressEarlyText = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_EARLY_TEXT] ?: false,
                 dragDropFlowGlobalPressWhitelist = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_WHITELIST] ?: "",
                 dragFlowTextEngines = SearchEngineStore.decodeOrEmpty(

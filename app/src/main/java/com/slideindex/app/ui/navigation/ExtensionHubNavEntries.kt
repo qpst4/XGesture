@@ -715,6 +715,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onGlobalPressTimeoutChange = viewModel::setDragDropFlowGlobalPressTimeout,
             onGlobalPressVibrateChange = viewModel::setDragDropFlowGlobalPressVibrate,
             onGlobalPressImmediateChange = viewModel::setDragDropFlowGlobalPressImmediate,
+            onGlobalPressReleasePickChange = viewModel::setDragDropFlowGlobalPressReleasePick,
             onGlobalPressEarlyTextChange = viewModel::setDragDropFlowGlobalPressEarlyText,
             onGlobalPressWhitelistChange = viewModel::setDragDropFlowGlobalPressWhitelist,
             onOpenTextSearchEngines = { ctx.navigate(AppNavKey.FloatBallSearchEngine) },

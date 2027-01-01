@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.slideindex.app.service.AccessibilityTextExtractor
 import com.slideindex.app.service.ScreenshotCaptureOutcome
 import com.slideindex.app.service.SlideIndexAccessibilityService
 import kotlin.coroutines.resume
@@ -203,6 +204,56 @@ internal class PressContentCapture(
         }
     }
 
+    /**
+     * 长按点在空白处（无文本节点）时的聚合文本兜底：取坐标处最小节点并递归拼接其子树文本。
+     *
+     * 典型场景是文章页/WebView：手指落在段落间隙、右侧留白或容器空白上，最小节点是
+     * 承载整段/整页文本的容器，节点自身 [AccessibilityNodeInfo.getText] 为空，但子节点里有
+     * 正文与链接；聚合后交给链接胶囊做规则匹配，就能「按空白处也弹胶囊」。
+     * 只读文本，不触发截图；密码节点与图片节点跳过。
+     */
+    fun aggregateTextAt(x: Float, y: Float, origin: String): String? {
+        val root = runCatching { service.rootInActiveWindow }.getOrNull() ?: return null
+        return try {
+            val node = findSmallestNodeAt(root, x.toInt(), y.toInt()) ?: return null
+            try {
+                if (node.isPassword || isImageNode(node)) return null
+                if (node.packageName?.toString() != origin) return null
+                extractText(node)?.trim()?.takeIf(String::isNotEmpty)
+            } finally {
+                node.recycle()
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            root.recycle()
+        }
+    }
+
+    /**
+     * 长按点附近文字的横向条带兜底：聚合文本可能只覆盖命中容器（例如只取到「夸克」标题节点），
+     * 这里按纵向条带收集邻近若干行文本，让标签/空白旁边的链接也能被匹配到。
+     */
+    fun nearbyTextAt(y: Float): String? {
+        return try {
+            val metrics = service.resources.displayMetrics
+            val band = (NEARBY_TEXT_BAND_DP * metrics.density).toInt().coerceAtLeast(1)
+            val top = (y - band).toInt().coerceIn(0, (metrics.heightPixels - 1).coerceAtLeast(0))
+            val bottom = (y + band).toInt().coerceIn(top + 1, metrics.heightPixels.coerceAtLeast(top + 1))
+            val rect = Rect(0, top, metrics.widthPixels.coerceAtLeast(1), bottom)
+            AccessibilityTextExtractor.collectTextInRect(service, rect)
+                .trim()
+                .takeIf(String::isNotEmpty)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private companion object {
+        /** 邻近文本条带上下半径（dp）：≈ 3~4 行正文，足够覆盖标签与相邻链接。 */
+        const val NEARBY_TEXT_BAND_DP = 120f
+    }
+
     /** 泛化的图片/表情无障碍描述：聊天 App 给图片控件打的标签，不是可拖拽的文本内容。 */
     private val genericImageLabels = setOf(
         "图片", "图像", "image", "photo", "picture", // i18n-ignore
@@ -277,6 +328,8 @@ internal class PressContentCapture(
     }
 
     private fun extractText(node: AccessibilityNodeInfo): String? {
+        // 密码字段绝不进入文本（含容器递归聚合），避免把密码带进拖拽/胶囊匹配。
+        if (node.isPassword) return null
         // 图片节点（含递归到的子节点）不当文本：聊天图片的 contentDescription 是「图片」，
         // 以前会被当文本拖出去；跳过后 capture() 自然落到截图裁切分支。
         if (isImageNode(node)) return null

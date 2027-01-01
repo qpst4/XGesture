@@ -96,35 +96,55 @@ internal object ClipboardLinkCapsuleCoordinator {
         sourcePackage: String?,
         settings: AppSettings,
     ) {
-        if (!settings.clipboardLinkCapsuleEnabled) return
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        if (!acceptText(trimmed)) return
-        val request = ++requestSerial
-        val appContext = context.applicationContext
         scope.launch {
-            showForText(
-                appContext,
-                trimmed,
-                settings,
-                allowTextRules = true,
-                sourcePackage = sourcePackage.orEmpty(),
-                request = request,
-            )
+            tryLongPressCapsule(context, text, sourcePackage, settings)
         }
+    }
+
+    /**
+     * 「长按文本触发」并返回本次是否弹出了胶囊（需在主线程调用）。
+     *
+     * 供全局长按「松手取词」做优先级判定：命中链接/文本规则就弹胶囊并返回 true，
+     * 调用方据此不再弹取词面板；未命中返回 false，由调用方继续走取词。
+     */
+    suspend fun tryLongPressCapsule(
+        context: Context,
+        text: String,
+        sourcePackage: String?,
+        settings: AppSettings,
+    ): Boolean {
+        if (!settings.clipboardLinkCapsuleEnabled) return false
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+        // 长按只由全局长按单通道触发，不做去重拒绝（同一链接连续长按应次次弹胶囊）；
+        // 仍记下文本，避免随后同文本的剪贴板回调再弹一遍。
+        recordHandledText(trimmed)
+        return showForText(
+            context.applicationContext,
+            trimmed,
+            settings,
+            allowTextRules = true,
+            sourcePackage = sourcePackage.orEmpty(),
+            request = ++requestSerial,
+        )
     }
 
     private fun acceptText(text: String): Boolean {
         val now = SystemClock.elapsedRealtime()
         val hash = text.hashCode()
         if (hash == lastTextHash && now - lastAtMs < DEDUP_WINDOW_MS) return false
-        lastTextHash = hash
-        lastAtMs = now
+        recordHandledText(text)
         return true
+    }
+
+    private fun recordHandledText(text: String) {
+        lastTextHash = text.hashCode()
+        lastAtMs = SystemClock.elapsedRealtime()
     }
 
     private fun isCurrent(request: Long): Boolean = request == requestSerial
 
+    /** 匹配并弹出胶囊；返回值表示是否真的弹出了胶囊（深解析等后续工作异步进行）。 */
     private suspend fun showForText(
         appContext: Context,
         text: String,
@@ -132,7 +152,7 @@ internal object ClipboardLinkCapsuleCoordinator {
         allowTextRules: Boolean,
         sourcePackage: String,
         request: Long,
-    ) {
+    ): Boolean {
         val urls = withContext(Dispatchers.Default) {
             runCatching { PickResultUrl.extractOpenableUrls(text) }.getOrDefault(emptyList())
         }.map(String::trim).filter(String::isNotEmpty).distinct()
@@ -164,7 +184,7 @@ internal object ClipboardLinkCapsuleCoordinator {
         } else {
             emptyList()
         }
-        if (!isCurrent(request)) return
+        if (!isCurrent(request)) return false
         val plan = ClipboardLinkCapsulePlanner.plan(
             urls = urls,
             maxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(settings.clipboardLinkCapsuleMaxItems),
@@ -174,7 +194,7 @@ internal object ClipboardLinkCapsuleCoordinator {
             textRuleTargets = textRuleTargets,
             sourceText = text,
         )
-        if (plan.isEmpty) return
+        if (plan.isEmpty) return false
 
         val autoDismissMs = ClipboardLinkCapsuleLimits.coerceAutoDismissSeconds(
             settings.clipboardLinkCapsuleAutoDismissSeconds,
@@ -206,6 +226,43 @@ internal object ClipboardLinkCapsuleCoordinator {
             )
         }
 
+        // 通知、短链深解析与胶囊刷新放到独立协程：先返回「是否弹出胶囊」，调用方好立刻做取舍。
+        scope.launch {
+            afterShow(
+                appContext = appContext,
+                text = text,
+                settings = settings,
+                plan = plan,
+                capsuleShown = capsuleShown,
+                showsPrimaryUrlChip = showsPrimaryUrlChip,
+                targets = targets,
+                textRuleTargets = textRuleTargets,
+                sourcePackage = sourcePackage,
+                request = request,
+                autoDismissMs = autoDismissMs,
+                manualLabel = manualLabel,
+                summaryLabel = summaryLabel,
+            )
+        }
+        return capsuleShown
+    }
+
+    /** 胶囊弹出后的后续工作：通知、短链深解析与原地刷新。 */
+    private suspend fun afterShow(
+        appContext: Context,
+        text: String,
+        settings: AppSettings,
+        plan: CapsulePlan,
+        capsuleShown: Boolean,
+        showsPrimaryUrlChip: Boolean,
+        targets: List<List<CapsuleTarget>>,
+        textRuleTargets: List<CapsuleTarget>,
+        sourcePackage: String,
+        request: Long,
+        autoDismissMs: Long,
+        manualLabel: String,
+        summaryLabel: String,
+    ) {
         if (settings.clipboardLinkCapsuleNotifyEnabled) {
             if (plan.urls.size == 1) {
                 val chip = plan.chips.first()

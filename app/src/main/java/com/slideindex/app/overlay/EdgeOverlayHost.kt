@@ -370,9 +370,12 @@ class EdgeOverlayHost(
                 },
                 onLongPressText = { text, sourcePackage ->
                     val snapshot = deps.settingsRepository.readSnapshot()
-                    if (snapshot.clipboardLinkCapsuleEnabled) {
+                    if (!snapshot.clipboardLinkCapsuleEnabled) {
+                        false
+                    } else {
+                        // 返回是否弹出了胶囊：命中链接/文本规则时优先留胶囊，未命中再走松手取词。
                         com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
-                            .onLongPressText(
+                            .tryLongPressCapsule(
                                 context.applicationContext,
                                 text,
                                 sourcePackage,
@@ -380,11 +383,67 @@ class EdgeOverlayHost(
                             )
                     }
                 },
+                onReleasePickLoading = { x, y ->
+                    val hostContext = com.slideindex.app.di.OverlayDependencyAccess.overlayHostContext() ?: context
+                    FloatBallPickResultPanel.showLoading(
+                        hostContext,
+                        x,
+                        y,
+                        PickResultTextSource.A11Y,
+                    )
+                },
+                onReleasePickDismiss = {
+                    FloatBallPickResultPanel.dismiss()
+                },
+                onReleasePick = { x, y, origin ->
+                    val snapshot = deps.settingsRepository.readSnapshot()
+                    val hostContext = com.slideindex.app.di.OverlayDependencyAccess.overlayHostContext() ?: context
+                    // 走与悬浮球一致的取词管线：点到控件就按控件选区，否则点周边扩小矩形；
+                    // 无障碍取不到字时按设置回退 OCR，并异步识码（二维码 / 条形码）。
+                    // 加载态已在松手当下弹出（onReleasePickLoading）；点选取词把 OCR 延后，面板先出、OCR 回填。
+                    SlideIndexAccessibilityService.pickFloatBallOnRelease(
+                        context = hostContext,
+                        startX = x,
+                        startY = y,
+                        endX = x,
+                        endY = y,
+                        regionalRect = false,
+                        ocrFallbackEnabled = snapshot.floatBallOcrFallbackEnabled,
+                        ocrModelId = snapshot.floatBallOcrModelId,
+                        preferDeferredOcr = true,
+                    ) { result ->
+                        // 识别期间切走应用或关掉开关：这次结果作废，避免把面板盖到别的界面。
+                        val stillSameApp = SlideIndexAccessibilityService.currentForegroundPackage()
+                            ?.let { it == origin } ?: true
+                        val stillEnabled = deps.settingsRepository.readSnapshot().let {
+                            it.dragDropFlowEnabled &&
+                                it.dragDropFlowGlobalPressEnabled &&
+                                it.dragDropFlowGlobalPressReleasePick
+                        }
+                        if (stillSameApp && stillEnabled) {
+                            FloatBallPickResultPanel.showResult(
+                                context = hostContext,
+                                anchorX = x,
+                                anchorY = y,
+                                result = result,
+                                initialTextMode = com.slideindex.app.overlay.pickresult.PickResultTextMode.WORD_TAP,
+                            )
+                        } else {
+                            FloatBallPickResultPanel.dismiss()
+                        }
+                    }
+                },
                 isVibrateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressVibrate
                 },
                 isImmediateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressImmediate
+                },
+                isReleasePickEnabled = {
+                    val s = deps.settingsRepository.readSnapshot()
+                    s.dragDropFlowEnabled &&
+                        s.dragDropFlowGlobalPressEnabled &&
+                        s.dragDropFlowGlobalPressReleasePick
                 },
                 isEarlyTextEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressEarlyText

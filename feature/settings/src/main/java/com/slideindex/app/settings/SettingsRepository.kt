@@ -1725,6 +1725,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setDragDropFlowGlobalPressTimeout(timeoutMs: Int) = overlay.setDragDropFlowGlobalPressTimeout(timeoutMs)
     suspend fun setDragDropFlowGlobalPressVibrate(vibrate: Boolean) = overlay.setDragDropFlowGlobalPressVibrate(vibrate)
     suspend fun setDragDropFlowGlobalPressImmediate(immediate: Boolean) = overlay.setDragDropFlowGlobalPressImmediate(immediate)
+    suspend fun setDragDropFlowGlobalPressReleasePick(enabled: Boolean) = overlay.setDragDropFlowGlobalPressReleasePick(enabled)
     suspend fun setDragDropFlowGlobalPressEarlyText(earlyText: Boolean) = overlay.setDragDropFlowGlobalPressEarlyText(earlyText)
     suspend fun setDragDropFlowGlobalPressWhitelist(whitelist: String) = overlay.setDragDropFlowGlobalPressWhitelist(whitelist)
     suspend fun setDragFlowTextEngines(engines: List<SearchEngineConfig>) = overlay.setDragFlowTextEngines(engines)
