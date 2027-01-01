@@ -208,6 +208,7 @@ object InjectTextStore {
     }
 
     fun upsertEntry(context: Context, entry: InjectTextEntry) {
+        // 附件路径里的正则模式原样保存在编辑内容中，匹配展开只在使用（展示/拖拽/分享）时进行。
         val entries = loadEntries(context)
         val next = if (entries.any { it.id == entry.id }) {
             entries.map { if (it.id == entry.id) entry else it }

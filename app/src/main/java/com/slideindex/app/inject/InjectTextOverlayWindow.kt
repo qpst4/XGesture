@@ -853,7 +853,7 @@ object InjectTextOverlayWindow {
                                 name = state.name.trim().ifBlank {
                                     val fallback = if (state.type.isAttachment) {
                                         InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.attachmentPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
                         )
                                     } else {
                                         state.content.trim().lineSequence().firstOrNull().orEmpty()

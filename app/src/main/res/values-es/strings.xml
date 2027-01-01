@@ -2806,7 +2806,7 @@
     <string name="quick_menu_color_title">Color de la pantalla</string>
     <string name="gesture_action_inject_text">Insertar texto</string>
     <string name="gesture_action_inject_text_desc">Rellena el campo activo con un texto guardado o la salida de un comando</string>
-    <string name="inject_text_title">Insertar texto</string>
+    <string name="inject_text_title">Insertar</string>
     <string name="inject_text_panel_hint">Toca una entrada para inyectar · mantén pulsado para editar</string>
     <string name="inject_text_close">Cerrar</string>
     <string name="inject_text_group_add">Nuevo grupo</string>
@@ -7430,7 +7430,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
-    <string name="todo_voice_action_recording">Grabando: elige Tarea normal o Reconocimiento AI al terminar</string>
+    <string name="todo_voice_action_recording">Grabando: elige Añadir tarea, Fijar tarea o Tarea AI al terminar</string>
     <string name="todo_voice_action_transcribing">Transcribing recording…</string>
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
@@ -7527,6 +7527,4 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="inject_text_subitem_name">Nombre del subelemento</string>
     <string name="inject_text_subitem_content">Contenido del subelemento</string>
     <string name="inject_text_subitem_delete">Eliminar subelemento</string>
-    <string name="todo_voice_action_plain">Tarea normal</string>
-    <string name="todo_voice_action_ai">Reconocimiento AI</string>
 </resources>

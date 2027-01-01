@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -1053,7 +1054,7 @@ fun InjectTextSettingsScreen(
                     name = state.name.trim().ifBlank {
                         val fallback = if (state.type.isAttachment) {
                             InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.attachmentPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
                         )
                         } else {
                             state.content.trim().lineSequence().firstOrNull().orEmpty()
@@ -1266,7 +1267,7 @@ fun InjectTextGroupEntriesScreen(
                     name = state.name.trim().ifBlank {
                         val fallback = if (state.type.isAttachment) {
                             InjectTextAttachments.fileNameFromPath(
-                            InjectTextAttachments.attachmentPaths(state.content).firstOrNull().orEmpty(),
+                            InjectTextAttachments.resolvedPaths(state.content).firstOrNull().orEmpty(),
                         )
                         } else {
                             state.content.trim().lineSequence().firstOrNull().orEmpty()
@@ -1739,6 +1740,12 @@ private fun EntryEditorDialog(
     onDismissFinished: () -> Unit,
 ) {
     val context = LocalContext.current
+    // 每次重新打开对话框都换一个 key，让 TextFieldState 重新按最新条目内容初始化，
+    // 否则记住的是上次编辑时的旧文本，保存后再打开看不到最新结果。
+    var editorSession by remember { mutableIntStateOf(0) }
+    LaunchedEffect(show) {
+        if (show) editorSession++
+    }
     MiuixAdaptiveDialog(
         onDismissRequest = onDismiss,
         show = show,
@@ -1753,7 +1760,7 @@ private fun EntryEditorDialog(
         content = {
             state?.let { current ->
                 // 文本与选区都由 TextFieldState 持有，输入时不会被父层的重建打断。
-                val fieldKey = current.entry?.id ?: "new-entry"
+                val fieldKey = "${current.entry?.id ?: "new-entry"}-$editorSession"
                 val triggerState = key(fieldKey) {
                     rememberTextFieldState(initialText = current.triggerWords)
                 }

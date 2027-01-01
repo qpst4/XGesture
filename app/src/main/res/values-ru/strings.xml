@@ -2882,7 +2882,7 @@
     <string name="quick_menu_color_title">Цвет экрана</string>
     <string name="gesture_action_inject_text">Вставить текст</string>
     <string name="gesture_action_inject_text_desc">Заполняет активное поле сохранённым текстом или выводом команды</string>
-    <string name="inject_text_title">Вставить текст</string>
+    <string name="inject_text_title">Вставить</string>
     <string name="inject_text_panel_hint">Нажмите запись для вставки · удерживайте для правки</string>
     <string name="inject_text_close">Закрыть</string>
     <string name="inject_text_group_add">Новая группа</string>
@@ -7450,7 +7450,7 @@ RAM</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
-    <string name="todo_voice_action_recording">Запись — по завершении выберите обычную задачу или AI-распознавание</string>
+    <string name="todo_voice_action_recording">Запись — по завершении выберите «Добавить задачу», «Закрепить задачу» или «AI-задача»</string>
     <string name="todo_voice_action_transcribing">Transcribing recording…</string>
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
@@ -7547,6 +7547,4 @@ RAM</string>
     <string name="inject_text_subitem_name">Название подпункта</string>
     <string name="inject_text_subitem_content">Содержимое подпункта</string>
     <string name="inject_text_subitem_delete">Удалить подпункт</string>
-    <string name="todo_voice_action_plain">Обычная задача</string>
-    <string name="todo_voice_action_ai">AI-распознавание</string>
 </resources>

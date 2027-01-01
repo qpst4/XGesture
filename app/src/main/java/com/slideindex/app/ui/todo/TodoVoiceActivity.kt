@@ -90,7 +90,7 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
         TodoStore.loadVoiceTodoPanelCenterPercent(context)
     }
 
-    val stopAndProcess: (Boolean) -> Unit = { useAi ->
+    val stopAndProcess: (Boolean, Boolean) -> Unit = { useAi, pinned ->
         if (!processing) {
             val path = AiVoiceRecorder.stop()
             recording = false
@@ -135,11 +135,11 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                                     },
                                 )
                             } else {
-                                // 普通待办：不经过 AI，转写文本直接作为待办标题/备注。
+                                // 不经过 AI：转写文本直接作为待办标题/备注。
                                 val added = TodoRecognitionRunner.addDirectTodo(
                                     context = context,
                                     text = text,
-                                    pinned = false,
+                                    pinned = pinned,
                                     audioPath = path,
                                 )
                                 Toast.makeText(
@@ -288,19 +288,28 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Button(
-                            onClick = { stopAndProcess(false) },
+                            onClick = { stopAndProcess(false, false) },
                             modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
                         ) {
-                            Text(stringResource(R.string.todo_voice_action_plain))
+                            Text(stringResource(R.string.pick_result_todo_add))
                         }
                         Button(
-                            onClick = { stopAndProcess(true) },
+                            onClick = { stopAndProcess(false, true) },
                             modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
                         ) {
-                            Text(stringResource(R.string.todo_voice_action_ai))
+                            Text(stringResource(R.string.pick_result_todo_pin))
+                        }
+                        Button(
+                            onClick = { stopAndProcess(true, false) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) {
+                            Text(stringResource(R.string.pick_result_todo_ai))
                         }
                     }
                 }

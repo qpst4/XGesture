@@ -259,7 +259,7 @@ private fun AttachmentPickerContent(
     val effectiveAlpha = if (panelStyle) 1f else settings.opacity
     val cornerRadius = if (panelStyle) 22.dp else 16.dp
     val paths = remember(entry.content) {
-        InjectTextAttachments.attachmentPaths(entry.content)
+        InjectTextAttachments.resolvedPaths(entry.content)
     }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     val rowBounds = remember { mutableMapOf<String, ClosedFloatingPointRange<Float>>() }

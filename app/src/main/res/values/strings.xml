@@ -3088,7 +3088,7 @@
     <string name="quick_menu_color_title">Screen color</string>
     <string name="gesture_action_inject_text">Inject text</string>
     <string name="gesture_action_inject_text_desc">Fill the focused field with saved text or the output of a shell command</string>
-    <string name="inject_text_title">Inject text</string>
+    <string name="inject_text_title">Inject</string>
     <string name="inject_text_panel_hint">Tap an entry to inject · long-press to edit</string>
     <string name="inject_text_close">Close</string>
     <string name="inject_text_group_add">New group</string>
@@ -7475,7 +7475,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
-    <string name="todo_voice_action_recording">Recording — choose Plain to-do or AI recognition when done</string>
+    <string name="todo_voice_action_recording">Recording — choose Add to-do, Pin to-do or AI to-do when done</string>
     <string name="todo_voice_action_transcribing">Transcribing recording…</string>
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
@@ -7529,6 +7529,4 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="inject_text_subitem_name">Sub-item name</string>
     <string name="inject_text_subitem_content">Sub-item content</string>
     <string name="inject_text_subitem_delete">Remove sub-item</string>
-    <string name="todo_voice_action_plain">Plain to-do</string>
-    <string name="todo_voice_action_ai">AI recognition</string>
 </resources>

@@ -50,6 +50,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -61,6 +63,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -165,6 +169,116 @@ internal object InjectTextAttachments {
         }
     }.getOrNull()
 
+    /** 把内置 xgfile:// 路径还原成内置备份文件的真实绝对路径。 */
+    fun restoreInternalBackupAbsolutePath(context: Context, raw: String): String? =
+        internalBackupFile(context, raw)?.absolutePath
+
+    /**
+     * 附件条目内容里的路径行支持正则：例如 `/storage/.../本科阶段/.*.pdf`。
+     * 保存时把这类模式按所在目录的真实文件名匹配，展开成多个实际文件路径；
+     * 已经是真实存在的文件、内置 xgfile:// 或 content:// 路径原样保留。
+     */
+    fun expandPathPatterns(content: String): String {
+        val lines = attachmentPaths(content)
+        if (lines.isEmpty()) return content
+        var changed = false
+        val expanded = ArrayList<String>()
+        for (raw in lines) {
+            if (isInternalBackupPath(raw) || raw.startsWith("content://")) {
+                expanded += raw
+                continue
+            }
+            val localPath = if (raw.startsWith("file://")) {
+                runCatching { Uri.parse(raw).path }.getOrNull() ?: raw
+            } else {
+                raw
+            }
+            if (File(localPath).exists()) {
+                expanded += raw
+                continue
+            }
+            val matches = runCatching { matchPathPattern(localPath.trim()) }
+                .getOrDefault(emptyList())
+            if (matches.isNotEmpty()) {
+                expanded += matches
+                changed = true
+            } else {
+                expanded += raw
+            }
+        }
+        return if (changed) expanded.joinToString("\n") else content
+    }
+
+    /**
+     * 把整条路径（含目录层级）当成正则，在最长已存在目录前缀下递归遍历文件匹配；
+     * 例如 `/storage/.../证书材料/[^\/]+/.*.pdf`。目录里用到的正则也能生效。
+     */
+    private fun matchPathPattern(pattern: String): List<String> {
+        if (pattern.isBlank()) return emptyList()
+        val regex = runCatching { Regex(pattern) }.getOrNull() ?: return emptyList()
+        var rootPath = pattern.trimEnd('/')
+        if (rootPath.contains('/')) rootPath = rootPath.substringBeforeLast('/')
+        while (rootPath.isNotEmpty() && !File(rootPath).isDirectory) {
+            if (!rootPath.contains('/')) break
+            rootPath = rootPath.substringBeforeLast('/', missingDelimiterValue = "")
+        }
+        if (rootPath.isBlank() || rootPath == "/" || !File(rootPath).isDirectory) {
+            return emptyList()
+        }
+        val root = File(rootPath)
+        val result = ArrayList<String>()
+        var visited = 0
+        fun walk(dir: File, depth: Int) {
+            if (depth > 8 || visited > 40000) return
+            val children = dir.listFiles() ?: return
+            for (file in children) {
+                visited++
+                if (visited > 40000) return
+                if (file.isDirectory) {
+                    if (!file.name.startsWith(".")) walk(file, depth + 1)
+                } else if (file.isFile) {
+                    if (regex.matches(file.absolutePath)) result += file.absolutePath
+                }
+            }
+        }
+        walk(root, 0)
+        return result.sorted()
+    }
+
+    private val resolvedPathsCache =
+        java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    private const val RESOLVED_PATHS_CACHE_MS = 2000L
+
+    /**
+     * 展示/分享/拖拽用：把内容里的正则路径模式解析成实际文件路径列表。
+     * 结果在内存里短时缓存（2 秒），避免列表每帧重组时反复扫描目录；
+     * 编辑内容本身始终保留原始正则路径。
+     */
+    fun resolvedPaths(content: String): List<String> {
+        val now = System.currentTimeMillis()
+        resolvedPathsCache[content]?.let { (at, paths) ->
+            if (now - at < RESOLVED_PATHS_CACHE_MS) return paths
+        }
+        val resolved = expandPathPatterns(content).lines().map { it.trim() }.filter { it.isNotEmpty() }
+        resolvedPathsCache[content] = now to resolved
+        if (resolvedPathsCache.size > 64) {
+            resolvedPathsCache.entries.removeIf { now - it.value.first >= RESOLVED_PATHS_CACHE_MS }
+        }
+        return resolved
+    }
+
+    /** 内置备份目录里的文件（不论通过 xgfile:// 还是绝对路径引用）都算被引用。 */
+    private fun isInsideInternalBackupDir(context: Context, raw: String): String? {
+        val app = context.applicationContext
+        val root = File(app.filesDir, INTERNAL_BACKUP_DIR)
+        val rootPath = runCatching { root.canonicalPath + File.separator }.getOrNull() ?: return null
+        val candidate = runCatching {
+            val local = if (raw.startsWith("file://")) Uri.parse(raw).path ?: raw else raw
+            File(local).canonicalPath
+        }.getOrNull() ?: return null
+        return candidate.takeIf { it.startsWith(rootPath) }
+    }
+
     private val activeDraftPaths =
         java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
 
@@ -185,13 +299,15 @@ internal object InjectTextAttachments {
             if (!root.isDirectory) return
             val referenced = HashSet<String>()
             entries.forEach { entry ->
-                attachmentPaths(entry.content).forEach { path ->
+                resolvedPaths(entry.content).forEach { path ->
                     internalBackupFile(app, path)?.let { referenced += it.canonicalPath }
+                        ?: isInsideInternalBackupDir(app, path)?.let { referenced += it }
                 }
             }
             activeDraftPaths.values.forEach { paths ->
                 paths.forEach { path ->
                     internalBackupFile(app, path)?.let { referenced += it.canonicalPath }
+                        ?: isInsideInternalBackupDir(app, path)?.let { referenced += it }
                 }
             }
             root.walkBottomUp().forEach { file ->
@@ -246,7 +362,7 @@ internal object InjectTextAttachments {
     fun displayName(entry: InjectTextEntry, expandedName: String? = null): String {
         val explicit = expandedName?.takeIf { it.isNotBlank() } ?: entry.name.trim()
         val fallback = if (entry.type.isAttachment) {
-            fileNameFromPath(attachmentPaths(entry.content).firstOrNull().orEmpty())
+            fileNameFromPath(resolvedPaths(entry.content).firstOrNull().orEmpty())
         } else {
             entry.content.trim().lineSequence().firstOrNull().orEmpty()
         }
@@ -255,7 +371,7 @@ internal object InjectTextAttachments {
 
     /** 面板/快速输入里的路径摘要：多附件时显示第一个和剩余数量。 */
     fun pathSummary(entry: InjectTextEntry): String {
-        val paths = attachmentPaths(entry.content)
+        val paths = resolvedPaths(entry.content)
         val first = paths.firstOrNull().orEmpty().substringAfterLast('/')
         return when {
             paths.isEmpty() -> ""
@@ -265,7 +381,7 @@ internal object InjectTextAttachments {
     }
 
     fun typeLabel(entry: InjectTextEntry): String =
-        typeLabel(attachmentPaths(entry.content).firstOrNull().orEmpty(), entry.type)
+        typeLabel(resolvedPaths(entry.content).firstOrNull().orEmpty(), entry.type)
 
     fun typeLabel(path: String, type: InjectTextEntryType): String = when {
         type == InjectTextEntryType.VIDEO -> "VID"
@@ -294,7 +410,7 @@ internal object InjectTextAttachments {
         val shadowLabel = displayName(entry)
         val baseClip: ClipData
         if (entry.type.isAttachment) {
-            val paths = attachmentPaths(entry.content)
+            val paths = resolvedPaths(entry.content)
             val resolved = paths.mapNotNull { path ->
                 val uri = resolveUri(context, path) ?: return@mapNotNull null
                 uri to resolveMime(context, entry, uri, path)
@@ -391,7 +507,7 @@ internal object InjectTextAttachments {
 
     /** 点击附件时的兜底：单个走 ACTION_SEND，多个路径走 ACTION_SEND_MULTIPLE。 */
     fun share(context: Context, entry: InjectTextEntry): Boolean = runCatching {
-        val paths = attachmentPaths(entry.content)
+        val paths = resolvedPaths(entry.content)
         val resolved = paths.mapNotNull { path ->
             val uri = resolveUri(context, path) ?: return@mapNotNull null
             uri to resolveMime(context, entry, uri, path)
@@ -659,7 +775,7 @@ internal fun InjectTextAttachmentPreview(
     contentColor: Color,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
-    val paths = InjectTextAttachments.attachmentPaths(entry.content).ifEmpty { listOf("") }
+    val paths = InjectTextAttachments.resolvedPaths(entry.content).ifEmpty { listOf("") }
     val visible = paths.take(8)
     FlowRow(
         modifier = modifier,
@@ -884,14 +1000,29 @@ internal fun InjectTextAttachmentPathsEditor(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         rows.forEachIndexed { index, path ->
+            // 用 TextFieldValue 保留光标位置；纯 String 受控输入会在每次重组时重置光标。
+            var fieldValue by remember(index) {
+                mutableStateOf(TextFieldValue(path, selection = TextRange(path.length)))
+            }
+            LaunchedEffect(path) {
+                if (fieldValue.text != path) {
+                    fieldValue = TextFieldValue(
+                        text = path,
+                        selection = TextRange(path.length),
+                    )
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 BasicTextField(
-                    value = path,
-                    onValueChange = { replace(index, it) },
+                    value = fieldValue,
+                    onValueChange = { value ->
+                        fieldValue = value
+                        replace(index, value.text)
+                    },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = contentColor),
                     modifier = Modifier
@@ -929,10 +1060,15 @@ internal fun InjectTextAttachmentPathsEditor(
                             },
                             onLongClick = {
                                 val currentPath = latestPaths.getOrNull(index).orEmpty()
-                                if (currentPath.isNotBlank() &&
-                                    !InjectTextAttachments.isInternalBackupPath(currentPath)
-                                ) {
-                                    embedAndReplace(index, currentPath, fallback = null)
+                                if (currentPath.isNotBlank()) {
+                                    if (InjectTextAttachments.isInternalBackupPath(currentPath)) {
+                                        // 再次长按：把内置 xgfile:// 路径还原成文件绝对路径。
+                                        val restored = InjectTextAttachments
+                                            .restoreInternalBackupAbsolutePath(context, currentPath)
+                                        if (restored != null) replace(index, restored)
+                                    } else {
+                                        embedAndReplace(index, currentPath, fallback = null)
+                                    }
                                 }
                             },
                         )
@@ -989,7 +1125,7 @@ internal fun InjectTextAttachmentEntryContent(
     previewSizeDp: Float,
     contentColor: Color,
 ) {
-    val pathCount = InjectTextAttachments.attachmentPaths(entry.content).size.coerceAtLeast(1)
+    val pathCount = InjectTextAttachments.resolvedPaths(entry.content).size.coerceAtLeast(1)
     val previewSize = previewSizeDp.toInt().coerceAtLeast(12)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val gap = 3
