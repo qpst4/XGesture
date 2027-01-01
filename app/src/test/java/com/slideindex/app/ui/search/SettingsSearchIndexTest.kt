@@ -118,7 +118,8 @@ class SettingsSearchIndexTest {
         // 2026-12-30：Dock 新增「菜单中显示应用快捷方式」一行（Home +1）。
         // 2027-01-01：全局长按新增「长按松手取词」一行（Extension +1）；同时校准 main 此前未同步的行数漂移。
         // 2027-01-01：合并上游 AI/OCR 设置调整后行数再增：Home 419 → 420、Extension 339 → 340（总行数 905 → 907）。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 907, total)
+        // 2027-01-01：随后 main 又合入注入文本设置（Extension +6）与剪贴板历史容量（Extension +1），总行数 907 → 914。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 914, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -164,10 +165,11 @@ class SettingsSearchIndexTest {
                 // 2027-01-01：全局长按新增「长按松手取词」一行（Extension +1）；同时校准 main 此前未同步的
                 //             Extension 漂移 +16（扩展 hub 322 → 339，总行数 888 → 905）。
                 // 2027-01-01：合并上游 AI/OCR 设置调整后 Home +1（420）、Extension +1（340），总行数 907。
+                // 2027-01-01：main 后续注入文本设置 +6、剪贴板历史容量 +1（均 Extension），总行数 914。
                 MainBottomNavDestination.Home to 420,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 109,
-                MainBottomNavDestination.Extension to 340,
+                MainBottomNavDestination.Extension to 347,
             ),
             byTab,
         )

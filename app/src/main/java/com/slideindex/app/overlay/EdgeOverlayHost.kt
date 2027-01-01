@@ -370,6 +370,19 @@ class EdgeOverlayHost(
                 },
                 onLongPressText = { text, sourcePackage ->
                     val snapshot = deps.settingsRepository.readSnapshot()
+                    if (snapshot.clipboardLinkCapsuleEnabled) {
+                        // 开关关闭时仍走旧的单节点匹配/去重/同步时序，避免影响原有长按胶囊用户。
+                        com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
+                            .onLongPressText(
+                                context.applicationContext,
+                                text,
+                                sourcePackage,
+                                snapshot,
+                            )
+                    }
+                },
+                onReleasePickCapsuleMatch = { text, sourcePackage ->
+                    val snapshot = deps.settingsRepository.readSnapshot()
                     if (!snapshot.clipboardLinkCapsuleEnabled) {
                         false
                     } else {

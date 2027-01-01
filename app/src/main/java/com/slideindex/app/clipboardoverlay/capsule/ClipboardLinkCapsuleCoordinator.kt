@@ -49,10 +49,8 @@ internal object ClipboardLinkCapsuleCoordinator {
     /** 深解析超时：短链服务不响应时不能让胶囊一直转圈。 */
     private const val DEEP_RESOLVE_TIMEOUT_MS = 4_000L
 
-    private var lastTextHash: Int? = null
-    private var lastAtMs = 0L
-    /** 新一轮胶囊请求会作废上一轮深解析/回写，避免旧协程改到新胶囊。 */
-    private var requestSerial = 0L
+    /** 新旧路径各自独立的请求序号与去重状态。 */
+    private val modeState = ClipboardLinkCapsuleModeState()
     private val echoGuard = RuleClipboardEchoGuard()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -71,8 +69,9 @@ internal object ClipboardLinkCapsuleCoordinator {
         val text = payload.text.trim()
         if (text.isEmpty()) return
         if (echoGuard.shouldSuppress(text)) return
-        if (!acceptText(text)) return
-        val request = ++requestSerial
+        val releasePickMode = settings.releasePickPathEnabled()
+        if (!acceptText(text, releasePickMode)) return
+        val request = nextRequestSerial(releasePickMode)
         val appContext = context.applicationContext
         scope.launch {
             showForText(
@@ -82,6 +81,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                 allowTextRules = payload.type == ClipboardEntryType.TEXT,
                 sourcePackage = payload.sourcePackage.orEmpty(),
                 request = request,
+                releasePickMode = releasePickMode,
             )
         }
     }
@@ -96,8 +96,21 @@ internal object ClipboardLinkCapsuleCoordinator {
         sourcePackage: String?,
         settings: AppSettings,
     ) {
+        if (!settings.clipboardLinkCapsuleEnabled) return
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        if (!acceptText(trimmed, releasePickMode = false)) return
+        val request = nextRequestSerial(releasePickMode = false)
+        val appContext = context.applicationContext
         scope.launch {
-            tryLongPressCapsule(context, text, sourcePackage, settings)
+            showForText(
+                appContext,
+                trimmed,
+                settings,
+                allowTextRules = true,
+                sourcePackage = sourcePackage.orEmpty(),
+                request = request,
+            )
         }
     }
 
@@ -118,33 +131,54 @@ internal object ClipboardLinkCapsuleCoordinator {
         if (trimmed.isEmpty()) return false
         // 长按只由全局长按单通道触发，不做去重拒绝（同一链接连续长按应次次弹胶囊）；
         // 仍记下文本，避免随后同文本的剪贴板回调再弹一遍。
-        recordHandledText(trimmed)
+        recordHandledText(trimmed, releasePickMode = true)
+        val request = nextRequestSerial(releasePickMode = true)
         return showForText(
             context.applicationContext,
             trimmed,
             settings,
             allowTextRules = true,
             sourcePackage = sourcePackage.orEmpty(),
-            request = ++requestSerial,
+            request = request,
+            releasePickMode = true,
         )
     }
 
-    private fun acceptText(text: String): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        val hash = text.hashCode()
-        if (hash == lastTextHash && now - lastAtMs < DEDUP_WINDOW_MS) return false
-        recordHandledText(text)
-        return true
+    private fun AppSettings.releasePickPathEnabled(): Boolean =
+        dragDropFlowEnabled &&
+            dragDropFlowGlobalPressEnabled &&
+            dragDropFlowGlobalPressReleasePick
+
+    private fun nextRequestSerial(releasePickMode: Boolean): Long =
+        modeState.nextRequest(releasePickMode)
+
+    private fun acceptText(text: String, releasePickMode: Boolean): Boolean {
+        return modeState.acceptText(
+            textHash = text.hashCode(),
+            nowMs = SystemClock.elapsedRealtime(),
+            releasePickMode = releasePickMode,
+            dedupWindowMs = DEDUP_WINDOW_MS,
+        )
     }
 
-    private fun recordHandledText(text: String) {
-        lastTextHash = text.hashCode()
-        lastAtMs = SystemClock.elapsedRealtime()
+    private fun recordHandledText(text: String, releasePickMode: Boolean) {
+        modeState.recordHandledText(
+            textHash = text.hashCode(),
+            nowMs = SystemClock.elapsedRealtime(),
+            releasePickMode = releasePickMode,
+        )
     }
 
-    private fun isCurrent(request: Long): Boolean = request == requestSerial
+    private fun isCurrent(request: Long, releasePickMode: Boolean): Boolean =
+        modeState.isCurrent(request, releasePickMode)
 
-    /** 匹配并弹出胶囊；返回值表示是否真的弹出了胶囊（深解析等后续工作异步进行）。 */
+    /**
+     * 匹配并弹出胶囊；返回值表示是否真的弹出了胶囊。
+     *
+     * [releasePickMode] 只在全局长按「松手取词」启用时传入：此时通知、短链深解析等后续工作
+     * 要异步执行，好让调用方立刻拿到「是否弹出胶囊」做取词取舍；默认 false 时保持旧入口的
+     * 同步时序不变。
+     */
     private suspend fun showForText(
         appContext: Context,
         text: String,
@@ -152,6 +186,7 @@ internal object ClipboardLinkCapsuleCoordinator {
         allowTextRules: Boolean,
         sourcePackage: String,
         request: Long,
+        releasePickMode: Boolean = false,
     ): Boolean {
         val urls = withContext(Dispatchers.Default) {
             runCatching { PickResultUrl.extractOpenableUrls(text) }.getOrDefault(emptyList())
@@ -184,7 +219,7 @@ internal object ClipboardLinkCapsuleCoordinator {
         } else {
             emptyList()
         }
-        if (!isCurrent(request)) return false
+        if (!isCurrent(request, releasePickMode)) return false
         val plan = ClipboardLinkCapsulePlanner.plan(
             urls = urls,
             maxItems = ClipboardLinkCapsuleLimits.coerceMaxItems(settings.clipboardLinkCapsuleMaxItems),
@@ -226,8 +261,28 @@ internal object ClipboardLinkCapsuleCoordinator {
             )
         }
 
-        // 通知、短链深解析与胶囊刷新放到独立协程：先返回「是否弹出胶囊」，调用方好立刻做取舍。
-        scope.launch {
+        if (releasePickMode) {
+            // 通知、短链深解析与胶囊刷新放到独立协程：先返回「是否弹出胶囊」，调用方好立刻做取舍。
+            scope.launch {
+                afterShow(
+                    appContext = appContext,
+                    text = text,
+                    settings = settings,
+                    plan = plan,
+                    capsuleShown = capsuleShown,
+                    showsPrimaryUrlChip = showsPrimaryUrlChip,
+                    targets = targets,
+                    textRuleTargets = textRuleTargets,
+                    sourcePackage = sourcePackage,
+                    request = request,
+                    autoDismissMs = autoDismissMs,
+                    manualLabel = manualLabel,
+                    summaryLabel = summaryLabel,
+                    releasePickMode = releasePickMode,
+                )
+            }
+        } else {
+            // 旧入口保持原有顺序：同一协程里先完成通知/深解析，再结束本次调用。
             afterShow(
                 appContext = appContext,
                 text = text,
@@ -242,6 +297,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                 autoDismissMs = autoDismissMs,
                 manualLabel = manualLabel,
                 summaryLabel = summaryLabel,
+                releasePickMode = releasePickMode,
             )
         }
         return capsuleShown
@@ -262,6 +318,7 @@ internal object ClipboardLinkCapsuleCoordinator {
         autoDismissMs: Long,
         manualLabel: String,
         summaryLabel: String,
+        releasePickMode: Boolean,
     ) {
         if (settings.clipboardLinkCapsuleNotifyEnabled) {
             if (plan.urls.size == 1) {
@@ -301,7 +358,7 @@ internal object ClipboardLinkCapsuleCoordinator {
             val resolvedTargets = runCatching {
                 ClipboardLinkCapsuleTargets.predictResolvedAll(appContext, url)
             }.getOrNull()
-            if (!isCurrent(request)) return
+            if (!isCurrent(request, releasePickMode)) return
             if (!resolvedTargets.isNullOrEmpty()) {
                 val newPlan = ClipboardLinkCapsulePlanner.plan(
                     urls = listOf(url),
@@ -314,14 +371,14 @@ internal object ClipboardLinkCapsuleCoordinator {
                     textRuleTargets = textRuleTargets,
                     sourceText = text,
                 )
-                if (!isCurrent(request)) return
+                if (!isCurrent(request, releasePickMode)) return
                 if (newPlan.chips.size > plan.chips.size) {
                     ClipboardLinkCapsuleOverlay.updatePlan(newPlan)
                     replanned = true
                 }
             }
         }
-        if (!isCurrent(request)) return
+        if (!isCurrent(request, releasePickMode)) return
         if (!replanned && plan.urls.size == 1 && capsuleShown && singleTarget != null && showsPrimaryUrlChip) {
             val url = plan.urls.first()
             val fast = singleTarget
@@ -338,7 +395,7 @@ internal object ClipboardLinkCapsuleCoordinator {
                     }.getOrNull()
                 }
             }
-            if (!isCurrent(request)) return
+            if (!isCurrent(request, releasePickMode)) return
             val changed = deep != null && (fast == null || deep.label != fast.label || deep.kind != fast.kind)
             if (deep == null) {
                 Log.i(TAG, "[CAPSULE-DEEP-TIMEOUT] 保留快预测结果")
@@ -357,14 +414,14 @@ internal object ClipboardLinkCapsuleCoordinator {
                     Log.i(TAG, "[CAPSULE-KEEP-SHORT-LINK] 短链解析过，未命中也不收")
                 } else {
                     Log.i(TAG, "[CAPSULE-HIDE-UNMATCHED] route=$resolvedRoute")
-                    if (!isCurrent(request)) return
+                    if (!isCurrent(request, releasePickMode)) return
                     ClipboardLinkActivityNotification.dismiss(appContext)
                     ClipboardLinkCapsuleOverlay.dismiss()
                     return
                 }
             }
             // 无论有没有变化都 update 一次：把图标位的 spinner 换回图标/结果。
-            if (!isCurrent(request)) return
+            if (!isCurrent(request, releasePickMode)) return
             ClipboardLinkCapsuleOverlay.updateChip(
                 index = 0,
                 target = deep ?: fast ?: CapsuleTarget(null, CapsuleChipKind.MANUAL),
@@ -533,7 +590,7 @@ internal object ClipboardLinkCapsuleCoordinator {
 
     /** 设置页关掉开关时立刻收掉当前胶囊与通知（不清历史，也不影响预览浮窗）。 */
     fun dismissAll(context: Context) {
-        requestSerial++
+        modeState.invalidateAll()
         ClipboardLinkCapsuleOverlay.dismiss()
         ClipboardLinkActivityNotification.dismiss(context)
     }

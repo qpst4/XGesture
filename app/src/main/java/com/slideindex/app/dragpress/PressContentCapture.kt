@@ -219,7 +219,7 @@ internal class PressContentCapture(
             try {
                 if (node.isPassword || isImageNode(node)) return null
                 if (node.packageName?.toString() != origin) return null
-                extractText(node)?.trim()?.takeIf(String::isNotEmpty)
+                extractText(node, skipPasswordNodes = true)?.trim()?.takeIf(String::isNotEmpty)
             } finally {
                 node.recycle()
             }
@@ -327,9 +327,12 @@ internal class PressContentCapture(
         return smallest ?: AccessibilityNodeInfo.obtain(node)
     }
 
-    private fun extractText(node: AccessibilityNodeInfo): String? {
-        // 密码字段绝不进入文本（含容器递归聚合），避免把密码带进拖拽/胶囊匹配。
-        if (node.isPassword) return null
+    /**
+     * [skipPasswordNodes] 只给开启后的松手取词胶囊兜底使用；旧拖拽/旧胶囊路径保持原行为，
+     * 不让开关关闭时的文本提取结果发生变化。
+     */
+    private fun extractText(node: AccessibilityNodeInfo, skipPasswordNodes: Boolean = false): String? {
+        if (skipPasswordNodes && node.isPassword) return null
         // 图片节点（含递归到的子节点）不当文本：聊天图片的 contentDescription 是「图片」，
         // 以前会被当文本拖出去；跳过后 capture() 自然落到截图裁切分支。
         if (isImageNode(node)) return null
@@ -343,7 +346,7 @@ internal class PressContentCapture(
         val sb = StringBuilder()
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            val childText = extractText(child)
+            val childText = extractText(child, skipPasswordNodes)
             child.recycle()
             if (!childText.isNullOrBlank()) {
                 if (sb.isNotEmpty()) sb.append(" ")

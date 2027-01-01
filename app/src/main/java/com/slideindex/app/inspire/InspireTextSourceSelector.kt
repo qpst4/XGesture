@@ -9,9 +9,8 @@ import com.slideindex.app.settings.PickResultTextSourcePreference
  * 用户选择 [PickResultTextSourcePreference.OCR_FIRST] 且 `deferOcr=true` 时，
  * OCR 文本尚未返回，不得提前把来源切到空的 OCR（否则会触发“未识别到文字”并关面板）。
  *
- * 点选（非拖框选区）只要无障碍拿到了文字就先展示无障碍文本：它可能是整块聚合后的正文，
- * 而延后 OCR 的截图范围只是按压点周围的小矩形，先显示 OCR 会让面板看起来“只有按的那一块”。
- * 拖框选区（`regionalRectPick`）本来就以 OCR 为主，保持原行为。
+ * [preferDeferredPointA11y] 只由开启后的松手取词整块文本路径传入：点选且无障碍拿到了文字时
+ * 先展示无障碍文本。旧入口默认 false，保持原来的 previewBoundsPick 判定不变。
  */
 internal fun resolveInspireActiveTextSource(
     sourcePreference: PickResultTextSourcePreference,
@@ -21,6 +20,7 @@ internal fun resolveInspireActiveTextSource(
     previewBoundsPick: Boolean,
     regionalRectPick: Boolean,
     ocrOnly: Boolean,
+    preferDeferredPointA11y: Boolean = false,
 ): PickResultTextSource {
     val hasA11yText = !a11yText.isNullOrBlank()
     val hasOcrText = !ocrText.isNullOrBlank()
@@ -31,7 +31,7 @@ internal fun resolveInspireActiveTextSource(
             hasOcrText -> PickResultTextSource.OCR
         sourcePreference == PickResultTextSourcePreference.OCR_FIRST &&
             deferOcr && hasA11yText -> PickResultTextSource.A11Y
-        deferOcr && !regionalRectPick && hasA11yText -> PickResultTextSource.A11Y
+        deferOcr && (previewBoundsPick || preferDeferredPointA11y) && hasA11yText -> PickResultTextSource.A11Y
         deferOcr && regionalRectPick -> PickResultTextSource.OCR
         deferOcr -> PickResultTextSource.OCR
         ocrOnly && hasOcrText -> PickResultTextSource.OCR

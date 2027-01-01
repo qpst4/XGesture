@@ -59,10 +59,14 @@ class GlobalPressDragSource(
     /** 拖拽是否启用：与 isEnabled 拆开，避免开了胶囊把拖拽一起禁用。 */
     private val isDragEnabled: () -> Boolean = { true },
     /**
-     * 「链接胶囊 → 长按文本触发」：抓取到文字后走规则匹配，返回本次是否弹出了胶囊
+     * 旧的「链接胶囊 → 长按文本触发」入口：开关关闭时走这里，保持 PR 之前的单节点/抓取兜底与去重行为。
+     */
+    private val onLongPressText: ((text: String, sourcePackage: String?) -> Unit)? = null,
+    /**
+     * 开启「松手取词」后的链接胶囊匹配入口：抓取到文字后走规则匹配，返回本次是否弹出了胶囊
      * （[com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator.tryLongPressCapsule]）。
      */
-    private val onLongPressText: (suspend (text: String, sourcePackage: String) -> Boolean)? = null,
+    private val onReleasePickCapsuleMatch: (suspend (text: String, sourcePackage: String) -> Boolean)? = null,
     /**
      * 长按就绪后原地松手：回调松手坐标与源包名，由宿主走标准取词链路
      * （[com.slideindex.app.service.SlideIndexAccessibilityService.pickFloatBallOnRelease]：无障碍 + OCR 兜底 + 识码），
@@ -110,6 +114,8 @@ class GlobalPressDragSource(
 
     /** 胶囊长按计时（与拖拽计时独立，但都从按下那一刻算起）。 */
     private var capsuleFireRunnable: Runnable? = null
+    /** 旧胶囊匹配任务；只在开关关闭的手势里使用。 */
+    private var capsuleJob: Job? = null
 
     /** 胶囊优先判定：松手取词要等胶囊匹配有结果后再决定是否取词。 */
     private var capsuleMatchState = CapsuleMatchState.IDLE
@@ -117,6 +123,8 @@ class GlobalPressDragSource(
     private var capsuleMatchRequest = 0L
     private var capsuleMatchJob: Job? = null
     private var pendingReleasePick: PendingReleasePick? = null
+    /** 本次手势是否启用「松手取词」；在 ACTION_DOWN 锁存，手势期间不再回读设置。 */
+    private var releasePickGesture = false
 
     private enum class CapsuleMatchState { IDLE, MATCHING, SHOWN, NONE }
 
@@ -127,7 +135,11 @@ class GlobalPressDragSource(
 
     /** 「长按超时直接开始」只在未开启松手取词时生效（设置层也会互斥落盘，这里再做一道兜底）。 */
     private fun canStartOnImmediateHold(): Boolean =
-        LongPressReleasePickPolicy.immediateHoldDragEnabled(isImmediateEnabled(), isReleasePickEnabled())
+        if (releasePickGesture) {
+            LongPressReleasePickPolicy.immediateHoldDragEnabled(isImmediateEnabled(), true)
+        } else {
+            isImmediateEnabled()
+        }
 
     private val arm = Runnable {
         if (!allowed()) {
@@ -194,6 +206,7 @@ class GlobalPressDragSource(
             cancel("next_down")
             if (systemDrag || !isEnabled() || !screenReady() || panel() == null) return
             active = true
+            releasePickGesture = isReleasePickEnabled()
             downX = x
             downY = y
             // 拖拽和胶囊共享同一次按下：两者按各自时长独立判定。
@@ -207,7 +220,9 @@ class GlobalPressDragSource(
             main.postAtTime(arm, detector.deadline())
             // 胶囊与松手取词共用同一次长按：到点先尝试弹胶囊；未命中时松手再走取词。
             if (isCapsuleEnabled()) {
-                val capsuleFire = Runnable { requestCapsuleMatch() }
+                val capsuleFire = Runnable {
+                    if (releasePickGesture) requestCapsuleMatch() else fireLegacyCapsuleLongPress()
+                }
                 capsuleFireRunnable = capsuleFire
                 // 图片不会被弹成胶囊（取词对图片节点直接返回 null），不需要靠延后来给拖拽让路。
                 main.postAtTime(capsuleFire, time + capsuleMs)
@@ -223,7 +238,7 @@ class GlobalPressDragSource(
         if (action == MotionEvent.ACTION_UP) {
             val origin = sourcePackage
             val pickOnRelease = LongPressReleasePickPolicy.shouldPickOnRelease(
-                releasePickEnabled = isReleasePickEnabled(),
+                releasePickEnabled = releasePickGesture,
                 ready = detector.isReady,
                 fired = detector.isFired,
                 preparing = preparing,
@@ -308,6 +323,40 @@ class GlobalPressDragSource(
     }
 
     /**
+     * 开关关闭时沿用旧的长按胶囊链路：只取按压点单节点文字，必要时走抓取兜底，不做多级扫描。
+     */
+    private fun fireLegacyCapsuleLongPress() {
+        val callback = onLongPressText ?: return
+        if (!active || !isCapsuleEnabled() || preparing || shown) return
+        val origin = sourcePackage ?: return
+        val x = downX
+        val y = downY
+        val request = generation
+        capsuleJob?.cancel()
+        capsuleJob = scope.launch(Dispatchers.IO) {
+            try {
+                val saved = earlyText
+                val cheap = saved ?: runCatching { capture.textAt(x, y, origin) }.getOrNull()
+                val text = cheap ?: if (isDragEnabled()) {
+                    null
+                } else {
+                    runCatching {
+                        capture.capture(x, y)
+                    }.getOrNull()?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                }
+                if (text.isNullOrBlank()) return@launch
+                withContext(Dispatchers.Main) {
+                    if (generation == request && active && !preparing && !shown && allowed()) {
+                        callback(text, origin)
+                    }
+                }
+            } catch (_: Exception) {
+                // 抓文字失败就静默放弃：长按本身不该因为匹配失败而报错。
+            }
+        }
+    }
+
+    /**
      * 松手取词与「链接胶囊 → 长按文本触发」共用同一次原地长按：**胶囊优先**。
      *
      * - 胶囊已弹出且是**直接按在匹配文字上**（省事不乱弹词）→ 只留胶囊，不再取词；
@@ -318,7 +367,7 @@ class GlobalPressDragSource(
      */
     private fun dispatchReleasePick(origin: String) {
         val pick = PendingReleasePick(downX, downY, origin)
-        if (!isCapsuleEnabled() || onLongPressText == null) {
+        if (!isCapsuleEnabled() || onReleasePickCapsuleMatch == null) {
             startReleasePick(pick)
             return
         }
@@ -354,7 +403,7 @@ class GlobalPressDragSource(
      * 未命中胶囊就继续交给宿主走取词管线。
      */
     private fun requestCapsuleMatch() {
-        val callback = onLongPressText ?: return
+        val callback = onReleasePickCapsuleMatch ?: return
         // 手势已被打断 / 已经在拖拽（准备或展示）时不再补弹。
         if (!active || !isCapsuleEnabled() || preparing || shown) return
         val origin = sourcePackage ?: return
@@ -462,7 +511,14 @@ class GlobalPressDragSource(
         // 拖拽未启用时不做准备（胶囊只是顺带匹配，不抢占拖拽）。
         if (!isDragEnabled()) return
         // 已经进入拖拽：把没到点的胶囊计时掐掉，避免它半路插进来抢内容抓取。
-        cancelCapsuleMatch()
+        if (releasePickGesture) {
+            cancelCapsuleMatch()
+        } else {
+            capsuleFireRunnable?.let(main::removeCallbacks)
+            capsuleFireRunnable = null
+            capsuleJob?.cancel()
+            capsuleJob = null
+        }
         if (shown || preparing || !(detector.isFired || (canStartOnImmediateHold() && detector.isReady)) || !allowed()) return
         val origin = sourcePackage ?: return
         val savedText = earlyText
@@ -681,9 +737,15 @@ class GlobalPressDragSource(
         generation++
         capsuleFireRunnable?.let(main::removeCallbacks)
         capsuleFireRunnable = null
-        // 松手后还要等胶囊结果来定夺是否取词：保留在途匹配；
-        // 其它取消路径（新按下、熄屏、关闭等）才把胶囊匹配一并作废。
-        if (reason != "pointer_up") cancelCapsuleMatch()
+        if (releasePickGesture) {
+            // 新链路：松手后还要等胶囊结果来定夺是否取词，保留在途匹配；
+            // 其它取消路径（新按下、熄屏、关闭等）才把胶囊匹配一并作废。
+            if (reason != "pointer_up") cancelCapsuleMatch()
+        } else {
+            // 旧链路：保持原来的取消语义。
+            capsuleJob?.cancel()
+            capsuleJob = null
+        }
         interruptionAllowed?.set(false)
         interruptionAllowed = null
         preparation?.cancel()

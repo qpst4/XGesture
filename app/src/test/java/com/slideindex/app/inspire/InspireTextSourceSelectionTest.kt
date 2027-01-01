@@ -21,7 +21,22 @@ class InspireTextSourceSelectionTest {
     }
 
     @Test
-    fun auto_withDeferOcr_a11yTextAndNoPreviewBounds_usesA11yInsteadOfLocalOcr() {
+    fun auto_withDeferOcr_a11yTextAndNoPreviewBounds_withReleasePickFlag_usesA11y() {
+        val result = resolveInspireActiveTextSource(
+            sourcePreference = PickResultTextSourcePreference.AUTO,
+            a11yText = "整段推文正文",
+            ocrText = null,
+            deferOcr = true,
+            previewBoundsPick = false,
+            regionalRectPick = false,
+            ocrOnly = false,
+            preferDeferredPointA11y = true,
+        )
+        assertEquals(PickResultTextSource.A11Y, result)
+    }
+
+    @Test
+    fun auto_withDeferOcr_a11yTextAndNoPreviewBounds_withoutFlag_keepsOcr() {
         val result = resolveInspireActiveTextSource(
             sourcePreference = PickResultTextSourcePreference.AUTO,
             a11yText = "整段推文正文",
@@ -31,7 +46,7 @@ class InspireTextSourceSelectionTest {
             regionalRectPick = false,
             ocrOnly = false,
         )
-        assertEquals(PickResultTextSource.A11Y, result)
+        assertEquals(PickResultTextSource.OCR, result)
     }
 
     @Test
