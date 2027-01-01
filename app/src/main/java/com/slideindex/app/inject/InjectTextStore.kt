@@ -466,7 +466,19 @@ object InjectTextStore {
                     .put("tagId", entry.tagId ?: "")
                     .put("order", entry.order)
                     .put("regexText", entry.regexText)
-                    .put("regexPattern", entry.regexPattern),
+                    .put("regexPattern", entry.regexPattern)
+                    .put(
+                        "subItems",
+                        JSONArray().apply {
+                            entry.subItems.forEach { item ->
+                                put(
+                                    JSONObject()
+                                        .put("name", item.name)
+                                        .put("content", item.content),
+                                )
+                            }
+                        },
+                    ),
             )
         }
         prefs(context).edit().putString(KEY_ENTRIES, array.toString()).apply()
@@ -554,6 +566,19 @@ object InjectTextStore {
                         order = obj.optInt("order", 0),
                         regexText = obj.optString("regexText"),
                         regexPattern = obj.optString("regexPattern"),
+                        subItems = obj.optJSONArray("subItems")?.let { items ->
+                            buildList {
+                                for (itemIndex in 0 until items.length()) {
+                                    val item = items.optJSONObject(itemIndex) ?: continue
+                                    add(
+                                        InjectTextSubItem(
+                                            name = item.optString("name"),
+                                            content = item.optString("content"),
+                                        ),
+                                    )
+                                }
+                            }
+                        }.orEmpty(),
                         timeoutSeconds = obj.optInt(
                             "timeout",
                             InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,

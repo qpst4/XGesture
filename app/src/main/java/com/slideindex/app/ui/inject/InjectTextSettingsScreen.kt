@@ -74,6 +74,7 @@ import com.slideindex.app.inject.InjectTextOverlayWindow
 import com.slideindex.app.inject.InjectTextPanelSettings
 import com.slideindex.app.inject.InjectTextPlaceholders
 import com.slideindex.app.inject.InjectTextStore
+import com.slideindex.app.inject.InjectTextSubItem
 import com.slideindex.app.inject.InjectTextGroupChip
 import com.slideindex.app.inject.InjectTextGroupChipsRow
 import com.slideindex.app.inject.InjectTextTagRow
@@ -392,6 +393,7 @@ fun InjectTextSettingsScreen(
                                             triggerWords = entry.triggerWords,
                                             regexText = entry.regexText,
                                             regexPattern = entry.regexPattern,
+                                            subItems = entry.subItems,
                                         )
                                     },
                                     onAddClick = {
@@ -1069,6 +1071,7 @@ fun InjectTextSettingsScreen(
                     triggerWords = state.triggerWords,
                     regexText = state.regexText,
                     regexPattern = state.regexPattern,
+                    subItems = state.subItems,
                 )
                 InjectTextStore.upsertEntry(context, entry)
                 reloadGroupData()
@@ -1098,6 +1101,7 @@ fun InjectTextSettingsScreen(
                         triggerWords = state.triggerWords,
                         regexText = state.regexText,
                         regexPattern = state.regexPattern,
+                        subItems = state.subItems,
                     )
                     InjectTextStore.upsertEntry(context, copy)
                     reloadGroupData()
@@ -1223,6 +1227,7 @@ fun InjectTextGroupEntriesScreen(
                                 triggerWords = entry.triggerWords,
                                 regexText = entry.regexText,
                                 regexPattern = entry.regexPattern,
+                                subItems = entry.subItems,
                             )
                         },
                     )
@@ -1279,6 +1284,7 @@ fun InjectTextGroupEntriesScreen(
                     triggerWords = state.triggerWords,
                     regexText = state.regexText,
                     regexPattern = state.regexPattern,
+                    subItems = state.subItems,
                 )
                 InjectTextStore.upsertEntry(context, entry)
                 reload()
@@ -1308,6 +1314,7 @@ fun InjectTextGroupEntriesScreen(
                         triggerWords = state.triggerWords,
                         regexText = state.regexText,
                         regexPattern = state.regexPattern,
+                        subItems = state.subItems,
                     )
                     InjectTextStore.upsertEntry(context, copy)
                     reload()
@@ -1430,6 +1437,8 @@ private data class EntryEditor(
     /** 正则文本提取分区。 */
     val regexText: String = "",
     val regexPattern: String = "",
+    /** 子项列表。 */
+    val subItems: List<InjectTextSubItem> = emptyList(),
 )
 
 @Composable
@@ -1764,6 +1773,9 @@ private fun EntryEditorDialog(
                 var focusedField by remember(fieldKey) {
                     mutableStateOf(EditorField.CONTENT)
                 }
+                var focusedSubItem by remember(fieldKey) {
+                    mutableStateOf<Int?>(null)
+                }
                 SyncTextFieldState(triggerState) { text ->
                     if (text != current.triggerWords) onChange(current.copy(triggerWords = text))
                 }
@@ -1780,23 +1792,32 @@ private fun EntryEditorDialog(
                     if (text != current.regexPattern) onChange(current.copy(regexPattern = text))
                 }
                 val insertToken: (String) -> Unit = { token ->
-                    val target = when (focusedField) {
-                        EditorField.NAME -> nameState
-                        EditorField.CONTENT -> contentState
-                        EditorField.REGEX_TEXT -> regexTextState
-                    }
-                    target.edit {
-                        val start = selection.min
-                        val end = selection.max
-                        replace(start, end, token)
-                        selection = TextRange(start + token.length)
-                    }
-                    when (focusedField) {
-                        EditorField.NAME -> onChange(current.copy(name = target.text.toString()))
-                        EditorField.CONTENT ->
-                            onChange(current.copy(content = target.text.toString()))
-                        EditorField.REGEX_TEXT ->
-                            onChange(current.copy(regexText = target.text.toString()))
+                    val subIndex = focusedSubItem
+                    if (subIndex != null && subIndex in current.subItems.indices) {
+                        val next = current.subItems.toMutableList()
+                        next[subIndex] = next[subIndex].copy(
+                            content = next[subIndex].content + token,
+                        )
+                        onChange(current.copy(subItems = next))
+                    } else {
+                        val target = when (focusedField) {
+                            EditorField.NAME -> nameState
+                            EditorField.CONTENT -> contentState
+                            EditorField.REGEX_TEXT -> regexTextState
+                        }
+                        target.edit {
+                            val start = selection.min
+                            val end = selection.max
+                            replace(start, end, token)
+                            selection = TextRange(start + token.length)
+                        }
+                        when (focusedField) {
+                            EditorField.NAME -> onChange(current.copy(name = target.text.toString()))
+                            EditorField.CONTENT ->
+                                onChange(current.copy(content = target.text.toString()))
+                            EditorField.REGEX_TEXT ->
+                                onChange(current.copy(regexText = target.text.toString()))
+                        }
                     }
                 }
                 Column(
@@ -2021,7 +2042,10 @@ private fun EntryEditorDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onFocusChanged { state ->
-                                    if (state.isFocused) focusedField = EditorField.CONTENT
+                                    if (state.isFocused) {
+                                        focusedField = EditorField.CONTENT
+                                        focusedSubItem = null
+                                    }
                                 },
                             label = stringResource(
                                 when (current.type) {
@@ -2034,6 +2058,102 @@ private fun EntryEditorDialog(
                             minLines = 12,
                             maxLines = 24,
                         )
+                        if (current.subItems.isNotEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(
+                                        1.dp,
+                                        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.22f),
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                current.subItems.forEachIndexed { index, item ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        // MiuixLabeledTextField 内部外层 Column 固定 fillMaxWidth，
+                                        // 直接把 weight 传给它会被忽略、占满整行把右侧字段挤出可视区；
+                                        // 这里用带 weight 的 Box 包一层来真正分配宽度。
+                                        Box(modifier = Modifier.weight(0.4f)) {
+                                            MiuixLabeledTextField(
+                                                value = item.name,
+                                                onValueChange = { value ->
+                                                    val next = current.subItems.toMutableList()
+                                                    next[index] = item.copy(name = value)
+                                                    onChange(current.copy(subItems = next))
+                                                },
+                                                label = stringResource(R.string.inject_text_subitem_name),
+                                                singleLine = true,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .onFocusChanged {
+                                                        if (it.isFocused) {
+                                                            focusedSubItem = null
+                                                        }
+                                                    },
+                                            )
+                                        }
+                                        Box(modifier = Modifier.weight(0.6f)) {
+                                            MiuixLabeledTextField(
+                                                value = item.content,
+                                                onValueChange = { value ->
+                                                    val next = current.subItems.toMutableList()
+                                                    next[index] = item.copy(content = value)
+                                                    onChange(current.copy(subItems = next))
+                                                },
+                                                label = stringResource(R.string.inject_text_subitem_content),
+                                                singleLine = false,
+                                                minLines = 1,
+                                                maxLines = 4,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .onFocusChanged {
+                                                        if (it.isFocused) {
+                                                            focusedSubItem = index
+                                                        }
+                                                    },
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .clickable {
+                                                    val next = current.subItems.toMutableList()
+                                                    next.removeAt(index)
+                                                    if (focusedSubItem == index) focusedSubItem = null
+                                                    onChange(current.copy(subItems = next))
+                                                }
+                                                .padding(6.dp),
+                                        ) {
+                                            Text(
+                                                text = "×",
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                style = MiuixTheme.textStyles.body1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                onChange(
+                                    current.copy(subItems = current.subItems + InjectTextSubItem()),
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.inject_text_subitem_add),
+                                style = MiuixTheme.textStyles.button,
+                            )
+                        }
                     }
                     // 占位符：按日期时间 / 输入内容 / 光标位置分区，组内多行紧凑铺开。
                     if (!current.type.isAttachment) {

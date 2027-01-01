@@ -41,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -192,6 +193,8 @@ object InjectTextOverlayWindow {
         /** 正则文本提取分区。 */
         val regexText: String = "",
         val regexPattern: String = "",
+        /** 子项列表。 */
+        val subItems: List<InjectTextSubItem> = emptyList(),
     )
 
     /** 分组名输入 / 重命名确认。 */
@@ -245,6 +248,7 @@ object InjectTextOverlayWindow {
             triggerWords = entry.triggerWords,
             regexText = entry.regexText,
             regexPattern = entry.regexPattern,
+            subItems = entry.subItems,
         )
     }
 
@@ -389,6 +393,10 @@ object InjectTextOverlayWindow {
     private fun openAttachmentPicker(entry: InjectTextEntry, centerY: Float?) {
         val app = appContext ?: return
         val view = composeView ?: return
+        if (!entry.type.isAttachment) {
+            if (entry.subItems.isNotEmpty()) openSubItemPicker(entry, centerY)
+            return
+        }
         val density = view.resources.displayMetrics.density
         val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
         val panel = panelSettingsState.value
@@ -423,6 +431,55 @@ object InjectTextOverlayWindow {
         )
     }
 
+    /** 面板内非附件条目右滑：显示子项单选悬浮窗，点击后注入子项内容。 */
+    private fun openSubItemPicker(entry: InjectTextEntry, centerY: Float?) {
+        val app = appContext ?: return
+        val view = composeView ?: return
+        val density = view.resources.displayMetrics.density
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        val panel = panelSettingsState.value
+        val desired = minOf((230f * density).toInt(), (screenW * 0.45f).toInt())
+            .coerceAtLeast(1)
+        val entryRect = hitRects["e:${entry.id}"]
+        val viewLoc = IntArray(2).also { view.getLocationOnScreen(it) }
+        val entryLeft = if (entryRect != null) viewLoc[0] + entryRect.left.toInt() else 0
+        val entryRight = if (entryRect != null) viewLoc[0] + entryRect.right.toInt() else screenW
+        val rightSpace = screenW - entryRight
+        val x = when {
+            rightSpace >= desired -> entryRight
+            entryLeft >= desired -> entryLeft - desired
+            else -> (screenW - desired).coerceAtLeast(0)
+        }
+        val anchorY = (centerY ?: (view.height / 2f)).toInt().coerceIn(0, screenH)
+        InjectTextQuickSubItemPickerWindow.show(
+            context = app,
+            entry = entry,
+            anchorX = x.coerceIn(0, screenW - desired),
+            anchorY = anchorY,
+            anchorCenterY = centerY,
+            maxWidthPx = desired,
+            maxHeightPx = screenH.coerceAtLeast(1),
+            settings = panel,
+            panelStyle = true,
+            onPick = { subItem ->
+                InjectTextOverlayWindow.runEntryWithContent(
+                    app,
+                    entry.id,
+                    subItem.content,
+                    nameOverride = subItem.name,
+                )
+            },
+            onLongPick = { subItem ->
+                InjectTextOverlayWindow.runEntryWithContent(
+                    app,
+                    entry.id,
+                    subItem.content,
+                    nameOverride = subItem.name,
+                )
+            },
+        )
+    }
+
     fun dismiss() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { dismiss() }
@@ -448,6 +505,7 @@ object InjectTextOverlayWindow {
         pendingEditEntryId = null
         editorOnlyState.value = false
         InjectTextQuickAttachmentPickerWindow.dismiss()
+        InjectTextQuickSubItemPickerWindow.dismiss()
         hoveredEntryIdState.value = null
         hoveredGroupIdState.value = null
         pointerOnPanelState.value = false
@@ -813,6 +871,7 @@ object InjectTextOverlayWindow {
                                 triggerWords = state.triggerWords,
                                 regexText = state.regexText,
                                 regexPattern = state.regexPattern,
+                                subItems = state.subItems,
                             )
                             InjectTextStore.upsertEntry(context, entry)
                             reload(context)
@@ -849,6 +908,7 @@ object InjectTextOverlayWindow {
                                     triggerWords = state.triggerWords,
                                     regexText = state.regexText,
                                     regexPattern = state.regexPattern,
+                                    subItems = state.subItems,
                                 )
                                 InjectTextStore.upsertEntry(context, copy)
                                 reload(context)
@@ -1086,6 +1146,31 @@ object InjectTextOverlayWindow {
             return false
         }
         runEntry(app, entry, matchValue)
+        return true
+    }
+
+    /** 注入子项：沿用条目的类型（纯文本 / Shell / AI），只替换内容与显示名称。 */
+    fun runEntryWithContent(
+        context: Context,
+        entryId: String,
+        contentOverride: String,
+        matchValue: String? = null,
+        nameOverride: String? = null,
+    ): Boolean {
+        val app = context.applicationContext
+        val entry = InjectTextStore.entryById(app, entryId) ?: run {
+            toastOnMain(app, R.string.inject_text_entry_missing)
+            return false
+        }
+        runEntry(
+            app,
+            entry.copy(
+                name = nameOverride ?: entry.name,
+                content = contentOverride,
+                subItems = emptyList(),
+            ),
+            matchValue,
+        )
         return true
     }
 
@@ -1676,6 +1761,7 @@ private fun InjectTextPanel(
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (event.changes.any { it.pressed && !it.previousPressed }) {
                                 InjectTextQuickAttachmentPickerWindow.dismiss()
+                                InjectTextQuickSubItemPickerWindow.dismiss()
                             }
                         }
                     }
@@ -1805,10 +1891,17 @@ private fun EntryEditorOverlay(
     val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
     var regexSourceFocused by remember { mutableStateOf(false) }
+    // 当前聚焦的子项内容框：占位符会插到它里面。
+    var focusedSubItem by remember { mutableStateOf<Int?>(null) }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
     ) {
+        // 外层悬浮窗固定用 darkColorScheme；这里按卡片实际底色切换亮/暗配色，
+        // 否则浅色面板（跟随系统浅色）上输入框文字是白色，整块看不见。
+        MaterialTheme(
+            colorScheme = if (luminance > 0.55f) lightColorScheme() else darkColorScheme(),
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -2039,7 +2132,12 @@ private fun EntryEditorOverlay(
                     maxLines = 6,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { if (it.isFocused) regexSourceFocused = true },
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                regexSourceFocused = true
+                                focusedSubItem = null
+                            }
+                        },
                 )
                 OutlinedTextField(
                     value = state.regexPattern,
@@ -2071,11 +2169,103 @@ private fun EntryEditorOverlay(
                     maxLines = 20,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { if (it.isFocused) regexSourceFocused = false },
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                regexSourceFocused = false
+                                focusedSubItem = null
+                            }
+                        },
                 )
+                if (state.subItems.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                1.dp,
+                                contentColor.copy(alpha = 0.22f),
+                                RoundedCornerShape(12.dp),
+                            )
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        state.subItems.forEachIndexed { index, item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedTextField(
+                                    value = item.name,
+                                    onValueChange = { value ->
+                                        val next = state.subItems.toMutableList()
+                                        next[index] = item.copy(name = value)
+                                        onChange(state.copy(subItems = next))
+                                    },
+                                    label = { Text(stringResource(R.string.inject_text_subitem_name)) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.4f),
+                                )
+                                OutlinedTextField(
+                                    value = item.content,
+                                    onValueChange = { value ->
+                                        val next = state.subItems.toMutableList()
+                                        next[index] = item.copy(content = value)
+                                        onChange(state.copy(subItems = next))
+                                    },
+                                    label = { Text(stringResource(R.string.inject_text_subitem_content)) },
+                                    minLines = 1,
+                                    maxLines = 4,
+                                    modifier = Modifier
+                                        .weight(0.6f)
+                                        .onFocusChanged {
+                                            if (it.isFocused) {
+                                                regexSourceFocused = false
+                                                focusedSubItem = index
+                                            }
+                                        },
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable {
+                                            val next = state.subItems.toMutableList()
+                                            next.removeAt(index)
+                                            if (focusedSubItem == index) focusedSubItem = null
+                                            onChange(state.copy(subItems = next))
+                                        }
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "×",
+                                        color = mutedColor,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        onChange(
+                            state.copy(subItems = state.subItems + InjectTextSubItem()),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.inject_text_subitem_add))
+                }
                 PlaceholderGroups(includeCursor = state.type == InjectTextEntryType.TEXT) { key ->
                     val token = InjectTextPlaceholders.token(key)
-                    if (regexSourceFocused) {
+                    val subIndex = focusedSubItem
+                    if (subIndex != null && subIndex in state.subItems.indices) {
+                        val next = state.subItems.toMutableList()
+                        next[subIndex] = next[subIndex].copy(
+                            content = next[subIndex].content + token,
+                        )
+                        onChange(state.copy(subItems = next))
+                    } else if (regexSourceFocused) {
                         onChange(state.copy(regexText = state.regexText + token))
                     } else {
                         onChange(state.copy(content = state.content + token))
@@ -2129,6 +2319,7 @@ private fun EntryEditorOverlay(
                     Text(stringResource(R.string.inject_text_save))
                 }
             }
+        }
         }
         }
     }

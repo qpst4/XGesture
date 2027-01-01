@@ -759,8 +759,10 @@ internal fun InjectTextEntryTile(
             .onGloballyPositioned { coords ->
                 tileCenterY.value = coords.positionInWindow().y + coords.size.height / 2f
             }
-            .pointerInput(entry.id, entry.content) {
-                if (entry.type.isAttachment && onSwipeRightAttachment != null) {
+            .pointerInput(entry.id, entry.content, entry.subItems) {
+                if ((entry.type.isAttachment || entry.subItems.isNotEmpty()) &&
+                    onSwipeRightAttachment != null
+                ) {
                     var dragged = 0f
                     var fired = false
                     detectHorizontalDragGestures(

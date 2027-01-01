@@ -24,6 +24,8 @@ object InjectTextPlaceholders {
     const val DATETIME = "datetime"
     const val WEEKDAY = "weekday"
     const val TIMESTAMP = "timestamp"
+    /** 毫秒级时间戳（Unix epoch 毫秒）。 */
+    const val TIMESTAMP_MS = "timestamp_ms"
     const val CLIPBOARD = "clipboard"
     /** 快速输入触发时命中的触发词原文（正则匹配到的整段文本）。 */
     const val MATCH = "match"
@@ -40,7 +42,10 @@ object InjectTextPlaceholders {
 
     enum class PlaceholderGroup(val keys: List<String>) {
         DATE_TIME(
-            listOf(DATETIME, DATE, TIME, WEEKDAY, TIMESTAMP, YEAR, MONTH, DAY, HOUR, MINUTE, SECOND),
+            listOf(
+                DATETIME, DATE, TIME, WEEKDAY, TIMESTAMP, TIMESTAMP_MS,
+                YEAR, MONTH, DAY, HOUR, MINUTE, SECOND,
+            ),
         ),
         INPUT(listOf(CLIPBOARD, MATCH)),
         CURSOR_POSITION(listOf(CURSOR)),
@@ -120,6 +125,7 @@ object InjectTextPlaceholders {
         out = out.replace(token(TIME), time)
         out = out.replace(token(WEEKDAY), weekday)
         out = out.replace(token(TIMESTAMP), (now.time / 1000L).toString())
+        out = out.replace(token(TIMESTAMP_MS), now.time.toString())
         // 单段年月日时分秒：拼任意格式用（2026/12/13、13:09 之类）。
         out = out.replace(token(YEAR), year)
         out = out.replace(token(MONTH), month)

@@ -7511,4 +7511,8 @@
     <string name="inject_text_regex_hint">一致後は本文で ${1}、${2} のグループを参照できます</string>
     <string name="inject_text_hub_title">注入</string>
     <string name="inject_text_copy">コピー</string>
+    <string name="inject_text_subitem_add">サブ項目を追加</string>
+    <string name="inject_text_subitem_name">サブ項目名</string>
+    <string name="inject_text_subitem_content">サブ項目の内容</string>
+    <string name="inject_text_subitem_delete">サブ項目を削除</string>
 </resources>

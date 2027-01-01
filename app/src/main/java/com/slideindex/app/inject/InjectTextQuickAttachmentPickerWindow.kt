@@ -149,15 +149,25 @@ object InjectTextQuickAttachmentPickerWindow {
         layoutParams = params
         this.onHideQuickWindow = onHideQuickWindow
         this.onRestoreQuickWindow = onRestoreQuickWindow
-        view.post {
+        var lastPositionedHeight = -1
+        fun positionPopup() {
+            val width = view.width
+            val height = view.height
+            if (width <= 0 || height <= 0 || height == lastPositionedHeight) return
+            lastPositionedHeight = height
             val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
-            // 左边缘必须贴住快速输入悬浮窗右侧；水平中心线与触发的匹配项中心对齐。
-            params.x = params.x.coerceIn(0, (screenW - view.width).coerceAtLeast(0))
-            val centeredTop = anchorCenterY?.let { it - view.height / 2f }
+            // 左边缘贴住触发它的窗口/条目；纵向中心线与触发的匹配项中心对齐，
+            // 内容高度变化后重新居中，保证整组文件完整显示时仍然居中。
+            params.x = params.x.coerceIn(0, (screenW - width).coerceAtLeast(0))
+            val centeredTop = anchorCenterY?.let { it - height / 2f }
             val desiredTop = centeredTop ?: params.y.toFloat()
-            params.y = desiredTop.toInt().coerceIn(0, (screenH - view.height).coerceAtLeast(0))
+            params.y = desiredTop.toInt().coerceIn(0, (screenH - height).coerceAtLeast(0))
             runCatching { wm.updateViewLayout(view, params) }
         }
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            positionPopup()
+        }
+        view.post { positionPopup() }
     }
 
     private fun send(view: View, entry: InjectTextEntry, paths: List<String>) {
@@ -391,7 +401,7 @@ private fun AttachmentPickerContent(
     }
 }
 
-private fun DrawScope.drawPickerShadow(insetPx: Float, cornerRadiusPx: Float) {
+internal fun DrawScope.drawPickerShadow(insetPx: Float, cornerRadiusPx: Float) {
     if (insetPx <= 0f) return
     val layers = 10
     for (layer in layers downTo 1) {

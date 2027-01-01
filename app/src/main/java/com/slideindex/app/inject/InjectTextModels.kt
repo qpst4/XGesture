@@ -44,6 +44,14 @@ data class InjectTextEntry(
     val regexText: String = "",
     /** 正则文本提取：正则匹配式，分组用 `${1}`、`${2}` 在 content 中引用。 */
     val regexPattern: String = "",
+    /** 子项：右滑单选后注入其中一个子项的内容（仅纯文本 / Shell / AI 条目使用）。 */
+    val subItems: List<InjectTextSubItem> = emptyList(),
+)
+
+/** 条目子项：名称用于单选列表展示，内容支持占位符并沿用条目的执行类型。 */
+data class InjectTextSubItem(
+    val name: String = "",
+    val content: String = "",
 )
 
 /** 分组（面板顶部的标签；[order] 越小越靠左）。 */

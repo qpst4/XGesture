@@ -7516,4 +7516,8 @@ RAM</string>
     <string name="inject_text_regex_hint">بعد المطابقة يمكن استخدام ${1} و${2} في المحتوى للإشارة إلى المجموعات</string>
     <string name="inject_text_hub_title">حقن</string>
     <string name="inject_text_copy">نسخ</string>
+    <string name="inject_text_subitem_add">إضافة عنصر فرعي</string>
+    <string name="inject_text_subitem_name">اسم العنصر الفرعي</string>
+    <string name="inject_text_subitem_content">محتوى العنصر الفرعي</string>
+    <string name="inject_text_subitem_delete">إزالة العنصر الفرعي</string>
 </resources>

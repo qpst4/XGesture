@@ -832,7 +832,7 @@ object InjectTextQuickInputWindow {
         val params = layoutParams ?: return
         val density = view.resources.displayMetrics.density
         val wm = windowManager ?: return
-        val (screenW, _) = OverlayScreenMetrics.sizePx(view.context)
+        val (screenW, screenH) = OverlayScreenMetrics.sizePx(view.context)
         val desiredWidth = minOf((230f * density).toInt(), view.width)
         var quickRight = params.x + view.width
         val availableBefore = screenW - quickRight
@@ -848,18 +848,53 @@ object InjectTextQuickInputWindow {
         }
         val availableWidth = (screenW - quickRight).coerceAtLeast(1)
         val popupWidthPx = minOf(desiredWidth, availableWidth)
-        InjectTextQuickAttachmentPickerWindow.show(
-            context = app,
-            entry = entry,
-            anchorX = quickRight,
-            anchorY = windowYState.value.coerceAtLeast(0),
-            anchorCenterY = centerScreenY,
-            maxWidthPx = popupWidthPx,
-            maxHeightPx = view.height.coerceAtLeast(1),
-            settings = panelState.value,
-            onHideQuickWindow = { hideForExternalDrag() },
-            onRestoreQuickWindow = { restoreAfterExternalDrag() },
-        )
+        if (entry.type.isAttachment) {
+            InjectTextQuickAttachmentPickerWindow.show(
+                context = app,
+                entry = entry,
+                anchorX = quickRight,
+                anchorY = windowYState.value.coerceAtLeast(0),
+                anchorCenterY = centerScreenY,
+                maxWidthPx = popupWidthPx,
+                // 高度按附件条目数自适应，只受屏幕可用高度限制，不再受快速输入窗自身高度限制。
+                maxHeightPx = screenH.coerceAtLeast(1),
+                settings = panelState.value,
+                onHideQuickWindow = { hideForExternalDrag() },
+                onRestoreQuickWindow = { restoreAfterExternalDrag() },
+            )
+        } else if (entry.subItems.isNotEmpty()) {
+            InjectTextQuickSubItemPickerWindow.show(
+                context = app,
+                entry = entry,
+                anchorX = quickRight,
+                anchorY = windowYState.value.coerceAtLeast(0),
+                anchorCenterY = centerScreenY,
+                maxWidthPx = popupWidthPx,
+                maxHeightPx = screenH.coerceAtLeast(1),
+                settings = panelState.value,
+                onPick = { subItem ->
+                    appContext?.let { ctx ->
+                        clearTriggerThenRun(
+                            ctx,
+                            entry,
+                            contentOverride = subItem.content,
+                            nameOverride = subItem.name,
+                        )
+                    }
+                },
+                onLongPick = { subItem ->
+                    appContext?.let { ctx ->
+                        dismiss()
+                        runWithCurrentMatchContent(
+                            ctx,
+                            entry,
+                            subItem.content,
+                            subItem.name,
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun hideForExternalDrag() {
@@ -1213,7 +1248,12 @@ object InjectTextQuickInputWindow {
      * 单击：只删光标左侧最近的一次触发词，把命中原文作为 `${match}` 传给注入内容；
      * 不清理输入框里其它位置/同名的触发词。
      */
-    private fun clearTriggerThenRun(app: Context, entry: InjectTextEntry) {
+    private fun clearTriggerThenRun(
+        app: Context,
+        entry: InjectTextEntry,
+        contentOverride: String? = null,
+        nameOverride: String? = null,
+    ) {
         // 纯文本条目：把“删触发词 + 写入注入内容”合并成一次 ACTION_SET_TEXT，
         // 避免先改一次输入框、再异步注入一次造成的闪动和卡顿。
         if (entry.type == InjectTextEntryType.TEXT) {
@@ -1231,7 +1271,7 @@ object InjectTextQuickInputWindow {
                 ) ?: return@runCatching false
                 val expanded = InjectTextPlaceholders.expand(
                     app,
-                    entry.content,
+                    contentOverride ?: entry.content,
                     match = match.text,
                     regexText = entry.regexText,
                     regexPattern = entry.regexPattern,
@@ -1277,11 +1317,21 @@ object InjectTextQuickInputWindow {
                 cursorPosition = match.start,
             )
         }
-        InjectTextOverlayWindow.runEntryById(
-            app,
-            entry.id,
-            matchText.takeIf { it.isNotEmpty() },
-        )
+        if (contentOverride != null) {
+            InjectTextOverlayWindow.runEntryWithContent(
+                app,
+                entry.id,
+                contentOverride,
+                matchText.takeIf { it.isNotEmpty() },
+                nameOverride,
+            )
+        } else {
+            InjectTextOverlayWindow.runEntryById(
+                app,
+                entry.id,
+                matchText.takeIf { it.isNotEmpty() },
+            )
+        }
     }
 
     /** 当前输入框里该条目命中的触发词原文：优先光标左侧最近，其次任意位置第一个。 */
@@ -1304,6 +1354,23 @@ object InjectTextQuickInputWindow {
         )
         match?.text.orEmpty()
     }.getOrDefault("")
+
+    /** 长按子项：不删触发词，直接用子项内容注入（`${match}` 取当前命中的触发词原文）。 */
+    private fun runWithCurrentMatchContent(
+        app: Context,
+        entry: InjectTextEntry,
+        content: String,
+        name: String,
+    ) {
+        val matchText = currentMatchText(app, entry)
+        InjectTextOverlayWindow.runEntryWithContent(
+            app,
+            entry.id,
+            content,
+            matchText.takeIf { it.isNotEmpty() },
+            name,
+        )
+    }
 
     /** 长按：不改输入框内容，直接把条目内容注入（`${match}` 取当前命中的触发词原文）。 */
     private fun runWithCurrentMatch(app: Context, entry: InjectTextEntry) {
@@ -1339,6 +1406,7 @@ object InjectTextQuickInputWindow {
         xAnimator?.cancel()
         xAnimator = null
         InjectTextQuickAttachmentPickerWindow.dismiss()
+        InjectTextQuickSubItemPickerWindow.dismiss()
         dragHiddenView = null
         checkGeneration++
         restoreGeneration++
@@ -1666,7 +1734,7 @@ private fun QuickInputEntryRow(
                 rowCenterInWindow.value = coordinates.positionInWindow().y +
                     coordinates.size.height / 2f
             }
-            .pointerInput(entry.id, entry.content) {
+            .pointerInput(entry.id, entry.content, entry.subItems) {
                 var dragged = 0f
                 var firedRight = false
                 var firedLeft = false
@@ -1679,7 +1747,7 @@ private fun QuickInputEntryRow(
                     onHorizontalDrag = { change, dragAmount ->
                         dragged += dragAmount
                         val threshold = 48.dp.toPx()
-                        if (!firedRight && entry.type.isAttachment && dragged > threshold) {
+                        if (!firedRight && (entry.type.isAttachment || entry.subItems.isNotEmpty()) && dragged > threshold) {
                             change.consume()
                             firedRight = true
                             onSwipeRight(entry, rowCenterInWindow.value)
