@@ -75,6 +75,7 @@ import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.InputMethodCatalog
 import java.util.Locale
@@ -200,6 +201,9 @@ fun ActionDetailScreen(
     }
     var remindMinutes by rememberSaveable(action.type) { mutableIntStateOf(5) }
     var pageScroll by remember(context) { mutableStateOf(PageScrollPrefs.read(context)) }
+    var voiceTodoPanelCenterPercent by remember(context) {
+        mutableFloatStateOf(TodoStore.loadVoiceTodoPanelCenterPercent(context))
+    }
     var screenDrawDefaultTool by remember(context) {
         mutableStateOf(com.slideindex.app.screendraw.ScreenDrawPrefs.readDefaultTool(context))
     }
@@ -606,6 +610,32 @@ fun ActionDetailScreen(
             items = buildList {
                 when {
                     entry.type == GestureActionType.CIRCLE_TO_SEARCH -> Unit
+                    entry.type == GestureActionType.VOICE_TODO -> {
+                        add(
+                            settingsCardScopeItem("voice-todo-panel-position") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.todo_voice_panel_position_title),
+                                    summary = stringResource(R.string.todo_voice_panel_position_summary),
+                                    value = voiceTodoPanelCenterPercent,
+                                    valueRange = 0f..100f,
+                                    steps = 19,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.todo_voice_panel_position_value,
+                                        voiceTodoPanelCenterPercent.roundToInt(),
+                                    ),
+                                    commitOnFinish = true,
+                                    onValueChange = { value ->
+                                        val snapped = (value / 5f).roundToInt() * 5f
+                                        if (snapped != voiceTodoPanelCenterPercent) {
+                                            voiceTodoPanelCenterPercent = snapped
+                                            TodoStore.saveVoiceTodoPanelCenterPercent(context, snapped)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                    }
                     entry.type == GestureActionType.FREE_WINDOW_CURRENT_APP -> {
                         add(
                             settingsCardScopeItem("free-window-swap-existing") {

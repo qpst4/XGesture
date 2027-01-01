@@ -55,6 +55,7 @@ object TodoRecognitionRunner {
         input: String,
         mode: TodoRecognitionMode,
         imagePath: String? = null,
+        audioPath: String? = null,
     ): Result<Int> {
         if (input.isBlank()) return Result.failure(IllegalStateException("未获取到屏幕文字")) // i18n-ignore
         val drafts = when (mode) {
@@ -62,7 +63,7 @@ object TodoRecognitionRunner {
             TodoRecognitionMode.AI -> recognizeWithAi(context, input).getOrElse { return Result.failure(it) }
         }
         if (drafts.isEmpty()) return Result.success(0)
-        saveDrafts(context, drafts, imagePath)
+        saveDrafts(context, drafts, imagePath, audioPath)
         return Result.success(drafts.size)
     }
 
@@ -71,6 +72,7 @@ object TodoRecognitionRunner {
         text: String,
         pinned: Boolean,
         imagePath: String? = null,
+        audioPath: String? = null,
     ): Boolean {
         val lines = text.trim().lines().map { it.trim() }.filter { it.isNotBlank() }
         val title = lines.firstOrNull()?.take(120)?.ifBlank { null }
@@ -82,6 +84,7 @@ object TodoRecognitionRunner {
             title = title,
             notes = notes,
             imagePaths = listOfNotNull(imagePath),
+            audioPaths = listOfNotNull(audioPath),
             pinned = pinned,
             createdAtEpochMs = now,
         )
@@ -323,6 +326,7 @@ object TodoRecognitionRunner {
         context: Context,
         drafts: List<RecognizedTodo>,
         imagePath: String? = null,
+        audioPath: String? = null,
     ) {
         val tags = TodoStore.loadTags(context).toMutableList()
         val colors = listOf(0xFF5B8DEF, 0xFF43B581, 0xFFE59A3A, 0xFFE86B8C, 0xFF9B7BE8)
@@ -345,6 +349,7 @@ object TodoRecognitionRunner {
                 title = draft.title,
                 notes = draft.notes,
                 imagePaths = listOfNotNull(imagePath),
+                audioPaths = listOfNotNull(audioPath),
                 tagIds = listOfNotNull(tag?.id),
                 priority = TodoPriority.IMPORTANT_NOT_URGENT,
                 remindAtEpochMs = draft.remindAtEpochMs,

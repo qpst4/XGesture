@@ -381,4 +381,7 @@
 <string name="todo_sidebar_background_follow_system_title">متابعة سمة النظام</string>
 <string name="todo_sidebar_background_follow_system_summary">في السمة الداكنة خلفية سوداء، وفي الفاتحة بيضاء</string>
 <string name="todo_sidebar_background_follow_system_active">متابعة سمة النظام (داكن أسود / فاتح أبيض)</string>
+    <string name="todo_voice_panel_position_title">موضع لوحة التسجيل</string>
+    <string name="todo_voice_panel_position_summary">المركز الرأسي للوحة كنسبة من ارتفاع الشاشة (الافتراضي 50%، في المنتصف)</string>
+    <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

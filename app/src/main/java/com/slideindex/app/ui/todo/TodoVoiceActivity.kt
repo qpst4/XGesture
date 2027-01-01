@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import com.slideindex.app.todo.TodoStore
+import kotlin.math.roundToInt
 import com.slideindex.app.R
 import com.slideindex.app.todo.TodoRecognitionMode
 import com.slideindex.app.todo.TodoRecognitionRunner
@@ -77,8 +86,11 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
     var processing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf(context.getString(R.string.todo_voice_action_starting)) }
     var elapsedSeconds by remember { mutableStateOf(0) }
+    val panelCenterPercent = remember {
+        TodoStore.loadVoiceTodoPanelCenterPercent(context)
+    }
 
-    val stopAndProcess: () -> Unit = {
+    val stopAndProcess: (Boolean) -> Unit = { useAi ->
         if (!processing) {
             val path = AiVoiceRecorder.stop()
             recording = false
@@ -94,32 +106,52 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                     }
                     transcript.fold(
                         onSuccess = { text ->
-                            message = context.getString(R.string.todo_voice_action_recognizing)
-                            val result = TodoRecognitionRunner.runWithInput(
-                                context,
-                                text,
-                                TodoRecognitionMode.AI,
-                            )
-                            result.fold(
-                                onSuccess = { count ->
-                                    Toast.makeText(
-                                        context,
-                                        if (count > 0) {
-                                            context.getString(R.string.todo_recognition_success, count)
-                                        } else {
-                                            context.getString(R.string.todo_recognition_none)
-                                        },
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                },
-                                onFailure = { error ->
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.todo_recognition_failed, error.message.orEmpty()),
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                },
-                            )
+                            if (useAi) {
+                                message = context.getString(R.string.todo_voice_action_recognizing)
+                                val result = TodoRecognitionRunner.runWithInput(
+                                    context,
+                                    text,
+                                    TodoRecognitionMode.AI,
+                                    audioPath = path,
+                                )
+                                result.fold(
+                                    onSuccess = { count ->
+                                        Toast.makeText(
+                                            context,
+                                            if (count > 0) {
+                                                context.getString(R.string.todo_recognition_success, count)
+                                            } else {
+                                                context.getString(R.string.todo_recognition_none)
+                                            },
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    },
+                                    onFailure = { error ->
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.todo_recognition_failed, error.message.orEmpty()),
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    },
+                                )
+                            } else {
+                                // 普通待办：不经过 AI，转写文本直接作为待办标题/备注。
+                                val added = TodoRecognitionRunner.addDirectTodo(
+                                    context = context,
+                                    text = text,
+                                    pinned = false,
+                                    audioPath = path,
+                                )
+                                Toast.makeText(
+                                    context,
+                                    if (added) {
+                                        context.getString(R.string.pick_result_todo_added)
+                                    } else {
+                                        context.getString(R.string.todo_recognition_failed, "")
+                                    },
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
                         },
                         onFailure = { error ->
                             val missing = error.message?.contains("engine_missing") == true
@@ -189,15 +221,31 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
         label = "todoVoicePulseValue",
     )
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.38f)),
         contentAlignment = Alignment.Center,
     ) {
+        val density = LocalDensity.current
+        val screenHeightPx = with(density) { maxHeight.toPx() }
+        var cardHeightPx by remember { mutableIntStateOf(0) }
+        val desiredCenterPx = screenHeightPx * panelCenterPercent / 100f
+        val clampedCenterPx = if (cardHeightPx > 0) {
+            desiredCenterPx.coerceIn(
+                cardHeightPx / 2f,
+                (screenHeightPx - cardHeightPx / 2f).coerceAtLeast(cardHeightPx / 2f),
+            )
+        } else {
+            desiredCenterPx
+        }
+        val offsetYPx = (clampedCenterPx - screenHeightPx / 2f).roundToInt()
         CardSegment(
             isFirst = true,
             isLast = true,
+            modifier = Modifier
+                .onSizeChanged { cardHeightPx = it.height }
+                .offset { IntOffset(0, offsetYPx) },
             insidePadding = PaddingValues(22.dp),
             outerHorizontalPadding = 28.dp,
         ) {
@@ -238,11 +286,22 @@ private fun TodoVoiceScreen(onClose: () -> Unit) {
                         text = String.format("%02d:%02d", elapsedSeconds / 60, elapsedSeconds % 60),
                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(
-                        onClick = stopAndProcess,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(stringResource(R.string.todo_voice_action_finish))
+                        Button(
+                            onClick = { stopAndProcess(false) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.todo_voice_action_plain))
+                        }
+                        Button(
+                            onClick = { stopAndProcess(true) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.todo_voice_action_ai))
+                        }
                     }
                 }
             }

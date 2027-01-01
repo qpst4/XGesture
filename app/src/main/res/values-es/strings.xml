@@ -7430,7 +7430,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="gesture_action_voice_todo">Voice to to-do</string>
     <string name="gesture_action_voice_todo_desc">Record, transcribe offline, then let AI create a to-do</string>
     <string name="todo_voice_action_starting">Preparing microphone…</string>
-    <string name="todo_voice_action_recording">Recording, tap finish when done</string>
+    <string name="todo_voice_action_recording">Grabando: elige Tarea normal o Reconocimiento AI al terminar</string>
     <string name="todo_voice_action_transcribing">Transcribing recording…</string>
     <string name="todo_voice_action_recognizing">Creating to-do with AI…</string>
     <string name="todo_voice_action_finish">Finish recording</string>
@@ -7527,4 +7527,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="inject_text_subitem_name">Nombre del subelemento</string>
     <string name="inject_text_subitem_content">Contenido del subelemento</string>
     <string name="inject_text_subitem_delete">Eliminar subelemento</string>
+    <string name="todo_voice_action_plain">Tarea normal</string>
+    <string name="todo_voice_action_ai">Reconocimiento AI</string>
 </resources>

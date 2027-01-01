@@ -7487,7 +7487,7 @@ RAM</string>
     <string name="gesture_action_voice_todo">语音转待办</string>
     <string name="gesture_action_voice_todo_desc">录音后离线转文字，再由 AI 生成待办</string>
     <string name="todo_voice_action_starting">正在准备麦克风…</string>
-    <string name="todo_voice_action_recording">正在录音，完成后点击结束</string>
+    <string name="todo_voice_action_recording">正在录音，完成后选择“普通待办”或“AI识别”</string>
     <string name="todo_voice_action_transcribing">正在转写录音…</string>
     <string name="todo_voice_action_recognizing">正在用 AI 生成待办…</string>
     <string name="todo_voice_action_finish">结束录音</string>
@@ -7541,4 +7541,6 @@ RAM</string>
     <string name="inject_text_subitem_name">子项名称</string>
     <string name="inject_text_subitem_content">子项内容</string>
     <string name="inject_text_subitem_delete">删除子项</string>
+    <string name="todo_voice_action_plain">普通待办</string>
+    <string name="todo_voice_action_ai">AI识别</string>
 </resources>
