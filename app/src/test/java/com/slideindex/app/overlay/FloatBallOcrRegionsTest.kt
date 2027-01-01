@@ -101,6 +101,38 @@ class FloatBallOcrRegionsTest {
     }
 
     @Test
+    fun expandPointToContentBlock_coversFullWidthBlockAroundPoint() {
+        val metrics = DisplayMetrics().apply {
+            density = 3f
+            widthPixels = 1200
+            heightPixels = 2608
+        }
+        val rect = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 1100f)
+        assertTrue(rect.contains(600, 1100))
+        assertEquals(0, rect.left)
+        assertEquals(1200, rect.right)
+        assertTrue(rect.height() >= (2608 * 0.5f).toInt())
+        assertTrue(rect.top >= (2608 * 0.05f).toInt())
+        assertTrue(rect.bottom <= (2608 * 0.96f).toInt())
+    }
+
+    @Test
+    fun expandPointToContentBlock_nearEdgesShiftsInsideMargins() {
+        val metrics = DisplayMetrics().apply {
+            density = 3f
+            widthPixels = 1200
+            heightPixels = 2608
+        }
+        val nearTop = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 120f)
+        assertTrue(nearTop.top >= (2608 * 0.05f).toInt())
+        assertEquals(nearTop.left, 0)
+        assertEquals(nearTop.right, 1200)
+        val nearBottom = FloatBallOcrRegions.expandPointToContentBlock(metrics, 600f, 2500f)
+        assertTrue(nearBottom.bottom <= (2608 * 0.96f).toInt())
+        assertTrue(nearBottom.height() >= (2608 * 0.5f).toInt())
+    }
+
+    @Test
     fun mapScreenRectToBitmap_noOpWhenSizesMatch() {
         val screenRect = Rect(100, 200, 400, 500)
         val mapped = FloatBallOcrRegions.mapScreenRectToBitmap(

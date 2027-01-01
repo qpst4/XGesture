@@ -1360,6 +1360,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
             ocrFallbackEnabled: Boolean,
             ocrModelId: String,
             preferDeferredOcr: Boolean = false,
+            preferWholeTextBlock: Boolean = false,
             onResult: (FloatBallPickResult) -> Unit
         ) {
             val service = instance ?: run {
@@ -1384,6 +1385,7 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 ocrFallbackEnabled,
                 ocrModelId,
                 preferDeferredOcr,
+                preferWholeTextBlock,
                 onResult
             )
         }

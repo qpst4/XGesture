@@ -10,6 +10,10 @@ import kotlin.math.roundToInt
 /** Screen-region helpers for float-ball OCR fallback. */
 object FloatBallOcrRegions {
     private const val POINT_PICK_HALF_DP = 80f
+    /** 内容块 OCR 区域总高度占屏高比例：覆盖整段正文，又不会把整屏 UI 都截进来。 */
+    private const val CONTENT_BLOCK_HEIGHT_FRACTION = 0.58f
+    /** 内容块 OCR 区域上下留白占屏高比例（避开状态栏/顶部栏与底部导航）。 */
+    private const val CONTENT_BLOCK_VERTICAL_MARGIN_FRACTION = 0.06f
     private const val MIN_CROP_SIDE_PX = 24
     const val CROP_EDGE_PADDING_PX = 3
     /** Extra margin around pick rects for QR quiet zone before bitmap crop. */
@@ -68,6 +72,35 @@ object FloatBallOcrRegions {
         val cy = y.roundToInt()
         return clampToScreen(
             Rect(cx - halfPx, cy - halfPx, cx + halfPx, cy + halfPx),
+            screenWidth,
+            screenHeight
+        )
+    }
+
+    /**
+     * 点选处无障碍取不到文字（Compose / 自绘页面）时的 OCR 区域：整条内容块而不是按压点周边小方块。
+     *
+     * 以按压点为中心、全屏宽度、约 0.58 屏高；贴近屏幕边缘时整体平移而不是缩小，
+     * 上下各留 6% 屏高避开状态栏/顶栏和底部导航。
+     */
+    fun expandPointToContentBlock(
+        metrics: DisplayMetrics,
+        x: Float,
+        y: Float,
+        screenWidth: Int = metrics.widthPixels,
+        screenHeight: Int = metrics.heightPixels
+    ): Rect {
+        val cx = x.roundToInt().coerceIn(0, (screenWidth - 1).coerceAtLeast(0))
+        val cy = y.roundToInt().coerceIn(0, (screenHeight - 1).coerceAtLeast(0))
+        val blockHeight = (screenHeight * CONTENT_BLOCK_HEIGHT_FRACTION).roundToInt()
+            .coerceAtLeast((metrics.density * 200f).roundToInt())
+            .coerceAtMost(screenHeight)
+        val margin = (screenHeight * CONTENT_BLOCK_VERTICAL_MARGIN_FRACTION).roundToInt()
+        val topMin = margin
+        val topMax = (screenHeight - margin - blockHeight).coerceAtLeast(topMin)
+        val top = (cy - blockHeight / 2).coerceIn(topMin, topMax)
+        return clampToScreen(
+            Rect(0, top, screenWidth, top + blockHeight),
             screenWidth,
             screenHeight
         )

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.view.Choreographer
 import com.slideindex.app.barcode.ZxingBarcodeScanner
 import com.slideindex.app.ocr.OcrDependencyAccess
@@ -152,6 +153,7 @@ object InspireCoordinator {
         ocrFallbackEnabled: Boolean,
         ocrModelId: String,
         preferDeferredOcr: Boolean = false,
+        preferWholeTextBlock: Boolean = false,
         onResult: (FloatBallPickResult) -> Unit
     ) {
         if (!pickInFlight.compareAndSet(false, true)) {
@@ -179,7 +181,18 @@ object InspireCoordinator {
                     if (controlBounds != null) {
                         FloatBallOcrRegions.clampToScreen(controlBounds, screenWidth, screenHeight) to true
                     } else {
-                        FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight) to false
+                        // 未命中控件预览框：默认取按压点周边小方块。若这是松手取词且按压处无障碍
+                        // 取不到有效文字（Compose/自绘页面，如 X 的推文正文），小方块 OCR 只能识到
+                        // 按压点附近被截断的几个字，改用所在内容块区域，让 OCR 拿到整段内容。
+                        val blockRect = if (preferWholeTextBlock) {
+                            resolveNoTextContentBlockRect(
+                                service, metrics, startX, startY, screenWidth, screenHeight
+                            )
+                        } else {
+                            null
+                        }
+                        (blockRect
+                            ?: FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight)) to false
                     }
                 }
                 val ocrReadyStart = SystemClock.elapsedRealtime()
@@ -203,7 +216,9 @@ object InspireCoordinator {
                     regionalRectPick = regionalRect,
                     deferOcr = deferOcr,
                     ocrReady = ocrReady,
-                    pickSession = pickSession
+                    pickSession = pickSession,
+                    blockPointX = if (preferWholeTextBlock && !regionalRect) startX else null,
+                    blockPointY = if (preferWholeTextBlock && !regionalRect) startY else null
                 )
                 PickPerf.mark("pick_onResult_post")
                 // 取词面板一显示就记下这次展示的令牌：识码是异步的，回来时要确认面板还是这一次。
@@ -241,6 +256,9 @@ object InspireCoordinator {
         // 发起本次取词的会话号；0 表示不追踪（无延后截图的入口）。
         pickSession: Int = 0,
         rawDragSelectRect: Rect? = null,
+        // 点选整块文本坐标：非空时无障碍文本不足会用 collectTextBlockAt 做整块聚合兜底。
+        blockPointX: Float? = null,
+        blockPointY: Float? = null,
     ): FloatBallPickResult {
         PickPerf.mark(
             "processScreenContent_start",
@@ -295,7 +313,9 @@ object InspireCoordinator {
                     a11yWaitStart,
                     "words=${prefetchedA11y.size}"
                 )
-                InspireDataHolder.setAccessibilityContent(prefetchedA11y)
+                InspireDataHolder.setAccessibilityContent(
+                    expandPointA11yWithTextBlock(service, prefetchedA11y, blockPointX, blockPointY)
+                )
                 val elapsedFast = SystemClock.uptimeMillis() - startUptimeMs
                 PickPerf.mark(
                     "preview_fast_path",
@@ -353,7 +373,9 @@ object InspireCoordinator {
             }
             words
         }
-        InspireDataHolder.setAccessibilityContent(collected)
+        InspireDataHolder.setAccessibilityContent(
+            expandPointA11yWithTextBlock(service, collected, blockPointX, blockPointY)
+        )
 
         val elapsed = SystemClock.uptimeMillis() - startUptimeMs
         PickPerf.mark("transition_delay_skipped", "reason=no_artificial_delay elapsed=${elapsed}ms")
@@ -372,6 +394,57 @@ object InspireCoordinator {
         )
         PickPerf.mark("buildPickResult_end", "source=${result.activeSource}")
         return result
+    }
+
+    /**
+     * 点选未命中控件预览框、且按压处无障碍取不到有效文字（Compose/自绘页面，如 X 的推文正文）时，
+     * 返回用于 OCR 的内容块区域；无障碍能取到文字、或按压处是图片节点时返回 null（保持按压点周边小方块）。
+     */
+    private fun resolveNoTextContentBlockRect(
+        service: AccessibilityService,
+        metrics: DisplayMetrics,
+        x: Float,
+        y: Float,
+        screenWidth: Int,
+        screenHeight: Int
+    ): Rect? {
+        val blockText = runCatching {
+            AccessibilityTextExtractor.collectTextBlockAt(service, x, y)
+        }.getOrNull()
+        val hasUsableA11y = !blockText.isNullOrBlank() &&
+            !AccessibilityTextExtractor.isWeakA11yPickResult(blockText)
+        if (hasUsableA11y) return null
+        if (runCatching { AccessibilityTextExtractor.isImageNodeAt(service, x, y) }.getOrDefault(false)) {
+            return null
+        }
+        val containerBounds = runCatching {
+            AccessibilityTextExtractor.findContentBlockBoundsAt(service, x, y, screenWidth, screenHeight)
+        }.getOrNull()
+        val block = containerBounds
+            ?: FloatBallOcrRegions.expandPointToContentBlock(metrics, x, y, screenWidth, screenHeight)
+        return FloatBallOcrRegions.clampToScreen(block, screenWidth, screenHeight)
+    }
+
+    /**
+     * 点选整块文本兜底：控件预览矩形只命中手指下那一小段时（正文被拆成多行/多片段的 App），
+     * 用 [AccessibilityTextExtractor.collectTextBlockAt] 聚合出整块文本，仅当它更完整且包含原文本时替换。
+     */
+    private fun expandPointA11yWithTextBlock(
+        service: AccessibilityService,
+        words: List<String>,
+        pointX: Float?,
+        pointY: Float?
+    ): List<String> {
+        if (pointX == null || pointY == null) return words
+        // 与 buildPickResult 的口径一致：无障碍内容是按列表逐条拼接后再展示的。
+        val current = words.joinToString("").trim()
+        val block = runCatching {
+            AccessibilityTextExtractor.collectTextBlockAt(service, pointX, pointY)
+        }.getOrNull()
+        val chosen = AccessibilityTextExtractor.preferWholeBlockText(current, block)
+        if (chosen.isNullOrBlank()) return words
+        if (chosen == current && current.isNotEmpty()) return words
+        return listOf(chosen)
     }
 
     private fun launchA11yCollect(
