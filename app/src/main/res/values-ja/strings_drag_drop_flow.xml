@@ -144,6 +144,7 @@
 <string name="drag_drop_flow_global_press_ready_action_immediate">時間経過で即開始</string>
 <string name="drag_drop_flow_global_press_advanced_entry">詳細設定</string>
 <string name="drag_drop_flow_global_press_advanced_title">グローバル長押しの詳細設定</string>
+<string name="drag_drop_flow_global_press_advanced_section">詳細オプション</string>
 <string name="drag_drop_flow_global_press_advanced_summary">テキストの先読みと許可するアプリの選択</string>
     <string name="drag_drop_flow_global_press_release_pick_title">長押しを離してテキスト取得</string>
     <string name="drag_drop_flow_global_press_release_pick_summary">長押しが確定した後に指を動かさず離すと、単語分割を直接開きます。長押し後にドラッグすると引き続きフローバーを開きます。有効にすると「長押しで即座に実行」が自動的にオフになります。テキストがリンクカプセルのルールに一致する場合はカプセルが優先表示され、一致しない場合は離すとテキスト取得が開きます</string>

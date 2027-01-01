@@ -129,6 +129,7 @@
 <string name="drag_drop_flow_global_press_ready_action_immediate">Iniciar al alcanzar el tiempo</string>
 <string name="drag_drop_flow_global_press_advanced_entry">Ajustes avanzados</string>
 <string name="drag_drop_flow_global_press_advanced_title">Ajustes avanzados del mantenimiento global</string>
+<string name="drag_drop_flow_global_press_advanced_section">Opciones avanzadas</string>
 <string name="drag_drop_flow_global_press_advanced_summary">Precargar texto y elegir aplicaciones permitidas</string>
     <string name="drag_drop_flow_global_press_release_pick_title">Capturar texto al soltar</string>
     <string name="drag_drop_flow_global_press_release_pick_summary">Suelta sin mover una vez listo el mantenimiento para abrir directamente la segmentación de palabras; arrastrar tras el mantenimiento sigue abriendo la barra de flujo; al activarlo se desactiva «Activar al mantener pulsado»; si el texto coincide con las reglas de la cápsula de enlaces se muestra primero la cápsula y si no se abre la captura al soltar</string>

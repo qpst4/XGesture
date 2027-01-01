@@ -145,6 +145,7 @@
 <string name="drag_drop_flow_global_press_ready_action_immediate">Запускать сразу по истечении времени</string>
 <string name="drag_drop_flow_global_press_advanced_entry">Расширенные настройки</string>
 <string name="drag_drop_flow_global_press_advanced_title">Расширенные настройки глобального удержания</string>
+<string name="drag_drop_flow_global_press_advanced_section">Расширенные параметры</string>
 <string name="drag_drop_flow_global_press_advanced_summary">Предварительное чтение текста и выбор разрешённых приложений</string>
     <string name="drag_drop_flow_global_press_release_pick_title">Брать текст при отпускании</string>
     <string name="drag_drop_flow_global_press_release_pick_summary">Отпустите палец без движения после фиксации удержания, чтобы сразу открыть разбиение на слова; перетаскивание после удержания по-прежнему открывает панель потока; при включении отключает «Запускать сразу при удержании»; если текст совпадает с правилами капсулы ссылок, сначала показывается капсула, иначе при отпускании открывается захват текста</string>

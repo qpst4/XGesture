@@ -150,6 +150,7 @@
 <string name="drag_drop_flow_global_press_ready_action_immediate">超时直接开始</string>
 <string name="drag_drop_flow_global_press_advanced_entry">高级设置</string>
 <string name="drag_drop_flow_global_press_advanced_title">全局长按高级设置</string>
+<string name="drag_drop_flow_global_press_advanced_section">高级选项</string>
 <string name="drag_drop_flow_global_press_advanced_summary">预取长按文字与选择生效应用</string>
     <string name="drag_drop_flow_global_press_release_pick_title">长按松手取词</string>
     <string name="drag_drop_flow_global_press_release_pick_summary">长按就绪后松手（不移动）直接打开取词分词，长按后拖动仍进入流转栏；开启后自动关闭「长按超时直接开始」；命中链接胶囊规则时优先弹出胶囊，未命中再取词</string>

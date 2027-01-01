@@ -405,7 +405,7 @@ fun SettingsCardScope.SettingSpinnerRow(
 
 @Composable
 fun SettingsCardScope.SettingNavigationRow(
-    icon: @Composable (accessibilityLabel: String) -> Unit,
+    icon: (@Composable (accessibilityLabel: String) -> Unit)? = null,
     title: String,
     subtitle: String,
     enabled: Boolean = true,
@@ -431,7 +431,7 @@ fun SettingsCardScope.SettingNavigationRow(
                 title = title,
                 summary = subtitle,
                 enabled = enabled,
-                startAction = { SettingIconContainer { icon(title) } },
+                startAction = icon?.let { { SettingIconContainer { it(title) } } },
                 onClick = deferredClick,
                 endActions = { trailingContent() },
             )
@@ -442,7 +442,7 @@ fun SettingsCardScope.SettingNavigationRow(
                 title = title,
                 summary = subtitle,
                 enabled = enabled,
-                startAction = { SettingIconContainer { icon(title) } },
+                startAction = icon?.let { { SettingIconContainer { it(title) } } },
                 onClick = deferredClick,
             )
         }

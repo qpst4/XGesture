@@ -144,6 +144,7 @@
 <string name="drag_drop_flow_global_press_ready_action_immediate">البدء فورًا بعد انتهاء المدة</string>
 <string name="drag_drop_flow_global_press_advanced_entry">إعدادات متقدمة</string>
 <string name="drag_drop_flow_global_press_advanced_title">إعدادات الضغط المطول العام المتقدمة</string>
+<string name="drag_drop_flow_global_press_advanced_section">خيارات متقدمة</string>
 <string name="drag_drop_flow_global_press_advanced_summary">قراءة النص مسبقًا واختيار التطبيقات المسموح بها</string>
     <string name="drag_drop_flow_global_press_release_pick_title">التقاط النص عند الإفلات</string>
     <string name="drag_drop_flow_global_press_release_pick_summary">أفلت الإصبع دون تحريك بعد جاهزية الضغط المطول لفتح تقسيم الكلمات مباشرةً؛ ويظل السحب بعد الضغط المطول يفتح شريط التدفق؛ يؤدي التفعيل إلى إيقاف «التشغيل فورًا عند الضغط»؛ وعند تطابق النص مع قواعد كبسولة الروابط تظهر الكبسولة أولًا، وإلا يُفتح التقاط النص عند الإفلات</string>

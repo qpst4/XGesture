@@ -13,6 +13,7 @@ import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingSwitchRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
+import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 
 /**
  * 全局长按的进阶选项：预取文字与生效应用白名单。
@@ -38,11 +39,16 @@ fun DragDropFlowGlobalPressAdvancedScreen(
                 .toSet()
         }
     }
+    val advancedSectionTitle = stringResource(R.string.drag_drop_flow_global_press_advanced_section)
 
     SettingsScreenScaffold(
         title = stringResource(R.string.drag_drop_flow_global_press_advanced_title),
         onBack = onBack,
     ) {
+        settingsLazySmallTitle(
+            key = "drag_drop_flow_global_press_advanced_section",
+            title = advancedSectionTitle,
+        )
         groupedCardItems(
             keyPrefix = "drag_drop_flow_global_press_advanced",
             items = buildList {
@@ -51,7 +57,6 @@ fun DragDropFlowGlobalPressAdvancedScreen(
                         SettingSwitchRow(
                             title = stringResource(R.string.drag_drop_flow_global_press_early_text_title),
                             subtitle = stringResource(R.string.drag_drop_flow_global_press_early_text_summary),
-                            icon = { label: String -> SymbolsIcon("AutoAwesome", contentDescription = label) },
                             checked = settings.dragDropFlowGlobalPressEarlyText,
                             enabled = settings.dragDropFlowEnabled,
                             onCheckedChange = onGlobalPressEarlyTextChange,
@@ -71,7 +76,6 @@ fun DragDropFlowGlobalPressAdvancedScreen(
                         SettingNavigationRow(
                             title = stringResource(R.string.drag_drop_flow_whitelist_title),
                             subtitle = whitelistSummary,
-                            icon = { label: String -> SymbolsIcon("Apps", contentDescription = label) },
                             enabled = settings.dragDropFlowEnabled,
                             onClick = { showWhitelistSheet = true },
                         )
