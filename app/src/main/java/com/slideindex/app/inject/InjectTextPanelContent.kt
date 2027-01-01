@@ -312,6 +312,7 @@ fun InjectTextPanelContent(
                             contentColor = contentColor,
                             mutedColor = mutedColor,
                             heightDp = panel.entryHeightDp,
+                            uniformHeight = panel.entryHeightUniform,
                             nameSizeSp = panel.entryNameSizeSp,
                             previewSizeDp = panel.panelPreviewSizeDp,
                             hovered = entry.id == hoveredEntryId,
@@ -358,6 +359,7 @@ fun InjectTextPanelContent(
                                     contentColor = contentColor,
                                     mutedColor = mutedColor,
                                     heightDp = panel.entryHeightDp,
+                                    uniformHeight = panel.entryHeightUniform,
                                     nameSizeSp = panel.entryNameSizeSp,
                                     previewSizeDp = panel.panelPreviewSizeDp,
                                     hovered = entry.id == hoveredEntryId,
@@ -725,6 +727,8 @@ internal fun InjectTextEntryTile(
     contentColor: Color,
     mutedColor: Color,
     heightDp: Float,
+    /** true：固定高度，不随文字/预览内容撑高。 */
+    uniformHeight: Boolean = false,
     nameSizeSp: Float,
     previewSizeDp: Float = 44f,
     hovered: Boolean = false,
@@ -755,7 +759,10 @@ internal fun InjectTextEntryTile(
     val tileCenterY = remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     Box(
         modifier = Modifier
-            .heightIn(min = heightDp.dp)
+            .then(
+                if (uniformHeight) Modifier.height(heightDp.dp)
+                else Modifier.heightIn(min = heightDp.dp),
+            )
             .onGloballyPositioned { coords ->
                 tileCenterY.value = coords.positionInWindow().y + coords.size.height / 2f
             }

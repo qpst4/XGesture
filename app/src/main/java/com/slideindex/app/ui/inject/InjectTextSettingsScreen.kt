@@ -679,6 +679,20 @@ fun InjectTextSettingsScreen(
                     },
                 )
                 add(
+                    settingsCardScopeItem("entry-height-uniform") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.inject_text_entry_height_uniform),
+                            subtitle = stringResource(R.string.inject_text_entry_height_uniform_summary),
+                            checked = panel.entryHeightUniform,
+                            enabled = true,
+                            onCheckedChange = { checked ->
+                                panel = panel.copy(entryHeightUniform = checked)
+                                InjectTextStore.savePanelSettings(context, panel)
+                            },
+                        )
+                    },
+                )
+                add(
                     settingsCardScopeItem("entry-name-size") {
                         InjectSliderRow(
                             title = stringResource(R.string.inject_text_entry_name_size),
@@ -2437,6 +2451,7 @@ private fun ReorderableInjectEntriesGrid(
                                     contentColor = MiuixTheme.colorScheme.onSurface,
                                     mutedColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     heightDp = panel.entryHeightDp,
+                                    uniformHeight = panel.entryHeightUniform,
                                     nameSizeSp = panel.entryNameSizeSp,
                                     previewSizeDp = panel.panelPreviewSizeDp,
                                     onClick = {},

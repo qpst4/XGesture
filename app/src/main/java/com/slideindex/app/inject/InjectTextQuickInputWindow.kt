@@ -143,6 +143,8 @@ object InjectTextQuickInputWindow {
     private var dragSavedVisibility = View.VISIBLE
     private var dragSavedFlags = 0
     private var resizeActive = false
+    /** 手动缩放开始时固定的窗口顶边，用于 BOTTOM gravity 下保持顶边不动。 */
+    private var resizeFixedTop: Int? = null
     private var moveActive = false
     private var xAnimator: ValueAnimator? = null
     private var anchorCursorX: Int? = null
@@ -797,7 +799,18 @@ object InjectTextQuickInputWindow {
         val params = layoutParams ?: return
         val wm = windowManager ?: return
         val newHeight = view.height.coerceAtLeast(1)
-        if (!resizeActive && anchorAbove && isBottomGravity(params.gravity) &&
+        val fixedTop = resizeFixedTop
+        if (resizeActive && fixedTop != null && isBottomGravity(params.gravity)) {
+            // 缩放过程中 BOTTOM gravity 会让底边不动，这里反向补偿 y 保持顶边不动。
+            val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
+            val newY = (screenH - fixedTop - newHeight)
+                .coerceIn(0, (screenH - newHeight).coerceAtLeast(0))
+            if (params.y != newY) {
+                params.y = newY
+                runCatching { wm.updateViewLayout(view, params) }
+            }
+            lastWindowBottom = fixedTop + newHeight
+        } else if (!resizeActive && anchorAbove && isBottomGravity(params.gravity) &&
             pinnedBottom != null
         ) {
             // 系统 BOTTOM gravity 已固定底边，不在这里逐帧 updateViewLayout。
@@ -1174,18 +1187,26 @@ object InjectTextQuickInputWindow {
         InjectTextStore.setQuickWindowTopOffsetV3(app)
     }
 
-    /** 手动缩放时固定顶边、向右下扩展；窗口统一使用 TOP gravity，方向与手势一致。 */
+    /** 手动缩放时固定顶边、向右下扩展；不切换 gravity，避免部分 ROM 上切换时瞬移。 */
     private fun beginManualResize() {
         if (resizeActive) return
         resizeActive = true
         pinnedBottom = null
         heightTransitionGeneration++
-        switchToTopGravityAtCurrentPosition()
+        val view = composeView ?: return
+        val params = layoutParams ?: return
+        val (_, screenH) = OverlayScreenMetrics.sizePx(view.context)
+        resizeFixedTop = if (isBottomGravity(params.gravity)) {
+            (screenH - params.y - view.height.coerceAtLeast(1)).coerceAtLeast(0)
+        } else {
+            params.y
+        }
     }
 
     private fun endManualResize() {
         if (!resizeActive) return
         resizeActive = false
+        resizeFixedTop = null
         persistSize()
         persistOffset()
         composeView?.post { applyAnchorPosition() }
@@ -1629,7 +1650,7 @@ private fun QuickInputContent(
                 }
             }
         }
-        // 顶部中央的提示线：长按后拖动平移整个悬浮窗。
+        // 顶部中央的提示线：按住即可拖动平移整个悬浮窗。
         Canvas(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -1637,10 +1658,7 @@ private fun QuickInputContent(
                 .width(40.dp)
                 .height(14.dp)
                 .pointerInput(Unit) {
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
+                    detectDragGestures(
                         onDrag = { change, dragAmount ->
                             change.consume()
                             onMove(dragAmount.x, dragAmount.y)

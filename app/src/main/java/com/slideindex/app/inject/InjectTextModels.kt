@@ -114,6 +114,8 @@ data class InjectTextPanelSettings(
     val maxHeightPercent: Float = 0.6f,
     /** 单个条目格子的高度（dp）。 */
     val entryHeightDp: Float = 84f,
+    /** 条目高度强制统一：开启后所有条目高度固定为 entryHeightDp，不随内容/预览变化。 */
+    val entryHeightUniform: Boolean = true,
     /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
     val entryNameSizeSp: Float = 13f,
     /** 面板条目里附件预览图的大小（dp）。 */

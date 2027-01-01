@@ -41,6 +41,8 @@ data class HistoryDragPreview(
      * 那套旧画法（几行文字 / 一张缩略图）。
      */
     val snapshot: Bitmap? = null,
+    /** 快照圆角外露底色；为空时仍按快照中心像素取色（兼容旧调用点）。 */
+    val cornerFillColor: Int? = null,
 )
 
 object HistoryEntryDragHelper {
@@ -470,7 +472,7 @@ private class EntryDragShadowBuilder(
         val top = shadowPad.toFloat()
         val right = left + snapshot.width
         val bottom = top + snapshot.height
-        val fill = runCatching {
+        val fill = preview.cornerFillColor ?: runCatching {
             snapshot.getPixel(snapshot.width / 2, snapshot.height / 2)
         }.getOrDefault(android.graphics.Color.WHITE)
 

@@ -7520,4 +7520,6 @@ RAM</string>
     <string name="inject_text_subitem_name">اسم العنصر الفرعي</string>
     <string name="inject_text_subitem_content">محتوى العنصر الفرعي</string>
     <string name="inject_text_subitem_delete">إزالة العنصر الفرعي</string>
+    <string name="inject_text_entry_height_uniform">فرض توحيد ارتفاع العناصر</string>
+    <string name="inject_text_entry_height_uniform_summary">جميع العناصر بنفس الارتفاع بغض النظر عن النص أو عدد المعاينات</string>
 </resources>

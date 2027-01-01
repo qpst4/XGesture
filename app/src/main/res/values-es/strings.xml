@@ -7527,4 +7527,6 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="inject_text_subitem_name">Nombre del subelemento</string>
     <string name="inject_text_subitem_content">Contenido del subelemento</string>
     <string name="inject_text_subitem_delete">Eliminar subelemento</string>
+    <string name="inject_text_entry_height_uniform">Forzar altura uniforme de entradas</string>
+    <string name="inject_text_entry_height_uniform_summary">Todas las entradas tienen la misma altura sin importar el texto o la cantidad de vistas previas</string>
 </resources>

@@ -7541,4 +7541,6 @@ RAM</string>
     <string name="inject_text_subitem_name">子项名称</string>
     <string name="inject_text_subitem_content">子项内容</string>
     <string name="inject_text_subitem_delete">删除子项</string>
+    <string name="inject_text_entry_height_uniform">条目高度强制统一</string>
+    <string name="inject_text_entry_height_uniform_summary">开启后所有条目高度一致，不随文字内容或图标数量变化</string>
 </resources>

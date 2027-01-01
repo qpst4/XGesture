@@ -288,6 +288,7 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
                     InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
                 ),
+                entryHeightUniform = obj.optBoolean("entryHeightUniform", true),
                 entryNameSizeSp = obj.optDouble("entryNameSize", 13.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP,
                     InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
@@ -331,6 +332,7 @@ object InjectTextStore {
             .put("topMarginPercent", settings.topMarginPercent.toDouble())
             .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
+            .put("entryHeightUniform", settings.entryHeightUniform)
             .put("panelPreviewSize", settings.panelPreviewSizeDp.toDouble())
             .put("quickShowEntryContent", settings.quickShowEntryContent)
             .put("quickShowPreviewThumbnail", settings.quickShowPreviewThumbnail)

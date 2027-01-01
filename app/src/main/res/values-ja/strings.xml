@@ -7515,4 +7515,6 @@
     <string name="inject_text_subitem_name">サブ項目名</string>
     <string name="inject_text_subitem_content">サブ項目の内容</string>
     <string name="inject_text_subitem_delete">サブ項目を削除</string>
+    <string name="inject_text_entry_height_uniform">項目の高さを強制統一</string>
+    <string name="inject_text_entry_height_uniform_summary">オンにするとすべての項目が同じ高さになり、テキストやプレビュー数で変わりません</string>
 </resources>

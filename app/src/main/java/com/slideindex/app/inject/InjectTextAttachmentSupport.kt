@@ -1,10 +1,18 @@
 package com.slideindex.app.inject
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import android.text.TextUtils
+import android.graphics.Typeface
+import android.graphics.RectF
+import android.graphics.Rect
+import android.graphics.Path
+import android.graphics.Paint
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.BitmapFactory
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadataRetriever
@@ -284,7 +292,9 @@ internal object InjectTextAttachments {
 
     /** 编辑中的草稿路径，孤儿清理时不能误删尚未保存的新文件。 */
     fun updateDraftPaths(draftId: String, paths: Collection<String>) {
-        activeDraftPaths[draftId] = paths.filter { isInternalBackupPath(it) }.toSet()
+        // 草稿里的内置路径可能是 xgfile://，也可能是长按转回的备份目录绝对路径；
+        // 这里全部登记，清理时再判断是否位于内置备份目录。
+        activeDraftPaths[draftId] = paths.filter { it.isNotBlank() }.toSet()
     }
 
     fun removeDraftPaths(draftId: String) {
@@ -408,9 +418,11 @@ internal object InjectTextAttachments {
     ): Boolean {
         val context = view.context.applicationContext
         val shadowLabel = displayName(entry)
+        var dragPaths: List<String> = emptyList()
         val baseClip: ClipData
         if (entry.type.isAttachment) {
             val paths = resolvedPaths(entry.content)
+            dragPaths = paths
             val resolved = paths.mapNotNull { path ->
                 val uri = resolveUri(context, path) ?: return@mapNotNull null
                 uri to resolveMime(context, entry, uri, path)
@@ -443,7 +455,13 @@ internal object InjectTextAttachments {
         return HistoryEntryDragHelper.startDrag(
             view = view,
             clipData = baseClip,
-            preview = HistoryDragPreview(text = shadowLabel),
+            preview = HistoryDragPreview(
+                text = shadowLabel,
+                snapshot = if (entry.type.isAttachment) {
+                    buildDragSnapshot(context, entry.type, dragPaths, shadowLabel)
+                } else null,
+                cornerFillColor = if (entry.type.isAttachment) DRAG_SNAPSHOT_BG else null,
+            ),
             onDragStart = { InjectTextOverlayWindow.hideForDrag() },
             onDragEnd = {
                 InjectTextOverlayWindow.restoreAfterDrag()
@@ -496,7 +514,11 @@ internal object InjectTextAttachments {
         return HistoryEntryDragHelper.startDrag(
             view = view,
             clipData = clip,
-            preview = HistoryDragPreview(text = label),
+            preview = HistoryDragPreview(
+                text = label,
+                snapshot = buildDragSnapshot(context, type, paths, label),
+                cornerFillColor = DRAG_SNAPSHOT_BG,
+            ),
             onDragStart = onDragStart,
             onDragEnd = {
                 onDragEnd(true)
@@ -568,6 +590,7 @@ internal object InjectTextAttachments {
 
     private fun mirrorToCache(context: Context, file: File, authority: String): Uri? = runCatching {
         val dir = File(context.cacheDir, "drag_forward").apply { mkdirs() }
+        purgeOldForwardMirrors(dir)
         val safeName = file.name.ifBlank { "attachment" }
         val target = File(dir, "${System.currentTimeMillis()}-$safeName")
         file.inputStream().use { input ->
@@ -575,6 +598,22 @@ internal object InjectTextAttachments {
         }
         FileProvider.getUriForFile(context, authority, target)
     }.getOrNull()
+
+    /** 清理本组件之前复制到缓存的前转文件：只删带时间戳前缀「数字-」且超过一天的文件，
+     * 避免和跨应用拖拽流转使用的「数字_」缓存互相误删。 */
+    private fun purgeOldForwardMirrors(dir: File) {
+        runCatching {
+            val deadline = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+            dir.listFiles()?.forEach { file ->
+                if (file.isFile &&
+                    file.name.matches(Regex("^\\d+-.*")) &&
+                    file.lastModified() < deadline
+                ) {
+                    file.delete()
+                }
+            }
+        }
+    }
 
     private fun resolveMime(
         context: Context,
@@ -596,6 +635,164 @@ internal object InjectTextAttachments {
             else -> "application/octet-stream"
         }
     }
+
+    private const val DRAG_SNAPSHOT_BG = 0xFF24252A.toInt()
+
+    /** 长按拖拽附件时的卡片快照：左侧缩略图/类型徽标，右侧名称与数量。 */
+    private fun buildDragSnapshot(
+        context: Context,
+        type: InjectTextEntryType,
+        paths: List<String>,
+        label: String,
+    ): Bitmap? = runCatching {
+        val density = context.resources.displayMetrics.density
+        val cardW = (232f * density).toInt().coerceAtLeast(1)
+        val cardH = (86f * density).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(cardW, cardH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DRAG_SNAPSHOT_BG }
+        canvas.drawRect(0f, 0f, cardW.toFloat(), cardH.toFloat(), bg)
+
+        val thumbSize = 62f * density
+        val thumbLeft = 12f * density
+        val thumbTop = (cardH - thumbSize) / 2f
+        val thumbRect = RectF(thumbLeft, thumbTop, thumbLeft + thumbSize, thumbTop + thumbSize)
+        val corner = 14f * density
+        val firstPath = paths.firstOrNull().orEmpty()
+        val thumb = if (firstPath.isNotBlank() && type != InjectTextEntryType.FILE) {
+            loadThumbnail(context, firstPath, type)?.asAndroidBitmap()
+        } else null
+        if (thumb != null) {
+            canvas.save()
+            canvas.clipPath(
+                Path().apply {
+                    addRoundRect(thumbRect, corner, corner, Path.Direction.CW)
+                },
+            )
+            val scale = maxOf(
+                thumbRect.width() / thumb.width.coerceAtLeast(1),
+                thumbRect.height() / thumb.height.coerceAtLeast(1),
+            )
+            val srcW = (thumbRect.width() / scale).toInt().coerceAtLeast(1)
+            val srcH = (thumbRect.height() / scale).toInt().coerceAtLeast(1)
+            val srcLeft = ((thumb.width - srcW) / 2).coerceAtLeast(0)
+            val srcTop = ((thumb.height - srcH) / 2).coerceAtLeast(0)
+            val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(
+                thumb,
+                Rect(srcLeft, srcTop, srcLeft + srcW, srcTop + srcH),
+                thumbRect,
+                imagePaint,
+            )
+            canvas.restore()
+        } else {
+            // 文件条目：用与列表预览一致的文件类型缩略图（按 PDF/Word/Excel/PPT/TXT 配色与徽标）。
+            val info = runCatching { resolveInjectTextFileInfo(context, firstPath) }
+                .getOrNull() ?: fallbackFileInfo(firstPath)
+            val fileColor = when (info.kind) {
+                InjectTextFileKind.PDF -> 0xFFD93025.toInt()
+                InjectTextFileKind.WORD -> 0xFF2B579A.toInt()
+                InjectTextFileKind.EXCEL -> 0xFF217346.toInt()
+                InjectTextFileKind.PPT -> 0xFFD24726.toInt()
+                InjectTextFileKind.TEXT -> 0xFF6B7787.toInt()
+                InjectTextFileKind.OTHER -> 0xFF7A5AF8.toInt()
+            }
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = fileColor
+                alpha = 46
+            }
+            canvas.drawRoundRect(thumbRect, corner, corner, bgPaint)
+            // 文件页图标：圆角页身 + 右上折角 + 两条内容横线
+            val iconColor = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = fileColor
+                style = Paint.Style.STROKE
+                strokeWidth = 1.6f * density
+            }
+            val pageW = thumbSize * 0.42f
+            val pageH = thumbSize * 0.52f
+            val pageLeft = thumbRect.centerX() - pageW / 2f
+            val pageTop = thumbRect.top + thumbSize * 0.12f
+            val pageRect = RectF(pageLeft, pageTop, pageLeft + pageW, pageTop + pageH)
+            val fold = pageW * 0.28f
+            val pagePath = Path().apply {
+                moveTo(pageRect.left, pageRect.top)
+                lineTo(pageRect.right - fold, pageRect.top)
+                lineTo(pageRect.right, pageRect.top + fold)
+                lineTo(pageRect.right, pageRect.bottom)
+                lineTo(pageRect.left, pageRect.bottom)
+                close()
+            }
+            canvas.drawPath(pagePath, iconColor)
+            canvas.drawLine(
+                pageRect.right - fold,
+                pageRect.top,
+                pageRect.right - fold,
+                pageRect.top + fold,
+                iconColor,
+            )
+            canvas.drawLine(
+                pageRect.right - fold,
+                pageRect.top + fold,
+                pageRect.right,
+                pageRect.top + fold,
+                iconColor,
+            )
+            val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = fileColor
+                strokeWidth = 1.3f * density
+                strokeCap = Paint.Cap.ROUND
+            }
+            val lineLeft = pageRect.left + pageW * 0.20f
+            val lineRight = pageRect.right - pageW * 0.20f
+            val lineTop = pageRect.top + pageH * 0.48f
+            canvas.drawLine(lineLeft, lineTop, lineRight, lineTop, linePaint)
+            canvas.drawLine(lineLeft, lineTop + pageH * 0.20f, lineRight, lineTop + pageH * 0.20f, linePaint)
+            val badgeText = info.badge.ifBlank { "FILE" }.take(4)
+            val badgePaintText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = fileColor
+                textSize = 11f * density
+                typeface = Typeface.DEFAULT_BOLD
+                textAlign = Paint.Align.CENTER
+            }
+            canvas.drawText(
+                badgeText,
+                thumbRect.centerX(),
+                thumbRect.bottom - 9f * density,
+                badgePaintText,
+            )
+        }
+
+        val textLeft = thumbLeft + thumbSize + 12f * density
+        val maxTextWidth = (cardW - textLeft - 14f * density).coerceAtLeast(1f)
+        val titleText = label.ifBlank { fileNameFromPath(firstPath) }.ifBlank { " " }
+        val titlePaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFF4F5F7.toInt()
+            textSize = 15f * density
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val title = TextUtils.ellipsize(
+            titleText,
+            titlePaint,
+            maxTextWidth,
+            TextUtils.TruncateAt.END,
+        ).toString()
+        val titleBaseline = cardH / 2f - 4f * density
+        canvas.drawText(title, textLeft, titleBaseline, titlePaint)
+        val firstType = typeLabel(firstPath, type).ifBlank { "FILE" }
+        val subtitleText = if (paths.size > 1) "${paths.size} × $firstType" else firstType
+        val subtitlePaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFA4A7B2.toInt()
+            textSize = 12f * density
+        }
+        val subtitle = TextUtils.ellipsize(
+            subtitleText,
+            subtitlePaint,
+            maxTextWidth,
+            TextUtils.TruncateAt.END,
+        ).toString()
+        canvas.drawText(subtitle, textLeft, titleBaseline + 20f * density, subtitlePaint)
+        bitmap
+    }.getOrNull()
 
     private fun makeShadowView(context: Context, label: String): View {
         val density = context.resources.displayMetrics.density

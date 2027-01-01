@@ -7529,4 +7529,6 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="inject_text_subitem_name">Sub-item name</string>
     <string name="inject_text_subitem_content">Sub-item content</string>
     <string name="inject_text_subitem_delete">Remove sub-item</string>
+    <string name="inject_text_entry_height_uniform">Force uniform entry height</string>
+    <string name="inject_text_entry_height_uniform_summary">All entries keep the same height regardless of text or preview count</string>
 </resources>
