@@ -1270,16 +1270,20 @@ internal class QuickLauncherOverlayController(
         val w = target.width()
         val h = target.height()
         if (w == frozen.width() && h == frozen.height()) return
-        val margin = host.dp(8f)
-        val marginY = host.dp(20f)
-        val left = (if (host.side() == PanelSide.RIGHT) frozen.right - w else frozen.left)
-            .coerceSafe(margin, host.viewWidth() - w - margin)
-        val top = if (h == frozen.height()) {
-            frozen.top
-        } else {
-            (frozen.centerY() - h / 2f).coerceSafe(marginY, host.viewHeight() - h - marginY)
-        }
-        pinnedIdlePanelRect = RectF(left, top, left + w, top + h)
+        val resized = resizePinnedPanelBounds(
+            frozenLeft = frozen.left,
+            frozenTop = frozen.top,
+            frozenRight = frozen.right,
+            frozenBottom = frozen.bottom,
+            targetWidth = w,
+            targetHeight = h,
+            keepRightEdge = host.side() == PanelSide.RIGHT,
+            viewWidth = host.viewWidth().toFloat(),
+            viewHeight = host.viewHeight().toFloat(),
+            horizontalMargin = host.dp(8f),
+            verticalMargin = host.dp(20f),
+        )
+        pinnedIdlePanelRect = RectF(resized.left, resized.top, resized.right, resized.bottom)
         host.notifyPresentationTouchRequirementChanged()
     }
 
