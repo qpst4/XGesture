@@ -1223,6 +1223,10 @@ class ExtensionSettingsViewModel @Inject constructor(
         settingsRepository.setDragDropFlowGlobalPressImmediate(immediate)
     }
 
+    fun setDragDropFlowGlobalPressReleasePick(enabled: Boolean) = launchSettingsWrite {
+        settingsRepository.setDragDropFlowGlobalPressReleasePick(enabled)
+    }
+
     fun setDragDropFlowGlobalPressEarlyText(earlyText: Boolean) = launchSettingsWrite {
         settingsRepository.setDragDropFlowGlobalPressEarlyText(earlyText)
     }

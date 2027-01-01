@@ -151,6 +151,7 @@ object InspireCoordinator {
         regionalRect: Boolean,
         ocrFallbackEnabled: Boolean,
         ocrModelId: String,
+        preferDeferredOcr: Boolean = false,
         onResult: (FloatBallPickResult) -> Unit
     ) {
         if (!pickInFlight.compareAndSet(false, true)) {
@@ -184,8 +185,13 @@ object InspireCoordinator {
                 val ocrReadyStart = SystemClock.elapsedRealtime()
                 val ocrReady = isOcrReady(context, ocrFallbackEnabled, ocrModelId)
                 PickPerf.markStepDuration("ocr_ready_check", ocrReadyStart, "ready=$ocrReady")
-                val deferOcr = regionalRect && ocrReady
-                PickPerf.mark("pick_rect_ready", "regional=$regionalRect preview=$resolvedPreviewPick deferOcr=$deferOcr")
+                // 点选取词也允许延后 OCR：先把面板（带截图/无障碍文本）弹出来，OCR 回来再填入，
+                // 否则空白区域/图片上的松手取词要等完整 OCR 推理结束才出面板（体感 1~3 秒）。
+                val deferOcr = (regionalRect || preferDeferredOcr) && ocrReady
+                PickPerf.mark(
+                    "pick_rect_ready",
+                    "regional=$regionalRect preview=$resolvedPreviewPick deferOcr=$deferOcr"
+                )
                 val result = processScreenContent(
                     service = service,
                     context = context,

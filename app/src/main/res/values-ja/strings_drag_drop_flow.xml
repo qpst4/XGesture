@@ -137,6 +137,8 @@
     <string name="drag_drop_flow_global_press_timeout_summary">ドラッグ操作を確定するまでの時間（現在: %1$d ms）</string>
     <string name="drag_drop_flow_global_press_vibrate_title">確定時の触覚フィードバック</string>
     <string name="drag_drop_flow_global_press_vibrate_summary">操作が確定したときに微振動で通知します</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">長押しを離してテキスト取得</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">長押しが確定した後に指を動かさず離すと、単語分割を直接開きます。長押し後にドラッグすると引き続きフローバーを開きます。有効にすると「長押しで即座に実行」が自動的にオフになります。テキストがリンクカプセルのルールに一致する場合はカプセルが優先表示され、一致しない場合は離すとテキスト取得が開きます</string>
     <string name="drag_drop_flow_global_press_immediate_title">長押しで即座に実行</string>
     <string name="drag_drop_flow_global_press_immediate_summary">指を動かさなくても、長押し時間の経過で認識を開始してフローバーを開きます</string>
     <string name="drag_drop_flow_global_press_early_text_title">長押しテキストを先読み</string>

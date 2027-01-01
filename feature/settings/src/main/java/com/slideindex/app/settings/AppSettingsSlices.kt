@@ -1003,8 +1003,15 @@ data class DragDropFlowSettings(
     val dragDropFlowGlobalPressTimeoutMs: Int = 450,
     /** 全局长按触发时是否轻微震动反馈。 */
     val dragDropFlowGlobalPressVibrate: Boolean = true,
-    /** 全局长按超时后直接开始识别并展开流转栏（无需手指移动）。 */
+    /** 全局长按超时后直接开始识别并展开流转栏（无需手指移动）。与 [dragDropFlowGlobalPressReleasePick] 互斥。 */
     val dragDropFlowGlobalPressImmediate: Boolean = false,
+    /**
+     * 全局长按就绪后松手（不移动）直接打开取词分词；长按后拖动仍进入流转栏。
+     *
+     * 开启时会自动关闭 [dragDropFlowGlobalPressImmediate]：两者分别占用「原地长按」的
+     * 松手与超时两个判定点，同时开着会在按住期间直接进入拖拽，松手取词就永远轮不到。
+     */
+    val dragDropFlowGlobalPressReleasePick: Boolean = false,
     /** 提前读取应用长按文字。 */
     val dragDropFlowGlobalPressEarlyText: Boolean = false,
     /** 全局长按拖放白名单应用（空表示全部应用）。 */

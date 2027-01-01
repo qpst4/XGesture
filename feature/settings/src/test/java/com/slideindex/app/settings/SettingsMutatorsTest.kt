@@ -518,6 +518,33 @@ class SettingsMutatorsTest {
         val stored = awaitSettings { !it.quickLauncherDisplay.cyclicPaging }
         assertEquals(false, stored.quickLauncherDisplay.cyclicPaging)
     }
+
+    @Test
+    fun globalPressReleasePick_enablingDisablesImmediateAndViceVersa() = runBlocking {
+        repository.setDragDropFlowGlobalPressImmediate(true)
+        awaitSettings { it.dragDropFlowGlobalPressImmediate }
+
+        repository.setDragDropFlowGlobalPressReleasePick(true)
+        val picked = awaitSettings { it.dragDropFlowGlobalPressReleasePick }
+        assertTrue(picked.dragDropFlowGlobalPressReleasePick)
+        assertFalse(picked.dragDropFlowGlobalPressImmediate)
+
+        repository.setDragDropFlowGlobalPressImmediate(true)
+        val immediate = awaitSettings { it.dragDropFlowGlobalPressImmediate }
+        assertTrue(immediate.dragDropFlowGlobalPressImmediate)
+        assertFalse(immediate.dragDropFlowGlobalPressReleasePick)
+    }
+
+    @Test
+    fun globalPressReleasePick_snapshotMasksStaleImmediateFlag() {
+        val prefs = mutablePreferencesOf(
+            SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE to true,
+            SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK to true,
+        )
+        val read = SettingsSnapshotReader.read(prefs, RuntimeEnvironment.getApplication())
+        assertTrue(read.dragDropFlowGlobalPressReleasePick)
+        assertFalse(read.dragDropFlowGlobalPressImmediate)
+    }
 }
 
 private val testSettingsLock = Any()

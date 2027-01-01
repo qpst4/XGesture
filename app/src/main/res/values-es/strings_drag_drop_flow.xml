@@ -122,6 +122,8 @@
     <string name="drag_drop_flow_global_press_timeout_summary">Tiempo necesario para fijar el gesto de arrastre (actual: %1$d ms)</string>
     <string name="drag_drop_flow_global_press_vibrate_title">Vibración al fijar</string>
     <string name="drag_drop_flow_global_press_vibrate_summary">Vibración sutil al fijar el gesto</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">Capturar texto al soltar</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">Suelta sin mover una vez listo el mantenimiento para abrir directamente la segmentación de palabras; arrastrar tras el mantenimiento sigue abriendo la barra de flujo; al activarlo se desactiva «Activar al mantener pulsado»; si el texto coincide con las reglas de la cápsula de enlaces se muestra primero la cápsula y si no se abre la captura al soltar</string>
     <string name="drag_drop_flow_global_press_immediate_title">Activar al mantener pulsado</string>
     <string name="drag_drop_flow_global_press_immediate_summary">Iniciar el reconocimiento y abrir la barra de flujo al alcanzar el tiempo sin necesidad de mover el dedo</string>
     <string name="drag_drop_flow_global_press_early_text_title">Precargar el texto del mantenimiento</string>

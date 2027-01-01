@@ -153,6 +153,7 @@ fun DragDropFlowSettingsScreen(
     onGlobalPressTimeoutChange: (Int) -> Unit = {},
     onGlobalPressVibrateChange: (Boolean) -> Unit = {},
     onGlobalPressImmediateChange: (Boolean) -> Unit = {},
+    onGlobalPressReleasePickChange: (Boolean) -> Unit = {},
     onGlobalPressEarlyTextChange: (Boolean) -> Unit = {},
     onGlobalPressWhitelistChange: (String) -> Unit = {},
     onOpenTextSearchEngines: (() -> Unit)? = null,
@@ -362,13 +363,25 @@ fun DragDropFlowSettingsScreen(
                         }
                     )
                     add(
+                        settingsCardScopeItem("global_press_release_pick") {
+                            SettingSwitchRow(
+                                title = stringResource(R.string.drag_drop_flow_global_press_release_pick_title),
+                                subtitle = stringResource(R.string.drag_drop_flow_global_press_release_pick_summary),
+                                icon = { label: String -> SymbolsIcon("TextFields", contentDescription = label) },
+                                checked = settings.dragDropFlowGlobalPressReleasePick,
+                                enabled = settings.dragDropFlowEnabled,
+                                onCheckedChange = onGlobalPressReleasePickChange,
+                            )
+                        }
+                    )
+                    add(
                         settingsCardScopeItem("global_press_immediate") {
                             SettingSwitchRow(
                                 title = stringResource(R.string.drag_drop_flow_global_press_immediate_title),
                                 subtitle = stringResource(R.string.drag_drop_flow_global_press_immediate_summary),
                                 icon = { label: String -> SymbolsIcon("Bolt", contentDescription = label) },
                                 checked = settings.dragDropFlowGlobalPressImmediate,
-                                enabled = settings.dragDropFlowEnabled,
+                                enabled = settings.dragDropFlowEnabled && !settings.dragDropFlowGlobalPressReleasePick,
                                 onCheckedChange = onGlobalPressImmediateChange,
                             )
                         }
