@@ -750,11 +750,9 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.drag_drop_flow_file_engines_title,
         R.string.drag_drop_flow_global_press_title,
         R.string.drag_drop_flow_global_press_timeout_title,
+        R.string.drag_drop_flow_global_press_ready_action_title,
         R.string.drag_drop_flow_global_press_vibrate_title,
-        R.string.drag_drop_flow_global_press_release_pick_title,
-        R.string.drag_drop_flow_global_press_immediate_title,
-        R.string.drag_drop_flow_global_press_early_text_title,
-        R.string.drag_drop_flow_whitelist_title,
+        R.string.drag_drop_flow_global_press_advanced_entry,
     ),
     AppNavKey.DragDropFlowAppearanceSettings to listOf(
         R.string.drag_drop_flow_position_title,
@@ -779,6 +777,10 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.drag_drop_flow_haptic_title,
         R.string.drag_drop_flow_action_tint_title,
         R.string.drag_drop_flow_inline_actions_title,
+    ),
+    AppNavKey.DragDropFlowGlobalPressAdvancedSettings to listOf(
+        R.string.drag_drop_flow_global_press_early_text_title,
+        R.string.drag_drop_flow_whitelist_title,
     ),
     AppNavKey.FileShareEngineSettings to listOf(
         R.string.file_share_engine_add_target,

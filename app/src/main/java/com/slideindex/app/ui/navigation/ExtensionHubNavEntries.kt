@@ -716,8 +716,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onGlobalPressVibrateChange = viewModel::setDragDropFlowGlobalPressVibrate,
             onGlobalPressImmediateChange = viewModel::setDragDropFlowGlobalPressImmediate,
             onGlobalPressReleasePickChange = viewModel::setDragDropFlowGlobalPressReleasePick,
-            onGlobalPressEarlyTextChange = viewModel::setDragDropFlowGlobalPressEarlyText,
-            onGlobalPressWhitelistChange = viewModel::setDragDropFlowGlobalPressWhitelist,
+            onOpenAdvancedSettings = { ctx.navigate(AppNavKey.DragDropFlowGlobalPressAdvancedSettings) },
             onOpenTextSearchEngines = { ctx.navigate(AppNavKey.FloatBallSearchEngine) },
             onOpenImageSearchEngines = { ctx.navigate(AppNavKey.FloatBallImageSearchEngine) },
             onOpenFileShareEngines = { ctx.navigate(AppNavKey.FileShareEngineSettings) },
@@ -753,6 +752,17 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onTransitionZoneChange = viewModel::setDragDropFlowTransitionZone,
             onItemAnimationChange = viewModel::setDragDropFlowItemAnimation,
             onTransitionMsChange = viewModel::setDragDropFlowTransitionMs,
+        )
+    }
+
+    hiltEntry<AppNavKey.DragDropFlowGlobalPressAdvancedSettings> {
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.DragDropFlowGlobalPressAdvancedScreen(
+            settings = settings,
+            onBack = { ctx.navigateBack() },
+            onGlobalPressEarlyTextChange = viewModel::setDragDropFlowGlobalPressEarlyText,
+            onGlobalPressWhitelistChange = viewModel::setDragDropFlowGlobalPressWhitelist,
         )
     }
 
