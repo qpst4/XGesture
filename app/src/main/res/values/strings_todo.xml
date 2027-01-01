@@ -229,14 +229,14 @@
     <string name="todo_recognition_title">To-do recognition</string>
     <string name="todo_recognition_section_basic">Basic information</string>
     <string name="todo_recognition_intro">Introduction</string>
-    <string name="todo_recognition_intro_sub">Recognize schedules and to-dos on screen, supports rule recognition and AI recognition switching</string>
+    <string name="todo_recognition_intro_sub">Recognize schedules and to-dos on screen using rules or AI</string>
     <string name="todo_recognition_link_ocr">Deep link (rule recognition)</string>
-    <string name="todo_recognition_link_ai">Deep link (AI recognition)</string>
+    <string name="todo_recognition_link_ai">Deep link (AI to-do recognition)</string>
     <string name="todo_recognition_execute">Run now</string>
     <string name="todo_recognition_section_settings">Settings</string>
     <string name="todo_recognition_mode">Recognition mode</string>
     <string name="todo_recognition_mode_ocr_sub">Local OCR + rule engine recognizes to-dos</string>
-    <string name="todo_recognition_mode_ai_sub">Recognize to-dos using enabled AI recognition scenes</string>
+    <string name="todo_recognition_mode_ai_sub">Recognize to-do intents with enabled scenes</string>
     <string name="todo_recognition_mode_ocr">Rule recognition</string>
     <string name="todo_recognition_mode_ai">AI recognition</string>
     <string name="todo_recognition_running">Recognizing…</string>

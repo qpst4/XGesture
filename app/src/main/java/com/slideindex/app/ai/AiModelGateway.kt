@@ -16,6 +16,9 @@ import com.slideindex.app.eta.agent.model.provider.ProviderRequest
 import com.slideindex.app.eta.agent.model.provider.ProviderRequestPurpose
 import com.slideindex.app.eta.agent.runtime.AgentRunCancelledException
 import com.slideindex.app.eta.agent.runtime.AgentRunController
+import com.slideindex.app.eta.data.model.Model
+import com.slideindex.app.eta.data.model.ProviderSetting
+import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.eta.data.repository.RuntimeConfigRepository
 import java.io.ByteArrayOutputStream
 import java.time.ZoneId
@@ -36,8 +39,27 @@ internal sealed interface AiServiceResult<out T> {
     data class Failure(val message: String) : AiServiceResult<Nothing>
 }
 
+internal enum class AiModuleUnavailableReason {
+    NOT_CONFIGURED,
+    PROVIDER_DISABLED,
+    MODEL_DISABLED,
+    VISION_REQUIRED,
+}
+
+internal data class AiModuleResolution(
+    val followsDefault: Boolean,
+    val provider: ProviderSetting?,
+    val model: Model?,
+    val credentialsReady: Boolean,
+    val config: AgentModelClient.ModelConfig?,
+    val reason: AiModuleUnavailableReason?,
+) {
+    val isReady: Boolean
+        get() = reason == null && config != null && credentialsReady
+}
+
 /**
- * 本应用的 AI 识别 / 注入聊天与 Eta Provider 协议层之间的唯一桥接。
+ * 本应用的 AI 识别 / 注入文本 / 云端翻译 / 云端 OCR 与 Eta Provider 协议层之间的唯一桥接。
  * 模型选择与协议请求全部走 Eta 移植过来的 RuntimeConfigRepository / ProviderClientFactory，
  * 本对象只负责把“识别场景 + 输入”组装成 AgentMessage 并消费流式事件。
  */
@@ -45,6 +67,61 @@ internal object AiModelGateway {
     /** 当前全局选中的 Provider / Model（与 Eta 模型提供商页的勾选一致）。 */
     suspend fun currentConfig(): AgentModelClient.ModelConfig? =
         RuntimeConfigRepository.currentRuntimeConfig()
+
+    /**
+     * 解析模块实际使用的模型。显式绑定失效时返回不可用原因，不静默切换到别的模型；
+     * 未做显式绑定时才跟随模型提供商页面里的默认 Provider / Model。
+     */
+    suspend fun resolveModule(module: AiModule): AiModuleResolution {
+        ProviderRepository.ensureBuiltInsMerged()
+        val settings = ProviderRepository.repairSelection()
+        val selection = RuntimeConfigRepository.moduleSelection(module.key)
+        val followsDefault = selection == null
+        val providerId = selection?.providerId ?: settings.selectedProviderId
+        val modelId = selection?.modelId ?: settings.selectedModelId
+        val provider = providerId?.let { ProviderRepository.providerById(it) }
+        val model = provider?.models?.firstOrNull { it.id == modelId }
+
+        val reason = when {
+            provider == null || model == null -> AiModuleUnavailableReason.NOT_CONFIGURED
+            !provider.isEnabled -> AiModuleUnavailableReason.PROVIDER_DISABLED
+            !model.isEnabled -> AiModuleUnavailableReason.MODEL_DISABLED
+            module.requiresVision && model.isKnownTextOnly -> AiModuleUnavailableReason.VISION_REQUIRED
+            else -> null
+        }
+        val config = if (reason == null) {
+            RuntimeConfigRepository.buildRuntimeConfig(provider!!, model!!)
+        } else {
+            null
+        }
+        return AiModuleResolution(
+            followsDefault = followsDefault,
+            provider = provider,
+            model = model,
+            credentialsReady = AiProviderStatus.isReady(provider),
+            config = config,
+            reason = reason,
+        )
+    }
+
+    suspend fun configFor(module: AiModule): AgentModelClient.ModelConfig? =
+        resolveModule(module).takeIf { it.isReady }?.config
+
+    fun unavailableMessage(resolution: AiModuleResolution): String = when (resolution.reason) {
+        AiModuleUnavailableReason.NOT_CONFIGURED ->
+            "请先在模型提供商中配置并选择可用模型" // i18n-ignore
+        AiModuleUnavailableReason.PROVIDER_DISABLED ->
+            "所选模型提供商已停用或不存在，请重新选择模型" // i18n-ignore
+        AiModuleUnavailableReason.MODEL_DISABLED ->
+            "所选模型已停用或不存在，请重新选择模型" // i18n-ignore
+        AiModuleUnavailableReason.VISION_REQUIRED ->
+            "该功能需要支持图片输入的模型，请重新选择" // i18n-ignore
+        null -> if (!resolution.credentialsReady) {
+            "所选模型提供商尚未配置可用凭据" // i18n-ignore
+        } else {
+            "模型不可用" // i18n-ignore
+        }
+    }
 
     suspend fun configFor(providerId: String?, modelId: String?): AgentModelClient.ModelConfig? {
         if (providerId.isNullOrBlank()) return currentConfig()
@@ -63,7 +140,7 @@ internal object AiModelGateway {
         onDelta: suspend (String) -> Unit,
         config: AgentModelClient.ModelConfig? = null,
     ): AiServiceResult<String> {
-        val resolved = config ?: currentConfig()
+        val resolved = config ?: configFor(AiModule.RECOGNITION)
             ?: return AiServiceResult.Failure("请先在模型提供商中配置并选择可用模型") // i18n-ignore
         if (scenes.isEmpty()) return AiServiceResult.Failure("没有启用的识别场景") // i18n-ignore
         return completeText(
@@ -94,7 +171,7 @@ internal object AiModelGateway {
         imageDataUrl: String?,
         config: AgentModelClient.ModelConfig? = null,
     ): AiServiceResult<String> {
-        val resolved = config ?: currentConfig()
+        val resolved = config ?: configFor(AiModule.RECOGNITION)
             ?: return AiServiceResult.Failure("请先在模型提供商中配置并选择可用模型") // i18n-ignore
         val systemPrompt = buildString {
             append(scene.promptFragment.trim())
@@ -118,7 +195,7 @@ internal object AiModelGateway {
         prompt: String,
         config: AgentModelClient.ModelConfig? = null,
     ): AiServiceResult<String> {
-        val resolved = config ?: currentConfig()
+        val resolved = config ?: configFor(AiModule.INJECT_TEXT)
             ?: return AiServiceResult.Failure("请先在模型提供商中配置并选择可用模型") // i18n-ignore
         return completeText(
             config = resolved,
@@ -134,7 +211,7 @@ internal object AiModelGateway {
         onDelta: suspend (String) -> Unit,
         config: AgentModelClient.ModelConfig? = null,
     ): AiServiceResult<String> {
-        val resolved = config ?: currentConfig()
+        val resolved = config ?: configFor(AiModule.INJECT_TEXT)
             ?: return AiServiceResult.Failure("请先在模型提供商中配置并选择可用模型") // i18n-ignore
         return completeText(
             config = resolved,
@@ -145,15 +222,16 @@ internal object AiModelGateway {
         )
     }
 
-    private suspend fun completeText(
+    suspend fun completeText(
         config: AgentModelClient.ModelConfig,
         systemPrompt: String,
         userText: String,
         imageDataUrl: String?,
         onDelta: suspend (String) -> Unit,
+        includeProviderPrompt: Boolean = true,
     ): AiServiceResult<String> {
         val system = buildString {
-            val providerPrompt = config.systemPrompt.trim()
+            val providerPrompt = if (includeProviderPrompt) config.systemPrompt.trim() else ""
             if (providerPrompt.isNotEmpty()) append(providerPrompt)
             if (systemPrompt.isNotBlank()) {
                 if (isNotEmpty()) append("\n\n")
@@ -228,6 +306,27 @@ internal object AiModelGateway {
         } finally {
             cancellation.dispose()
         }
+    }
+
+    /** 云端 OCR / 翻译模块的统一文本补全入口；模块提示词由调用方按各自语义组装。 */
+    suspend fun completeForModule(
+        module: AiModule,
+        systemPrompt: String,
+        userText: String,
+        imageDataUrl: String? = null,
+        onDelta: suspend (String) -> Unit = {},
+    ): AiServiceResult<String> {
+        val resolution = resolveModule(module)
+        val config = resolution.takeIf { it.isReady }?.config
+            ?: return AiServiceResult.Failure(unavailableMessage(resolution))
+        return completeText(
+            config = config,
+            systemPrompt = systemPrompt,
+            userText = userText,
+            imageDataUrl = imageDataUrl,
+            onDelta = onDelta,
+            includeProviderPrompt = false,
+        )
     }
 
     fun imageDataUrl(context: Context, uri: Uri): String? {

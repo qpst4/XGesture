@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,24 +47,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiModelGateway
 import com.slideindex.app.ai.AiRecognitionSettings
 import com.slideindex.app.ai.AiScene
 import com.slideindex.app.ai.AiServiceResult
 import com.slideindex.app.ai.AiServiceStore
-import com.slideindex.app.eta.data.model.ProviderSetting
-import com.slideindex.app.eta.data.provider.BuiltinProviders
-import com.slideindex.app.eta.data.repository.ProviderRepository
-import com.slideindex.app.eta.data.repository.RuntimeConfigRepository
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.ui.SettingIconContainer
 import com.slideindex.app.ui.SymbolsIcon
 import com.slideindex.app.ui.todo.TodoAudioBar
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.MiuixBottomSheet
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
@@ -89,7 +82,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -97,22 +89,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun AiServiceRecognitionScreen(
     onBack: () -> Unit,
-    onOpenConnections: () -> Unit,
+    onOpenModel: () -> Unit,
     onOpenScenes: () -> Unit,
     onSaveAsScene: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val connections by ProviderRepository.providersFlow()
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow()
-        .collectAsStateWithLifecycle(initialValue = null)
-    val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow()
-        .collectAsStateWithLifecycle(initialValue = null)
+    val binding = rememberAiModuleBindingState(AiModule.RECOGNITION)
+    val modelSubtitle = aiModuleBindingSubtitle(binding)
     var settings by remember { mutableStateOf(AiServiceStore.loadRecognitionSettings(context)) }
     var scenes by remember { mutableStateOf(AiServiceStore.loadScenes(context)) }
-    var providerPicker by remember { mutableStateOf(false) }
-    var modelPicker by remember { mutableStateOf(false) }
     var testText by remember { mutableStateOf("") }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var imagePreview by remember { mutableStateOf<Bitmap?>(null) }
@@ -247,24 +233,13 @@ fun AiServiceRecognitionScreen(
         }
     }
 
-    val selectedConnection = connections.firstOrNull { it.id == selectedProviderId }
-    val availableModels = remember(selectedConnection) {
-        selectedConnection?.models
-            ?.filter { it.isEnabled }
-            ?.sortedBy { it.sortOrder }
-            .orEmpty()
-    }
     val enabledScenes = scenes.filter { it.enabled }
 
     val title = stringResource(R.string.ai_service_recognition_title)
     val switchTitle = stringResource(R.string.ai_recognition_switch_title)
     val switchSub = stringResource(R.string.ai_recognition_switch_sub)
     val switchSectionLabel = stringResource(R.string.ai_recognition_section_switch)
-    val modelSection = stringResource(R.string.ai_recognition_section_model)
-    val providerLabel = stringResource(R.string.ai_recognition_provider)
-    val providerSub = stringResource(R.string.ai_recognition_provider_sub)
     val modelLabel = stringResource(R.string.ai_recognition_model)
-    val modelSub = stringResource(R.string.ai_recognition_model_sub)
     val recognitionSection = stringResource(R.string.ai_recognition_section_test)
     val testFormSection = stringResource(R.string.ai_recognition_section_test_form)
     val setupNeededLabel = stringResource(R.string.ai_recognition_setup_needed)
@@ -277,7 +252,6 @@ fun AiServiceRecognitionScreen(
     val testingLabel = stringResource(R.string.ai_recognition_testing)
     val resultLabel = stringResource(R.string.ai_recognition_result)
     val errorTemplate = stringResource(R.string.ai_recognition_error)
-    val noConnection = stringResource(R.string.ai_recognition_no_connection)
     val noModel = stringResource(R.string.ai_recognition_no_model)
     val noScenes = stringResource(R.string.ai_recognition_no_scenes)
     val samplePickup = stringResource(R.string.ai_recognition_sample_pickup)
@@ -286,8 +260,6 @@ fun AiServiceRecognitionScreen(
     val pickupText = stringResource(R.string.ai_recognition_sample_pickup_text)
     val meetingText = stringResource(R.string.ai_recognition_sample_meeting_text)
     val memoText = stringResource(R.string.ai_recognition_sample_memo_text)
-    val pickerEmpty = stringResource(R.string.ai_model_picker_empty)
-    val pickerTitle = stringResource(R.string.ai_model_picker_title)
     val imageSelectedTemplate = stringResource(R.string.ai_recognition_image_selected)
     val streamingTemplate = stringResource(R.string.ai_recognition_streaming)
     val streamDoneTemplate = stringResource(R.string.ai_recognition_stream_done)
@@ -326,22 +298,8 @@ fun AiServiceRecognitionScreen(
         Toast.makeText(context, copiedLabel, Toast.LENGTH_SHORT).show()
     }
 
-    val providerValue = selectedConnection?.let {
-        BuiltinProviders.localizedDisplayName(it.id, it.name)
-    } ?: ""
-    val selectedModel = availableModels.firstOrNull { it.id == selectedModelId }
-    val modelValue = selectedModel?.displayName?.ifBlank { selectedModel.modelId } ?: ""
     val prereq = when {
-        selectedConnection?.isEnabled != true -> AiRecognitionIssue(
-            title = setupNeededLabel,
-            subtitle = noConnection,
-            onAction = onOpenConnections,
-        )
-        selectedModel == null -> AiRecognitionIssue(
-            title = setupNeededLabel,
-            subtitle = noModel,
-            onAction = { modelPicker = true },
-        )
+        !binding.isReady -> null
         enabledScenes.isEmpty() -> AiRecognitionIssue(
             title = setupNeededLabel,
             subtitle = noScenes,
@@ -349,7 +307,7 @@ fun AiServiceRecognitionScreen(
         )
         else -> null
     }
-    val recognitionReady = prereq == null
+    val recognitionReady = binding.isReady && prereq == null
     val resultText = result.orEmpty()
     val parsedResultItems = remember(resultText, testing) {
         if (testing || resultText.isBlank()) {
@@ -379,44 +337,12 @@ fun AiServiceRecognitionScreen(
                         },
                     )
                 },
-            ),
-        )
-        settingsLazySmallTitle(key = "ai-recognition-model-title", title = modelSection)
-        groupedCardItems(
-            keyPrefix = "ai-recognition-model",
-            items = listOf(
-                settingsCardScopeItem("ai-provider") {
-                    SettingNavigationRow(
-                        icon = { label ->
-                            SymbolsIcon("Key", contentDescription = label)
-                        },
-                        title = providerLabel,
-                        subtitle = providerSub,
-                        trailingContent = {
-                            Text(
-                                text = providerValue.ifBlank { "—" },
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                        onClick = { providerPicker = true },
-                    )
-                },
                 settingsCardScopeItem("ai-model") {
                     SettingNavigationRow(
-                        icon = { label ->
-                            SymbolsIcon("Memory", contentDescription = label)
-                        },
+                        icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
                         title = modelLabel,
-                        subtitle = modelSub,
-                        trailingContent = {
-                            Text(
-                                text = modelValue.ifBlank { "—" },
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.primary,
-                            )
-                        },
-                        onClick = { modelPicker = true },
+                        subtitle = modelSubtitle,
+                        onClick = onOpenModel,
                     )
                 },
             ),
@@ -613,12 +539,8 @@ fun AiServiceRecognitionScreen(
                     Button(
                         onClick = {
                             if (testing) return@Button
-                            val connection = selectedConnection
-                            val model = selectedModel
-                            if (connection?.isEnabled != true) {
-                                Toast.makeText(context, noConnection, Toast.LENGTH_SHORT).show()
-                            } else if (model == null) {
-                                Toast.makeText(context, noModel, Toast.LENGTH_SHORT).show()
+                            if (!binding.isReady) {
+                                Toast.makeText(context, modelSubtitle, Toast.LENGTH_SHORT).show()
                             } else if (enabledScenes.isEmpty()) {
                                 Toast.makeText(context, noScenes, Toast.LENGTH_SHORT).show()
                             } else if (testText.isBlank() && imageUri == null) {
@@ -642,7 +564,7 @@ fun AiServiceRecognitionScreen(
                                     }
                                     // 有图片时只发图片（不附带待测文本）；无图片时只发待测文本。
                                     // 所有启用场景合并进同一次请求，流式接收结果。
-                                    val config = AiModelGateway.configFor(connection.id, model.id)
+                                    val config = AiModelGateway.configFor(AiModule.RECOGNITION)
                                     if (config == null) {
                                         testing = false
                                         Toast.makeText(context, noModel, Toast.LENGTH_SHORT).show()
@@ -847,81 +769,6 @@ fun AiServiceRecognitionScreen(
         }
         item(key = "ai-recognition-bottom") { Spacer(Modifier.height(24.dp)) }
     }
-
-    if (providerPicker) {
-        MiuixBottomSheet(
-            show = providerPicker,
-            onDismissRequest = { providerPicker = false },
-            title = providerLabel,
-            insideMargin = androidx.compose.ui.unit.DpSize(12.dp, 8.dp),
-        ) {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                val selectableConnections = connections.filter { it.isEnabled }
-                if (selectableConnections.isEmpty()) {
-                    item {
-                        Text(
-                            text = noConnection,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                itemsIndexed(selectableConnections, key = { _, connection -> connection.id }) { _, connection ->
-                    ProviderRow(
-                        connection = connection,
-                        selected = connection.id == selectedProviderId,
-                        onClick = {
-                            scope.launch {
-                                RuntimeConfigRepository.setSelectedProviderId(connection.id)
-                                val firstModel = connection.models
-                                    .filter { it.isEnabled }
-                                    .minByOrNull { it.sortOrder }
-                                if (firstModel != null) {
-                                    RuntimeConfigRepository.setSelectedModelId(firstModel.id)
-                                }
-                            }
-                            providerPicker = false
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    if (modelPicker) {
-        MiuixBottomSheet(
-            show = modelPicker,
-            onDismissRequest = { modelPicker = false },
-            title = pickerTitle,
-            insideMargin = androidx.compose.ui.unit.DpSize(12.dp, 8.dp),
-        ) {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                if (availableModels.isEmpty()) {
-                    item {
-                        Text(
-                            text = pickerEmpty,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                itemsIndexed(availableModels, key = { _, model -> model.id }) { _, model ->
-                    ProviderRowText(
-                        text = model.displayName.ifBlank { model.modelId },
-                        selected = model.id == selectedModelId,
-                        onClick = {
-                            scope.launch {
-                                RuntimeConfigRepository.setSelectedModelId(model.id)
-                            }
-                            modelPicker = false
-                        },
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -1026,48 +873,6 @@ private fun parseRecognizedItemCount(raw: String): Int? {
         .removeSuffix("```")
         .trim()
     return runCatching { JSONArray(cleaned).length() }.getOrNull()
-}
-
-@Composable
-private fun ProviderRow(
-    connection: ProviderSetting,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    ProviderRowText(
-        text = BuiltinProviders.localizedDisplayName(connection.id, connection.name),
-        selected = selected,
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun ProviderRowText(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.body1,
-            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            MiuixSymbolIcon(
-                icon = MiuixIcons.Symbol.Ok.at(305f),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.primary,
-            )
-        }
-    }
 }
 
 @Composable

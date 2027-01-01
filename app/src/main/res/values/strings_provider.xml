@@ -34,8 +34,8 @@
     <string name="auth_err_storage_failed">Could not read or write sign-in credentials. Sign out and sign in again.</string>
     <string name="auth_err_unsupported_auth_mode">This connection does not support account sign-in.</string>
     <string name="capability_linux_root_lost">This environment uses chroot. Restore Root access, or choose PRoot to install an independent environment.</string>
-    <string name="capability_provider_created">Created and set as current provider</string>
-    <string name="capability_provider_saved">Saved and set as current provider</string>
+    <string name="capability_provider_created">Created and set as default provider</string>
+    <string name="capability_provider_saved">Saved and set as default provider</string>
     <string name="catalog_i18n_candidate_summary">Availability depends on your provider account permissions and live API</string>
     <string name="catalog_i18n_candidate_title">Community candidate entries</string>
     <string name="catalog_i18n_community_privacy">Reading the catalog never uploads your Eta API keys</string>
@@ -147,8 +147,8 @@
     <string name="provider_auto_reasoning_detected">Detected automatically</string>
     <string name="provider_auto_reasoning_unknown">Auto: unsupported or unknown</string>
     <plurals name="provider_configured_count">
-        <item quantity="one">Configured providers (%d)</item>
-        <item quantity="other">Configured providers (%d)</item>
+<item quantity="one">Configured (%d)</item>
+<item quantity="other">Configured (%d)</item>
     </plurals>
     <string name="provider_context_tag">%1$s context</string>
     <string name="provider_context_window_hint">Pick a common size or type one; used to decide when to compact</string>
@@ -244,6 +244,8 @@
     <string name="provider_i18n_custom_body_unset">Not set</string>
     <string name="provider_i18n_custom_headers">Custom headers</string>
     <string name="provider_i18n_disabled_count">Disabled (%1$d)</string>
+    <string name="provider_unconfigured_count">Not configured (%1$d)</string>
+    <string name="provider_search_results_count">Search results (%1$d)</string>
     <string name="provider_i18n_drag_handle">Drag to reorder</string>
     <string name="provider_i18n_enabled_count">Enabled (%1$d)</string>
     <string name="provider_i18n_gemini_effort_help">Pick levels manually; support is verified by the server. Default is always available.</string>

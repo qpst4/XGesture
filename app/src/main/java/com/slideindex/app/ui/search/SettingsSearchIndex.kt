@@ -187,7 +187,7 @@ internal object SettingsSearchIndex {
             R.string.ai_service_recognition_title,
             MainBottomNavDestination.Extension,
             AppNavKey.AiServiceRecognition,
-            parent = AppNavKey.AiServiceHub,
+            parent = AppNavKey.TodoRecognitionSettings,
         )
         page(
             R.string.ai_scenes_title,
@@ -199,7 +199,7 @@ internal object SettingsSearchIndex {
             R.string.ai_service_ocr_rules_title,
             MainBottomNavDestination.Extension,
             AppNavKey.AiServiceOcrRules,
-            parent = AppNavKey.AiServiceHub,
+            parent = AppNavKey.TodoRecognitionSettings,
         )
         page(R.string.physical_key_title, MainBottomNavDestination.Home, AppNavKey.PhysicalKeySettings)
         page(R.string.search_panel_settings_title, MainBottomNavDestination.Home, AppNavKey.SearchPanel)
@@ -273,7 +273,12 @@ internal object SettingsSearchIndex {
         page(R.string.todo_title, MainBottomNavDestination.Extension, AppNavKey.TodoReminders)
         page(R.string.todo_preferences_title, MainBottomNavDestination.Extension, AppNavKey.TodoPreferences)
         page(R.string.todo_notification_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoNotificationSettings)
-        page(R.string.todo_recognition_title, MainBottomNavDestination.Extension, AppNavKey.TodoRecognitionSettings)
+        page(
+            R.string.todo_recognition_title,
+            MainBottomNavDestination.Extension,
+            AppNavKey.TodoRecognitionSettings,
+            parent = AppNavKey.TodoReminders,
+        )
         page(R.string.todo_sidebar_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoSidebarSettings)
 
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)

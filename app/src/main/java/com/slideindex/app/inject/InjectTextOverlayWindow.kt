@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.ai.AiServiceResult
 import com.slideindex.app.ai.AiModelGateway
@@ -837,7 +838,7 @@ object InjectTextOverlayWindow {
         if (entry.streamInjection) {
             ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
-                val config = AiModelGateway.currentConfig()
+                val config = AiModelGateway.configFor(AiModule.INJECT_TEXT)
                 if (config == null) {
                     toastOnMain(app, R.string.inject_text_ai_not_configured)
                     return@launch
@@ -871,7 +872,7 @@ object InjectTextOverlayWindow {
         } else {
             ioScope.launch {
                 delay(INJECT_FOCUS_DELAY_MS)
-                val config = AiModelGateway.currentConfig()
+                val config = AiModelGateway.configFor(AiModule.INJECT_TEXT)
                 if (config == null) {
                     toastOnMain(app, R.string.inject_text_ai_not_configured)
                     return@launch

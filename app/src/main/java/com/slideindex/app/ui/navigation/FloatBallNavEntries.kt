@@ -37,9 +37,9 @@ import com.slideindex.app.ui.FloatBallPickPanelLayoutBehaviorSettingsScreen
 import com.slideindex.app.ui.FloatBallPickSettingsScreen
 import com.slideindex.app.ui.FloatBallSettingsScreen
 import com.slideindex.app.ui.FloatBallStyleSettingsScreen
-import com.slideindex.app.ui.CloudTranslateModelPickerScreen
+import com.slideindex.app.translate.TranslateTargetResolver
 import com.slideindex.app.ui.CloudTranslateSettingsScreen
-import com.slideindex.app.ocr.vlm.VlmProvider
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ui.FloatBallTranslationSettingsScreen
 import com.slideindex.app.ui.GestureActionPickerScreen
 import com.slideindex.app.ui.GestureExecuteShellCommandScreen
@@ -56,7 +56,6 @@ import com.slideindex.app.ui.SearchGroupEditorScreen
 import com.slideindex.app.ui.SearchGroupMemberPickerScreen
 import com.slideindex.app.ui.ShareImageOcrHistoryScreen
 import com.slideindex.app.ui.TranslateModelSettingsScreen
-import com.slideindex.app.ui.VlmOcrSettingsScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.MyShortcutsFolderScreen
@@ -69,7 +68,6 @@ import com.slideindex.app.ui.rememberAppPackageEntries
 import com.slideindex.app.ui.resolveImageSearchEngine
 import com.slideindex.app.ui.viewmodel.ExtensionSettingsViewModel
 import com.slideindex.app.ui.viewmodel.FloatBallPickSettingsViewModel
-import com.slideindex.app.ui.viewmodel.CloudTranslateSettingsViewModel
 import com.slideindex.app.ui.viewmodel.OcrModelSettingsViewModel
 import com.slideindex.app.ui.viewmodel.SearchEngineSettingsViewModel
 import com.slideindex.app.ui.viewmodel.ShareImageOcrHistoryViewModel
@@ -1099,7 +1097,7 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
         val settings = overlaySettings.toMinimalAppSettings()
         FloatBallTranslationSettingsScreen(
             settings = settings,
-            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallPick) },
+            onBack = { ctx.navigateBack() },
             onInstantTranslateChange = viewModel::setInstantTranslate,
             onEngineChange = viewModel::setTranslateEngine,
             onTargetLangChange = viewModel::setTranslateTargetLang,
@@ -1123,19 +1121,17 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.CloudTranslateSettings> {
-        val viewModel: CloudTranslateSettingsViewModel = hiltViewModel()
-        val remoteModels by viewModel.remoteModels.collectAsStateWithLifecycle()
-        val connectionTest by viewModel.connectionTest.collectAsStateWithLifecycle()
+        val viewModel: TranslateSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
         CloudTranslateSettingsScreen(
-            vlmConfigManager = viewModel.vlmConfigManager,
-            remoteModelsState = remoteModels,
-            connectionTestState = connectionTest,
-            onLoadRemoteModels = viewModel::loadRemoteModels,
-            onTestConnection = viewModel::testConnection,
-            onApiCredentialsChanged = viewModel::onApiCredentialsChanged,
-            onBack = { ctx.navigateBackTo(AppNavKey.FloatBallTranslation) },
-            onOpenModelPicker = { providerId ->
-                ctx.navigate(AppNavKey.CloudTranslateModelPicker(providerId))
+            targetLang = TranslateTargetResolver.resolve(
+                settings.floatBallTranslateTargetLang,
+                settings.appUiLanguageTag,
+            ),
+            onTestTranslate = viewModel::testCloudTranslation,
+            onBack = { ctx.navigateBack() },
+            onOpenModelPicker = {
+                ctx.navigate(AppNavKey.AiServiceModelPicker(AiModule.CLOUD_TRANSLATION.key))
             },
         )
     }
@@ -1150,23 +1146,6 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.HotNewsSettings> {
         com.slideindex.app.ui.HotNewsSettingsScreen(
             onBack = { ctx.navigateBack() },
-        )
-    }
-
-    hiltEntry<AppNavKey.CloudTranslateModelPicker> { key ->
-        val viewModel: CloudTranslateSettingsViewModel = hiltViewModel()
-        val remoteModels by viewModel.remoteModels.collectAsStateWithLifecycle()
-        val provider = VlmProvider.fromId(key.providerId)
-        CloudTranslateModelPickerScreen(
-            provider = provider,
-            vlmConfigManager = viewModel.vlmConfigManager,
-            remoteModelsState = remoteModels,
-            onLoadRemoteModels = { viewModel.loadRemoteModels(provider, false) },
-            onSelectModel = { modelId ->
-                viewModel.vlmConfigManager.setTranslateModel(provider, modelId)
-                ctx.navigateBackTo(AppNavKey.CloudTranslateSettings)
-            },
-            onBack = { ctx.navigateBackTo(AppNavKey.CloudTranslateSettings) },
         )
     }
 
@@ -1215,33 +1194,11 @@ fun NavEntryBuilder.floatBallNavEntries(ctx: MainNavContext) {
             onDeleteOcrEngine = viewModel::deleteOcrEngine,
             onOpenEngineManagement = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onWifiOnlyChange = viewModel::setDownloadWifiOnly,
-            vlmConfigManager = viewModel.vlmConfigManager,
-            onNavigateToVlmSettings = { providerId -> ctx.navigate(AppNavKey.VlmOcrSettings(providerId)) },
-            onSelectProviderAndModel = viewModel::selectProviderAndModel,
-        )
-    }
-
-    hiltEntry<AppNavKey.VlmOcrSettings> { key ->
-        val viewModel: OcrModelSettingsViewModel = hiltViewModel()
-        VlmOcrSettingsScreen(
-            vlmConfigManager = viewModel.vlmConfigManager,
-            providerId = key.providerId,
-            onBack = { ctx.navigateBackTo(AppNavKey.OcrModels) },
-            onUpdateVlmConfig = { apiKey, baseUrl, model, promptEnabled, promptDraft ->
-                viewModel.updateVlmConfig(apiKey, baseUrl, model, promptEnabled, promptDraft)
+            onOpenCloudModelPicker = {
+                ctx.navigate(AppNavKey.AiServiceModelPicker(AiModule.CLOUD_OCR.key))
             },
-            onUpdateProviderConfig = { provider, apiKey, baseUrl, model, modelAuto, promptEnabled, promptDraft ->
-                viewModel.updateProviderConfig(
-                    provider,
-                    apiKey,
-                    baseUrl,
-                    model,
-                    modelAuto,
-                    promptEnabled,
-                    promptDraft,
-                )
-            },
-            onNotifyWarning = viewModel::showWarning,
+            onCloudOcrChange = viewModel::setCloudOcrEnabled,
+            onTestCloudOcr = viewModel::recognizeCloudOcrForTest,
         )
     }
 }

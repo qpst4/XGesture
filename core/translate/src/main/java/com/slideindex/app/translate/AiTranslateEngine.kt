@@ -1,9 +1,11 @@
 package com.slideindex.app.translate
 
 import android.util.Log
-import com.slideindex.app.common.llm.VlmModelCatalog
+import com.slideindex.app.common.llm.CloudAiClient
+import com.slideindex.app.common.llm.CloudAiPurpose
+import com.slideindex.app.common.llm.CloudAiRequest
+import com.slideindex.app.common.llm.CloudAiResponse
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
@@ -18,17 +20,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * AI 翻译语种枚举（对齐「AI 翻译」微件与「屏幕翻译」控制条）。
@@ -286,7 +281,7 @@ object AiTranslatePrompts {
  */
 @Singleton
 class AiTranslatorEngine @Inject constructor(
-    private val config: CloudLlmTranslateConfig,
+    private val cloudAiClient: CloudAiClient,
     private val translateService: TranslateService,
 ) {
     private val jsonParser = Json {
@@ -294,14 +289,8 @@ class AiTranslatorEngine @Inject constructor(
         isLenient = true
     }
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(TRANSLATION_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .writeTimeout(TRANSLATION_TIMEOUT_SECONDS + 5, TimeUnit.SECONDS)
-        .callTimeout(TRANSLATION_TIMEOUT_SECONDS + 5, TimeUnit.SECONDS)
-        .build()
-
-    fun isCloudConfigured(): Boolean = config.current().isConfigured
+    suspend fun isCloudConfigured(): Boolean =
+        cloudAiClient.isConfigured(CloudAiPurpose.TRANSLATION)
 
     suspend fun translateSingle(
         text: String,
@@ -317,18 +306,11 @@ class AiTranslatorEngine @Inject constructor(
         if (AiTranslatePrompts.isAlreadyTarget(trimmed, effectiveTarget)) {
             return@withContext Result.success(trimmed)
         }
-        val credentials = config.current()
-        if (!credentials.isConfigured) {
+        if (!cloudAiClient.isConfigured(CloudAiPurpose.TRANSLATION)) {
             return@withContext fallbackViaLocalEngine(trimmed, effectiveTarget)
         }
         val prompt = AiTranslatePrompts.singleTranslationPrompt(source, target, trimmed, preference)
-        requestChat(
-            credentials = credentials,
-            prompt = prompt,
-            maxTokens = 4096,
-            jsonMode = false,
-            temperature = null,
-        ).map { raw ->
+        requestChat(prompt).map { raw ->
             AiTranslatePrompts.cleanTranslation(raw).ifBlank {
                 throw IllegalStateException("Model returned empty translation")
             }
@@ -342,8 +324,7 @@ class AiTranslatorEngine @Inject constructor(
         preference: String? = null,
     ): Result<List<String>> = withContext(Dispatchers.IO) {
         if (lines.isEmpty()) return@withContext Result.success(emptyList())
-        val credentials = config.current()
-        if (!credentials.isConfigured) {
+        if (!cloudAiClient.isConfigured(CloudAiPurpose.TRANSLATION)) {
             return@withContext translateBatchFallback(lines, source, target)
         }
         val results = lines.toMutableList()
@@ -359,7 +340,6 @@ class AiTranslatorEngine @Inject constructor(
                     async {
                         semaphore.withPermit {
                             translateChunk(
-                                credentials = credentials,
                                 chunk = chunk,
                                 source = source,
                                 target = target,
@@ -416,7 +396,6 @@ class AiTranslatorEngine @Inject constructor(
     }
 
     private suspend fun translateChunk(
-        credentials: CloudLlmTranslateCredentials,
         chunk: List<Pair<Int, String>>,
         source: AiTranslationLanguage,
         target: AiTranslationLanguage,
@@ -438,20 +417,14 @@ class AiTranslatorEngine @Inject constructor(
             if (group.size == 1) {
                 val (idx, text) = group[0]
                 val prompt = AiTranslatePrompts.plainFallbackPrompt(effectiveTarget, text, preference)
-                val translated = requestChat(
-                    credentials = credentials,
-                    prompt = prompt,
-                    maxTokens = 1024,
-                    jsonMode = false,
-                    temperature = 0.0,
-                ).getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
+                val translated = requestChat(prompt)
+                    .getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
                 if (!translated.isNullOrBlank()) {
                     results[idx] = translated
                 }
                 continue
             }
             val translatedGroup = translateGroup(
-                credentials = credentials,
                 texts = group.map { it.second },
                 target = effectiveTarget,
                 preference = preference,
@@ -464,64 +437,40 @@ class AiTranslatorEngine @Inject constructor(
     }
 
     private suspend fun translateGroup(
-        credentials: CloudLlmTranslateCredentials,
         texts: List<String>,
         target: AiTranslationLanguage,
         preference: String?,
     ): List<String> {
         if (texts.size == 1) {
             val prompt = AiTranslatePrompts.plainFallbackPrompt(target, texts[0], preference)
-            val single = requestChat(
-                credentials = credentials,
-                prompt = prompt,
-                maxTokens = 1024,
-                jsonMode = false,
-                temperature = 0.0,
-            ).getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
+            val single = requestChat(prompt)
+                .getOrNull()?.let(AiTranslatePrompts::cleanTranslation)
             return listOf(if (!single.isNullOrBlank()) single else texts[0])
         }
 
         val prompt = AiTranslatePrompts.batchTranslationPrompt(target, texts, preference)
-        val firstRawResult = requestChat(
-            credentials = credentials,
-            prompt = prompt,
-            maxTokens = 4096,
-            jsonMode = true,
-            temperature = 0.0,
-        )
+        val firstRawResult = requestChat(prompt)
         val firstRaw = firstRawResult.getOrElse { firstErr ->
             if (firstErr.message?.contains("timeout", ignoreCase = true) == true) {
                 throw firstErr
             }
-            // 服务端不支持 json_object 模式时降级普通模式试一次
-            requestChat(
-                credentials = credentials,
-                prompt = prompt,
-                maxTokens = 4096,
-                jsonMode = false,
-                temperature = 0.0,
-            ).getOrThrow()
+            // 不同协议统一走 Provider 层后，部分模型不按 JSON 模式返回；用同一提示词再试一次。
+            requestChat(prompt).getOrThrow()
         }
 
         parseStrictBatch(firstRaw, texts.size)?.let { return it }
 
         // 修复一次
         val repairPrompt = "上次输出无法解析（${firstRaw.take(120)}），请严格按格式重新输出：\n$prompt" // i18n-ignore
-        val repairedRaw = requestChat(
-            credentials = credentials,
-            prompt = repairPrompt,
-            maxTokens = 4096,
-            jsonMode = false,
-            temperature = 0.0,
-        ).getOrNull()
+        val repairedRaw = requestChat(repairPrompt).getOrNull()
         if (repairedRaw != null) {
             parseStrictBatch(repairedRaw, texts.size)?.let { return it }
         }
 
         // 递归拆半重试
         val mid = texts.size / 2
-        val left = translateGroup(credentials, texts.subList(0, mid), target, preference)
-        val right = translateGroup(credentials, texts.subList(mid, texts.size), target, preference)
+        val left = translateGroup(texts.subList(0, mid), target, preference)
+        val right = translateGroup(texts.subList(mid, texts.size), target, preference)
         return left + right
     }
 
@@ -574,93 +523,35 @@ class AiTranslatorEngine @Inject constructor(
         return list
     }
 
-    private fun requestChat(
-        credentials: CloudLlmTranslateCredentials,
-        prompt: String,
-        maxTokens: Int,
-        jsonMode: Boolean,
-        temperature: Double?,
-    ): Result<String> {
-        val cleanBaseUrl = credentials.baseUrl.trim()
-            .let { if (it.endsWith("/chat/completions", ignoreCase = true)) it.dropLast(17) else it }
-            .trimEnd('/')
-        val endpoint = "$cleanBaseUrl/chat/completions"
-        val profile = VlmModelCatalog.requestProfile(credentials.model)
-
-        val bodyJson = buildJsonObject {
-            put("model", credentials.model)
-            put("max_tokens", maxTokens)
-            put("stream", false)
-            if (jsonMode) {
-                put("response_format", buildJsonObject { put("type", "json_object") })
-            }
-            if (temperature != null && profile.supportsTemperature) {
-                put("temperature", temperature)
-            }
-            put("messages", buildJsonArray {
-                add(buildJsonObject {
-                    put("role", "user")
-                    put("content", prompt)
-                })
-            })
-        }
-
-        return runCatching {
-            val request = Request.Builder()
-                .url(endpoint)
-                .addHeader("Authorization", "Bearer ${credentials.apiKey.trim()}")
-                .addHeader("Content-Type", "application/json")
-                .post(bodyJson.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            client.newCall(request).execute().use { response ->
-                val responseStr = response.body.string()
-                if (!response.isSuccessful) {
-                    val serverMsg = extractServerMessage(responseStr)
-                    val msg = when (response.code) {
-                        401 -> "Invalid or unauthorized API key"
-                        403 -> "Access denied: insufficient permissions or model not enabled"
-                        404 -> "Endpoint not found (404); check if /v1 is missing"
-                        429 -> "Rate limited or quota exceeded (429)"
-                        in 500..599 -> "Server error (${response.code})"
-                        else -> "Request failed (${response.code})"
-                    }
-                    val detail = if (serverMsg.isNotBlank()) "$msg: $serverMsg" else msg
-                    throw IllegalStateException(detail)
-                }
-                val root = jsonParser.parseToJsonElement(responseStr).jsonObject
-                val choices = root["choices"]?.jsonArray
-                    ?: throw IllegalStateException("Response missing valid choices")
-                val firstChoice = choices.firstOrNull()?.jsonObject
-                    ?: throw IllegalStateException("Response missing valid choices")
-                val msgObj = firstChoice["message"]?.jsonObject
-                    ?: throw IllegalStateException("Response missing valid message")
-                val content = msgObj["content"]?.jsonPrimitive?.content
-                    ?: msgObj["reasoning_content"]?.jsonPrimitive?.content
-                    ?: ""
+    private suspend fun requestChat(prompt: String): Result<String> {
+        return when (
+            val response = cloudAiClient.complete(
+                CloudAiRequest(
+                    purpose = CloudAiPurpose.TRANSLATION,
+                    systemPrompt = "",
+                    userText = prompt,
+                ),
+            )
+        ) {
+            is CloudAiResponse.Success -> {
+                val content = response.text.trim()
                 if (content.isBlank()) {
-                    throw IllegalStateException("Model returned empty content; check model name (${credentials.model})")
+                    Result.failure(IllegalStateException("Model returned empty content"))
+                } else {
+                    Result.success(content)
                 }
-                content
             }
-        }.onFailure { err ->
-            Log.w(TAG, "AI translation request failed: ${err.message}")
+            is CloudAiResponse.Failure -> {
+                Log.w(TAG, "AI translation request failed: ${response.code} ${response.message}")
+                Result.failure(IllegalStateException(response.message.ifBlank { "cloud_request_failed" }))
+            }
         }
     }
 
-    private fun extractServerMessage(body: String): String = runCatching {
-        val obj = jsonParser.parseToJsonElement(body).jsonObject
-        obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
-            ?: obj["message"]?.jsonPrimitive?.content
-            ?: ""
-    }.getOrDefault("")
-
     companion object {
         private const val TAG = "AiTranslatorEngine"
-        private const val TRANSLATION_TIMEOUT_SECONDS = 45L
         private const val BATCH_SIZE = 20
         private const val MAX_PARALLEL_BATCHES = 3
         private const val MIN_LINES_PER_BATCH = 8
-        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }

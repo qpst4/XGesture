@@ -38,6 +38,24 @@ internal object RuntimeConfigRepository {
 
     fun cachedSelectedModelId(): String? = SettingsDataStore.cachedSettingsOrNull()?.selectedModelId
 
+    fun moduleSelectionFlow(moduleKey: String) =
+        SettingsDataStore.moduleSelectionFlow(moduleKey)
+
+    suspend fun moduleSelection(moduleKey: String) =
+        SettingsDataStore.moduleSelection(moduleKey)
+
+    suspend fun setModuleSelection(moduleKey: String, providerId: String, modelId: String) {
+        ProviderRepository.ensureBuiltInsMerged()
+        val provider = ProviderRepository.providerById(providerId)
+            ?.takeIf { it.isEnabled } ?: return
+        val model = provider.models.firstOrNull { it.id == modelId && it.isEnabled } ?: return
+        SettingsDataStore.setModuleSelection(moduleKey, provider.id, model.id)
+    }
+
+    suspend fun clearModuleSelection(moduleKey: String) {
+        SettingsDataStore.clearModuleSelection(moduleKey)
+    }
+
     suspend fun selectedProvider(): ProviderSetting? {
         val settings = ProviderRepository.repairSelection()
         return settings.selectedProviderId?.let { ProviderRepository.providerById(it) }

@@ -242,6 +242,7 @@ fun OverlaySettings.toMinimalAppSettings(): AppSettings = AppSettings(
         floatBallPositionYFraction = floatBallPositionYFraction,
         floatBallOcrFallbackEnabled = floatBallOcrFallbackEnabled,
         floatBallOcrModelId = floatBallOcrModelId,
+        floatBallOcrLocalModelId = floatBallOcrLocalModelId,
         ocrDownloadWifiOnly = ocrDownloadWifiOnly,
         sttModelPackId = sttModelPackId,
         floatBallPointerSpeedFraction = floatBallPointerSpeedFraction,

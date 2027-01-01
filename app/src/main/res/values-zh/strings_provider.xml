@@ -34,8 +34,8 @@
     <string name="auth_err_storage_failed">无法读写登录凭据，请退出后重新登录</string>
     <string name="auth_err_unsupported_auth_mode">当前连接不支持账号登录</string>
     <string name="capability_linux_root_lost">当前环境使用 chroot，需要恢复 Root 授权；也可以选择 PRoot 安装独立环境</string>
-    <string name="capability_provider_created">已创建并设为当前提供商</string>
-    <string name="capability_provider_saved">已保存并设为当前提供商</string>
+    <string name="capability_provider_created">已创建并设为默认提供商</string>
+    <string name="capability_provider_saved">已保存并设为默认提供商</string>
     <string name="catalog_i18n_candidate_summary">能否调用以服务商账号权限和实际接口为准</string>
     <string name="catalog_i18n_candidate_title">模型是社区候选条目</string>
     <string name="catalog_i18n_community_privacy">读取目录不会上传 Eta 的 API Key</string>
@@ -145,7 +145,7 @@
     <string name="provider_auto_reasoning_detected">已自动识别</string>
     <string name="provider_auto_reasoning_unknown">自动：不支持或未知</string>
     <plurals name="provider_configured_count">
-        <item quantity="other">已配置提供商（共 %d 个）</item>
+<item quantity="other">已配置 (%d)</item>
     </plurals>
     <string name="provider_context_tag">%1$s 上下文</string>
     <string name="provider_context_window_hint">选择常用大小或手动填写，用于判断何时自动压缩</string>
@@ -239,6 +239,8 @@
     <string name="provider_i18n_custom_body_unset">未设置</string>
     <string name="provider_i18n_custom_headers">自定义请求头</string>
     <string name="provider_i18n_disabled_count">未启用 (%1$d)</string>
+    <string name="provider_unconfigured_count">未配置 (%1$d)</string>
+    <string name="provider_search_results_count">搜索结果 (%1$d)</string>
     <string name="provider_i18n_drag_handle">拖动排序</string>
     <string name="provider_i18n_enabled_count">已启用 (%1$d)</string>
     <string name="provider_i18n_gemini_effort_help">可手动选择档位，是否支持由服务端校验。Default 始终可用。</string>

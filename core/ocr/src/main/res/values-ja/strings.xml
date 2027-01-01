@@ -34,7 +34,7 @@
     <string name="ocr_error_unknown_model">不明な OCR モデル: %1$s</string>
     <string name="ocr_error_model_not_installed">OCR モデルが未インストール</string>
     <string name="ocr_error_native_engine_not_ready">OCR ランタイムの準備ができていません</string>
-    <string name="ocr_error_api_key_not_configured">API Key が未設定です。OCR モデル管理 → クラウド設定で設定してください</string>
+    <string name="ocr_error_api_key_not_configured">利用可能なクラウド OCR モデルが未選択です。AI サービスで画像対応モデルを選択してください</string>
     <string name="ocr_error_unsupported_engine">サポートされていない OCR エンジン</string>
     <string name="ocr_error_no_text_recognized">文字を認識できませんでした</string>
 

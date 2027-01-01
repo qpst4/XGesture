@@ -2256,7 +2256,7 @@
     <string name="ocr_models_section_cloud">النماذج السحابية (الكبيرة)</string>
     <string name="ocr_models_clear_selection">مسح الاختيار الحالي</string>
     <string name="ocr_models_hint">النماذج المحلية لا تتطلب اتصالاً بالإنترنت ويمكنها التعرف محليًا؛ يُنصح بتنزيل النماذج المطلوبة حسب الحاجة. يتم تثبيت نموذج ML Kit الصيني عبر خدمات Play.</string>
-    <string name="ocr_models_cloud_hint">تُستدعى نماذج VLM السحابية عبر API وتناسب المعادلات والكتابة اليدوية والجداول. يُشارك مفتاح المزوّد نفسه مع الترجمة السحابية.</string>
+    <string name="ocr_models_cloud_hint">يستخدم OCR السحابي والترجمة السحابية اتصالات وطرازات موفّري الطرازات؛ ويمكن لكل ميزة اختيار طرازها في خدمات الذكاء الاصطناعي. طرازات OCR المحلية لا تستخدم موفّري الطرازات.</string>
     <string name="ocr_download_step_engine">جارٍ تنزيل محرك OCR (%1$d/%2$d)…</string>
     <string name="ocr_download_step_model">جارٍ تنزيل النموذج (%1$d/%2$d)…</string>
     <string name="translate_download_step_engine">جارٍ تنزيل محرك الترجمة (%1$d/%2$d)…</string>
@@ -2534,7 +2534,7 @@
     <string name="float_ball_translate_error_unsupported_language">اللغة الهدف غير مدعومة</string>
     <string name="float_ball_translate_error_unavailable">خدمة الترجمة غير متاحة</string>
     <string name="float_ball_translate_error_network">خطأ في الشبكة، يرجى التحقق من القدرة على الوصول إلى خدمات Google</string>
-    <string name="float_ball_translate_error_cloud_not_configured">لم يتم تكوين مفتاح API، يرجى ملؤه في تكوين الترجمة السحابية أو صفحة OCR السحابية</string>
+    <string name="float_ball_translate_error_cloud_not_configured">لم يتم اختيار طراز ترجمة سحابية. اختر طرازًا من إعدادات الترجمة السحابية.</string>
     <string name="float_ball_translate_error_cloud_empty">لم تُرجع الترجمة السحابية نتائج صالحة</string>
     <string name="float_ball_translate_error_cloud_model_unavailable">الطراز السحابي غير متاح. غيّره من إعدادات الترجمة السحابية.</string>
     <string name="cloud_translate_settings_title">تكوين الترجمة السحابية</string>
@@ -7497,7 +7497,21 @@ RAM</string>
     <string name="ocr_cloud_active_title">Cloud OCR in use</string>
     <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
     <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
-    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_cloud_inactive_sub_none">اختر طراز OCR سحابي أولًا ثم شغّل OCR السحابي.</string>
+    <string name="ocr_cloud_enable_title">استخدام OCR السحابي</string>
+    <string name="ocr_cloud_enable_sub_ready">عند إيقافه سيُستعاد الطراز المحلي تلقائيًا.</string>
+    <string name="ocr_cloud_enable_sub_no_local">يتطلب الإيقاف تنزيل طراز محلي أولًا.</string>
+    <string name="ocr_cloud_enable_sub_unready">اختر أولًا طراز OCR سحابيًا يدعم إدخال الصور.</string>
+    <string name="ocr_cloud_model_title">طراز OCR السحابي</string>
+    <string name="ocr_cloud_prompt_section">موجّه OCR السحابي</string>
+    <string name="ocr_cloud_runtime_section">التشغيل</string>
+    <string name="ocr_cloud_choose_test_image">اختيار صورة اختبار</string>
+    <string name="ocr_cloud_start_test">بدء الاختبار</string>
+    <string name="ocr_cloud_test_hint">اختر صورة لاختبار الطراز السحابي الحالي وموجّه OCR.</string>
+    <string name="ocr_cloud_test_image_desc">صورة الاختبار</string>
+    <string name="ocr_local_models_title">الطرازات المحلية</string>
+    <string name="ocr_local_not_selected">لم يتم اختيار طراز محلي</string>
+    <string name="ocr_cloud_clear_test">مسح الاختبار</string>
     <string name="ocr_providers_title">Providers</string>
     <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.slideindex.app.ai.AiProviderStatus
 import com.slideindex.app.eta.EtaApp
 import com.slideindex.app.R
 import com.slideindex.app.eta.agent.magpie.MagpieGatewayHost
@@ -90,6 +91,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
@@ -178,11 +180,14 @@ internal fun ModelProviderListScreen(
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
-    val providers by ProviderRepository.providersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val providerState by ProviderRepository.providersFlow().collectAsStateWithLifecycle(initialValue = null)
+    val providers = providerState.orEmpty()
+    val providersLoaded = providerState != null
     val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow().collectAsStateWithLifecycle(initialValue = null)
     val magpieSnapshot by MagpieGatewayHost.snapshot.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var showDisabled by rememberSaveable { mutableStateOf(false) }
+    var showUnconfigured by rememberSaveable { mutableStateOf(true) }
     var reordering by remember { mutableStateOf(false) }
     var animateReorderPlacements by remember { mutableStateOf(false) }
     var orderedProviders by remember { mutableStateOf<List<ProviderSetting>>(emptyList()) }
@@ -198,6 +203,12 @@ internal fun ModelProviderListScreen(
 
     val enabledProviders = remember(providers) { providers.filter(ProviderSetting::isEnabled) }
     val disabledProviders = remember(providers) { providers.filterNot(ProviderSetting::isEnabled) }
+    val configuredProviders = providers.filter { provider ->
+        provider.isEnabled && AiProviderStatus.isReady(provider)
+    }
+    val unconfiguredProviders = providers.filter { provider ->
+        provider.isEnabled && !AiProviderStatus.isReady(provider)
+    }
     val isSearching = searchQuery.isNotBlank()
     val disabledExpanded = showDisabled || enabledProviders.isEmpty()
 
@@ -347,9 +358,15 @@ internal fun ModelProviderListScreen(
     val showReorderButton = providers.size > 1 && (reordering || !isSearching)
     val primaryProviders = when {
         reordering -> orderedProviders
-        isSearching -> filteredProviders
-        else -> enabledProviders
+        isSearching -> filteredProviders.sortedWith(
+            compareByDescending<ProviderSetting> { it.isEnabled && AiProviderStatus.isReady(it) }
+                .thenByDescending { it.isEnabled }
+                .thenBy { it.sortOrder },
+        )
+        else -> configuredProviders
     }
+    val showUnconfiguredSection =
+        !reordering && !isSearching && unconfiguredProviders.isNotEmpty()
     val showDisabledSection = !reordering && !isSearching && disabledProviders.isNotEmpty()
 
     val activeDeleteTarget = providerToDelete ?: retainedProviderToDelete
@@ -486,6 +503,20 @@ internal fun ModelProviderListScreen(
             }
         }
 
+        if (!providersLoaded) {
+            item(key = "providers_loading", contentType = "loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                }
+            }
+            return@ScaffoldPage
+        }
+
         if (!reordering && (isSearching || providers.isEmpty()) && filteredProviders.isEmpty()) {
             item(key = "list_empty", contentType = "empty") {
                 ProviderSection(
@@ -514,12 +545,15 @@ internal fun ModelProviderListScreen(
             item(key = "primary_title", contentType = "section_title") {
                 val titleText = when {
                     reordering -> stringResource(R.string.provider_i18n_reorder_hint)
-                    isSearching -> pluralStringResource(
+                    isSearching -> stringResource(
+                        R.string.provider_search_results_count,
+                        primaryProviders.size,
+                    )
+                    else -> pluralStringResource(
                         R.plurals.provider_configured_count,
                         primaryProviders.size,
                         primaryProviders.size,
                     )
-                    else -> stringResource(R.string.provider_i18n_enabled_count, primaryProviders.size)
                 }
                 // ui-patterns-ignore: local-transition — 排序时标题文案切换，不改变页面路由与返回栈
                 AnimatedContent(
@@ -628,6 +662,64 @@ internal fun ModelProviderListScreen(
                                 )
                             },
                         )
+                    }
+                }
+            }
+        }
+
+        if (unconfiguredProviders.isNotEmpty() && !isSearching) {
+            item(key = "unconfigured_title", contentType = "section_title") {
+                AnimatedVisibility(
+                    visible = showUnconfiguredSection,
+                    enter = expandVertically(reorderMotion(), expandFrom = Alignment.Top) + fadeIn(reorderFade()),
+                    exit = shrinkVertically(reorderMotion(), shrinkTowards = Alignment.Top) + fadeOut(reorderFade()),
+                ) {
+                    CollapsibleSectionHeader(
+                        text = stringResource(
+                            R.string.provider_unconfigured_count,
+                            unconfiguredProviders.size,
+                        ),
+                        collapsible = true,
+                        expanded = showUnconfigured,
+                        onToggle = { showUnconfigured = !showUnconfigured },
+                        modifier = Modifier.padding(
+                            top = if (configuredProviders.isNotEmpty()) 10.dp else 0.dp,
+                        ),
+                    )
+                }
+            }
+            if (showUnconfiguredSection && showUnconfigured) {
+                itemsIndexed(
+                    items = unconfiguredProviders,
+                    key = { _, provider -> providerRowKey(provider.id) },
+                    contentType = { _, _ -> "provider" },
+                ) { index, provider ->
+                    Box(
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(durationMillis = 160),
+                            fadeOutSpec = tween(durationMillis = 120),
+                            placementSpec = null,
+                        ),
+                    ) {
+                        PreferenceGroupItem(
+                            isFirst = index == 0,
+                            isLast = index == unconfiguredProviders.lastIndex,
+                        ) {
+                            ProviderRow(
+                                provider = provider,
+                                displayName = displayNames[provider.id] ?: provider.name,
+                                isSelected = provider.id == selectedProviderId,
+                                reordering = false,
+                                canMoveUp = false,
+                                canMoveDown = false,
+                                onOpen = { onNavigate(AppRoute.ModelProviderDetail(provider.id)) },
+                                onDelete = if (!provider.isBuiltIn) ({ providerToDelete = provider }) else null,
+                                onSelect = { onSelectProvider(provider) },
+                                onMoveUp = {},
+                                onMoveDown = {},
+                                dragHandleModifier = Modifier,
+                            )
+                        }
                     }
                 }
             }
@@ -882,7 +974,7 @@ private fun ProviderRow(
             ) {
                 Row {
                     Spacer(modifier = Modifier.width(6.dp))
-                    TagChip(text = stringResource(R.string.ui_current_25e74d), tone = TagChipTone.Emphasized)
+                    TagChip(text = stringResource(R.string.ai_default_model_tag), tone = TagChipTone.Emphasized)
                 }
             }
         }

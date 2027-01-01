@@ -2,6 +2,7 @@ package com.slideindex.app.ui.navigation
 
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.eta.ui.navigation.AppRoute
 import com.slideindex.app.eta.ui.navigation.NewProviderType
 import com.slideindex.app.eta.ui.screens.providers.CommunityCatalogProviderScreen
@@ -12,6 +13,7 @@ import com.slideindex.app.eta.ui.screens.providers.ProviderModelEditScreen
 import com.slideindex.app.eta.ui.screens.terminal.LocalMagpieScreen
 import com.slideindex.app.eta.ui.state.CommunityCatalogViewModel
 import com.slideindex.app.ui.AiServiceHubScreen
+import com.slideindex.app.ui.ai.AiServiceModelPickerScreen
 import com.slideindex.app.ui.ai.AiServiceOcrRulesScreen
 import com.slideindex.app.ui.ai.AiServiceRecognitionScreen
 import com.slideindex.app.ui.ai.AiServiceSceneEditScreen
@@ -23,9 +25,16 @@ fun NavEntryBuilder.aiServiceNavEntries(ctx: MainNavContext) {
         AiServiceHubScreen(
             onBack = { ctx.navigateBack() },
             onOpenModels = { ctx.navigate(AppNavKey.AiServiceModels) },
-            onOpenRecognition = { ctx.navigate(AppNavKey.AiServiceRecognition) },
-            onOpenOcrRules = { ctx.navigate(AppNavKey.AiServiceOcrRules) },
-            onOpenOcrModels = { ctx.navigate(AppNavKey.OcrModels) },
+            onOpenDefaultModel = { ctx.navigate(AppNavKey.AiServiceModelPicker()) },
+            onOpenModuleModel = { module ->
+                ctx.navigate(AppNavKey.AiServiceModelPicker(module.key))
+            },
+        )
+    }
+    hiltEntry<AppNavKey.AiServiceModelPicker> { key ->
+        AiServiceModelPickerScreen(
+            module = AiModule.fromKey(key.moduleKey),
+            onBack = { ctx.navigateBack() },
         )
     }
     hiltEntry<AppNavKey.AiServiceModels> {
@@ -87,7 +96,7 @@ fun NavEntryBuilder.aiServiceNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.AiServiceRecognition> {
         AiServiceRecognitionScreen(
             onBack = { ctx.navigateBack() },
-            onOpenConnections = { ctx.navigate(AppNavKey.AiServiceModels) },
+            onOpenModel = { ctx.navigate(AppNavKey.AiServiceModelPicker(AiModule.RECOGNITION.key)) },
             onOpenScenes = { ctx.navigate(AppNavKey.AiServiceScenes) },
             onSaveAsScene = { input, output ->
                 ctx.navigate(

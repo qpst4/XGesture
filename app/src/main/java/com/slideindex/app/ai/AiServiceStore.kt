@@ -19,6 +19,10 @@ object AiServiceStore {
     private const val KEY_OCR_RULES = "ocr_rules"
     private const val KEY_TEST_AUDIO = "recognition_test_audio_path"
     private const val KEY_ETA_PROVIDER_MIGRATED = "eta_provider_migrated_v1"
+    private const val KEY_CLOUD_TRANSLATE_PROMPT_ENABLED = "cloud_translate_prompt_enabled"
+    private const val KEY_CLOUD_TRANSLATE_PROMPT = "cloud_translate_prompt"
+    private const val KEY_CLOUD_OCR_PROMPT = "cloud_ocr_prompt"
+    private const val KEY_LEGACY_CLOUD_AI_MIGRATED = "legacy_cloud_ai_migrated_v1"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -487,6 +491,43 @@ object AiServiceStore {
 
     fun markEtaProviderMigrated(context: Context) {
         prefs(context).edit().putBoolean(KEY_ETA_PROVIDER_MIGRATED, true).commit()
+    }
+
+    fun isCloudTranslatePromptEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CLOUD_TRANSLATE_PROMPT_ENABLED, false)
+
+    fun saveCloudTranslatePromptEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CLOUD_TRANSLATE_PROMPT_ENABLED, enabled).apply()
+    }
+
+    fun loadCloudTranslatePromptDraft(context: Context): String =
+        prefs(context).getString(KEY_CLOUD_TRANSLATE_PROMPT, null).orEmpty()
+
+    fun saveCloudTranslatePromptDraft(context: Context, draft: String) {
+        prefs(context).edit().apply {
+            val trimmed = draft.trim()
+            if (trimmed.isBlank()) remove(KEY_CLOUD_TRANSLATE_PROMPT) else putString(KEY_CLOUD_TRANSLATE_PROMPT, trimmed)
+            apply()
+        }
+    }
+
+    /** 云端 OCR 的模块级提示词；返回空字符串表示使用 core/ocr 的默认提示词。 */
+    fun loadCloudOcrPrompt(context: Context): String =
+        prefs(context).getString(KEY_CLOUD_OCR_PROMPT, null).orEmpty()
+
+    fun saveCloudOcrPrompt(context: Context, prompt: String) {
+        prefs(context).edit().apply {
+            val trimmed = prompt.trim()
+            if (trimmed.isBlank()) remove(KEY_CLOUD_OCR_PROMPT) else putString(KEY_CLOUD_OCR_PROMPT, trimmed)
+            apply()
+        }
+    }
+
+    fun isLegacyCloudAiMigrated(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LEGACY_CLOUD_AI_MIGRATED, false)
+
+    fun markLegacyCloudAiMigrated(context: Context) {
+        prefs(context).edit().putBoolean(KEY_LEGACY_CLOUD_AI_MIGRATED, true).commit()
     }
 
     private fun JSONObject?.toRuleSet(): AiOcrRuleSet {

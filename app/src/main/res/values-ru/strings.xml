@@ -889,7 +889,7 @@
     <string name="float_ball_translate_error_unsupported_language">Этот целевой язык не поддерживается</string>
     <string name="float_ball_translate_error_unavailable">Служба перевода недоступна</string>
     <string name="float_ball_translate_error_network">Проверьте подключение к сети и доступность Google Переводчика</string>
-    <string name="float_ball_translate_error_cloud_not_configured">API-ключ не задан. Настройте его в облачном переводе или настройках облачного OCR.</string>
+    <string name="float_ball_translate_error_cloud_not_configured">Не выбрана облачная модель перевода. Выберите её в настройках облачного перевода.</string>
     <string name="float_ball_translate_error_cloud_empty">Облачный перевод не вернул пригодный текст</string>
     <string name="float_ball_translate_error_cloud_model_unavailable">Облачная модель недоступна. Смените её в настройках облачного перевода.</string>
     <string name="cloud_translate_settings_title">Облачный перевод</string>
@@ -1368,7 +1368,7 @@
     <string name="ocr_models_section_cloud">Модели зрения и языка</string>
     <string name="ocr_models_clear_selection">Очистить текущий выбор</string>
     <string name="ocr_models_hint">Офлайн-модели работают локально на устройстве без сети. Загружаются по требованию. ML Kit Chinese использует сервисы Play.</string>
-    <string name="ocr_models_cloud_hint">Облачные VLM вызываются по API и лучше всего подходят для сложных формул, рукописи и таблиц. Ключ того же провайдера используется и в облачном переводе.</string>
+    <string name="ocr_models_cloud_hint">Облачные OCR и перевод используют подключения и модели из раздела «Поставщики моделей»; для каждой функции модель выбирается в «Сервисах ИИ». Локальные модели OCR не используют поставщиков моделей.</string>
     <string name="ocr_download_step_engine">Загрузка движка OCR (%1$d/%2$d)…</string>
     <string name="ocr_download_step_model">Загрузка модели (%1$d/%2$d)…</string>
     <string name="translate_download_step_engine">Загрузка движка перевода (%1$d/%2$d)…</string>
@@ -7524,7 +7524,21 @@ RAM</string>
     <string name="ocr_cloud_active_title">Cloud OCR in use</string>
     <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
     <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
-    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_cloud_inactive_sub_none">Сначала выберите облачную модель OCR, затем включите облачный OCR.</string>
+    <string name="ocr_cloud_enable_title">Использовать облачный OCR</string>
+    <string name="ocr_cloud_enable_sub_ready">При отключении локальная модель восстановится автоматически.</string>
+    <string name="ocr_cloud_enable_sub_no_local">Для отключения сначала загрузите локальную модель.</string>
+    <string name="ocr_cloud_enable_sub_unready">Сначала выберите облачную модель OCR с поддержкой изображений.</string>
+    <string name="ocr_cloud_model_title">Облачная модель OCR</string>
+    <string name="ocr_cloud_prompt_section">Подсказка облачного OCR</string>
+    <string name="ocr_cloud_runtime_section">Запуск</string>
+    <string name="ocr_cloud_choose_test_image">Выбрать тестовое изображение</string>
+    <string name="ocr_cloud_start_test">Начать проверку</string>
+    <string name="ocr_cloud_test_hint">Выберите изображение, чтобы проверить текущую облачную модель и подсказку OCR.</string>
+    <string name="ocr_cloud_test_image_desc">Тестовое изображение</string>
+    <string name="ocr_local_models_title">Локальные модели</string>
+    <string name="ocr_local_not_selected">Локальная модель не выбрана</string>
+    <string name="ocr_cloud_clear_test">Очистить проверку</string>
     <string name="ocr_providers_title">Providers</string>
     <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

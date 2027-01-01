@@ -15,6 +15,7 @@ import com.paddle.ocr.EngineConfig
 import com.paddle.ocr.PaddleOCR
 import com.paddle.ocr.PaddleOCRConfig
 import com.paddle.ocr.util.OpenCVUtils
+import com.slideindex.app.common.llm.CloudAiClient
 import com.slideindex.app.nativeengine.NativeEnginePackCoordinator
 import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.ocr.R
@@ -37,7 +38,7 @@ class OcrInferenceService @Inject constructor(
     private val repository: OcrModelRepository,
     private val catalogProvider: OcrModelCatalogProvider,
     private val nativeEnginePackCoordinator: NativeEnginePackCoordinator,
-    private val vlmConfigManager: com.slideindex.app.ocr.vlm.VlmOcrConfigManager,
+    private val cloudAiClient: CloudAiClient,
     private val applicationScope: CoroutineScope,
 ) {
     private companion object {
@@ -198,20 +199,10 @@ class OcrInferenceService @Inject constructor(
                     text.toSuccessOrEmptyFailure()
                 }
                 OcrEngines.VLM_FORMULA -> {
-                    val apiKey = vlmConfigManager.apiKey
-                    if (apiKey.isBlank()) {
-                        Log.w(TAG, "recognize skipped: VLM API key not configured")
-                        return@withSessionUse OcrRecognizeResult.Failure(
-                            context.getString(R.string.ocr_error_api_key_not_configured),
-                        )
-                    }
                     com.slideindex.app.ocr.vlm.VlmFormulaOcrEngine.recognize(
                         context = context,
                         bitmap = bitmap,
-                        apiKey = apiKey,
-                        baseUrl = vlmConfigManager.baseUrl,
-                        model = vlmConfigManager.model,
-                        prompt = vlmConfigManager.prompt,
+                        client = cloudAiClient,
                     )
                 }
                 else -> OcrRecognizeResult.Failure(context.getString(R.string.ocr_error_unsupported_engine))

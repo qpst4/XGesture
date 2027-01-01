@@ -4,158 +4,74 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
-import com.slideindex.app.common.llm.VlmModelCatalog
-import com.slideindex.app.common.llm.VlmTokenLimitParam
+import com.slideindex.app.common.llm.CloudAiClient
+import com.slideindex.app.common.llm.CloudAiPurpose
+import com.slideindex.app.common.llm.CloudAiRequest
+import com.slideindex.app.common.llm.CloudAiResponse
 import com.slideindex.app.ocr.OcrRecognizeResult
 import com.slideindex.app.ocr.R
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * 基于标准 OpenAI 兼容协议的多模态视觉 OCR 引擎
- * 支持通义千问 (Qwen-VL)、智谱 (GLM-4V)、OpenAI (GPT-4o) 等所有主流视觉大模型
+ * 云端视觉 OCR 的任务层：负责图片压缩、OCR 提示词和结果清洗。
+ * 模型选择与具体协议请求统一交给 [CloudAiClient]，不再在这里拼 OpenAI 兼容请求。
  */
 object VlmFormulaOcrEngine {
-
     private const val TAG = "VlmFormulaOcrEngine"
-    private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-
-    private val jsonParser = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
 
     fun defaultSystemPrompt(context: Context): String =
         context.getString(R.string.vlm_default_system_prompt)
 
-    /**
-     * 识别 Bitmap 图片
-     */
     suspend fun recognize(
         context: Context,
         bitmap: Bitmap,
-        apiKey: String,
-        baseUrl: String = "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        model: String = "qwen-vl-plus",
-        prompt: String? = null,
+        client: CloudAiClient,
     ): OcrRecognizeResult = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) {
-            Log.w(TAG, "recognize skipped: apiKey is empty")
+        if (!client.isConfigured(CloudAiPurpose.OCR)) {
+            Log.w(TAG, "recognize skipped: cloud OCR model is not configured")
             return@withContext OcrRecognizeResult.Failure(
                 context.getString(R.string.ocr_error_api_key_not_configured),
             )
         }
 
-        try {
+        val defaultPrompt = defaultSystemPrompt(context)
+        val systemPromptText = client.systemPrompt(CloudAiPurpose.OCR)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: defaultPrompt
+        return@withContext try {
             val base64Data = compressBitmapToBase64(bitmap)
-            val cleanBaseUrl = baseUrl.trimEnd('/')
-            val endpoint = if (cleanBaseUrl.endsWith("/chat/completions")) {
-                cleanBaseUrl
-            } else {
-                "$cleanBaseUrl/chat/completions"
-            }
-
-            val defaultPrompt = defaultSystemPrompt(context)
-            val systemPromptText = prompt?.trim()?.takeIf { it.isNotEmpty() } ?: defaultPrompt
-
-            val effectiveModel = model.ifBlank { "qwen-vl-plus" }
-            val requestProfile = VlmModelCatalog.requestProfile(effectiveModel)
-            val requestBodyJson = buildJsonObject {
-                put("model", effectiveModel)
-                if (requestProfile.supportsTemperature) {
-                    put("temperature", 0.1)
-                }
-                put("messages", buildJsonArray {
-                    add(buildJsonObject {
-                        put("role", "system")
-                        put("content", systemPromptText)
-                    })
-                    add(buildJsonObject {
-                        put("role", "user")
-                        put("content", buildJsonArray {
-                            add(buildJsonObject {
-                                put("type", "text")
-                                put("text", context.getString(R.string.vlm_user_recognition_prompt))
-                            })
-                            add(buildJsonObject {
-                                put("type", "image_url")
-                                putJsonObject("image_url") {
-                                    put("url", "data:image/jpeg;base64,$base64Data")
-                                }
-                            })
-                        })
-                    })
-                })
-            }
-
-            val request = Request.Builder()
-                .url(endpoint)
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
-                .post(requestBodyJson.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    val errorBody = response.body.string()
-                    Log.e(TAG, "Request failed code=${response.code} body=$errorBody")
-                    if (VlmModelCatalog.looksLikeModelUnavailable(response.code, errorBody)) {
-                        return@withContext OcrRecognizeResult.Failure(
-                            context.getString(R.string.vlm_error_model_unavailable),
-                        )
+            val response = client.complete(
+                CloudAiRequest(
+                    purpose = CloudAiPurpose.OCR,
+                    systemPrompt = systemPromptText,
+                    userText = context.getString(R.string.vlm_user_recognition_prompt),
+                    imageDataUrl = "data:image/jpeg;base64,$base64Data",
+                ),
+            )
+            when (response) {
+                is CloudAiResponse.Success -> {
+                    val sanitized = sanitizeOcrOutput(response.text)
+                    if (sanitized.isBlank()) {
+                        OcrRecognizeResult.Failure(context.getString(R.string.ocr_error_no_text_recognized))
+                    } else {
+                        OcrRecognizeResult.Success(sanitized)
                     }
-                    val detail = errorBody.take(120).ifBlank {
-                        context.getString(R.string.vlm_error_no_details)
-                    }
-                    return@withContext OcrRecognizeResult.Failure(
-                        context.getString(R.string.vlm_error_cloud_http, response.code, detail),
-                    )
                 }
-
-                val responseStr = response.body.string()
-                val rootObj = jsonParser.parseToJsonElement(responseStr).jsonObject
-                val choices = rootObj["choices"]?.jsonArray
-                if (choices.isNullOrEmpty()) {
-                    Log.w(TAG, "No choices in response: $responseStr")
-                    return@withContext OcrRecognizeResult.Failure(
-                        context.getString(R.string.vlm_error_cloud_empty),
-                    )
-                }
-
-                val content = choices[0].jsonObject["message"]
-                    ?.jsonObject?.get("content")
-                    ?.jsonPrimitive?.content
-                    ?.trim()
-
-                val sanitized = content?.let { sanitizeOcrOutput(it) }
-                if (sanitized.isNullOrBlank()) {
-                    OcrRecognizeResult.Failure(context.getString(R.string.ocr_error_no_text_recognized))
-                } else {
-                    OcrRecognizeResult.Success(sanitized)
-                }
+                is CloudAiResponse.Failure -> OcrRecognizeResult.Failure(
+                    response.message.ifBlank { context.getString(R.string.vlm_error_unknown) },
+                )
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "VLM formula OCR recognition error", e)
-            val message = e.localizedMessage ?: e.message ?: context.getString(R.string.vlm_error_unknown)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.e(TAG, "VLM formula OCR recognition error", error)
+            val message = error.localizedMessage
+                ?: error.message
+                ?: context.getString(R.string.vlm_error_unknown)
             OcrRecognizeResult.Failure(context.getString(R.string.vlm_error_network, message))
         }
     }
@@ -179,63 +95,6 @@ object VlmFormulaOcrEngine {
         return text
     }
 
-    /**
-     * 测试 API 连接与鉴权有效性
-     * @return Pair(isSuccess, message)
-     */
-    suspend fun testConnection(
-        context: Context,
-        apiKey: String,
-        baseUrl: String,
-        model: String,
-    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        if (apiKey.isBlank()) {
-            return@withContext Pair(false, context.getString(R.string.vlm_error_api_key_empty))
-        }
-        try {
-            val endpoint = if (baseUrl.endsWith("/")) "${baseUrl}chat/completions" else "$baseUrl/chat/completions"
-            val effectiveModel = model.trim()
-            val requestProfile = VlmModelCatalog.requestProfile(effectiveModel)
-            val requestBodyJson = buildJsonObject {
-                put("model", effectiveModel)
-                put("messages", buildJsonArray {
-                    add(buildJsonObject {
-                        put("role", "user")
-                        put("content", "hi")
-                    })
-                })
-                when (requestProfile.tokenLimitParam) {
-                    VlmTokenLimitParam.MAX_TOKENS -> put("max_tokens", 5)
-                    VlmTokenLimitParam.MAX_COMPLETION_TOKENS -> put("max_completion_tokens", 5)
-                    VlmTokenLimitParam.NONE -> Unit
-                }
-            }
-
-            val request = Request.Builder()
-                .url(endpoint)
-                .addHeader("Authorization", "Bearer ${apiKey.trim()}")
-                .post(requestBodyJson.toString().toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    Pair(true, context.getString(R.string.vlm_test_success))
-                } else {
-                    val code = response.code
-                    val err = response.body.string()
-                    val message = if (VlmModelCatalog.looksLikeModelUnavailable(code, err)) {
-                        context.getString(R.string.vlm_error_model_unavailable)
-                    } else {
-                        context.getString(R.string.vlm_test_failed, code, err.take(200))
-                    }
-                    Pair(false, message)
-                }
-            }
-        } catch (e: Exception) {
-            Pair(false, context.getString(R.string.vlm_test_network_error, e.localizedMessage ?: ""))
-        }
-    }
-
     private fun compressBitmapToBase64(bitmap: Bitmap): String {
         val maxDimension = 1200
         val width = bitmap.width
@@ -252,7 +111,7 @@ object VlmFormulaOcrEngine {
                 bitmap,
                 (width * scale).toInt().coerceAtLeast(1),
                 (height * scale).toInt().coerceAtLeast(1),
-                true
+                true,
             )
         } else {
             bitmap

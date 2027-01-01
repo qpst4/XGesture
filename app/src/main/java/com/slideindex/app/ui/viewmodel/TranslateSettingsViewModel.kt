@@ -6,6 +6,7 @@ import com.slideindex.app.nativeengine.NativeEnginePackCoordinator
 import com.slideindex.app.nativeengine.NativeEnginePackIds
 import com.slideindex.app.nativeengine.NativeEnginePackVersionState
 import com.slideindex.app.settings.SettingsRepository
+import com.slideindex.app.translate.CloudLlmTranslateClient
 import com.slideindex.app.translate.MlKitTranslateModelInstaller
 import com.slideindex.app.translate.TranslateDownloadPhase
 import com.slideindex.app.translate.TranslateDownloadState
@@ -27,6 +28,7 @@ class TranslateSettingsViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     userMessageBus: UserMessageBus,
     @ApplicationContext context: Context,
+    private val cloudTranslateClient: CloudLlmTranslateClient,
     private val modelRepository: TranslateModelRepository,
     private val modelInstaller: MlKitTranslateModelInstaller,
     private val nativeEnginePackCoordinator: NativeEnginePackCoordinator,
@@ -55,6 +57,9 @@ class TranslateSettingsViewModel @Inject constructor(
     fun refreshInstalled() {
         _installedLanguageCodes.value = modelRepository.installedLanguageCodes()
     }
+
+    suspend fun testCloudTranslation(text: String, targetLang: String) =
+        cloudTranslateClient.translate(text, targetLang)
 
     fun setInstantTranslate(enabled: Boolean) = launchSettingsWrite {
         settingsRepository.setFloatBallInstantTranslate(enabled)

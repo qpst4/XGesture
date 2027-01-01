@@ -34,7 +34,7 @@
     <string name="ocr_error_unknown_model">未知 OCR 模型：%1$s</string>
     <string name="ocr_error_model_not_installed">OCR 模型未安装</string>
     <string name="ocr_error_native_engine_not_ready">OCR 运行库未就绪</string>
-    <string name="ocr_error_api_key_not_configured">未配置 API Key，请在 OCR 模型管理 → 云端配置</string>
+    <string name="ocr_error_api_key_not_configured">未选择可用的云端 OCR 模型，请先在 AI 服务中选择支持图片输入的模型</string>
     <string name="ocr_error_unsupported_engine">不支持的 OCR 引擎</string>
     <string name="ocr_error_no_text_recognized">未识别到文字</string>
 

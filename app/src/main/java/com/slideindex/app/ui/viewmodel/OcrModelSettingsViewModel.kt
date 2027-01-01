@@ -1,7 +1,9 @@
 package com.slideindex.app.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.lifecycle.viewModelScope
+import com.slideindex.app.common.llm.CloudAiClient
 import com.slideindex.app.download.DownloadProgressChannel
 import com.slideindex.app.download.OcrModelDownloadChannel
 import com.slideindex.app.nativeengine.NativeEnginePackCoordinator
@@ -14,6 +16,10 @@ import com.slideindex.app.ocr.OcrModelDownloadState
 import com.slideindex.app.ocr.OcrModelDownloader
 import com.slideindex.app.ocr.OcrModelEntry
 import com.slideindex.app.ocr.OcrModelRepository
+import com.slideindex.app.ocr.OcrRecognizeResult
+import com.slideindex.app.ocr.OcrModelSelection
+import com.slideindex.app.ocr.OcrEngines
+import com.slideindex.app.ocr.vlm.VlmFormulaOcrEngine
 import com.slideindex.app.service.OcrModelDownloadService
 import com.slideindex.app.settings.SettingsRepository
 import com.slideindex.app.ui.feedback.UserMessageBus
@@ -36,54 +42,9 @@ class OcrModelSettingsViewModel @Inject constructor(
     private val downloader: OcrModelDownloader,
     private val inferenceService: OcrInferenceService,
     private val nativeEnginePackCoordinator: NativeEnginePackCoordinator,
-    val vlmConfigManager: com.slideindex.app.ocr.vlm.VlmOcrConfigManager,
+    private val cloudAiClient: CloudAiClient,
 ) : SettingsViewModel(settingsRepository, userMessageBus, context) {
     val catalogModels: List<OcrModelEntry> = catalogProvider.allModels()
-
-    fun updateVlmConfig(
-        apiKey: String,
-        baseUrl: String,
-        model: String,
-        promptEnabled: Boolean,
-        promptDraft: String,
-    ) {
-        vlmConfigManager.apiKey = apiKey
-        vlmConfigManager.baseUrl = baseUrl
-        vlmConfigManager.model = model
-        vlmConfigManager.setProviderPromptConfig(
-            vlmConfigManager.activeProvider,
-            promptEnabled,
-            promptDraft,
-        )
-    }
-
-    fun updateProviderConfig(
-        provider: com.slideindex.app.ocr.vlm.VlmProvider,
-        apiKey: String,
-        baseUrl: String,
-        model: String,
-        modelAuto: Boolean,
-        promptEnabled: Boolean,
-        promptDraft: String,
-    ) {
-        vlmConfigManager.setApiKey(provider, apiKey)
-        vlmConfigManager.setBaseUrl(provider, baseUrl)
-        if (modelAuto) {
-            vlmConfigManager.setModelAuto(provider)
-        } else {
-            vlmConfigManager.setModel(provider, model)
-        }
-        vlmConfigManager.setProviderPromptConfig(provider, promptEnabled, promptDraft)
-        // 保存配置不等于启用该服务商：启用由 OCR 模型页的显式单选入口触达，
-        // 避免只是进来改个 Key 就把当前 OCR 模型切走。
-    }
-
-    fun selectProviderAndModel(provider: com.slideindex.app.ocr.vlm.VlmProvider) {
-        vlmConfigManager.setActiveProvider(provider)
-        // 不再把"当前显示值"写回配置：没显式选过模型时保持 AUTO，
-        // 目录更新后自动跟随；显式选过的保持原值。
-        selectModel("vlm-formula-qwen")
-    }
 
     fun showWarning(message: String) {
         userMessageBus.showError(message)
@@ -129,7 +90,9 @@ class OcrModelSettingsViewModel @Inject constructor(
                         previousPhase != OcrModelDownloadPhase.READY
                     ) {
                         refreshInstalled()
-                        selectModel(state.modelId)
+                        if (!OcrModelSelection.isCloud(settings.value.floatBallOcrModelId)) {
+                            selectModel(state.modelId)
+                        }
                     } else if (
                         (phase == OcrModelDownloadPhase.FAILED ||
                             phase == OcrModelDownloadPhase.CANCELLED) &&
@@ -154,15 +117,62 @@ class OcrModelSettingsViewModel @Inject constructor(
     }
 
     fun selectModel(modelId: String) = launchSettingsWrite {
+        if (!OcrModelSelection.isCloud(modelId)) {
+            settingsRepository.setFloatBallOcrLocalModelId(modelId)
+        }
         settingsRepository.setFloatBallOcrModelId(modelId).also {
             inferenceService.invalidateIfModelChanged(modelId)
         }
     }
 
     fun clearSelectedModel() = launchSettingsWrite {
+        settingsRepository.setFloatBallOcrLocalModelId("")
         settingsRepository.setFloatBallOcrModelId("").also {
             inferenceService.invalidateIfModelChanged(null)
         }
+    }
+
+    /**
+     * 切换“使用云端 OCR”。
+     *
+     * 开启云端时把当前本地模型单独记下来；关闭时恢复上次本地模型，
+     * 没有历史记录就选第一个已安装的本地模型。这样开关不会再把本地选择清空。
+     */
+    fun setCloudOcrEnabled(enabled: Boolean) = launchSettingsWrite {
+        if (enabled) {
+            val current = settings.value.floatBallOcrModelId
+            if (current.isNotBlank() && !OcrModelSelection.isCloud(current)) {
+                settingsRepository.setFloatBallOcrLocalModelId(current)
+            }
+            settingsRepository.setFloatBallOcrModelId(OcrModelSelection.CLOUD_MODEL_ID).also {
+                inferenceService.invalidateIfModelChanged(OcrModelSelection.CLOUD_MODEL_ID)
+            }
+        } else {
+            val fallback = resolveLocalOcrFallback()
+            if (fallback != null) {
+                settingsRepository.setFloatBallOcrLocalModelId(fallback)
+                settingsRepository.setFloatBallOcrModelId(fallback).also {
+                    inferenceService.invalidateIfModelChanged(fallback)
+                }
+            } else {
+                settingsRepository.setFloatBallOcrModelId("").also {
+                    inferenceService.invalidateIfModelChanged(null)
+                }
+            }
+        }
+    }
+
+    private fun resolveLocalOcrFallback(): String? {
+        val installed = _installedModelIds.value
+        val remembered = settings.value.floatBallOcrLocalModelId
+            .takeIf { it.isNotBlank() && !OcrModelSelection.isCloud(it) && it in installed }
+        if (remembered != null) return remembered
+        val active = settings.value.floatBallOcrModelId
+            .takeIf { it.isNotBlank() && !OcrModelSelection.isCloud(it) && it in installed }
+        if (active != null) return active
+        return catalogModels.firstOrNull { entry ->
+            entry.engine != OcrEngines.VLM_FORMULA && entry.id in installed
+        }?.id
     }
 
     fun setDownloadWifiOnly(enabled: Boolean) = launchSettingsWrite {
@@ -202,4 +212,8 @@ class OcrModelSettingsViewModel @Inject constructor(
         }
         inferenceService.invalidateIfModelChanged(settings.value.floatBallOcrModelId.ifBlank { null })
     }
+
+    /** 用真实图片走一次云端 OCR 请求；不改变本地/云端引擎选择。 */
+    suspend fun recognizeCloudOcrForTest(bitmap: Bitmap): OcrRecognizeResult =
+        VlmFormulaOcrEngine.recognize(context, bitmap, cloudAiClient)
 }

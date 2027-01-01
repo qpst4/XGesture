@@ -30,6 +30,8 @@ internal object SettingsDataStore {
     private val SELECTED_MODEL_ID = stringPreferencesKey("selected_model_id")
     private val OFFICIAL_MODEL_CATALOG_REVISION = intPreferencesKey("official_model_catalog_revision")
     private const val SELECTED_MODEL_BY_PROVIDER_PREFIX = "selected_model_id_by_provider."
+    private const val MODULE_PROVIDER_PREFIX = "module_provider_id."
+    private const val MODULE_MODEL_PREFIX = "module_model_id."
 
     private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = STORE_NAME)
 
@@ -92,6 +94,54 @@ internal object SettingsDataStore {
 
     fun selectedModelIdFlow(): Flow<String?> =
         settingsFlow().map { it.selectedModelId }
+
+    data class ModuleSelection(
+        val providerId: String,
+        val modelId: String,
+    )
+
+    /** 功能模块的显式模型绑定；null 表示跟随全局默认模型。 */
+    fun moduleSelectionFlow(moduleKey: String): Flow<ModuleSelection?> {
+        ensureInitialized()
+        return dataStore.data
+            .catch { cause ->
+                if (cause is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw cause
+                }
+            }
+            .map { preferences ->
+                val providerId = preferences[moduleProviderKey(moduleKey)]
+                val modelId = preferences[moduleModelKey(moduleKey)]
+                if (providerId.isNullOrBlank() || modelId.isNullOrBlank()) {
+                    null
+                } else {
+                    ModuleSelection(providerId = providerId, modelId = modelId)
+                }
+            }
+    }
+
+    suspend fun moduleSelection(moduleKey: String): ModuleSelection? {
+        ensureInitialized()
+        return moduleSelectionFlow(moduleKey).first()
+    }
+
+    suspend fun setModuleSelection(moduleKey: String, providerId: String, modelId: String) {
+        ensureInitialized()
+        dataStore.edit { preferences ->
+            preferences[moduleProviderKey(moduleKey)] = providerId
+            preferences[moduleModelKey(moduleKey)] = modelId
+        }
+    }
+
+    suspend fun clearModuleSelection(moduleKey: String) {
+        ensureInitialized()
+        dataStore.edit { preferences ->
+            preferences.remove(moduleProviderKey(moduleKey))
+            preferences.remove(moduleModelKey(moduleKey))
+        }
+    }
 
     suspend fun selectedModelIdForProvider(providerId: String): String? {
         ensureInitialized()
@@ -157,6 +207,12 @@ internal object SettingsDataStore {
 
     private fun selectedModelByProviderKey(providerId: String): Preferences.Key<String> =
         stringPreferencesKey("$SELECTED_MODEL_BY_PROVIDER_PREFIX$providerId")
+
+    private fun moduleProviderKey(moduleKey: String): Preferences.Key<String> =
+        stringPreferencesKey("$MODULE_PROVIDER_PREFIX$moduleKey")
+
+    private fun moduleModelKey(moduleKey: String): Preferences.Key<String> =
+        stringPreferencesKey("$MODULE_MODEL_PREFIX$moduleKey")
 
     private fun MutablePreferences.putOrRemove(key: Preferences.Key<String>, value: String?) {
         if (value.isNullOrBlank()) {

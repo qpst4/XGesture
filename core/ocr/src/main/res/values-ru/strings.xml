@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Переводы строк OCR/VLM модуля core:ocr -->
 <resources>
-<string name="ocr_error_api_key_not_configured">API-ключ не настроен, задайте его в «Управлении моделями OCR → Облачная конфигурация»</string>
+    <string name="ocr_error_api_key_not_configured">Не выбрана доступная облачная модель OCR. Сначала выберите модель с поддержкой изображений в разделе «Сервисы ИИ».</string>
 <string name="ocr_error_model_not_installed">Модель OCR не установлена</string>
 <string name="ocr_error_native_engine_not_ready">Движок OCR не готов</string>
 <string name="ocr_error_no_text_recognized">Текст не распознан</string>

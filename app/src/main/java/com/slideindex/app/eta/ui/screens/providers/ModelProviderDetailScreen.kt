@@ -23,7 +23,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,12 +94,9 @@ internal fun ModelProviderDetailScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val providers by ProviderRepository.providersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val providers by ProviderRepository.providersFlow().collectAsStateWithLifecycle(initialValue = null)
     var createdId by remember { mutableStateOf<String?>(null) }
     val effectiveId = providerId ?: createdId
-    val provider = remember(providers, effectiveId) {
-        effectiveId?.let { id -> providers.firstOrNull { it.id == id } }
-    }
     val draft = remember(newType) {
         when (newType) {
             NewProviderType.Custom,
@@ -129,6 +125,18 @@ internal fun ModelProviderDetailScreen(
         RuntimeConfigRepository.ensureDefaults(EtaApp.serviceInstance)
     }
 
+    val loadedProviders = providers
+    if (loadedProviders == null) {
+        ScaffoldPage(
+            title = stringResource(R.string.route_provider_details),
+            onBack = onBack,
+        ) {}
+        return
+    }
+    val provider = remember(loadedProviders, effectiveId) {
+        effectiveId?.let { id -> loadedProviders.firstOrNull { it.id == id } }
+    }
+
     if (provider == null && draft == null) {
         ScaffoldPage(
             title = stringResource(R.string.route_provider_details),
@@ -152,7 +160,6 @@ internal fun ModelProviderDetailScreen(
     val initial = provider ?: draft!!
     val isNew = provider == null
     val providerDisplayName = BuiltinProviders.defaultNameRes(initial.id, initial.name)?.let { stringResource(it) } ?: initial.name
-    var currentTab by remember { mutableIntStateOf(0) }
     var configDraft by rememberSaveable(
         initial.id,
         stateSaver = ProviderConfigDraftSaver,
@@ -169,7 +176,7 @@ internal fun ModelProviderDetailScreen(
         stringResource(R.string.page_model_98fd0c),
     )
 
-    val pagerState = rememberPagerState(initialPage = currentTab, pageCount = { if (isNew) 1 else tabs.size })
+    val pagerState = rememberPagerState(pageCount = { if (isNew) 1 else tabs.size })
     val currentPage by remember { derivedStateOf { pagerState.currentPage } }
     val configListState = rememberLazyListState()
     val modelsListState = rememberLazyListState()
@@ -200,7 +207,6 @@ internal fun ModelProviderDetailScreen(
                     tabs = tabs,
                     selectedIndex = pagerState.targetPage,
                     onSelect = { index ->
-                        currentTab = index
                         scope.launch { pagerState.springAnimateToPage(index) }
                     },
                     backdrop = backdrop ?: fallbackBackdrop,
@@ -237,7 +243,7 @@ internal fun ModelProviderDetailScreen(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = false,
+                    userScrollEnabled = true,
                     beyondViewportPageCount = 1,
                     key = { it },
                 ) { page ->

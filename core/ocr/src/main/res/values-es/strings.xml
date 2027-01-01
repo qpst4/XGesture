@@ -33,7 +33,7 @@
     <string name="ocr_error_unknown_model">Modelo OCR desconocido:%1$s</string>
     <string name="ocr_error_model_not_installed">Modelo OCR no instalado</string>
     <string name="ocr_error_native_engine_not_ready">OCR runtime not ready</string>
-    <string name="ocr_error_api_key_not_configured">Clave API no configurada. Establecerlo bajo modelos OCR → Cloud</string>
+    <string name="ocr_error_api_key_not_configured">No hay un modelo de OCR en la nube utilizable seleccionado. Elige primero un modelo compatible con imágenes en Servicios de IA.</string>
     <string name="ocr_error_unsupported_engine">Motor OCR sin soporte</string>
     <string name="ocr_error_no_text_recognized">No se reconoce ningún texto</string>
     <string name="vlm_error_cloud_http">El reconocimiento de la nube falló (HTTP %1$d):%2$s</string>

@@ -503,6 +503,8 @@ sealed interface AppNavKey : NavKey {
 /** 「AI 服务」模型连接列表。 */
     @Serializable data object AiServiceHub : AppNavKey
     @Serializable data object AiServiceModels : AppNavKey
+    /** 统一模型选择器；module 为空表示编辑全局默认模型。 */
+    @Serializable data class AiServiceModelPicker(val moduleKey: String? = null) : AppNavKey
 
 /** 「AI 服务」连接编辑；null 表示新建。 */
 @Serializable data class AiServiceConnectionEdit(val connectionId: String? = null) : AppNavKey
@@ -782,7 +784,6 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object SearchPanelSystemSettingsSearch : AppNavKey
     @Serializable data object FloatBall : AppNavKey
     @Serializable data object OcrModels : AppNavKey
-    @Serializable data class VlmOcrSettings(val providerId: String? = null) : AppNavKey
     @Serializable data object NativeEnginePacks : AppNavKey
     @Serializable data object FloatBallAppearance : AppNavKey
     @Serializable data object FloatBallStyle : AppNavKey
@@ -884,7 +885,6 @@ sealed interface AppNavKey : NavKey {
         val appWidgetId: Int,
         val isLongPress: Boolean,
     ) : AppNavKey
-    @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey
     @Serializable data class FloatBallSearchEngineEditor(val engineId: String = "") : AppNavKey

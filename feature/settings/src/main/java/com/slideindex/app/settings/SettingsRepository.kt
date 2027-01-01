@@ -767,6 +767,9 @@ class SettingsRepository @Inject constructor(
     suspend fun setFloatBallOcrModelId(modelId: String) =
         overlay.setFloatBallOcrModelId(modelId)
 
+    suspend fun setFloatBallOcrLocalModelId(modelId: String) =
+        overlay.setFloatBallOcrLocalModelId(modelId)
+
     suspend fun setOcrDownloadWifiOnly(enabled: Boolean) =
         overlay.setOcrDownloadWifiOnly(enabled)
 

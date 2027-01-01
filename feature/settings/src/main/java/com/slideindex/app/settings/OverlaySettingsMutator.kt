@@ -1235,6 +1235,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOAT_BALL_OCR_MODEL_ID] = modelId
     }
 
+    suspend fun setFloatBallOcrLocalModelId(modelId: String) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_OCR_LOCAL_MODEL_ID] = modelId
+    }
+
     suspend fun setOcrDownloadWifiOnly(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.OCR_DOWNLOAD_WIFI_ONLY] = enabled
     }

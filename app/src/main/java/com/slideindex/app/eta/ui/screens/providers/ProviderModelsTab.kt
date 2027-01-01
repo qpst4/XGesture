@@ -687,7 +687,7 @@ private fun ModelListItem(
                     TagChip(text = tag)
                 }
                 if (isSelected) {
-                    TagChip(text = stringResource(R.string.ui_current_25e74d), tone = TagChipTone.Emphasized)
+                    TagChip(text = stringResource(R.string.ai_default_model_tag), tone = TagChipTone.Emphasized)
                 }
             }
         }

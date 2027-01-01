@@ -318,6 +318,8 @@ data class FloatBallSettings(
     val floatBallOcrFallbackEnabled: Boolean = true,
     /** Selected downloadable OCR model id; empty means OCR fallback is unavailable until a model is installed. */
     val floatBallOcrModelId: String = "",
+    /** Last selected local OCR model; kept while cloud OCR is active so switching back can restore it. */
+    val floatBallOcrLocalModelId: String = "",
     /** Download OCR models on Wi-Fi only. */
     val ocrDownloadWifiOnly: Boolean = true,
     /** Selected offline STT model pack id; empty uses the default lightweight pack. */

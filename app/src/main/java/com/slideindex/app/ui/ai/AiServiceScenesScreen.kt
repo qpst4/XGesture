@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import com.slideindex.app.ai.AiItemMode
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiScene
 import com.slideindex.app.ai.AiSceneExample
 import com.slideindex.app.ai.AiSceneType
@@ -550,7 +551,7 @@ fun AiServiceSceneEditScreen(
                             } else {
                                 testing = true
                                 scope.launch {
-                                    val config = AiModelGateway.currentConfig()
+                                    val config = AiModelGateway.configFor(AiModule.RECOGNITION)
                                     if (config == null) {
                                         testing = false
                                         Toast.makeText(context, noConnection, Toast.LENGTH_SHORT).show()

@@ -638,6 +638,7 @@ internal object SettingsSnapshotReader {
             floatBallPositionYFraction = prefs[SettingsPreferenceKeys.FLOAT_BALL_POSITION_Y_FRACTION] ?: 0.55f,
             floatBallOcrFallbackEnabled = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_FALLBACK_ENABLED] ?: true,
             floatBallOcrModelId = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_MODEL_ID].orEmpty(),
+            floatBallOcrLocalModelId = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_LOCAL_MODEL_ID].orEmpty(),
             ocrDownloadWifiOnly = prefs[SettingsPreferenceKeys.OCR_DOWNLOAD_WIFI_ONLY] ?: true,
             sttModelPackId = prefs[SettingsPreferenceKeys.STT_MODEL_PACK_ID].orEmpty(),
             floatBallPointerSpeedFraction = prefs[SettingsPreferenceKeys.FLOAT_BALL_POINTER_SPEED_FRACTION]

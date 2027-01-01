@@ -247,6 +247,7 @@ fun TodoScreen(
     onBack: () -> Unit,
     onOpenNotificationSettings: () -> Unit = {},
     onOpenTodoPreferences: () -> Unit = {},
+    onOpenTodoRecognition: (() -> Unit)? = null,
     sidebarMode: Boolean = false,
     sidebarBackgroundArgb: Int? = null,
     sidebarTagsSearchAtBottom: Boolean = false,
@@ -722,6 +723,12 @@ fun TodoScreen(
                     add(DropdownItem(text = stringResource(R.string.todo_notification_settings_title),
                         onClick = onOpenNotificationSettings))
                     add(DropdownItem(text = stringResource(R.string.todo_preferences_title), onClick = onOpenTodoPreferences))
+                    if (onOpenTodoRecognition != null) {
+                        add(DropdownItem(
+                            text = stringResource(R.string.todo_recognition_title),
+                            onClick = onOpenTodoRecognition,
+                        ))
+                    }
                 })),
             )
             }

@@ -16,8 +16,6 @@ import com.slideindex.app.ui.navigation.AppNavKey
 /** 页面 → 该页面上可搜索的设置行（构建期从 Compose 源码抽取，勿手改）。 */
 internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.CloudTranslateSettings to listOf(
-        R.string.cloud_translate_provider_dropdown,
-        R.string.cloud_translate_model_label,
         R.string.cloud_translate_custom_prompt_title,
     ),
     AppNavKey.HotNewsSettings to listOf(
@@ -471,12 +469,17 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.OcrModels to listOf(
         R.string.ocr_download_wifi_only,
+        R.string.ocr_cloud_enable_title,
+        R.string.ocr_cloud_model_title,
+        R.string.ocr_cloud_prompt_section,
     ),
     AppNavKey.AiServiceHub to listOf(
         R.string.ai_service_models_title,
-        R.string.ai_service_recognition_title,
-        R.string.ocr_models_title,
-        R.string.ai_service_ocr_rules_title,
+        R.string.ai_service_default_model_title,
+        R.string.ai_service_module_recognition_model,
+        R.string.ai_service_module_inject_model,
+        R.string.ai_service_module_cloud_translate_model,
+        R.string.ai_service_module_cloud_ocr_model,
     ),
     AppNavKey.AiServiceModels to listOf(
         R.string.provider_i18n_add_custom,
@@ -500,7 +503,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     ),
     AppNavKey.AiServiceRecognition to listOf(
         R.string.ai_recognition_switch_title,
-        R.string.ai_recognition_provider,
         R.string.ai_recognition_model,
         R.string.ai_recognition_scenes,
         R.string.ai_recognition_pick_image,
@@ -846,10 +848,8 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.todo_notify_diag,
     ),
     AppNavKey.TodoRecognitionSettings to listOf(
-        R.string.todo_recognition_link_ocr,
-        R.string.todo_recognition_link_ai,
-        R.string.todo_recognition_mode,
-        R.string.ai_recognition_setup_needed,
+        R.string.ai_service_ocr_rules_title,
+        R.string.todo_recognition_mode_ai,
     ),
     AppNavKey.TodoSidebarSettings to listOf(
         R.string.todo_sidebar_width_title,

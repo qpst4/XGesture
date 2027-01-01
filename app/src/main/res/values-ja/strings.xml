@@ -2285,7 +2285,7 @@
     <string name="ocr_models_section_cloud">Vision-Language モデル</string>
     <string name="ocr_models_clear_selection">現在の選択を解除</string>
     <string name="ocr_models_hint">オフラインモデルはネットワークなしでデバイス上で動作します。必要に応じてダウンロードしてください。ML Kit Chinese は Play サービスを使用します。</string>
-    <string name="ocr_models_cloud_hint">クラウド VLM は API 経由で呼び出し、複雑な数式・手書き・表の認識に適しています。同じプロバイダーのキーはクラウド翻訳と共用です。</string>
+    <string name="ocr_models_cloud_hint">クラウド OCR とクラウド翻訳はモデルプロバイダーの接続とモデルを使用し、AI サービスで機能ごとに選べます。ローカル OCR モデルはモデルプロバイダーを使いません。</string>
     <string name="ocr_download_step_engine">OCR エンジンをダウンロード中（%1$d/%2$d）…</string>
     <string name="ocr_download_step_model">モデルをダウンロード中（%1$d/%2$d）…</string>
     <string name="translate_download_step_engine">翻訳エンジンをダウンロード中（%1$d/%2$d）…</string>
@@ -2563,7 +2563,7 @@
     <string name="float_ball_translate_error_unsupported_language">この翻訳先言語には対応していません</string>
     <string name="float_ball_translate_error_unavailable">翻訳サービスを利用できません</string>
     <string name="float_ball_translate_error_network">ネットワーク接続と Google 翻訳への到達性を確認してください</string>
-    <string name="float_ball_translate_error_cloud_not_configured">API Key が未設定です。クラウド翻訳または OCR クラウドで設定してください。</string>
+    <string name="float_ball_translate_error_cloud_not_configured">クラウド翻訳モデルが未選択です。クラウド翻訳設定でモデルを選択してください。</string>
     <string name="float_ball_translate_error_cloud_empty">クラウド翻訳が有効な結果を返しませんでした</string>
     <string name="float_ball_translate_error_cloud_model_unavailable">クラウドモデルを利用できません。クラウド翻訳の設定で変更してください。</string>
     <string name="cloud_translate_settings_title">クラウド翻訳</string>
@@ -7492,7 +7492,21 @@
     <string name="ocr_cloud_active_title">Cloud OCR in use</string>
     <string name="ocr_cloud_inactive_title">Cloud OCR is off</string>
     <string name="ocr_cloud_inactive_sub_local">Currently using local model: %1$s</string>
-    <string name="ocr_cloud_inactive_sub_none">Select a provider below to enable it</string>
+    <string name="ocr_cloud_inactive_sub_none">先にクラウド OCR モデルを選択してから、クラウド OCR を有効にしてください。</string>
+    <string name="ocr_cloud_enable_title">クラウド OCR を使用</string>
+    <string name="ocr_cloud_enable_sub_ready">オフにするとローカルモデルが自動的に復元されます。</string>
+    <string name="ocr_cloud_enable_sub_no_local">オフにする前にローカルモデルをダウンロードしてください。</string>
+    <string name="ocr_cloud_enable_sub_unready">画像入力に対応したクラウド OCR モデルを先に選択してください。</string>
+    <string name="ocr_cloud_model_title">クラウド OCR モデル</string>
+    <string name="ocr_cloud_prompt_section">クラウド OCR プロンプト</string>
+    <string name="ocr_cloud_runtime_section">実行設定</string>
+    <string name="ocr_cloud_choose_test_image">テスト画像を選択</string>
+    <string name="ocr_cloud_start_test">テスト開始</string>
+    <string name="ocr_cloud_test_hint">画像を選択し、現在のクラウドモデルと OCR プロンプトの実際の認識結果を確認します。</string>
+    <string name="ocr_cloud_test_image_desc">テスト画像</string>
+    <string name="ocr_local_models_title">ローカルモデル</string>
+    <string name="ocr_local_not_selected">ローカルモデルが未選択です</string>
+    <string name="ocr_cloud_clear_test">テストをクリア</string>
     <string name="ocr_providers_title">Providers</string>
     <string name="vlm_ocr_pick_model">Select model</string>
 </resources>

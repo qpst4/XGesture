@@ -3,6 +3,7 @@ package com.slideindex.app.todo
 import android.content.Context
 import android.net.Uri
 import com.slideindex.app.ai.AiOcrRuleSet
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiScene
 import com.slideindex.app.ai.AiModelGateway
 import com.slideindex.app.ai.AiServiceResult
@@ -94,7 +95,7 @@ object TodoRecognitionRunner {
         input: String,
     ): Result<TodoDraftRecognition?> {
         if (input.isBlank()) return Result.failure(IllegalStateException("未获取到文字")) // i18n-ignore
-        val config = AiModelGateway.currentConfig()
+        val config = AiModelGateway.configFor(AiModule.RECOGNITION)
             ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) {
@@ -131,7 +132,7 @@ object TodoRecognitionRunner {
         imagePath: String,
         hint: String = "",
     ): Result<TodoDraftRecognition?> {
-        val config = AiModelGateway.currentConfig()
+        val config = AiModelGateway.configFor(AiModule.RECOGNITION)
             ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) {
@@ -241,7 +242,7 @@ object TodoRecognitionRunner {
         context: Context,
         input: String,
     ): Result<List<RecognizedTodo>> {
-        val config = AiModelGateway.currentConfig()
+        val config = AiModelGateway.configFor(AiModule.RECOGNITION)
             ?: return Result.failure(IllegalStateException("请先在模型提供商中配置并选择可用模型")) // i18n-ignore
         val scenes = AiServiceStore.loadScenes(context).filter { it.enabled }
         if (scenes.isEmpty()) return Result.failure(IllegalStateException("没有启用的识别场景")) // i18n-ignore

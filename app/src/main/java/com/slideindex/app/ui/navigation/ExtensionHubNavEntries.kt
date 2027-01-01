@@ -134,6 +134,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBack() },
             onOpenNotificationSettings = { ctx.navigate(AppNavKey.TodoNotificationSettings) },
             onOpenTodoPreferences = { ctx.navigate(AppNavKey.TodoPreferences) },
+            onOpenTodoRecognition = { ctx.navigate(AppNavKey.TodoRecognitionSettings) },
         )
     }
 
@@ -148,7 +149,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     hiltEntry<AppNavKey.TodoRecognitionSettings> {
         com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(
             onBack = { ctx.navigateBack() },
-            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
+            onOpenAiRecognition = { ctx.navigate(AppNavKey.AiServiceRecognition) },
+            onOpenOcrRules = { ctx.navigate(AppNavKey.AiServiceOcrRules) },
         )
     }
 

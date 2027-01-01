@@ -230,6 +230,7 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
             hookScope.launch {
                 runCatching {
                     com.slideindex.app.ai.AiProviderMigration.migrateIfNeeded(this@SlideIndexApp)
+                    com.slideindex.app.ai.AiLegacyCloudMigration.migrateIfNeeded(this@SlideIndexApp)
                     com.slideindex.app.eta.data.repository.RuntimeConfigRepository.ensureDefaults()
                 }
             }
