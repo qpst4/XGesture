@@ -57,6 +57,29 @@ class LongPressReleasePickPolicyTest {
     }
 
     @Test
+    fun vibrationOnlyAppliesToDragOrReleasePick() {
+        assertTrue(
+            LongPressReleasePickPolicy.vibrationAppliesToGesture(
+                dragEnabled = true,
+                releasePickEnabled = false,
+            )
+        )
+        assertTrue(
+            LongPressReleasePickPolicy.vibrationAppliesToGesture(
+                dragEnabled = true,
+                releasePickEnabled = true,
+            )
+        )
+        assertFalse(
+            "仅胶囊长按借用触摸监听时，不能触发拖拽就绪震动",
+            LongPressReleasePickPolicy.vibrationAppliesToGesture(
+                dragEnabled = false,
+                releasePickEnabled = false,
+            )
+        )
+    }
+
+    @Test
     fun detectorHoldWithoutMoveStaysEligibleForReleasePick() {
         val detector = PressTriggerDetector(8f)
         detector.start(100f, 100f, 1_000L, 450L)

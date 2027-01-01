@@ -307,7 +307,13 @@ class GlobalPressDragSource(
     private fun notifyReady() {
         if (readyNotified || !detector.isReady || sourcePackage == null || !allowed()) return
         readyNotified = true
-        if (isVibrateEnabled()) {
+        if (
+            isVibrateEnabled() &&
+            LongPressReleasePickPolicy.vibrationAppliesToGesture(
+                dragEnabled = isDragEnabled(),
+                releasePickEnabled = releasePickGesture,
+            )
+        ) {
             performHapticFeedback()
         }
     }

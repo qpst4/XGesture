@@ -22,4 +22,14 @@ internal object LongPressReleasePickPolicy {
         immediateEnabled: Boolean,
         releasePickEnabled: Boolean,
     ): Boolean = immediateEnabled && !releasePickEnabled
+
+    /**
+     * 长按就绪震动只属于拖拽 / 松手取词。
+     *
+     * 仅开启链接胶囊长按时，触摸流仍会为胶囊匹配保持监听，但不能把拖拽就绪震动带出来。
+     */
+    fun vibrationAppliesToGesture(
+        dragEnabled: Boolean,
+        releasePickEnabled: Boolean,
+    ): Boolean = dragEnabled || releasePickEnabled
 }
