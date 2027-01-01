@@ -213,13 +213,14 @@ class SettingsModuleRegistryTest {
         // 889 = 885 + 4：上一个应用小窗、音乐识别方式（GENERAL），快捷启动器图标和行间距（QUICK_LAUNCHER）。
         // 894 = 889 + 5：Shizuku/Root 原生触摸接管 5 个键（`native_touch_takeover_*`，落 EDGE_GESTURE）。
         // 895 = 894 + 1：全局长按「长按松手取词」`drag_drop_flow_global_press_release_pick`（DRAG_DROP +1）。
-        const val EXPECTED_TOTAL_KEYS = 895
+        // 896 = 895 + 1：本地 OCR 模型 `float_ball_ocr_local_model_id`（FLOAT_BALL +1，上游 main 新增）。
+        const val EXPECTED_TOTAL_KEYS = 896
 
         val EXPECTED_COUNTS: Map<SettingsModule, Int> = mapOf(
             SettingsModule.EDGE_GESTURE to 91,
             SettingsModule.CORNER_WHEEL to 41,
             SettingsModule.QUICK_WHEEL to 2,
-            SettingsModule.FLOAT_BALL to 86,
+            SettingsModule.FLOAT_BALL to 87,
             SettingsModule.FLOATING_POINTER to 78,
             SettingsModule.FINGERTIP_RING to 13,
             SettingsModule.QUICK_LAUNCHER to 115,
