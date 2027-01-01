@@ -154,41 +154,70 @@ private fun LabeledTextFieldImpl(
     trailingIcon: @Composable (() -> Unit)?,
 ) {
     val useGlass = LocalMiuixGlassSurface.current && !LocalMiuixInCard.current
-    Column(modifier = Modifier.fillMaxWidth()) {
-    if (useGlass) {
-        GlassTextField(
-            state = state,
-            modifier = modifier.fillMaxWidth(),
-            insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            lineLimits = lineLimits,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
-    } else {
-        TextField(
-            state = state,
-            modifier = modifier.fillMaxWidth(),
-            insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            lineLimits = lineLimits,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
-    }
-        if (supportingText != null) {
-            Text(
-                text = supportingText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (isError) {
-                    MiuixTheme.colorScheme.error
-                } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
-                },
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+    // supportingText 需要一个纵向容器把说明文字放在输入框下方。
+    // 没有说明文字时**不要**额外包一层 Column：调用方传给本组件的 Modifier.weight(1f)
+    // 和 Modifier.focusRequester(...) 才能直接落在 TextField 上（Row 的直接子项才可
+    // 分配权重，focusRequester 也必须挂在可聚焦的输入框上）。否则外层 Column 会吃掉
+    // 布局约束，导致 Row 内的输入框宽度为 0、看不见但还能输入。
+    if (supportingText == null) {
+        if (useGlass) {
+            GlassTextField(
+                state = state,
+                modifier = modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        } else {
+            TextField(
+                state = state,
+                modifier = modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
             )
         }
+        return
+    }
+    Column(modifier = Modifier.fillMaxWidth().then(modifier)) {
+        if (useGlass) {
+            GlassTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        } else {
+            TextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
+        Text(
+            text = supportingText,
+            style = MiuixTheme.textStyles.footnote1,
+            color = if (isError) {
+                MiuixTheme.colorScheme.error
+            } else {
+                MiuixTheme.colorScheme.onSurfaceVariantSummary
+            },
+            modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+        )
     }
 }
