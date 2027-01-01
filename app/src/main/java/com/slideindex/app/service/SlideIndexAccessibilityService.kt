@@ -212,11 +212,14 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                         val text = source.text?.toString() ?: event.text.joinToString("")
                         val rect = android.graphics.Rect()
                         source.getBoundsInScreen(rect)
+                        val rawCursor = source.textSelectionStart
+                        val cursor = if (rawCursor in 0..text.length) rawCursor else text.length
                         InjectTextQuickInputWindow.onTextChanged(
                             context = this,
                             packageName = event.packageName?.toString(),
                             text = text,
                             fieldRect = rect.takeIf { it.width() > 0 && it.height() > 0 },
+                            cursorOverride = cursor,
                         )
                     }
                 }

@@ -53,10 +53,18 @@ object InjectTextStore {
         return seeded
     }
 
+    @Volatile private var lastAttachmentCleanupAt = 0L
+
     fun loadEntries(context: Context): List<InjectTextEntry> {
         val raw = prefs(context).getString(KEY_ENTRIES, null) ?: return emptyList()
-        return runCatching { parseEntries(raw) }.getOrDefault(emptyList())
+        val entries = runCatching { parseEntries(raw) }.getOrDefault(emptyList())
             .sortedBy { it.order }
+        val now = System.currentTimeMillis()
+        if (now - lastAttachmentCleanupAt > 30_000L) {
+            lastAttachmentCleanupAt = now
+            InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
+        }
+        return entries
     }
 
     /** 长按拖动排序：按传入顺序重排分组。 */
@@ -94,16 +102,80 @@ object InjectTextStore {
      */
     fun quickWindowOffsetFraction(context: Context): Pair<Float, Float> {
         val p = prefs(context)
-        val dx = p.getFloat("quick_offset_frac_dx", Float.NaN)
-        val dy = p.getFloat("quick_offset_frac_dy", Float.NaN)
-        return if (dx.isFinite() && dy.isFinite()) dx to dy else Float.NaN to Float.NaN
+        val dx = p.getFloat("quick_edge_frac_dx", Float.NaN)
+        val dy = p.getFloat("quick_edge_frac_dy", Float.NaN)
+        if (dx.isFinite() && dy.isFinite()) return dx to dy
+        // 旧版本保存的是顶边偏移，只用于一次性迁移读取。
+        val oldDx = p.getFloat("quick_offset_frac_dx", Float.NaN)
+        val oldDy = p.getFloat("quick_offset_frac_dy", Float.NaN)
+        return if (oldDx.isFinite() && oldDy.isFinite()) oldDx to oldDy
+        else Float.NaN to Float.NaN
+    }
+
+    fun quickWindowOffsetIsLegacy(context: Context): Boolean {
+        val p = prefs(context)
+        return p.getFloat("quick_edge_frac_dx", Float.NaN).isNaN() &&
+            p.getFloat("quick_offset_frac_dx", Float.NaN).isFinite()
+    }
+
+    /** 上次保存的快速输入窗位于输入框上方（true）还是下方（false）；旧数据返回 null。 */
+    fun quickWindowPlacementAbove(context: Context): Boolean? {
+        val p = prefs(context)
+        if (!p.contains("quick_edge_above")) return null
+        return p.getBoolean("quick_edge_above", true)
+    }
+
+    fun setQuickWindowPlacementAbove(context: Context, above: Boolean) {
+        prefs(context).edit().putBoolean("quick_edge_above", above).apply()
+    }
+
+    /** 新格式：quick_edge_frac_dy 存窗口顶边相对输入框顶边的偏移，不再存“近光标边”。 */
+    fun quickWindowTopOffsetV2(context: Context): Boolean =
+        prefs(context).getBoolean("quick_top_offset_v2", false)
+
+    fun setQuickWindowTopOffsetV2(context: Context) {
+        prefs(context).edit().putBoolean("quick_top_offset_v2", true).apply()
+    }
+
+    /** 相对真实光标坐标保存顶边偏移（v3）。 */
+    fun quickWindowTopOffsetV3(context: Context): Boolean =
+        prefs(context).getBoolean("quick_top_offset_v3", false)
+
+    fun setQuickWindowTopOffsetV3(context: Context) {
+        prefs(context).edit().putBoolean("quick_top_offset_v3", true).apply()
+    }
+
+    /** 悬浮窗顶边占屏幕高度的绝对比例；用于保证重复触发时纵向位置完全一致。 */
+    fun quickWindowAbsoluteTopFraction(context: Context): Float =
+        prefs(context).getFloat("quick_abs_top_frac", Float.NaN)
+
+    fun setQuickWindowAbsoluteTopFraction(context: Context, fraction: Float) {
+        prefs(context).edit().putFloat("quick_abs_top_frac", fraction).apply()
+    }
+
+    /** 保存绝对位置时输入框顶边在屏幕中的比例，用于输入框随键盘移动时同步平移窗口。 */
+    fun quickWindowAnchorTopFraction(context: Context): Float =
+        prefs(context).getFloat("quick_abs_anchor_top_frac", Float.NaN)
+
+    fun setQuickWindowAnchorTopFraction(context: Context, fraction: Float) {
+        prefs(context).edit().putFloat("quick_abs_anchor_top_frac", fraction).apply()
+    }
+
+    /** 绝对位置保存的是靠近光标侧边缘：上方时存底边，下方时存顶边。 */
+    fun quickWindowAbsoluteEdgeIsBottom(context: Context): Boolean =
+        prefs(context).getBoolean("quick_abs_edge_bottom", false)
+
+    fun setQuickWindowAbsoluteEdgeIsBottom(context: Context, bottom: Boolean) {
+        prefs(context).edit().putBoolean("quick_abs_edge_bottom", bottom).apply()
     }
 
     fun setQuickWindowOffsetFraction(context: Context, dxFraction: Float, dyFraction: Float) {
         prefs(context).edit()
-            .putFloat("quick_offset_frac_dx", dxFraction)
-            .putFloat("quick_offset_frac_dy", dyFraction)
+            .putFloat("quick_edge_frac_dx", dxFraction)
+            .putFloat("quick_edge_frac_dy", dyFraction)
             // 丢弃旧的像素偏移键（跨设备无意义）。
+            .remove("quick_offset_frac_dx")
+            .remove("quick_offset_frac_dy")
             .remove("quick_offset_dx")
             .remove("quick_offset_dy")
             .apply()
@@ -136,6 +208,7 @@ object InjectTextStore {
     }
 
     fun upsertEntry(context: Context, entry: InjectTextEntry) {
+        // 附件路径里的正则模式原样保存在编辑内容中，匹配展开只在使用（展示/拖拽/分享）时进行。
         val entries = loadEntries(context)
         val next = if (entries.any { it.id == entry.id }) {
             entries.map { if (it.id == entry.id) entry else it }
@@ -181,6 +254,9 @@ object InjectTextStore {
                         InjectTextPanelLimits.MIN_BLUR_DP,
                         InjectTextPanelLimits.MAX_BLUR_DP,
                     ),
+                blurScope = runCatching {
+                    InjectTextBlurScope.valueOf(obj.optString("blurScope", "SCREEN"))
+                }.getOrDefault(InjectTextBlurScope.SCREEN),
                 groupRows = obj.optInt("group_rows", 2).coerceIn(
                     InjectTextPanelLimits.MIN_GROUP_ROWS,
                     InjectTextPanelLimits.MAX_GROUP_ROWS,
@@ -198,10 +274,21 @@ object InjectTextStore {
                     InjectTextPanelLimits.MIN_PANEL_HEIGHT_PERCENT,
                     InjectTextPanelLimits.MAX_PANEL_HEIGHT_PERCENT,
                 ),
+                panelPreviewSizeDp = obj.optDouble("panelPreviewSize", 44.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP,
+                    InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
+                ),
+                quickShowEntryContent = obj.optBoolean("quickShowEntryContent", true),
+                quickShowPreviewThumbnail = obj.optBoolean("quickShowPreviewThumbnail", true),
+                quickPreviewSizeDp = obj.optDouble("quickPreviewSize", 32.0).toFloat().coerceIn(
+                    InjectTextPanelLimits.MIN_ATTACHMENT_PREVIEW_DP,
+                    InjectTextPanelLimits.MAX_ATTACHMENT_PREVIEW_DP,
+                ),
                 entryHeightDp = obj.optDouble("entryHeight", 84.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_HEIGHT_DP,
                     InjectTextPanelLimits.MAX_ENTRY_HEIGHT_DP,
                 ),
+                entryHeightUniform = obj.optBoolean("entryHeightUniform", true),
                 entryNameSizeSp = obj.optDouble("entryNameSize", 13.0).toFloat().coerceIn(
                     InjectTextPanelLimits.MIN_ENTRY_NAME_SIZE_SP,
                     InjectTextPanelLimits.MAX_ENTRY_NAME_SIZE_SP,
@@ -239,11 +326,17 @@ object InjectTextStore {
             .put("followSystemTheme", settings.followSystemTheme)
             .put("opacity", settings.opacity.toDouble())
             .put("blur", settings.blurRadiusDp.toDouble())
+            .put("blurScope", settings.blurScope.name)
             .put("group_rows", settings.groupRows)
             .put("columns", settings.gridColumns)
             .put("topMarginPercent", settings.topMarginPercent.toDouble())
             .put("maxHeightPercent", settings.maxHeightPercent.toDouble())
             .put("entryHeight", settings.entryHeightDp.toDouble())
+            .put("entryHeightUniform", settings.entryHeightUniform)
+            .put("panelPreviewSize", settings.panelPreviewSizeDp.toDouble())
+            .put("quickShowEntryContent", settings.quickShowEntryContent)
+            .put("quickShowPreviewThumbnail", settings.quickShowPreviewThumbnail)
+            .put("quickPreviewSize", settings.quickPreviewSizeDp.toDouble())
             .put("entryNameSize", settings.entryNameSizeSp.toDouble())
             .put("injectA11ySetText", settings.injectMethodAccessibility)
             .put("injectShellInput", settings.injectMethodShellInput)
@@ -351,7 +444,9 @@ object InjectTextStore {
                     .put("id", group.id)
                     .put("name", group.name)
                     .put("order", group.order)
-                    .put("visible", group.visible),
+                    .put("visible", group.visible)
+                    .put("trigger", group.triggerWords)
+                    .put("showEntryContent", group.showEntryContent),
             )
         }
         prefs(context).edit().putString(KEY_GROUPS, array.toString()).apply()
@@ -372,11 +467,26 @@ object InjectTextStore {
                     .put("streamInjection", entry.streamInjection)
                     .put("trigger", entry.triggerWords)
                     .put("tagId", entry.tagId ?: "")
-                    .put("order", entry.order),
+                    .put("order", entry.order)
+                    .put("regexText", entry.regexText)
+                    .put("regexPattern", entry.regexPattern)
+                    .put(
+                        "subItems",
+                        JSONArray().apply {
+                            entry.subItems.forEach { item ->
+                                put(
+                                    JSONObject()
+                                        .put("name", item.name)
+                                        .put("content", item.content),
+                                )
+                            }
+                        },
+                    ),
             )
         }
         prefs(context).edit().putString(KEY_ENTRIES, array.toString()).apply()
         revision++
+        InjectTextAttachments.cleanupUnreferencedFiles(context, entries)
     }
 
     private fun parseGroups(raw: String): List<InjectTextGroup> {
@@ -391,6 +501,8 @@ object InjectTextStore {
                         name = obj.optString("name"),
                         order = obj.optInt("order", 0),
                         visible = obj.optBoolean("visible", true),
+                        triggerWords = obj.optString("trigger"),
+                        showEntryContent = obj.optBoolean("showEntryContent", true),
                     ),
                 )
             }
@@ -406,7 +518,9 @@ object InjectTextStore {
                     .put("groupId", tag.groupId)
                     .put("parentId", tag.parentId ?: "")
                     .put("name", tag.name)
-                    .put("order", tag.order),
+                    .put("order", tag.order)
+                    .put("trigger", tag.triggerWords)
+                    .put("showEntryContent", tag.showEntryContent),
             )
         }
         prefs(context).edit().putString(KEY_TAGS, array.toString()).apply()
@@ -427,6 +541,8 @@ object InjectTextStore {
                         parentId = obj.optString("parentId").takeIf { it.isNotBlank() },
                         name = obj.optString("name"),
                         order = obj.optInt("order", 0),
+                        triggerWords = obj.optString("trigger"),
+                        showEntryContent = obj.optBoolean("showEntryContent", true),
                     ),
                 )
             }
@@ -451,6 +567,21 @@ object InjectTextStore {
                         triggerWords = obj.optString("trigger"),
                         tagId = obj.optString("tagId").takeIf { it.isNotBlank() },
                         order = obj.optInt("order", 0),
+                        regexText = obj.optString("regexText"),
+                        regexPattern = obj.optString("regexPattern"),
+                        subItems = obj.optJSONArray("subItems")?.let { items ->
+                            buildList {
+                                for (itemIndex in 0 until items.length()) {
+                                    val item = items.optJSONObject(itemIndex) ?: continue
+                                    add(
+                                        InjectTextSubItem(
+                                            name = item.optString("name"),
+                                            content = item.optString("content"),
+                                        ),
+                                    )
+                                }
+                            }
+                        }.orEmpty(),
                         timeoutSeconds = obj.optInt(
                             "timeout",
                             InjectTextLimits.DEFAULT_TIMEOUT_SECONDS,

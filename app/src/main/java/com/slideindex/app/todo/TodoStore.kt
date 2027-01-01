@@ -294,6 +294,16 @@ object TodoStore {
     }
 
 
+    /** 语音转待办录音面板：垂直中心位于屏幕高度的百分比（0=顶部，50=居中，100=底部）。 */
+    fun loadVoiceTodoPanelCenterPercent(context: Context): Float =
+        prefs(context).getFloat("pref_voice_todo_panel_center_percent", 50f).coerceIn(0f, 100f)
+
+    fun saveVoiceTodoPanelCenterPercent(context: Context, value: Float) {
+        prefs(context).edit()
+            .putFloat("pref_voice_todo_panel_center_percent", value.coerceIn(0f, 100f))
+            .apply()
+    }
+
     fun loadRecognitionMode(context: Context): TodoRecognitionMode = prefs(context).let { p ->
         runCatching {
             TodoRecognitionMode.valueOf(p.getString("todo_recognition_mode", TodoRecognitionMode.OCR.name) ?: TodoRecognitionMode.OCR.name)

@@ -3,6 +3,7 @@ package com.slideindex.app.inject
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.slideindex.app.clipboard.ClipboardAccess
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,6 +24,8 @@ object InjectTextPlaceholders {
     const val DATETIME = "datetime"
     const val WEEKDAY = "weekday"
     const val TIMESTAMP = "timestamp"
+    /** 毫秒级时间戳（Unix epoch 毫秒）。 */
+    const val TIMESTAMP_MS = "timestamp_ms"
     const val CLIPBOARD = "clipboard"
     /** 快速输入触发时命中的触发词原文（正则匹配到的整段文本）。 */
     const val MATCH = "match"
@@ -32,24 +35,76 @@ object InjectTextPlaceholders {
     const val HOUR = "HH"
     const val MINUTE = "mm"
     const val SECOND = "ss"
+    /** 注入后的光标落点占位符：最终文本中会被移除，只用于定位光标。 */
+    const val CURSOR = "cursor"
+    /** expansion 内部的光标哨兵，注入前必须剥离并换算为光标位置。 */
+    const val CURSOR_MARKER = "\uE000"
 
-    /** 编辑框下方标签按钮的顺序。 */
-    val KEYS: List<String> = listOf(
-        DATE, TIME, DATETIME, WEEKDAY, TIMESTAMP, CLIPBOARD, MATCH,
-        YEAR, MONTH, DAY, HOUR, MINUTE, SECOND,
-    )
+    enum class PlaceholderGroup(val keys: List<String>) {
+        DATE_TIME(
+            listOf(
+                DATETIME, DATE, TIME, WEEKDAY, TIMESTAMP, TIMESTAMP_MS,
+                YEAR, MONTH, DAY, HOUR, MINUTE, SECOND,
+            ),
+        ),
+        INPUT(listOf(CLIPBOARD, MATCH)),
+        CURSOR_POSITION(listOf(CURSOR)),
+    }
+
+    /** 编辑框下方占位符按类别分区。 */
+    val GROUPS: List<PlaceholderGroup> = PlaceholderGroup.entries
+
+    /** 兼容旧调用：所有占位符的扁平顺序。 */
+    val KEYS: List<String> = GROUPS.flatMap { it.keys }
 
     fun token(key: String): String = "\${$key}"
 
+    private val clipboardTokenRegex = Regex("""\$\{clipboard(?:\[([^\]]*)\])?\}""")
+    private const val MAX_CLIPBOARD_HISTORY_QUERY = 2000
+
     /**
      * 把 `content` 里的 `${key}` 换成当前值；[now] 只给单测注入固定时间用；
-     * [match] 是快速输入触发词命中的原文（没有匹配上下文时为空串）。
+     * [match] 是快速输入触发词命中的原文（没有匹配上下文时为空串）；
+     * [regexText]/[regexPattern] 是条目内配置的“正则文本提取”分区。
      */
     fun expand(
         context: Context,
         content: String,
         now: Date = Date(),
         match: String = "",
+        regexText: String = "",
+        regexPattern: String = "",
+    ): String {
+        if (content.isEmpty() || !content.contains("\${")) return content
+
+        // 正则分组变量在最后替换 match 之前处理；正则源文本本身支持所有普通占位符，
+        // 但不支持用 `${1}` 再嵌套引用正则分组，避免递归求值。
+        var out = expandBase(context, content, now)
+        val regex = if (regexPattern.isBlank()) null else runCatching { Regex(regexPattern) }.getOrNull()
+        if (regex != null) {
+            val source = expandBase(
+                context, regexText, now, match, replaceMatch = true,
+            ).replace(CURSOR_MARKER, "")
+            val result = regex.find(source)
+            val groupCount = runCatching {
+                regex.toPattern().matcher("").groupCount()
+            }.getOrDefault(0)
+            for (index in 0..groupCount) {
+                val value = result?.groupValues?.getOrNull(index).orEmpty()
+                out = out.replace("\${$index}", value)
+            }
+        }
+        // match 最后替换：匹配原文里即使含 ${date}/${1} 这类字面量也不做二次展开。
+        return out.replace(token(MATCH), match)
+    }
+
+    /** 普通占位符展开；是否替换 match 由调用方决定（主文本最后替换）。 */
+    private fun expandBase(
+        context: Context,
+        content: String,
+        now: Date,
+        match: String = "",
+        replaceMatch: Boolean = false,
     ): String {
         if (content.isEmpty() || !content.contains("\${")) return content
         val locale = Locale.getDefault()
@@ -70,6 +125,7 @@ object InjectTextPlaceholders {
         out = out.replace(token(TIME), time)
         out = out.replace(token(WEEKDAY), weekday)
         out = out.replace(token(TIMESTAMP), (now.time / 1000L).toString())
+        out = out.replace(token(TIMESTAMP_MS), now.time.toString())
         // 单段年月日时分秒：拼任意格式用（2026/12/13、13:09 之类）。
         out = out.replace(token(YEAR), year)
         out = out.replace(token(MONTH), month)
@@ -77,14 +133,87 @@ object InjectTextPlaceholders {
         out = out.replace(token(HOUR), hour)
         out = out.replace(token(MINUTE), minute)
         out = out.replace(token(SECOND), second)
-        if (out.contains(token(CLIPBOARD))) {
-            out = out.replace(token(CLIPBOARD), clipboardText(context))
-        }
-        // 最后替换 match：匹配原文里即使含 ${date} 这类字面量也不做二次展开。
-        if (out.contains(token(MATCH))) {
-            out = out.replace(token(MATCH), match)
-        }
+        out = out.replace(token(CURSOR), CURSOR_MARKER)
+        out = replaceClipboardTokens(context, out)
+        if (replaceMatch) out = out.replace(token(MATCH), match)
         return out
+    }
+
+    /**
+     * `${clipboard}` 与 `${clipboard[0]}`：最近一条剪贴板内容；
+     * `${clipboard[n]}`：历史第 n 条（0 是最近一条）；`${clipboard[a:b]}`：第 a..b-1 条，
+     * 多条切片用换行连接。历史不存在时回退到系统剪贴板当前内容。
+     */
+    private fun replaceClipboardTokens(context: Context, text: String): String {
+        if (!text.contains("\${clipboard")) return text
+        val specs = clipboardTokenRegex.findAll(text).map { it.groupValues[1] }.toList()
+        if (specs.isEmpty()) return text
+        val needed = requiredHistoryCount(specs)
+        val history = clipboardHistory(context, needed)
+        return clipboardTokenRegex.replace(text) { match ->
+            val spec = match.groupValues[1]
+            when {
+                spec.isEmpty() -> history.firstOrNull() ?: clipboardText(context)
+                spec.contains(':') -> {
+                    val parts = spec.split(':')
+                    if (parts.size != 2) return@replace match.value
+                    val startRaw = parts[0].trim()
+                    val endRaw = parts[1].trim()
+                    val start = if (startRaw.isEmpty()) 0 else startRaw.toIntOrNull() ?: return@replace match.value
+                    val end = if (endRaw.isEmpty()) history.size else endRaw.toIntOrNull() ?: return@replace match.value
+                    sliceHistory(history, start, end).joinToString("\n")
+                }
+                else -> {
+                    val index = spec.trim().toIntOrNull() ?: return@replace match.value
+                    val normalized = normalizeIndex(index, history.size) ?: return@replace ""
+                    history.getOrNull(normalized) ?: clipTextIfIndexZero(context, index)
+                }
+            }
+        }
+    }
+
+    private fun clipTextIfIndexZero(context: Context, index: Int): String =
+        if (index == 0) clipboardText(context) else ""
+
+    private fun sliceHistory(history: List<String>, start: Int, end: Int): List<String> {
+        val from = (if (start < 0) history.size + start else start).coerceIn(0, history.size)
+        val to = (if (end < 0) history.size + end else end).coerceIn(0, history.size)
+        if (to <= from) return emptyList()
+        return history.subList(from, to)
+    }
+
+    private fun normalizeIndex(index: Int, size: Int): Int? {
+        val normalized = if (index < 0) size + index else index
+        return normalized.takeIf { it in 0 until size }
+    }
+
+    private fun requiredHistoryCount(specs: List<String>): Int {
+        var needed = 1
+        specs.forEach { spec ->
+            if (spec.isEmpty()) return@forEach
+            val parts = spec.split(':')
+            if (parts.size == 2) {
+                parts[1].trim().toIntOrNull()?.let { end ->
+                    if (end > needed) needed = end
+                }
+            } else {
+                spec.trim().toIntOrNull()?.let { index ->
+                    if (index >= 0 && index + 1 > needed) needed = index + 1
+                }
+            }
+        }
+        return needed.coerceAtMost(MAX_CLIPBOARD_HISTORY_QUERY)
+    }
+
+    private fun clipboardHistory(context: Context, limit: Int): List<String> {
+        val repository = ClipboardAccess.repository
+        if (repository != null) {
+            val history = runCatching { repository.recentClipboardTexts(limit) }
+                .getOrDefault(emptyList())
+            if (history.isNotEmpty()) return history
+        }
+        val fallback = clipboardText(context)
+        return if (fallback.isNotEmpty()) listOf(fallback) else emptyList()
     }
 
     /** 读系统剪贴板第一段文本；读不到就给空串（`${clipboard}` 不能留成字面量）。 */
@@ -98,4 +227,22 @@ object InjectTextPlaceholders {
 
     /** 面板里标签按钮上显示的字面量（`${date}` 原样展示，避免用户以为要写日期格式）。 */
     fun describe(key: String): String = token(key)
+
+    /** 去掉光标哨兵；返回清除后的文本和光标位置（无占位符时位于末尾）。 */
+    fun expandWithCursor(
+        context: Context,
+        content: String,
+        now: Date = Date(),
+        match: String = "",
+        regexText: String = "",
+        regexPattern: String = "",
+    ): Pair<String, Int> {
+        val expanded = expand(
+            context, content, now = now, match = match,
+            regexText = regexText, regexPattern = regexPattern,
+        )
+        val marker = expanded.indexOf(CURSOR_MARKER)
+        val clean = expanded.replace(CURSOR_MARKER, "")
+        return clean to (if (marker >= 0) marker.coerceAtMost(clean.length) else clean.length)
+    }
 }

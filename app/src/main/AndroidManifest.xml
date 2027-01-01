@@ -620,6 +620,13 @@
             android:theme="@style/Theme.SlideIndex.Transparent" />
 
         <activity
+            android:name=".service.InjectTextFilePickerTrampolineActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SlideIndex.Transparent" />
+
+        <activity
             android:name=".service.StashComposerImageTrampolineActivity"
             android:excludeFromRecents="true"
             android:exported="false"

@@ -381,4 +381,7 @@
 <string name="todo_sidebar_background_follow_system_title">Follow system theme</string>
 <string name="todo_sidebar_background_follow_system_summary">Dark theme uses black, light theme uses white for the sidebar background</string>
 <string name="todo_sidebar_background_follow_system_active">Following system theme (dark black / light white)</string>
+    <string name="todo_voice_panel_position_title">Recording panel position</string>
+    <string name="todo_voice_panel_position_summary">Vertical center of the panel as a percentage of screen height (default 50%, centered)</string>
+    <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

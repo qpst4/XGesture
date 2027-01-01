@@ -1147,7 +1147,11 @@ fun TodoScreen(
         when (view) {
             TodoView.LIST, TodoView.TIMELINE -> {
                 var lastDate: LocalDate? = null
-                val ordered = if (view == TodoView.TIMELINE) active.sortedBy { it.remindAtEpochMs ?: Long.MAX_VALUE } else active
+                val ordered = if (view == TodoView.TIMELINE) {
+                    active.filter { it.remindAtEpochMs != null }.sortedBy { it.remindAtEpochMs }
+                } else {
+                    active
+                }
                 ordered.forEach { item ->
                     val date = item.remindAtEpochMs?.let(::dayOf)
                     if (view == TodoView.TIMELINE && date != null && date != lastDate) {
@@ -1165,7 +1169,40 @@ fun TodoScreen(
                         taskRow(item)
                     }
                 }
-
+                if (view == TodoView.TIMELINE) {
+                    val undatedItems = active.filter { it.remindAtEpochMs == null }
+                    if (undatedItems.isNotEmpty()) {
+                        item(key = "todo-timeline-undated-header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showUndated = !showUndated }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.todo_undated, undatedItems.size),
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                SymbolsIcon(
+                                    if (showUndated) "ExpandLess" else "ExpandMore",
+                                    modifier = Modifier.size(20.dp),
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                )
+                            }
+                        }
+                        if (showUndated) {
+                            undatedItems.forEach { item ->
+                                item(key = "todo-timeline-undated-${item.id}") {
+                                    taskRow(item)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             TodoView.CALENDAR -> {
                 val agenda = byDate[selectedDate].orEmpty()

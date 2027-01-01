@@ -241,12 +241,6 @@ fun DragDropFlowSettingsScreen(
             }
         )
 
-        if (settings.dragDropFlowEnabled) {
-            item(key = "drag_drop_flow_try_it") {
-                DragFlowTryItCard()
-            }
-        }
-
         groupedCardItems(
             keyPrefix = "drag_drop_flow_layout_entry",
             items = listOf(
@@ -802,6 +796,11 @@ fun DragDropFlowAppearanceSettingsScreen(
         // 首项直接是卡片：补上顶栏下方标准 12dp 间距（不补只有 4dp）。
         contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
+        if (settings.dragDropFlowEnabled) {
+            item(key = "drag_drop_flow_try_it") {
+                DragFlowTryItCard()
+            }
+        }
         groupedCardItems(
             keyPrefix = "drag_drop_flow_layout",
             items = buildList {

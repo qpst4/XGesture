@@ -9,6 +9,10 @@
     <files-path
         name="stash_audio"
         path="stash/audio/" />
+    <!-- 「注入文本」附件：通过「选择文件」或长按转换为内置备份的文件。 -->
+    <files-path
+        name="inject_text_files"
+        path="inject_text_files/" />
     <cache-path
         name="update_cache"
         path="update/" />

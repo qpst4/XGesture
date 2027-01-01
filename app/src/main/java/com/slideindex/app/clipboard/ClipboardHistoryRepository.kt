@@ -740,6 +740,11 @@ class ClipboardHistoryRepository @Inject constructor(
      * 面板搜索框右侧那个数字用它：剪贴板是分页加载的，用「已加载条数」当总数会随着下滑变大
      * （`docs/capsule-refactor-plan.md` §0.16.4 待办 1）。这里直接问 SQLite。
      */
+    /** 按复制时间倒序读取最近文本（占位符 `${clipboard[n]}` 用，不改变面板排序）。 */
+    fun recentClipboardTexts(limit: Int): List<String> =
+        runCatching { store.queryLatestEntries(limit).map { it.text.trim() } }
+            .getOrDefault(emptyList())
+
     suspend fun countEntries(filter: ClipboardHistoryFilter = ClipboardHistoryFilter.All): Int =
         withContext(Dispatchers.IO) {
             store.count(filter)

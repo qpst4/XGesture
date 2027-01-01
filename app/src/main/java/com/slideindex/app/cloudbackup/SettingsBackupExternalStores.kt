@@ -11,6 +11,7 @@ import com.slideindex.app.iconpack.IconThemeStore
 import com.slideindex.app.link.LinkDispatchHistoryRepository
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
+import com.slideindex.app.inject.InjectTextAttachments
 import com.slideindex.app.inject.InjectTextStore
 import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.eta.data.datastore.SettingsDataStore
@@ -88,7 +89,16 @@ class SettingsBackupExternalStores @Inject constructor(
 
     private suspend fun encode(store: SettingsBackupExternalStore): String? = when (store) {
         SettingsBackupExternalStore.MACRO -> prefs(MacroStore.PREFS_NAME)
-        SettingsBackupExternalStore.INJECT_TEXT -> prefs(InjectTextStore.PREFS_NAME)
+        SettingsBackupExternalStore.INJECT_TEXT -> {
+            // 备份前回收已删除/取消编辑遗留的内置附件，避免它们继续占用备份体积。
+            runCatching {
+                InjectTextAttachments.cleanupUnreferencedFiles(
+                    context,
+                    InjectTextStore.loadEntries(context),
+                )
+            }
+            prefs(InjectTextStore.PREFS_NAME)
+        }
         SettingsBackupExternalStore.ACTION_DISPLAY_NAMES -> prefs(ActionDisplayNameStore.PREFS_NAME)
         SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES -> prefs(GlobalIconStore.PREFS)
         SettingsBackupExternalStore.PAGE_SCROLL -> prefs(PageScrollPrefs.PREFS_NAME)

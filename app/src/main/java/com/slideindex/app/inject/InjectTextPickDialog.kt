@@ -110,22 +110,14 @@ fun InjectTextPickDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = entry.name.ifBlank {
-                                            entry.content.take(16)
-                                        },
+                                        text = InjectTextAttachments.displayName(entry),
                                         style = MaterialTheme.typography.bodyLarge,
                                         modifier = Modifier.weight(1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = stringResource(
-                                            when (entry.type) {
-                                                InjectTextEntryType.SHELL -> R.string.inject_text_type_shell
-                                                InjectTextEntryType.AI -> R.string.inject_text_type_ai
-                                                else -> R.string.inject_text_type_text
-                                            },
-                                        ),
+                                        text = stringResource(entry.type.labelRes()),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -263,20 +255,14 @@ fun InjectTextPickOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = entry.name.ifBlank { entry.content.take(16) },
+                                text = InjectTextAttachments.displayName(entry),
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = stringResource(
-                                    if (entry.type == InjectTextEntryType.SHELL) {
-                                        R.string.inject_text_type_shell
-                                    } else {
-                                        R.string.inject_text_type_text
-                                    },
-                                ),
+                                text = stringResource(entry.type.labelRes()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
