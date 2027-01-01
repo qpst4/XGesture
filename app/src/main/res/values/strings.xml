@@ -30,6 +30,7 @@
     <string name="extension_section_launch_panel">Launchers &amp; panels</string>
     <string name="extension_section_shortcuts">Shortcuts &amp; actions</string>
     <string name="extension_section_tools">Tools</string>
+    <string name="extension_section_ai">AI</string>
     <string name="extension_section_maintenance">Maintenance</string>
     <string name="external_invocation_entry_title">External invocation</string>
     <string name="external_invocation_entry_desc">Deeplinks and intent actions for Tasker and other apps</string>

@@ -162,8 +162,7 @@
     <string name="ai_status_recognition_off">Recognition off · %1$d scenes</string>
     <string name="ai_status_recognition_incomplete">Recognition on · setup incomplete</string>
     <string name="ai_service_hub_subtitle_unconfigured">No model configured · tap to set up</string>
-    <string name="ai_service_hub_subtitle_on">Настроено подключений: %1$d · распознавание задач с ИИ включено</string>
-    <string name="ai_service_hub_subtitle_off">Настроено подключений: %1$d · распознавание задач с ИИ отключено</string>
+    <string name="ai_service_hub_subtitle_summary">Настроено подключений: %1$d · готово моделей функций: %2$d/4</string>
     <string name="ai_models_count">%1$d model(s)</string>
     <string name="ai_models_preset">Built-in</string>
     <string name="ai_models_in_use">Used by AI recognition</string>

@@ -162,8 +162,7 @@
     <string name="ai_status_recognition_off">Recognition off · %1$d scenes</string>
     <string name="ai_status_recognition_incomplete">Recognition on · setup incomplete</string>
     <string name="ai_service_hub_subtitle_unconfigured">No model configured · tap to set up</string>
-    <string name="ai_service_hub_subtitle_on">Configured %1$d connection(s) · AI to-do recognition on</string>
-    <string name="ai_service_hub_subtitle_off">Configured %1$d connection(s) · AI to-do recognition off</string>
+    <string name="ai_service_hub_subtitle_summary">Configured %1$d connection(s) · %2$d/4 feature models ready</string>
     <string name="ai_models_count">%1$d model(s)</string>
     <string name="ai_models_preset">Built-in</string>
     <string name="ai_models_in_use">Used by AI recognition</string>

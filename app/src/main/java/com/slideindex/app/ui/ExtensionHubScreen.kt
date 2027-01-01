@@ -15,25 +15,22 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiProviderStatus
-import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.settings.ExtensionHubSettings
+import com.slideindex.app.ui.ai.rememberAiModuleBindingState
 import com.slideindex.app.ui.miuix.MiuixHubScaffold
+import com.slideindex.app.ui.miuix.MiuixSymbolIcon
+import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
@@ -41,6 +38,8 @@ import com.slideindex.app.ui.settings.components.settingsCardItem
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ai
 
 @Composable
 fun ExtensionHubScreen(
@@ -72,32 +71,40 @@ fun ExtensionHubScreen(
     onOpenAbout: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val context = LocalContext.current
     BottomNavReselectScrollEffect(
         reselectCount = bottomNavReselectCount,
         listState = listState
     )
-    val providers by ProviderRepository.providersFlow()
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val aiConfiguredCount = providers.count { AiProviderStatus.isReady(it) }
-    var aiRecognitionEnabled by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        aiRecognitionEnabled = AiServiceStore.loadRecognitionSettings(context).enabled
-        onPauseOrDispose { }
-    }
+    val providerState by ProviderRepository.providersFlow()
+        .collectAsStateWithLifecycle(initialValue = null)
+    val aiConfiguredCount = providerState.orEmpty().count { AiProviderStatus.isReady(it) }
+    val recognitionBinding = rememberAiModuleBindingState(AiModule.RECOGNITION)
+    val injectBinding = rememberAiModuleBindingState(AiModule.INJECT_TEXT)
+    val translateBinding = rememberAiModuleBindingState(AiModule.CLOUD_TRANSLATION)
+    val cloudOcrBinding = rememberAiModuleBindingState(AiModule.CLOUD_OCR)
+    val aiBindingLoading = providerState == null ||
+        recognitionBinding.isLoading ||
+        injectBinding.isLoading ||
+        translateBinding.isLoading ||
+        cloudOcrBinding.isLoading
+    val aiReadyModules = listOf(
+        recognitionBinding,
+        injectBinding,
+        translateBinding,
+        cloudOcrBinding,
+    ).count { it.isReady }
     val aiServiceSubtitle = when {
+        aiBindingLoading -> stringResource(R.string.ai_module_loading)
         aiConfiguredCount == 0 -> stringResource(R.string.ai_service_hub_subtitle_unconfigured)
-        aiRecognitionEnabled -> stringResource(
-            R.string.ai_service_hub_subtitle_on,
-            aiConfiguredCount,
-        )
         else -> stringResource(
-            R.string.ai_service_hub_subtitle_off,
+            R.string.ai_service_hub_subtitle_summary,
             aiConfiguredCount,
+            aiReadyModules,
         )
     }
 
     val messagesTitle = stringResource(R.string.main_nav_notification)
+    val aiTitle = stringResource(R.string.extension_section_ai)
     val toolsTitle = stringResource(R.string.extension_section_tools)
     val shortcutsTitle = stringResource(R.string.extension_section_shortcuts)
     val maintenanceTitle = stringResource(R.string.extension_section_maintenance)
@@ -147,11 +154,34 @@ fun ExtensionHubScreen(
         )
 
         settingsLazySmallTitle(
+            key = "ai_section",
+            title = aiTitle
+        )
+        groupedCardItems(
+            keyPrefix = "extension_ai",
+            items = listOf(
+                settingsCardScopeItem("ai-service") {
+                    SettingNavigationRow(
+                        icon = { label ->
+                            MiuixSymbolIcon(
+                                icon = MiuixIcons.Symbol.Ai.at(330f),
+                                contentDescription = label,
+                            )
+                        },
+                        title = stringResource(R.string.ai_service_section_title),
+                        subtitle = aiServiceSubtitle,
+                        onClick = onOpenAiService,
+                    )
+                },
+            )
+        )
+
+        settingsLazySmallTitle(
             key = "tools_section",
             title = toolsTitle
         )
         groupedCardItems(
-            keyPrefix = "extension_tools",
+            keyPrefix = "extension_tools_global",
             items = buildList {
                 add(
                     settingsCardScopeItem("drag-drop-flow") {
@@ -184,6 +214,21 @@ fun ExtensionHubScreen(
                     }
                 )
                 add(
+                    settingsCardScopeItem("freezer") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("AcUnit", contentDescription = label) },
+                            title = stringResource(R.string.extension_freezer_title),
+                            subtitle = stringResource(R.string.extension_freezer_subtitle),
+                            onClick = onOpenFreezer
+                        )
+                    }
+                )
+            }
+        )
+        groupedCardItems(
+            keyPrefix = "extension_tools_content",
+            items = buildList {
+                add(
                     settingsCardScopeItem("stash-clipboard") {
                         StashClipboardEntryCard(
                             settings = settings,
@@ -204,16 +249,6 @@ fun ExtensionHubScreen(
                     }
                 )
                 add(
-                    settingsCardScopeItem("freezer") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("AcUnit", contentDescription = label) },
-                            title = stringResource(R.string.extension_freezer_title),
-                            subtitle = stringResource(R.string.extension_freezer_subtitle),
-                            onClick = onOpenFreezer
-                        )
-                    }
-                )
-                add(
                     settingsCardScopeItem("inject-text") {
                         SettingNavigationRow(
                             icon = { label ->
@@ -227,16 +262,6 @@ fun ExtensionHubScreen(
                             onClick = onOpenInjectText,
                         )
                     }
-                )
-                add(
-                    settingsCardScopeItem("ai-service") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
-                            title = stringResource(R.string.ai_service_section_title),
-                            subtitle = aiServiceSubtitle,
-                            onClick = onOpenAiService,
-                        )
-                    },
                 )
             }
         )
@@ -273,7 +298,7 @@ fun ExtensionHubScreen(
             title = maintenanceTitle
         )
         groupedCardItems(
-            keyPrefix = "extension_maintenance",
+            keyPrefix = "extension_maintenance_icons",
             items = buildList {
                 add(
                     settingsCardScopeItem("icon-theme") {
@@ -295,6 +320,11 @@ fun ExtensionHubScreen(
                         )
                     }
                 )
+            }
+        )
+        groupedCardItems(
+            keyPrefix = "extension_maintenance_system",
+            items = buildList {
                 add(
                     settingsCardScopeItem("settings-backup") {
                         SettingsBackupEntryCard(

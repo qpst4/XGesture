@@ -162,8 +162,7 @@
     <string name="ai_status_recognition_off">识别已关闭 · %1$d 个场景</string>
     <string name="ai_status_recognition_incomplete">识别已开启 · 尚未配置完成</string>
     <string name="ai_service_hub_subtitle_unconfigured">尚未配置模型 · 点开配置</string>
-    <string name="ai_service_hub_subtitle_on">已配置 %1$d 个连接 · 待办 AI 识别已开启</string>
-    <string name="ai_service_hub_subtitle_off">已配置 %1$d 个连接 · 待办 AI 识别已关闭</string>
+    <string name="ai_service_hub_subtitle_summary">已配置 %1$d 个连接 · %2$d/4 个功能模型已就绪</string>
     <string name="ai_models_count">%1$d 个模型</string>
     <string name="ai_models_preset">内置</string>
     <string name="ai_models_in_use">AI 识别使用中</string>

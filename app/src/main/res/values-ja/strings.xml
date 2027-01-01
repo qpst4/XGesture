@@ -39,6 +39,7 @@
     <string name="extension_section_launch_panel">ランチャーとパネル</string>
     <string name="extension_section_shortcuts">ショートカットとアクション</string>
     <string name="extension_section_tools">ツール</string>
+    <string name="extension_section_ai">AI</string>
     <string name="extension_section_maintenance">メンテナンス</string>
     <string name="shake_gestures_title">シェイクジェスチャ</string>
     <string name="shake_gestures_section_basic">基本のシェイクアクション</string>

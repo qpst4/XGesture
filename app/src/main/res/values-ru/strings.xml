@@ -40,6 +40,7 @@
     <string name="extension_section_launch_panel">Лаунчеры и панели</string>
     <string name="extension_section_shortcuts">Ярлыки и действия</string>
     <string name="extension_section_tools">Инструменты</string>
+    <string name="extension_section_ai">ИИ</string>
     <string name="extension_section_maintenance">Обслуживание</string>
     <string name="external_invocation_entry_title">Внешний вызов</string>
     <string name="external_invocation_entry_desc">Deeplink-ссылки и intent-действия для Tasker и других приложений</string>

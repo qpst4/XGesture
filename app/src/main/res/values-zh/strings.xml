@@ -29,6 +29,7 @@
     <string name="extension_section_launch_panel">启动与面板</string>
     <string name="extension_section_shortcuts">快捷操作</string>
     <string name="extension_section_tools">工具</string>
+    <string name="extension_section_ai">AI</string>
     <string name="extension_section_maintenance">维护</string>
     <string name="shake_gestures_title">晃动手势</string>
     <string name="shake_gestures_section_basic">基础晃动动作</string>

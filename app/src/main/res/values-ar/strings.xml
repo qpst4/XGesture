@@ -39,6 +39,7 @@
     <string name="extension_section_launch_panel">التشغيل واللوحات</string>
     <string name="extension_section_shortcuts">إجراءات الاختصارات</string>
     <string name="extension_section_tools">الأدوات</string>
+    <string name="extension_section_ai">الذكاء الاصطناعي</string>
     <string name="extension_section_maintenance">الصيانة</string>
     <string name="shake_gestures_title">إيماءة هز الجهاز</string>
     <string name="shake_gestures_section_basic">إجراءات هز أساسية</string>

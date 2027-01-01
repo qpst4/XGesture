@@ -162,8 +162,7 @@
     <string name="ai_status_recognition_off">Recognition off · %1$d scenes</string>
     <string name="ai_status_recognition_incomplete">Recognition on · setup incomplete</string>
     <string name="ai_service_hub_subtitle_unconfigured">No model configured · tap to set up</string>
-    <string name="ai_service_hub_subtitle_on">تم تكوين %1$d اتصال · التعرّف على المهام بالذكاء الاصطناعي مفعّل</string>
-    <string name="ai_service_hub_subtitle_off">تم تكوين %1$d اتصال · التعرّف على المهام بالذكاء الاصطناعي متوقف</string>
+    <string name="ai_service_hub_subtitle_summary">تم تكوين %1$d اتصال · جاهزية %2$d/4 من طرازات الميزات</string>
     <string name="ai_models_count">%1$d model(s)</string>
     <string name="ai_models_preset">Built-in</string>
     <string name="ai_models_in_use">Used by AI recognition</string>

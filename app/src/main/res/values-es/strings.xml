@@ -29,6 +29,7 @@
     <string name="extension_section_launch_panel">Lanzadores y paneles</string>
     <string name="extension_section_shortcuts">Accesos directos y acciones</string>
     <string name="extension_section_tools">Herramientas</string>
+    <string name="extension_section_ai">IA</string>
     <string name="extension_section_maintenance">Mantenimiento</string>
     <string name="external_invocation_entry_title">Invocación externa</string>
     <string name="external_invocation_entry_desc">Enlaces profundos y acciones de intent para Tasker y otras apps</string>
