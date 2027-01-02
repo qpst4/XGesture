@@ -84,7 +84,6 @@ import com.slideindex.app.settings.QuickWheelTapTrigger
 import com.slideindex.app.settings.slotAt
 import com.slideindex.app.settings.opensSomething
 import com.slideindex.app.settings.toLaunchWindowMode
-import com.slideindex.app.settings.toQuickWheelLaunchMode
 import com.slideindex.app.settings.withoutLaunchWindowMode
 import com.slideindex.app.shell.ShellCommandLabelResolver
 import com.slideindex.app.ui.SegmentedControl
@@ -108,6 +107,47 @@ import kotlinx.coroutines.withContext
 
 /** 容器编辑页里正在配置的动作槽位。 */
 enum class QuickWheelSlotActionTarget { TAP, LONG }
+
+/**
+ * 把动作选择结果应用到容器草稿。
+ *
+ * 只改动作本身与（单击目标时的）图标 / 名称；**打开方式始终保留草稿里的原值**：
+ * 容器编辑页的「打开方式」控件是唯一维护入口，动作选择器返回的启动形态不回写这里。
+ */
+internal fun QuickWheelSlot.withPickedAction(
+    action: GestureAction,
+    target: QuickWheelSlotActionTarget,
+    previousLabel: String,
+    newLabel: String,
+    newIconSource: QuickWheelIconSource,
+    newIconValue: String,
+): QuickWheelSlot {
+    if (target == QuickWheelSlotActionTarget.LONG) {
+        // ⚠️ 长按动作**只**改长按：容器图标与名称一律不动。
+        // 图标只跟「单击动作」或用户手动配置的图标走，改长按不应产生任何视觉变化。
+        return copy(longPressAction = action)
+    }
+    val fillsLongPress = longPressAction == GestureAction.None
+    return copy(
+        tapAction = action,
+        // 单击动作同时作为长按的默认动作：未单独配置长按时，该容器单击与长按都能用。
+        longPressAction = if (fillsLongPress) action else longPressAction,
+        iconSource = newIconSource,
+        iconValue = newIconValue,
+        name = when {
+            name.isBlank() || name == previousLabel -> newLabel
+            else -> name
+        },
+    )
+}
+
+/** 某个「打开方式」档位当前是否可选：不涉及打开时全禁；自由窗口总开关关闭时只保留「跟随全局」。 */
+internal fun quickWheelLaunchModeOptionEnabled(
+    option: QuickWheelLaunchMode,
+    launchesSomething: Boolean,
+    freeWindowEnabled: Boolean,
+): Boolean = launchesSomething &&
+    (option == QuickWheelLaunchMode.INHERIT || freeWindowEnabled)
 
 /** 单击 / 长按动作的触发方式选项（顺序即分段控件里的显示顺序）。 */
 private val TAP_TRIGGER_ITEMS = listOf(
@@ -251,9 +291,9 @@ fun QuickWheelSlotEditorScreen(
 
     /** 动作选择结果只写入草稿，并回到主设置页。 */
     fun applyPickedAction(picked: GestureAction) {
-        // 上游那个「启动方式」弹窗的结果 = **本容器的打开方式**（它就是容器的首次设置入口）：
-        // 收编进容器字段，并把动作那一段清成"跟随" —— 容器是唯一来源，动作不再自带形态。
-        val pickedMode = (picked as? GestureAction.LaunchApp)?.windowMode?.toQuickWheelLaunchMode()
+        // 容器的打开方式只由本页「打开方式」控件维护。动作选择器在轮盘入口跳过「启动方式」弹窗，
+        // 返回的 LaunchApp 默认是 FOLLOW_GLOBAL；这里绝不能拿它回写容器字段，否则会把用户
+        // 已设置的「始终全屏 / 始终小窗」静默重置成「跟随全局」。
         val action = picked.withoutLaunchWindowMode()
         val previousAction = if (pickTarget == QuickWheelSlotActionTarget.LONG) {
             draft.longPressAction
@@ -289,34 +329,14 @@ fun QuickWheelSlotEditorScreen(
         } else {
             QuickWheelIconSource.NONE
         }
-        val fillsLongPress = draft.longPressAction == GestureAction.None
-        draft = if (pickTarget == QuickWheelSlotActionTarget.LONG) {
-            // ⚠️ 长按动作**只**改长按：容器图标与名称一律不动。
-            // 图标只跟「单击动作」或用户手动配置的图标走，改长按不应产生任何视觉变化。
-            draft.copy(
-                longPressAction = action,
-                longPressLaunchMode = pickedMode ?: draft.longPressLaunchMode,
-            )
-        } else {
-            draft.copy(
-                tapAction = action,
-                tapLaunchMode = pickedMode ?: draft.tapLaunchMode,
-                // 单击动作同时作为长按的默认动作：未单独配置长按时，该容器单击与长按都能用
-                //（打开方式一并带过去，避免同一个应用的两行显示不一致）。
-                longPressAction = if (fillsLongPress) action else draft.longPressAction,
-                longPressLaunchMode = if (fillsLongPress && pickedMode != null) {
-                    pickedMode
-                } else {
-                    draft.longPressLaunchMode
-                },
-                iconSource = newIconSource,
-                iconValue = appPackage.orEmpty(),
-                name = when {
-                    draft.name.isBlank() || draft.name == previousLabel -> newLabel
-                    else -> draft.name
-                },
-            )
-        }
+        draft = draft.withPickedAction(
+            action = action,
+            target = pickTarget,
+            previousLabel = previousLabel,
+            newLabel = newLabel,
+            newIconSource = newIconSource,
+            newIconValue = appPackage.orEmpty(),
+        )
         pickedFromQuickAdd = true
         page = QuickWheelSlotEditorPage.SlotSettings
     }
@@ -948,7 +968,8 @@ private fun QuickWheelSlotSettingsPage(
 /**
  * 标签行 + [SegmentedControl]（与轮盘形态设置同一套横向分段控件）。
  *
- * [enabled] 为 false 时整条置灰、点击无响应；[hint] 非空时在分段控件下方显示一行说明。
+ * [enabled] 为 false 时整条置灰、点击无响应；[itemEnabled] 可逐项禁用（与 [enabled] 叠加）；
+ * [hint] 非空时在分段控件下方显示一行说明。
  */
 @Composable
 private fun <T> QuickWheelSegmentedRow(
@@ -958,6 +979,7 @@ private fun <T> QuickWheelSegmentedRow(
     selected: T,
     onSelect: (T) -> Unit,
     enabled: Boolean = true,
+    itemEnabled: (T) -> Boolean = { true },
     hint: String? = null,
 ) {
     Column(
@@ -977,6 +999,7 @@ private fun <T> QuickWheelSegmentedRow(
             labels = labels,
             onSelect = onSelect,
             enabled = enabled,
+            itemEnabled = itemEnabled,
         )
         if (hint != null) {
             Spacer(modifier = Modifier.height(6.dp))
@@ -990,7 +1013,7 @@ private fun <T> QuickWheelSegmentedRow(
 }
 
 /**
- * 一个动作的「打开方式」行：三档 Chip +（必要时）一行说明。
+ * 一个动作的「打开方式」行：三档分段控件 +（必要时）一行说明。
  *
  * 单击动作 / 长按动作各有一份（容器里分开设置），互不影响。
  *
@@ -1012,8 +1035,8 @@ private fun QuickWheelLaunchModeRow(
         !freeWindowEnabled -> stringResource(R.string.quick_wheel_launch_gate_off)
         else -> null
     }
-    // 分段控件没有逐项禁用：不可用时整条禁用（点击无响应、透明度略降），
-    // 下方说明照旧显示，告诉用户"为什么不能选"。
+    // 「跟随全局」始终可点（便于把之前设置的全屏 / 小窗改回来）；
+    // 动作不涉及打开时整条禁用，自由窗口总开关关闭时只禁「全屏 / 小窗」。
     QuickWheelSegmentedRow(
         label = stringResource(R.string.quick_wheel_launch_mode),
         items = LAUNCH_MODE_ITEMS,
@@ -1023,7 +1046,14 @@ private fun QuickWheelLaunchModeRow(
             stringResource(R.string.quick_wheel_launch_free_window),
         ),
         selected = mode,
-        enabled = launchesSomething && freeWindowEnabled,
+        enabled = launchesSomething,
+        itemEnabled = { option ->
+            quickWheelLaunchModeOptionEnabled(
+                option = option,
+                launchesSomething = launchesSomething,
+                freeWindowEnabled = freeWindowEnabled,
+            )
+        },
         hint = hint,
         onSelect = onSelect,
     )
@@ -1032,8 +1062,9 @@ private fun QuickWheelLaunchModeRow(
 /**
  * 把容器的「打开方式」投影到动作自带的启动形态上。
  *
- * **只用于动作选择器的显示与预选**（含上游那个"启动方式"弹窗的初始选中项与已选应用行的副标题）——
- * 选中后会被 `applyPickedAction` 收编回容器字段，动作本身仍然保持"跟随"。
+ * **只用于动作选择器的显示**（如已选应用行的副标题）。
+ * 选中动作时 `applyPickedAction` 会先清掉动作自带的形态；容器打开方式只由本页的
+ * 「打开方式」控件单独维护，不随动作选择回写。
  */
 private fun GestureAction.withLaunchMode(mode: QuickWheelLaunchMode): GestureAction =
     if (this is GestureAction.LaunchApp) copy(windowMode = mode.toLaunchWindowMode()) else this
