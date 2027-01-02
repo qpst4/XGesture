@@ -53,7 +53,8 @@ import kotlin.math.roundToInt
  * 方案 C（混合）：
  * - **未按满**：主行 = 容器外观（容器图标 + 容器名称；没名称时退化成单击动作名），
  *   副行预告长按（仅当长按动作与单击**实质不同**）；
- * - **按满后**：主行**换成长按动作**（长按动作图标 + "长按：…"），副行预告单击。
+ * - **按满后或二级展开时命中父容器**：主行**换成长按动作**（长按动作图标 + 动作名），
+ *   不显示副行（此时松手执行长按，不再预告单击）。
  *
  * 关键在于"长按动作的图标"这个冲突是**在时间维度上拆开的**：容器图标天生只反映单击动作
  * （见 `QuickWheelSlotIcon` 的注释），所以永远只有一个"当前动作"需要呈现，不需要在一个容器上
@@ -111,10 +112,10 @@ fun quickWheelHudModeFor(
 
 /** HUD 的纯内容描述（便于单测）。 */
 data class QuickWheelHudContent(
-    /** 主行是否代表长按动作（是 → 用长按动作图标 + "长按：…"）。 */
+    /** 主行是否代表长按动作（是 → 用长按动作图标 + 长按动作文案）。 */
     val primaryIsLongPress: Boolean,
     val primaryText: String,
-    /** 副行：另一个动作的预告；两者实质相同时为 null。 */
+    /** 副行：仅在 TAP 模式下预告长按动作；无预告或 LONG_PRESS 模式时为 null。 */
     val secondaryText: String?,
     /** 是否显示长按进度条（未按满、且"按满"确实有事发生：有长按动作或会展开二级）。 */
     val showProgress: Boolean,
@@ -123,8 +124,8 @@ data class QuickWheelHudContent(
 /**
  * 方案 C 的内容推导（纯函数）。
  *
- * @param tapLine 已本地化的单击行文案（如 "单击：返回"；没配动作时传"未设置动作"）
- * @param longPressLine 已本地化的长按行文案（如 "长按：主屏幕"）
+ * @param tapLine 已本地化的单击动作文案（如 "返回"；没配动作时传"未设置动作"）
+ * @param longPressLine 已本地化的长按动作文案（如 "主屏幕"；没配动作时传"未设置动作"）
  */
 fun quickWheelHudContent(
     slot: QuickWheelSlot,
