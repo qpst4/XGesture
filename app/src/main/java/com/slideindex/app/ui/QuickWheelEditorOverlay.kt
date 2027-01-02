@@ -69,6 +69,7 @@ import com.slideindex.app.overlay.quickwheel.QuickWheelAddContainer
 import com.slideindex.app.overlay.quickwheel.QuickWheelHintPrefs
 import com.slideindex.app.settings.QuickWheel
 import com.slideindex.app.settings.QuickWheelCodec
+import com.slideindex.app.settings.slotAt
 import com.slideindex.app.settings.withGapInserted
 import com.slideindex.app.settings.withPrimaryMoved
 import com.slideindex.app.settings.withPrimaryRemovedAt
@@ -149,6 +150,13 @@ fun QuickWheelEditorOverlay(
     wheel: QuickWheel,
     onChange: (QuickWheel) -> Unit,
     onOpenSlot: (String) -> Unit,
+    /**
+     * 点「+」或**空容器**（空白占位 / 空中心）时的入口：直接进动作选择，跳过空的编辑页。
+     *
+     * 判据只看内容（[QuickWheelSlot.isConfigured]）：与它怎么来的无关。
+     * 已配置容器仍然走 [onOpenSlot] 进容器编辑页。
+     */
+    onOpenActionPick: (String) -> Unit = onOpenSlot,
     onClose: () -> Unit,
     /**
      * 锚点（屏幕坐标）；null = 用 [QuickWheelLayoutEngine.resolveAnchor] 居中。
@@ -277,6 +285,20 @@ fun QuickWheelEditorOverlay(
     /** 一级 / 二级布局里真实容器的数量（不含末尾的「+」占位）。 */
     val primaryRealCount = visibleSlots.size
     val secondaryRealCount = secondarySlots.size
+
+    /**
+     * 点容器：内容为空 → 直达动作选择；有内容 → 容器编辑页。
+     *
+     * 末尾的「+」是追加位（[QuickWheel.slotAt] 返回 null），也按空容器处理。
+     */
+    fun openSlotOrActionPick(path: String) {
+        val slot = wheel.slotAt(path)
+        if (slot == null || !slot.isConfigured) {
+            onOpenActionPick(path)
+        } else {
+            onOpenSlot(path)
+        }
+    }
     // ⚠️ pointerInput 的长驻协程不会因重组而重启，闭包必须读这些"实时值"，
     // 否则会一直用创建时的旧数据（多步编辑会互相覆盖）。
     val primaryRealCountState = rememberUpdatedState(primaryRealCount)
@@ -484,7 +506,7 @@ fun QuickWheelEditorOverlay(
                             if (editingSecondary) {
                                 expandedPrimary = -1
                             } else {
-                                onOpenSlot(QuickWheelCodec.PATH_CENTER)
+                                openSlotOrActionPick(QuickWheelCodec.PATH_CENTER)
                             }
                         },
                     // 只施加「拖拽位移」：容器的基础摆位由 PlacedContainer 内部完成。
@@ -603,7 +625,7 @@ fun QuickWheelEditorOverlay(
                                 when {
                                     // 一级设置：点容器进入它的编辑页。
                                     !editingSecondary ->
-                                        onOpenSlot(QuickWheelCodec.primaryPath(placed.index))
+                                        openSlotOrActionPick(QuickWheelCodec.primaryPath(placed.index))
 
                                     // 二级设置：点该容器本身不跳转（它只是父容器）。
                                     isSecondaryParent -> Unit
@@ -704,7 +726,7 @@ fun QuickWheelEditorOverlay(
                             }
                             .clickable {
                                 if (expandedPrimary >= 0) {
-                                    onOpenSlot(
+                                    openSlotOrActionPick(
                                         QuickWheelCodec.secondaryPath(expandedPrimary, placed.index),
                                     )
                                 }
@@ -751,7 +773,7 @@ fun QuickWheelEditorOverlay(
                         )
                     }
                     .clickable {
-                        onOpenSlot(
+                        onOpenActionPick(
                             if (editingSecondary) {
                                 QuickWheelCodec.secondaryPath(expandedPrimary, addIndex)
                             } else {

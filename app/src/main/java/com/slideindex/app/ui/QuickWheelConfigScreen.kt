@@ -147,6 +147,8 @@ fun QuickWheelConfigScreen(
     onPatch: (QuickWheel) -> Unit,
     onPreview: (QuickWheel) -> Unit,
     onOpenSlot: (String) -> Unit,
+    /** 点「+」或空容器（空白占位 / 空中心）：直接进动作选择，跳过空的编辑页。 */
+    onOpenActionPick: (String) -> Unit = onOpenSlot,
     /**
      * 本次会话里刚新建、还没保存过的轮盘。
      *
@@ -1045,6 +1047,7 @@ fun QuickWheelConfigScreen(
                         )
                     },
                     onOpenSlot = onOpenSlot,
+                    onOpenActionPick = onOpenActionPick,
                     onClose = { editMode = false },
                 )
             } else if (previewVisible) {

@@ -607,6 +607,41 @@ class QuickWheelCodecTest {
     }
 
     @Test
+    fun normalized_derivesPlaceholderFromContent() {
+        // 空白占位只由内容决定：全空 → placeholder；有任意内容 → 不再是占位。
+        assertTrue(QuickWheelSlot().normalized().placeholder)
+        // 就算来源标记是 false（普通空容器），内容为空时归一化后同样是占位。
+        assertTrue(QuickWheelSlot(placeholder = false).normalized().placeholder)
+        assertFalse(QuickWheelSlot(name = "有名字").normalized().placeholder)
+        assertFalse(QuickWheelSlot(tapAction = GestureAction.Back).normalized().placeholder)
+        assertFalse(QuickWheelSlot(iconSource = QuickWheelIconSource.TEXT, iconValue = "回").normalized().placeholder)
+        assertFalse(QuickWheelSlot(longPressAction = GestureAction.Home).normalized().placeholder)
+        // 故意写反：已配置但标记为 true 的旧数据，归一化后也必须回到 false。
+        assertFalse(
+            QuickWheelSlot(name = "旧占位", placeholder = true).normalized().placeholder,
+        )
+    }
+
+    @Test
+    fun clearingAllContent_turnsSlotBackIntoPlaceholderAfterRoundTrip() {
+        // 清空容器全部信息 → 就是空白占位（与占位来源无关）；保存读回后仍成立。
+        val cleared = QuickWheelSlot(
+            placeholder = false,
+            name = "",
+            iconSource = QuickWheelIconSource.NONE,
+            iconValue = "",
+            tapAction = GestureAction.None,
+            longPressAction = GestureAction.None,
+        )
+        val wheel = QuickWheel(id = "w", slots = listOf(cleared))
+        val decoded = roundTrip(listOf(wheel)).single()
+        assertTrue(decoded.slots[0].placeholder)
+        assertTrue(decoded.slots[0].isEmpty)
+        assertEquals("2", QuickWheelCodec.encodeSlot("w", "0", decoded.slots[0])
+            .substringBefore('\u001E').split('\u001D')[2])
+    }
+
+    @Test
     fun withGapInserted_appendsTransparentPlaceholderAndSurvivesRoundTrip() {
         val wheel = QuickWheel(id = "w", slots = QuickWheel.defaultSlots()).withGapInserted()
         assertTrue(wheel.slots.last().placeholder)
