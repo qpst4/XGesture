@@ -8,7 +8,6 @@ internal class GestureSessionContinuousPick {
 
     /** 圆环启动器（上游由 AppSwitcher 改名而来）。 */
     var ringLauncher = false
-    var dualRingLauncher = false
     var appCarouselSwitcher = false
     var fingertipRing = false
 
@@ -30,8 +29,6 @@ internal class GestureSessionContinuousPick {
     fun honeycombActive(): Boolean = honeycomb
 
     fun ringLauncherActive(): Boolean = ringLauncher
-
-    fun dualRingLauncherActive(): Boolean = dualRingLauncher
 
     fun appCarouselSwitcherActive(): Boolean = appCarouselSwitcher
 
@@ -61,10 +58,6 @@ internal class GestureSessionContinuousPick {
         ringLauncher = false
     }
 
-    fun clearDualRingLauncher() {
-        dualRingLauncher = false
-    }
-
     fun clearAppCarouselSwitcher() {
         appCarouselSwitcher = false
     }
@@ -89,7 +82,6 @@ internal class GestureSessionContinuousPick {
         shell = false
         honeycomb = false
         ringLauncher = false
-        dualRingLauncher = false
         appCarouselSwitcher = false
         fingertipRing = false
         floatNav = false

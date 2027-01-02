@@ -125,26 +125,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         )
     }
 
-    hiltEntry<AppNavKey.DualRingLauncherSettings> {
-        val appSettings = remember { ctx.deps.settingsRepository.readSnapshot() }
-        val context = LocalContext.current
-        com.slideindex.app.ui.DualRingLauncherSettingsScreen(
-            settings = appSettings,
-            onBack = { ctx.navigateBack() },
-            onExecuteAction = { action ->
-                val metrics = context.resources.displayMetrics
-                com.slideindex.app.overlay.panels.PanelRuntimeHooks.defaultGestureRunner?.run(
-                    action = action,
-                    settings = appSettings,
-                    longPressArmed = false,
-                    anchorRawX = metrics.widthPixels / 2f,
-                    anchorRawY = metrics.heightPixels / 2f,
-                    panelSide = null,
-                )
-            },
-        )
-    }
-
     hiltEntry<AppNavKey.ToastHistory> {
         val viewModel: ToastHistoryViewModel = hiltViewModel()
         val records by viewModel.records.collectAsStateWithLifecycle()
@@ -1119,7 +1099,6 @@ internal fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (ty
     GestureActionType.HONEYCOMB_LAUNCHER -> AppNavKey.HoneycombLauncher
     GestureActionType.APP_RING_LAUNCHER -> AppNavKey.RingLauncherSettings
     GestureActionType.HOLOGRAPHIC_LAUNCHER -> AppNavKey.HolographicLauncherSettings
-    GestureActionType.DUAL_RING_LAUNCHER -> AppNavKey.DualRingLauncherSettings
     GestureActionType.MASTER_CLOAK -> AppNavKey.MasterCloakSettings
     GestureActionType.WIDGET_POPUP_OVERLAY -> AppNavKey.WidgetPanel
     GestureActionType.FLOAT_COMPONENT -> AppNavKey.HotNewsSettings

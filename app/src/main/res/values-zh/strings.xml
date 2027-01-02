@@ -7596,23 +7596,6 @@ RAM</string>
     <string name="master_cloak_toast_on">已进入隐身模式</string>
     <string name="master_cloak_toast_off">已退出隐身，正在恢复服务</string>
 
-    <string name="gesture_action_dual_ring_launcher">双环齿轮启动器</string>
-    <string name="gesture_action_dual_ring_launcher_desc">打开双同心圆环旋转启动器</string>
-    <string name="dual_ring_launcher_title">双环齿轮启动器</string>
-    <string name="dual_ring_launcher_desc">双同心圆环旋转选择应用与全能动作</string>
-    <string name="dual_ring_section_appearance">外观与几何</string>
-    <string name="dual_ring_shape_title">圆环造型</string>
-    <string name="dual_ring_shape_gear">齿轮</string>
-    <string name="dual_ring_shape_hex">六边形</string>
-    <string name="dual_ring_shape_circle">圆环</string>
-    <string name="dual_ring_shape_diamond">菱形</string>
-    <string name="dual_ring_dpi_independent_title">物理 DPI 锁定尺寸</string>
-    <string name="dual_ring_dpi_independent_desc">不受系统 DPI 缩放影响，保持大拇指下真实物理大小</string>
-    <string name="dual_ring_section_preview">预览</string>
-    <string name="dual_ring_preview_title">打开双环齿轮启动器</string>
-    <string name="dual_ring_preview_desc">立即在屏幕测试旋转、吸附与触感反馈</string>
-    <string name="dual_ring_outer_slots">外环槽位</string>
-    <string name="dual_ring_inner_slots">内环槽位</string>
     <string name="inject_text_panel_blur_scope_screen">屏幕背景</string>
     <string name="inject_text_panel_blur_scope_screen_summary">模糊面板后方的整块屏幕背景</string>
     <string name="inject_text_panel_blur_scope_panel">仅悬浮窗区域</string>

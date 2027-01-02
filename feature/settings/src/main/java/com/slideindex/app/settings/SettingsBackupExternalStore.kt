@@ -226,12 +226,6 @@ enum class SettingsBackupExternalStore(
         "master_cloak_prefs",
     ),
 
-    /** 双环齿轮启动器配置与多组槽位；`dual_ring_launcher_prefs`。 */
-    DUAL_RING_LAUNCHER(
-        "dual_ring_launcher",
-        SettingsModule.GENERAL,
-        "dual_ring_launcher_prefs",
-    ),
     ;
 
     companion object {

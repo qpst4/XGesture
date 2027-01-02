@@ -167,8 +167,6 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(com.slideindex.app.audio.PerAppVolumeStore.PREFS_NAME)
         SettingsBackupExternalStore.MASTER_CLOAK ->
             prefs(com.slideindex.app.cloak.MasterCloakStore.PREFS_NAME)
-        SettingsBackupExternalStore.DUAL_RING_LAUNCHER ->
-            prefs(com.slideindex.app.duallauncher.DualRingLauncherStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -386,14 +384,6 @@ class SettingsBackupExternalStores @Inject constructor(
                     raw,
                 )
                 com.slideindex.app.cloak.MasterCloakStore.reload(context)
-            }
-            SettingsBackupExternalStore.DUAL_RING_LAUNCHER -> {
-                SharedPreferencesBackupCodec.import(
-                    context,
-                    com.slideindex.app.duallauncher.DualRingLauncherStore.PREFS_NAME,
-                    raw,
-                )
-                com.slideindex.app.duallauncher.DualRingLauncherStore.reload(context)
             }
         }
     }

@@ -7534,23 +7534,6 @@ RAM</string>
     <string name="master_cloak_toast_on">Master Cloak enabled</string>
     <string name="master_cloak_toast_off">Master Cloak disabled — restoring services</string>
 
-    <string name="gesture_action_dual_ring_launcher">Dual-ring launcher</string>
-    <string name="gesture_action_dual_ring_launcher_desc">Open the concentric rotating dual-ring action launcher</string>
-    <string name="dual_ring_launcher_title">Dual-ring launcher</string>
-    <string name="dual_ring_launcher_desc">Concentric dual-ring rotating dial for apps and actions</string>
-    <string name="dual_ring_section_appearance">Appearance &amp; geometry</string>
-    <string name="dual_ring_shape_title">Ring shape</string>
-    <string name="dual_ring_shape_gear">Gear</string>
-    <string name="dual_ring_shape_hex">Hex</string>
-    <string name="dual_ring_shape_circle">Circle</string>
-    <string name="dual_ring_shape_diamond">Diamond</string>
-    <string name="dual_ring_dpi_independent_title">Physical DPI sizing</string>
-    <string name="dual_ring_dpi_independent_desc">Keep physical ring size stable regardless of display DPI overrides</string>
-    <string name="dual_ring_section_preview">Preview</string>
-    <string name="dual_ring_preview_title">Open dual-ring launcher</string>
-    <string name="dual_ring_preview_desc">Test rotation, snapping, and haptics on screen</string>
-    <string name="dual_ring_outer_slots">Outer ring slots</string>
-    <string name="dual_ring_inner_slots">Inner ring slots</string>
     <string name="side_gestures_tab_direct_dial">القرص</string>
     <string name="side_gestures_tab_hover">تحويم</string>
     <string name="side_gestures_dial_short_badge">قصير</string>

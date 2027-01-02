@@ -997,7 +997,6 @@ sealed interface AppNavKey : NavKey {
     ) : AppNavKey
 
     @Serializable data object MasterCloakSettings : AppNavKey
-    @Serializable data object DualRingLauncherSettings : AppNavKey
 }
 
 @Serializable

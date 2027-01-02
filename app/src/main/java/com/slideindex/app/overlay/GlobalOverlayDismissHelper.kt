@@ -87,7 +87,6 @@ object GlobalOverlayDismissHelper {
         runCatching { ForegroundActivityInspectorOverlayWindow.dismiss() }
         runCatching { VolumePanelOverlayWindow.dismiss() }
         runCatching { com.slideindex.app.overlay.avcenter.AvCenterOverlayWindow.dismiss() }
-        runCatching { com.slideindex.app.duallauncher.DualRingOverlayWindow.dismiss() }
         runCatching { FloatingPointerOverlayWindow.dismiss() }
         runCatching { HolographicLauncherOverlayWindow.dismiss() }
         runCatching { DanmakuOverlayWindow.detach() }

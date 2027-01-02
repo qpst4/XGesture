@@ -47,7 +47,6 @@ fun NavEntryBuilder.libraryNavEntries(ctx: MainNavContext) {
             onOpenHoneycombLauncher = { ctx.navigate(AppNavKey.HoneycombLauncher) },
             onOpenRingLauncher = { ctx.navigate(AppNavKey.RingLauncherSettings) },
             onOpenHolographicLauncher = { ctx.navigate(AppNavKey.HolographicLauncherSettings) },
-            onOpenDualRingLauncher = { ctx.navigate(AppNavKey.DualRingLauncherSettings) },
             onOpenWidgetPanel = { ctx.navigate(AppNavKey.WidgetPanel) },
             onOpenShellCommands = { ctx.navigate(AppNavKey.ShellCommands) },
         )

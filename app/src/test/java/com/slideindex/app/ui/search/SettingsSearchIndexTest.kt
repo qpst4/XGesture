@@ -150,7 +150,8 @@ class SettingsSearchIndexTest {
         // 2027-01-02：合入 feat/lightspeed-suite：扩展 hub 新增隐身入口 + 隐身设置页 3 行（Extension +4），
         //             库 hub 新增双环启动器入口 + 双环设置页 3 行（Library +4），总行数 913 → 921。
         // 2027-01-02：双环设置页新增内/外环的「添加快捷项」入口（Library +1），总行数 921 → 922。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 922, total)
+        // 2027-01-02：移除双环齿轮启动器：库入口 1 行 + 双环设置页 4 行（Library -5），总行数 922 → 917。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 917, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -199,7 +200,7 @@ class SettingsSearchIndexTest {
                 // 2027-01-01：main 后续注入文本设置 +6、剪贴板历史容量 +1（均 Extension），总行数 914。
                 MainBottomNavDestination.Home to 442,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 114,
+                MainBottomNavDestination.Library to 109,
                 MainBottomNavDestination.Extension to 328,
             ),
             byTab,

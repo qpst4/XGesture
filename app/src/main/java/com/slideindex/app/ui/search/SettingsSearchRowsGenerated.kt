@@ -705,7 +705,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.quick_wheel_title,
         R.string.honeycomb_launcher_editor_title,
         R.string.holographic_launcher_entry_title,
-        R.string.dual_ring_launcher_title,
         R.string.shell_panel_title,
     ),
     AppNavKey.LibraryShortcuts to listOf(
@@ -907,12 +906,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.holographic_settings_haptic,
         R.string.quick_launcher_icon_shape_section,
         R.string.holographic_apps_entry_title,
-    ),
-    AppNavKey.DualRingLauncherSettings to listOf(
-        R.string.dual_ring_shape_title,
-        R.string.dual_ring_dpi_independent_title,
-        R.string.ring_slot_add_title,
-        R.string.dual_ring_preview_title,
     ),
     AppNavKey.MasterCloakSettings to listOf(
         R.string.master_cloak_toggle_title,

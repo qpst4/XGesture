@@ -429,9 +429,7 @@ enum class GestureActionType(val id: Int) {
     /** 「音视控制中心」：居中双 Tab 悬浮大面板（声音 / 显示）。 */
     AV_CONTROL_CENTER(178),
 
-    /** 「双环齿轮启动器」：双同心圆环旋转启动器（支持多组齿轮与动作槽位）。 */
-    DUAL_RING_LAUNCHER(179),
-
+    // 179 曾用于已下线的「双环齿轮启动器」；保留此 ID，不要复用。
     /** 「一键隐身」：挂起看门狗并临时停用无障碍服务，避开银行/风控检测。 */
     MASTER_CLOAK(180),
     ;
@@ -871,12 +869,6 @@ sealed class GestureAction {
             fun fromPayload(raw: String): AvControlCenter =
                 AvControlCenter(raw.toIntOrNull()?.coerceIn(0, 1) ?: 0)
         }
-    }
-
-    /** 双环齿轮启动器。 */
-    data object DualRingLauncher : GestureAction() {
-        override val type = GestureActionType.DUAL_RING_LAUNCHER
-        override val payload = ""
     }
 
     /** 一键隐身 / 银行风控避嫌模式。 */
@@ -1968,7 +1960,6 @@ sealed class GestureAction {
                 ShellCommandPanel,
                 HoneycombLauncher,
                 RingLauncher,
-                DualRingLauncher,
                 AppCarouselSwitcher,
                 FingertipRing,
                 AdjustVolume,
@@ -2033,7 +2024,6 @@ sealed class GestureAction {
                 GestureActionType.MEDIA_MUTE -> MediaMute(ToggleMode.decode(payload))
                 GestureActionType.MUSIC_RECOGNITION -> MusicRecognition
                 GestureActionType.AV_CONTROL_CENTER -> AvControlCenter.fromPayload(payload)
-                GestureActionType.DUAL_RING_LAUNCHER -> DualRingLauncher
                 GestureActionType.MASTER_CLOAK -> MasterCloak
                 GestureActionType.PREVIOUS_APP -> PreviousApp
                 GestureActionType.OPEN_NOTIFICATIONS -> OpenNotifications
@@ -2251,7 +2241,6 @@ fun GestureAction.supportsContinuousTracking(trigger: GestureTriggerType): Boole
         // 不加这一条时长按槽位只能「松手开面板」或「即时开面板」，选不到持续触发。
         GestureAction.OpenIndex,
         GestureAction.RingLauncher,
-        GestureAction.DualRingLauncher,
         GestureAction.AppCarouselSwitcher,
         GestureAction.FingertipRing,
         GestureAction.HoneycombLauncher,
@@ -2270,7 +2259,7 @@ fun GestureAction.preferredTriggerMode(trigger: GestureTriggerType): GestureTrig
         GestureAction.OpenIndex ->
             if (!trigger.isPressOrTap) GestureTriggerMode.CONTINUOUS else null
         is GestureAction.QuickLauncher, GestureAction.ShellCommandPanel, GestureAction.HoneycombLauncher,
-        GestureAction.RingLauncher, GestureAction.DualRingLauncher, GestureAction.FingertipRing,
+        GestureAction.RingLauncher, GestureAction.FingertipRing,
         is GestureAction.QuickWheel,
         ->
             when {

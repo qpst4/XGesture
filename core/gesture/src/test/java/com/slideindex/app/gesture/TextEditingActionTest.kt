@@ -49,4 +49,13 @@ class TextEditingActionTest {
             QuickLauncherItemCodec.parseActionPayload(legacyLauncherPayload),
         )
     }
+
+    @Test fun retiredActionId179IsReservedAndDecodesAsNone() {
+        assertTrue(GestureActionType.entries.none { it.id == 179 })
+        assertEquals(GestureActionType.NONE, GestureActionType.fromId(179))
+        assertEquals(
+            GestureAction.None,
+            GestureAction.from(GestureActionType.fromId(179), ""),
+        )
+    }
 }

@@ -926,13 +926,6 @@ class ActionExecutor(
                 context,
                 com.slideindex.app.overlay.avcenter.AvCenterTab.fromIndex(action.initialTab),
             )
-            GestureAction.DualRingLauncher -> com.slideindex.app.duallauncher.DualRingOverlayWindow.show(
-                context = context,
-                settings = settings,
-                executeAction = { target ->
-                    execute(target, settings)
-                },
-            )
             GestureAction.MasterCloak -> {
                 com.slideindex.app.cloak.MasterCloakController.toggle(context)
                 true

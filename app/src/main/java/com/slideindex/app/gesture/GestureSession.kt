@@ -39,9 +39,6 @@ class GestureSession(
         fun onShowRingLauncher(continuousPick: Boolean, rawX: Float, rawY: Float): Boolean
         fun onRingLauncherPointerMove(rawX: Float, rawY: Float)
         fun onRingLauncherContinuousRelease(rawX: Float, rawY: Float)
-        fun onShowDualRingLauncher(continuousPick: Boolean, rawX: Float, rawY: Float): Boolean = false
-        fun onDualRingLauncherPointerMove(rawX: Float, rawY: Float) {}
-        fun onDualRingLauncherContinuousRelease(rawX: Float, rawY: Float) {}
         fun onShowFingertipRing(continuousPick: Boolean, rawX: Float, rawY: Float): Boolean
         fun onFingertipRingPointerMove(rawX: Float, rawY: Float)
         fun onFingertipRingContinuousRelease(rawX: Float, rawY: Float)
@@ -373,10 +370,6 @@ class GestureSession(
         sessionContinuousPick.clearRingLauncher()
     }
 
-    fun clearDualRingLauncherContinuousPick() {
-        sessionContinuousPick.clearDualRingLauncher()
-    }
-
     fun clearFingertipRingContinuousPick() {
         sessionContinuousPick.clearFingertipRing()
     }
@@ -401,7 +394,6 @@ class GestureSession(
     fun isContinuousPickActive(): Boolean =
         sessionContinuousPick.honeycombActive() ||
             sessionContinuousPick.ringLauncherActive() ||
-            sessionContinuousPick.dualRingLauncherActive() ||
             sessionContinuousPick.appCarouselSwitcherActive() ||
             sessionContinuousPick.fingertipRingActive() ||
             sessionContinuousPick.floatNavActive() ||
@@ -523,11 +515,6 @@ class GestureSession(
             return
         }
 
-        if (sessionContinuousPick.dualRingLauncherActive()) {
-            callbacks.onDualRingLauncherPointerMove(rawX, rawY)
-            return
-        }
-
         if (sessionContinuousPick.appCarouselSwitcherActive()) {
             com.slideindex.app.overlay.carousel.AppCarouselSwitcherOverlay.onExternalMove(rawX, rawY)
             return
@@ -611,14 +598,6 @@ class GestureSession(
                     // 圆环槽位可能绑的是「快速启动器 / 任务切换器 / 应用索引」这类边缘托管面板：
                     // 松手确认时它已经在 openDiscretePanel() 里开好了，这里再 endSession() 会把
                     // 刚开的面板和画布一起收掉（表现为「松手后什么都没弹出」）。与指尖圆环同一规则。
-                    finishContinuousPickRelease()
-                    return
-                }
-
-                if (sessionContinuousPick.dualRingLauncherActive()) {
-                    sessionContinuousPick.clearDualRingLauncher()
-                    callbacks.onDualRingLauncherContinuousRelease(rawX, rawY)
-                    // 松手可能已经打开快速启动器/任务切换器等托管面板，按圆环同一规则收尾。
                     finishContinuousPickRelease()
                     return
                 }
