@@ -125,10 +125,10 @@ class QuickWheelActionHudContentTest {
         assertFalse(hud.showProgress)
     }
 
-    // ── LONG_PRESS：主行 = 长按动作，副行预告单击 ───────────────
+    // ── LONG_PRESS：主行 = 长按动作，不显示单击副行 ──────────────
 
     @Test
-    fun longPressMode_swapsPrimaryAndSecondary() {
+    fun longPressMode_showsOnlyLongPressAction() {
         val hud = content(
             slot = QuickWheelSlot(
                 name = "相机",
@@ -139,7 +139,8 @@ class QuickWheelActionHudContentTest {
         )
         assertTrue(hud.primaryIsLongPress)
         assertEquals(longPressLine, hud.primaryText)
-        assertEquals(tapLine, hud.secondaryText)
+        // 已按满 → 松手就是长按动作，不再预告单击。
+        assertNull(hud.secondaryText)
         // 已按满 → 不再需要进度（进度条只在"还没按满"时有意义）。
         assertFalse(hud.showProgress)
     }
