@@ -2,6 +2,9 @@ package com.slideindex.app.util
 
 import android.content.Context
 import android.os.SystemClock
+import com.slideindex.app.display.BelowZeroScrubTarget
+import com.slideindex.app.display.DisplayEyeCareEngine
+import com.slideindex.app.display.DisplayOpticsStore
 import com.slideindex.app.diagnostic.EdgeDiag
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -43,7 +46,8 @@ class ContinuousAdjustController(
     private val pendingBrightness = AtomicReference<BrightnessRequest?>(null)
     private val brightnessWriteRunning = AtomicBoolean(false)
     private var lastBrightnessWriteAtMs = 0L
-    private var belowZeroActive = false
+    private var lastScrubRawY = Float.NaN
+    private var scrubAccumulatorPx = 0f
 
     /** 音量写入：单线程 + 最新值优先（这是把主线程从 binder 里救出来的关键）。 */
     private val volumeWriteExecutor = Executors.newSingleThreadExecutor()
@@ -58,7 +62,8 @@ class ContinuousAdjustController(
         if (activeMode != mode) {
             activeMode = mode
             anchorRawY = rawY
-            belowZeroActive = false
+            lastScrubRawY = rawY
+            scrubAccumulatorPx = 0f
             lastCommittedFraction = Float.NaN
             baselineFraction = readCurrentFraction(mode)
             lastFraction = baselineFraction
@@ -77,13 +82,38 @@ class ContinuousAdjustController(
         if (activeMode != mode) return
         val rawFraction = rawFractionFor(rawY)
         if (mode == Mode.BRIGHTNESS) {
-            val triggerBelowZero = rawFraction <= -BELOW_ZERO_SCRUB_THRESHOLD
-            if (triggerBelowZero != belowZeroActive) {
-                belowZeroActive = triggerBelowZero
-                com.slideindex.app.display.DisplayEyeCareEngine.handleBelowZeroTarget(appContext, triggerBelowZero)
+            val deltaPx = if (lastScrubRawY.isNaN()) 0f else lastScrubRawY - rawY
+            lastScrubRawY = rawY
+            scrubAccumulatorPx += deltaPx
+            val steps = (scrubAccumulatorPx / SCRUB_STEP_PX).toInt()
+            if (steps != 0) scrubAccumulatorPx -= steps * SCRUB_STEP_PX
+            val optics = DisplayOpticsStore.read(appContext)
+            if (steps < 0 && rawFraction <= 0f) {
+                if (optics.belowZeroTarget != BelowZeroScrubTarget.NONE) {
+                    DisplayEyeCareEngine.applyBelowZeroScrub(appContext, optics.belowZeroTarget, -steps)
+                }
+                applyFraction(mode, 0f)
+                return
+            }
+            if (optics.extraDimEnabled && (steps > 0 || deltaPx > 0f)) {
+                if (steps > 0) DisplayEyeCareEngine.reduceExtraDimByScrub(appContext, steps)
+                holdBrightnessAt(rawY)
+                return
             }
         }
         applyFraction(mode, rawFraction.coerceIn(0f, 1f))
+    }
+
+    /** 上拖被「更暗模式」吃掉时保持系统亮度不跳，等更暗退回 0 后再继续。 */
+    private fun holdBrightnessAt(rawY: Float) {
+        val held = if (lastFraction.isNaN()) {
+            readCurrentFraction(Mode.BRIGHTNESS)
+        } else {
+            lastFraction.coerceIn(0f, 1f)
+        }
+        anchorRawY = rawY
+        baselineFraction = held
+        lastFraction = held
     }
 
     fun applyOnce(mode: Mode, anchorRawY: Float, targetRawY: Float): Float? {
@@ -98,7 +128,8 @@ class ContinuousAdjustController(
         val mode = activeMode ?: return
         val fraction = lastFraction
         activeMode = null
-        belowZeroActive = false
+        lastScrubRawY = Float.NaN
+        scrubAccumulatorPx = 0f
         anchorRawY = Float.NaN
         lastFraction = Float.NaN
         lastCommittedFraction = Float.NaN
@@ -341,6 +372,7 @@ class ContinuousAdjustController(
 
         /** 预览写入的最小间隔：Settings 快路 1~3ms，30Hz 足够跟手且不浪费。 */
         private const val PREVIEW_WRITE_MIN_INTERVAL_MS = 33L
-        private const val BELOW_ZERO_SCRUB_THRESHOLD = 0.08f
+        /** 与 Lightspeed 连续手势一致：每 28px 记一档。 */
+        private const val SCRUB_STEP_PX = 28f
     }
 }

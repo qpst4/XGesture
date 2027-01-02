@@ -70,6 +70,18 @@ object DisplayEyeCareEngine {
     internal fun extraDimOverlayAlpha(level: Int): Float =
         ((level.coerceIn(10, 90) / 100f) * 0.72f).coerceIn(0.05f, 0.72f)
 
+    internal fun belowZeroExtraDimLevel(currentLevel: Int, wasEnabled: Boolean, downwardSteps: Int): Int =
+        ((if (wasEnabled) currentLevel else 0) + downwardSteps.coerceAtLeast(0) * 10).coerceIn(10, 90)
+
+    internal fun belowZeroEyeCareKelvin(currentKelvin: Int, downwardSteps: Int): Int =
+        (currentKelvin - downwardSteps.coerceAtLeast(0) * 200).coerceIn(MIN_KELVIN, MAX_KELVIN)
+
+    internal fun belowZeroSmartPixelsPct(currentPct: Int, downwardSteps: Int): Int =
+        (currentPct + downwardSteps.coerceAtLeast(0) * 10).coerceIn(15, 80)
+
+    internal fun reducedExtraDimLevel(currentLevel: Int, upwardSteps: Int): Int =
+        (currentLevel - upwardSteps.coerceAtLeast(0) * 10).coerceIn(0, 90)
+
     private fun nightDisplayBounds(): Pair<Int, Int> {
         val res = Resources.getSystem()
         val minId = res.getIdentifier("config_nightDisplayColorTemperatureMin", "integer", "android")
@@ -160,25 +172,46 @@ object DisplayEyeCareEngine {
         }
     }
 
-    fun handleBelowZeroTarget(context: Context, active: Boolean) {
+    /**
+     * 亮度已到最低后继续下拖一档：按 Lightspeed `CruiseScrubEngine` 的步进语义
+     * 连续加深选中的接力目标，而不是布尔式开关。
+     */
+    fun applyBelowZeroScrub(context: Context, target: BelowZeroScrubTarget, downwardSteps: Int) {
+        if (downwardSteps <= 0) return
         val config = DisplayOpticsStore.read(context)
-        when (config.belowZeroTarget) {
+        when (target) {
             BelowZeroScrubTarget.NONE -> Unit
             BelowZeroScrubTarget.EXTRA_DIM -> {
-                if (config.extraDimEnabled != active) {
-                    applyExtraDim(context, active, config.extraDimLevel)
+                val next = belowZeroExtraDimLevel(config.extraDimLevel, config.extraDimEnabled, downwardSteps)
+                if (!config.extraDimEnabled || next != config.extraDimLevel) {
+                    applyExtraDim(context, true, next)
                 }
             }
             BelowZeroScrubTarget.EYE_CARE -> {
-                if (config.eyeCareEnabled != active) {
-                    applyEyeCare(context, active, config.eyeCareKelvin, updateTemperature = false)
+                val next = belowZeroEyeCareKelvin(config.eyeCareKelvin, downwardSteps)
+                if (!config.eyeCareEnabled || next != config.eyeCareKelvin) {
+                    applyEyeCare(context, true, next)
                 }
             }
             BelowZeroScrubTarget.SMART_PIXELS -> {
-                if (config.smartPixelsEnabled != active) {
-                    SmartPixelsOverlay.setEnabled(context, active, config.smartPixelsPct)
+                val next = belowZeroSmartPixelsPct(config.smartPixelsPct, downwardSteps)
+                if (!config.smartPixelsEnabled || next != config.smartPixelsPct) {
+                    SmartPixelsOverlay.setEnabled(context, true, next)
                 }
             }
+        }
+    }
+
+    /** 更暗模式开启时，上拖一档先逐档回退更暗深度；回到 0 再关闭。 */
+    fun reduceExtraDimByScrub(context: Context, upwardSteps: Int) {
+        if (upwardSteps <= 0) return
+        val config = DisplayOpticsStore.read(context)
+        if (!config.extraDimEnabled) return
+        val next = reducedExtraDimLevel(config.extraDimLevel, upwardSteps)
+        if (next <= 0) {
+            applyExtraDim(context, false, config.extraDimLevel)
+        } else if (next != config.extraDimLevel) {
+            applyExtraDim(context, true, next)
         }
     }
 
