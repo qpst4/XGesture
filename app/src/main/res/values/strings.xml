@@ -7541,6 +7541,7 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="av_center_mic">Mic</string>
     <string name="av_center_section_per_app">Per-app volume</string>
     <string name="av_center_per_app_empty">No active playback sessions detected</string>
+    <string name="av_center_per_app_requires_privilege">Per-app volume requires Shizuku or root access</string>
     <string name="av_center_reset_all">Reset all</string>
     <string name="av_center_section_streams">System streams</string>
     <string name="av_center_stream_media">Media</string>

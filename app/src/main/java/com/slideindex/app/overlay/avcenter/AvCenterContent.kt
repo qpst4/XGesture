@@ -71,6 +71,9 @@ import com.slideindex.app.util.BrightnessControlHelper
 import com.slideindex.app.util.MicrophoneControlHelper
 import com.slideindex.app.util.QuickToolsHelper
 import com.slideindex.app.util.VolumeControlHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -219,13 +222,22 @@ private fun AvAudioTabContent(onDismiss: () -> Unit) {
     var notifyVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.NOTIFICATION)) }
     var alarmVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.ALARM)) }
     var activeApps by remember { mutableStateOf<List<PerAppVolumeEngine.ActiveAudioApp>>(emptyList()) }
-
-    fun refreshAudioApps() {
-        activeApps = PerAppVolumeEngine.listActiveApps(context)
-    }
+    var privilegeAvailable by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(Unit) {
-        refreshAudioApps()
+        while (true) {
+            val snapshot: Pair<Boolean, List<PerAppVolumeEngine.ActiveAudioApp>> =
+                withContext(Dispatchers.IO) {
+                    if (PerAppVolumeEngine.isPrivilegeAvailable(context)) {
+                        true to PerAppVolumeEngine.listActiveApps(context)
+                    } else {
+                        false to emptyList()
+                    }
+                }
+            privilegeAvailable = snapshot.first
+            activeApps = snapshot.second
+            delay(1_000L)
+        }
     }
 
     Row(
@@ -278,7 +290,13 @@ private fun AvAudioTabContent(onDismiss: () -> Unit) {
     }
 
     AvSectionBox(title = stringResource(R.string.av_center_section_per_app)) {
-        if (activeApps.isEmpty()) {
+        if (privilegeAvailable == false) {
+            Text(
+                text = stringResource(R.string.av_center_per_app_requires_privilege),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        } else if (activeApps.isEmpty()) {
             Text(
                 text = stringResource(R.string.av_center_per_app_empty),
                 style = MiuixTheme.textStyles.footnote1,
@@ -310,7 +328,6 @@ private fun AvAudioTabContent(onDismiss: () -> Unit) {
                         .clip(RoundedCornerShape(6.dp))
                         .clickable {
                             PerAppVolumeEngine.resetAll(context)
-                            refreshAudioApps()
                         }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )

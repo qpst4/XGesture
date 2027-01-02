@@ -63,6 +63,10 @@ internal object TaskManagerDaemonRpc {
     const val OP_SET_NATIVE_TOUCH_GRAB_ENABLED = 141
     const val OP_IS_NATIVE_TOUCH_GRABBED = 142
     const val OP_GET_NATIVE_TOUCH_DIAGNOSTICS = 143
+    const val OP_QUERY_ACTIVE_AUDIO_PACKAGES = 150
+    const val OP_APPLY_PER_APP_VOLUME = 151
+    const val OP_REPLACE_PER_APP_VOLUME_ENTRIES = 152
+    const val OP_CLEAR_PER_APP_VOLUMES = 153
 
     private const val STREAM_READ_TIMEOUT_MS = 90_000
 
@@ -400,6 +404,28 @@ internal object TaskManagerDaemonRpc {
 
             OP_GET_NATIVE_TOUCH_DIAGNOSTICS -> RpcValue.Str(service.getNativeTouchDiagnostics())
 
+            OP_QUERY_ACTIVE_AUDIO_PACKAGES -> RpcValue.StrArr(service.queryActiveAudioPackages())
+
+            OP_APPLY_PER_APP_VOLUME -> RpcValue.Bool(
+                service.applyPerAppVolume(args.string(0), args.float(1)),
+            )
+
+            OP_REPLACE_PER_APP_VOLUME_ENTRIES -> {
+                val raw = args.string(0)
+                val entries = if (raw.isEmpty()) {
+                    emptyArray()
+                } else {
+                    raw.split('\n').toTypedArray()
+                }
+                service.replacePerAppVolumeEntries(entries)
+                RpcValue.Void
+            }
+
+            OP_CLEAR_PER_APP_VOLUMES -> {
+                service.clearPerAppVolumes()
+                RpcValue.Void
+            }
+
             else -> throw IOException("unknown op=$op")
 
         }
@@ -699,4 +725,3 @@ internal sealed class RpcValue {
     data class Bytes(val value: ByteArray?) : RpcValue()
 
 }
-

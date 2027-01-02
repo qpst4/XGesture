@@ -194,4 +194,21 @@ interface ITaskManagerService {
     boolean isNativeTouchGrabbed() = 58;
 
     String getNativeTouchDiagnostics() = 59;
+
+    /**
+     * 分应用音量：只由特权服务（Shizuku UID 2000 / root）实现。
+     *
+     * 普通应用进程拿到的 AudioPlaybackConfiguration 会被匿名化：clientUid 被抹掉、
+     * getPlayerProxy() 为空。因此枚举和写入都必须在 UserService 内完成。
+     */
+    String[] queryActiveAudioPackages() = 60;
+
+    /** 设置单个应用音量（0..2），返回是否至少命中一个活跃播放配置。 */
+    boolean applyPerAppVolume(String packageName, float volume) = 61;
+
+    /** 用 app 侧持久化值重建服务端映射；每个元素为 `package<TAB>volume`。 */
+    void replacePerAppVolumeEntries(in String[] entries) = 62;
+
+    /** 清空映射并把当前活跃播放恢复为 1.0。 */
+    void clearPerAppVolumes() = 63;
 }

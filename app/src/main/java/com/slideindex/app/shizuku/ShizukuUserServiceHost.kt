@@ -111,8 +111,12 @@ object ShizukuUserServiceHost {
      * 84：修复 FingerprintStateMonitor 把 `Fps state: 0` 误判为指纹活跃导致永久不抓屏的问题。
      *
      * 85：TouchTakeoverNative 补齐 Root app_process 环境下的原生库三级加载回退（nativeLibraryDir / APK 解压）。
+     *
+     * 86：ITaskManagerService 新增分应用音量特权接口（queryActiveAudioPackages /
+     *     applyPerAppVolume / replacePerAppVolumeEntries / clearPerAppVolumes），
+     *     root RPC 增加 op=150–153；旧用户服务/root 守护进程没有这些方法，必须换进程名。
      */
-    const val SERVICE_BUILD = 85
+    const val SERVICE_BUILD = 86
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()

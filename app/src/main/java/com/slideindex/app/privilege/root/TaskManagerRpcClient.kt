@@ -544,5 +544,33 @@ internal class TaskManagerRpcClient(
 
     override fun getNativeTouchDiagnostics(): String =
         rpcString(TaskManagerDaemonRpc.OP_GET_NATIVE_TOUCH_DIAGNOSTICS, emptyList()).orEmpty()
-}
 
+    override fun queryActiveAudioPackages(): Array<String> =
+        rpcStringArray(TaskManagerDaemonRpc.OP_QUERY_ACTIVE_AUDIO_PACKAGES, emptyList())
+
+    override fun applyPerAppVolume(packageName: String?, volume: Float): Boolean =
+        rpcBool(
+            TaskManagerDaemonRpc.OP_APPLY_PER_APP_VOLUME,
+            listOf(packageName, volume.toString()),
+        )
+
+    override fun replacePerAppVolumeEntries(entries: Array<out String>?) {
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_REPLACE_PER_APP_VOLUME_ENTRIES,
+                listOf(entries?.joinToString("\n") ?: ""),
+            )
+        }
+    }
+
+    override fun clearPerAppVolumes() {
+        runCatching {
+            TaskManagerDaemonRpc.execute(
+                port,
+                TaskManagerDaemonRpc.OP_CLEAR_PER_APP_VOLUMES,
+                emptyList(),
+            )
+        }
+    }
+}

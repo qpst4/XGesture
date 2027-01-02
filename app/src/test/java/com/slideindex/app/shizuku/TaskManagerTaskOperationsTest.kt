@@ -376,5 +376,14 @@ class TaskManagerTaskOperationsTest {
         override fun isNativeTouchGrabbed(): Boolean = false
 
         override fun getNativeTouchDiagnostics(): String = ""
+
+        // 分应用音量：本测试只覆盖任务操作，桩里一律当"无特权/无活跃播放"处理。
+        override fun queryActiveAudioPackages(): Array<String> = emptyArray()
+
+        override fun applyPerAppVolume(packageName: String?, volume: Float): Boolean = false
+
+        override fun replacePerAppVolumeEntries(entries: Array<out String>?) = Unit
+
+        override fun clearPerAppVolumes() = Unit
     }
 }

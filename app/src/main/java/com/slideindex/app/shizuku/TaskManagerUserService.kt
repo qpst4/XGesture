@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.annotation.Keep
 import androidx.annotation.StringRes
+import com.slideindex.app.audio.PerAppVolumePrivilegedOps
 import com.slideindex.app.gesture.multitouch.TouchAnchor
 import com.slideindex.app.gesture.multitouch.TouchDisplayTransform
 import com.slideindex.app.multitouch.EvdevTouchObserver
@@ -79,10 +80,11 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     private val rpcTouchStreams = com.slideindex.app.dragpress.RpcTouchStreamHost()
     private val touchTakeover =
         com.slideindex.app.touchtakeover.service.TouchTakeoverController { appContext }
+    private val perAppVolume = PerAppVolumePrivilegedOps()
 
     @Keep
     constructor(context: Context) : this() {
-        appContext = context.applicationContext
+        appContext = context.applicationContext ?: context
     }
 
     override fun destroy() {
@@ -93,6 +95,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
         runCatching { touchStreams.close() }
         runCatching { rpcTouchStreams.close() }
         runCatching { touchTakeover.close() }
+        runCatching { perAppVolume.destroy() }
         if (keyboardMonitorLazy.isInitialized()) {
             runCatching { keyboardMonitor.close() }
         }
@@ -683,6 +686,20 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
     override fun isNativeTouchGrabbed(): Boolean = touchTakeover.isGrabbed()
 
     override fun getNativeTouchDiagnostics(): String = touchTakeover.getDiagnostics()
+
+    override fun queryActiveAudioPackages(): Array<String> =
+        perAppVolume.queryActivePackages(appContext)
+
+    override fun applyPerAppVolume(packageName: String?, volume: Float): Boolean =
+        perAppVolume.apply(appContext, packageName, volume)
+
+    override fun replacePerAppVolumeEntries(entries: Array<out String>?) {
+        perAppVolume.replaceEntries(appContext, entries)
+    }
+
+    override fun clearPerAppVolumes() {
+        perAppVolume.clear(appContext)
+    }
 
     companion object {
         /** 单条会话命令的超时：远大于正常 `settings put`（几毫秒），只兜底卡死。 */

@@ -1,27 +1,25 @@
 package com.slideindex.app.audio
 
 import android.content.Context
-import android.media.AudioManager
-import android.media.AudioPlaybackConfiguration
-import android.media.audiofx.LoudnessEnhancer
-import android.media.session.MediaSessionManager
-import android.util.Log
-import com.slideindex.app.service.SlideIndexAccessibilityService
+import android.os.IBinder
+import android.os.SystemClock
+import com.slideindex.app.privilege.PrivilegeGateway
+import com.slideindex.app.privilege.root.RootTaskManagerServiceHost
+import com.slideindex.app.shizuku.ITaskManagerService
+import com.slideindex.app.shizuku.ShizukuUserServiceHost
+import com.slideindex.app.util.TaskManagerUtil
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
-import kotlin.math.log10
-import kotlin.math.roundToInt
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 分应用音量与响度放大引擎（Clean-Room 实现）。
+ * 分应用音量引擎（app 侧）：偏好持久化 + 特权服务调用。
  *
- * - 0%–100%：通过 `AudioPlaybackConfiguration` 反射 `IPlayer.setVolume` 衰减单应用播放流；
- * - 100%–200%：通过 `LoudnessEnhancer` 按 dB 增益放大（若 ROM 暴露音频 session ID）；
- * - 同时合并活跃 MediaSession 与已保存自定义音量的包名，确保小窗/画中画播放器也可调节。
+ * 真正的活跃播放枚举、真实 UID 解析、PlayerProxy.setVolume / LoudnessEnhancer
+ * 全部在 Shizuku UID 2000 / root 的 TaskManagerUserService 内完成；普通 app 进程
+ * 拿到的 AudioPlaybackConfiguration 是匿名化副本，不能用来识别/控制其他应用。
  */
 object PerAppVolumeEngine {
-    private const val TAG = "PerAppVolumeEngine"
-
     data class ActiveAudioApp(
         val packageName: String,
         val label: String,
@@ -29,52 +27,40 @@ object PerAppVolumeEngine {
         val hasLiveSession: Boolean,
     )
 
-    private val enhancers = ConcurrentHashMap<Int, LoudnessEnhancer>()
+    private const val RETRY_INTERVAL_MS = 3_000L
+
+    private val applyExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "PerAppVolumeApply").apply { isDaemon = true }
+    }
+    private val pendingVolumes = ConcurrentHashMap<String, Float>()
+    private val writeRunning = AtomicBoolean(false)
+
+    @Volatile
+    private var appContext: Context? = null
+    @Volatile
+    private var cachedService: ITaskManagerService? = null
+    @Volatile
+    private var lastFailureAtMs = 0L
+    @Volatile
+    private var syncedBinder: IBinder? = null
+
+    fun isPrivilegeAvailable(context: Context): Boolean =
+        resolveService(context.applicationContext) != null
 
     fun listActiveApps(context: Context): List<ActiveAudioApp> {
         val appCtx = context.applicationContext
-        val ownPkg = appCtx.packageName
-        val ignored = setOf(ownPkg, "com.android.systemui", "android")
+        this.appContext = appCtx
+        val service = resolveService(appCtx) ?: return emptyList()
+        syncPersistedVolumes(appCtx, service)
+        val activePackages = runCatching {
+            service.queryActiveAudioPackages().toList()
+        }.getOrDefault(emptyList()).filter { it.isNotBlank() }.toSet()
+        val ignored = setOf(appCtx.packageName, "com.android.systemui", "android")
+        val packages = linkedSetOf<String>()
+        packages.addAll(activePackages.filter { it !in ignored })
+        packages.addAll(PerAppVolumeStore.allCustom(appCtx).keys.filter { it !in ignored })
         val pm = appCtx.packageManager
-        val livePackages = linkedSetOf<String>()
-
-        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (am != null) {
-            runCatching {
-                am.activePlaybackConfigurations.forEach { cfg ->
-                    val pkg = resolvePackage(appCtx, cfg)
-                    if (!pkg.isNullOrBlank() && pkg !in ignored) {
-                        livePackages.add(pkg)
-                    }
-                }
-            }
-        }
-
-        val msm = appCtx.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
-        if (msm != null) {
-            runCatching {
-                msm.getActiveSessions(null).forEach { controller ->
-                    val pkg = controller.packageName
-                    if (pkg.isNotBlank() && pkg !in ignored) {
-                        livePackages.add(pkg)
-                    }
-                }
-            }
-        }
-
-        SlideIndexAccessibilityService.currentForegroundPackage()
-            ?.takeIf { it.isNotBlank() && it !in ignored }
-            ?.let { fgPkg ->
-                if (livePackages.isEmpty()) {
-                    livePackages.add(fgPkg)
-                }
-            }
-
-        val allPackages = linkedSetOf<String>()
-        allPackages.addAll(livePackages)
-        allPackages.addAll(PerAppVolumeStore.allCustom(appCtx).keys.filter { it !in ignored })
-
-        return allPackages.map { pkg ->
+        return packages.map { pkg ->
             val label = runCatching {
                 val info = pm.getApplicationInfo(pkg, 0)
                 pm.getApplicationLabel(info).toString()
@@ -83,92 +69,92 @@ object PerAppVolumeEngine {
                 packageName = pkg,
                 label = label,
                 volume = PerAppVolumeStore.get(appCtx, pkg),
-                hasLiveSession = pkg in livePackages,
+                hasLiveSession = pkg in activePackages,
             )
         }
     }
 
     fun setAppVolume(context: Context, packageName: String, volume: Float): Float {
         val appCtx = context.applicationContext
+        this.appContext = appCtx
         val clamped = PerAppVolumeStore.set(appCtx, packageName, volume)
-        applyToActiveSessions(appCtx, packageName, clamped)
+        pendingVolumes[packageName] = clamped
+        scheduleDrain()
         return clamped
     }
 
     fun resetAll(context: Context) {
         val appCtx = context.applicationContext
-        val previous = PerAppVolumeStore.allCustom(appCtx).keys.toList()
+        this.appContext = appCtx
+        pendingVolumes.clear()
         PerAppVolumeStore.resetAll(appCtx)
-        previous.forEach { pkg -> applyToActiveSessions(appCtx, pkg, 1f) }
-        releaseAllEnhancers()
-    }
-
-    private fun applyToActiveSessions(context: Context, targetPkg: String, volume: Float) {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        val configs = runCatching { am.activePlaybackConfigurations }.getOrNull().orEmpty()
-        configs.forEach { cfg ->
-            val pkg = resolvePackage(context, cfg) ?: return@forEach
-            if (pkg != targetPkg) return@forEach
-            val playerVolume = volume.coerceIn(0f, 1f)
-            runCatching {
-                val getPlayer = cfg.javaClass.getMethod("getPlayerProxy")
-                val proxy = getPlayer.invoke(cfg) ?: return@runCatching
-                val setVolume = proxy.javaClass.getMethod("setVolume", Float::class.javaPrimitiveType)
-                setVolume.invoke(proxy, playerVolume)
-            }.onFailure {
-                Log.d(TAG, "setVolume proxy unavailable for $targetPkg: ${it.javaClass.simpleName}")
-            }
-            val sessionId = runCatching {
-                val method = cfg.javaClass.getMethod("getAudioSessionId")
-                method.invoke(cfg) as? Int
-            }.getOrNull() ?: 0
-            if (sessionId > 0) {
-                applyLoudnessBoost(sessionId, volume)
-            }
+        syncedBinder = null
+        applyExecutor.execute {
+            val service = resolveService(appCtx)
+            runCatching { service?.clearPerAppVolumes() }
         }
     }
 
-    private fun applyLoudnessBoost(sessionId: Int, volume: Float) {
-        if (volume <= 1.01f) {
-            enhancers.remove(sessionId)?.let { enhancer ->
-                runCatching {
-                    enhancer.setTargetGain(0)
-                    enhancer.enabled = false
-                    enhancer.release()
-                }
+    private fun scheduleDrain() {
+        if (!writeRunning.compareAndSet(false, true)) return
+        runCatching { applyExecutor.execute(::drainPendingVolumes) }
+            .onFailure { writeRunning.set(false) }
+    }
+
+    private fun drainPendingVolumes() {
+        try {
+            while (true) {
+                val entry = pendingVolumes.entries.firstOrNull() ?: break
+                if (!pendingVolumes.remove(entry.key, entry.value)) continue
+                val ctx = appContext ?: continue
+                val service = resolveService(ctx) ?: continue
+                runCatching { service.applyPerAppVolume(entry.key, entry.value) }
             }
-            return
-        }
-        val gainMb = (2000.0 * log10(volume.coerceIn(1f, 2f).toDouble())).roundToInt()
-            .coerceIn(0, 600)
-        runCatching {
-            val enhancer = enhancers.getOrPut(sessionId) { LoudnessEnhancer(sessionId) }
-            enhancer.setTargetGain(gainMb)
-            enhancer.enabled = true
-        }.onFailure {
-            Log.d(TAG, "LoudnessEnhancer failed for session=$sessionId: ${it.message}")
+        } finally {
+            writeRunning.set(false)
+            if (pendingVolumes.isNotEmpty()) scheduleDrain()
         }
     }
 
-    private fun resolvePackage(context: Context, cfg: AudioPlaybackConfiguration): String? {
-        val uid = runCatching {
-            val method = cfg.javaClass.getMethod("getClientUid")
-            method.invoke(cfg) as? Int
-        }.getOrNull() ?: return null
-        if (uid <= 0) return null
-        return runCatching {
-            context.packageManager.getPackagesForUid(uid)?.firstOrNull()
-        }.getOrNull()
+    private fun syncPersistedVolumes(appCtx: Context, service: ITaskManagerService) {
+        val binder = service.asBinder()
+        if (syncedBinder === binder) return
+        val entries = PerAppVolumeStore.allCustom(appCtx).map { (pkg, volume) ->
+            "$pkg\t$volume"
+        }.toTypedArray()
+        val ok = runCatching {
+            service.replacePerAppVolumeEntries(entries)
+            true
+        }.getOrDefault(false)
+        if (ok) syncedBinder = binder
     }
 
-    fun releaseAllEnhancers() {
-        enhancers.values.forEach { enhancer ->
-            runCatching {
-                enhancer.setTargetGain(0)
-                enhancer.enabled = false
-                enhancer.release()
+    private fun resolveService(context: Context): ITaskManagerService? {
+        cachedService?.let { live ->
+            val alive = runCatching { live.asBinder().pingBinder() }.getOrDefault(false)
+            if (alive) return live
+            cachedService = null
+            syncedBinder = null
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastFailureAtMs < RETRY_INTERVAL_MS) return null
+        val service = if (!TaskManagerUtil.hasPermission()) {
+            null
+        } else {
+            when {
+                PrivilegeGateway.isShizukuMode() && ShizukuUserServiceHost.hasShizukuPermission(context) ->
+                    ShizukuUserServiceHost.ensure(context, minApi = ShizukuUserServiceHost.SERVICE_BUILD)
+                PrivilegeGateway.isRootMode() ->
+                    RootTaskManagerServiceHost.ensure(context, minApi = ShizukuUserServiceHost.SERVICE_BUILD)
+                else -> null
             }
         }
-        enhancers.clear()
+        if (service != null) {
+            cachedService = service
+            lastFailureAtMs = 0L
+        } else {
+            lastFailureAtMs = now
+        }
+        return service
     }
 }

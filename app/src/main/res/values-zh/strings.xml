@@ -7553,6 +7553,7 @@ RAM</string>
     <string name="av_center_mic">麦克风</string>
     <string name="av_center_section_per_app">分应用音量</string>
     <string name="av_center_per_app_empty">当前未检测到活跃播放应用</string>
+    <string name="av_center_per_app_requires_privilege">分应用音量需要 Shizuku 或 Root 权限</string>
     <string name="av_center_reset_all">全部重置</string>
     <string name="av_center_section_streams">系统音量通道</string>
     <string name="av_center_stream_media">媒体</string>
