@@ -1,6 +1,11 @@
 package com.slideindex.app.overlay.avcenter
 
+import android.database.ContentObserver
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,6 +89,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val AvPanelCornerRadius = 22.dp
+private const val BRIGHTNESS_REFRESH_INTERVAL_MS = 400L
+private const val BRIGHTNESS_REFRESH_SETTLE_MS = 350L
 
 @Composable
 internal fun AvCenterContent(
@@ -380,6 +388,8 @@ private fun AvDisplayTabContent(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val optics by DisplayOpticsStore.state.collectAsStateWithLifecycle()
     var brightness by remember { mutableFloatStateOf(BrightnessControlHelper.readBrightnessFraction(context)) }
+    var brightnessDragging by remember { mutableStateOf(false) }
+    var lastBrightnessAdjustAtMs by remember { mutableLongStateOf(0L) }
     var autoBrightness by remember { mutableStateOf(BrightnessControlHelper.readAutoBrightnessEnabled(context)) }
     var darkMode by remember { mutableStateOf(BrightnessControlHelper.readDarkModeEnabled(context)) }
     var autoRotate by remember { mutableStateOf(QuickToolsHelper.readAutoRotateEnabled(context) == true) }
@@ -388,6 +398,57 @@ private fun AvDisplayTabContent(onDismiss: () -> Unit) {
         DisplayOpticsStore.reload(context)
         val (eyeOn, eyeK) = DisplayEyeCareEngine.readSystemEyeCare(context)
         DisplayOpticsStore.update(context) { it.copy(eyeCareEnabled = eyeOn, eyeCareKelvin = eyeK) }
+    }
+
+    fun syncBrightnessFromSystem() {
+        autoBrightness = BrightnessControlHelper.readAutoBrightnessEnabled(context)
+        val now = SystemClock.elapsedRealtime()
+        if (!brightnessDragging &&
+            now - lastBrightnessAdjustAtMs >= BRIGHTNESS_REFRESH_SETTLE_MS
+        ) {
+            brightness = BrightnessControlHelper.readBrightnessFraction(context)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            syncBrightnessFromSystem()
+            delay(BRIGHTNESS_REFRESH_INTERVAL_MS)
+        }
+    }
+
+    DisposableEffect(context) {
+        val resolver = context.applicationContext.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                syncBrightnessFromSystem()
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
+            false,
+            observer,
+        )
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.System.getUriFor("screen_brightness_float"),
+                false,
+                observer,
+            )
+        }
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.System.getUriFor("screen_auto_brightness_adj"),
+                false,
+                observer,
+            )
+        }
+        onDispose { runCatching { resolver.unregisterContentObserver(observer) } }
     }
 
     DisposableEffect(context) {
@@ -447,6 +508,7 @@ private fun AvDisplayTabContent(onDismiss: () -> Unit) {
             valueText = "${(brightness * 100).roundToInt()}%",
             value = brightness,
             onValueChange = { next ->
+                brightnessDragging = true
                 brightness = next
                 BrightnessControlHelper.writeBrightnessFraction(
                     context = context,
@@ -455,6 +517,10 @@ private fun AvDisplayTabContent(onDismiss: () -> Unit) {
                     commitAutoAdj = true,
                     includeShell = false,
                 )
+            },
+            onValueChangeFinished = {
+                brightnessDragging = false
+                lastBrightnessAdjustAtMs = SystemClock.elapsedRealtime()
             },
         )
         AvSwitchLine(
@@ -741,6 +807,7 @@ private fun AvSliderItem(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     onValueChange: (Float) -> Unit,
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
@@ -766,6 +833,7 @@ private fun AvSliderItem(
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
             onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange,
             modifier = Modifier.fillMaxWidth(),
         )
