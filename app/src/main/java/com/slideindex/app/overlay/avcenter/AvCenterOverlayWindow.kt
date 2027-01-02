@@ -104,14 +104,24 @@ object AvCenterOverlayWindow {
             return false
         }
         val existing = composeView
-        if (existing != null && existing.context !== host && existing.context.applicationContext !== host.applicationContext) {
-            destroy()
+        if (existing != null) {
+            val hostChanged = existing.context !== host &&
+                existing.context.applicationContext !== host.applicationContext
+            val windowStale = !attachment.isAttached ||
+                attachment.attachedView !== existing ||
+                !existing.isAttachedToWindow
+            if (hostChanged || windowStale) {
+                if (windowStale) {
+                    Log.w(TAG, "show: stale overlay view, recreating")
+                }
+                destroy()
+            }
         }
         if (!ensureWindow(host)) return false
 
         activeTabState.value = initialTab
-        composeView?.visibility = View.VISIBLE
         visibilityState.targetState = true
+        composeView?.visibility = View.VISIBLE
         screenOffUnregister?.invoke()
         screenOffUnregister = PanelRuntimeHooks.registerScreenOffDismiss?.invoke(host) { dismiss() }
         PanelRuntimeHooks.onContentPanelShown?.invoke()
@@ -138,6 +148,7 @@ object AvCenterOverlayWindow {
             mainHandler.post { destroy() }
             return
         }
+        visibilityState.targetState = false
         screenOffUnregister?.invoke()
         screenOffUnregister = null
         backHandler?.detach()
@@ -186,6 +197,17 @@ object AvCenterOverlayWindow {
             }
         }
         composeView = view
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+
+            override fun onViewDetachedFromWindow(v: View) {
+                if (composeView !== v) return
+                Log.w(TAG, "overlay window detached; resetting so it can be reopened")
+                mainHandler.post {
+                    if (composeView === v) destroy()
+                }
+            }
+        })
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,

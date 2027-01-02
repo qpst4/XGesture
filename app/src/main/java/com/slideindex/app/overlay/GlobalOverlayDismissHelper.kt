@@ -166,6 +166,10 @@ object GlobalOverlayDismissHelper {
             com.slideindex.app.overlay.screenshot.SmartScreenshotOverlay::dismiss,
         )
         dismissIfShowing({ VolumePanelOverlayWindow.isShowing }, VolumePanelOverlayWindow::dismiss)
+        dismissIfShowing(
+            { com.slideindex.app.overlay.avcenter.AvCenterOverlayWindow.isShowing },
+            com.slideindex.app.overlay.avcenter.AvCenterOverlayWindow::dismiss,
+        )
 
         // 屏幕翻译自己判活，不需要 isShowing。
         runCatching { ScreenTranslationController.dismissIfActive() }
