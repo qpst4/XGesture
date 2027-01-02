@@ -27,6 +27,7 @@ internal object ProviderSourceRegistry {
         ProviderSourceTypes.OPENROUTER,
         ProviderSourceTypes.MISTRAL,
         ProviderSourceTypes.MAGPIE,
+        ProviderSourceTypes.AIAPI_NETWORK,
     )
 
     fun normalize(sourceType: String?): String {
@@ -100,6 +101,7 @@ internal object ProviderSourceRegistry {
             BuiltinProviders.STEPFUN_ID -> ProviderSourceTypes.STEPFUN
             BuiltinProviders.SILICONFLOW_ID -> ProviderSourceTypes.SILICONFLOW
             BuiltinProviders.OPENROUTER_ID -> ProviderSourceTypes.OPENROUTER
+            BuiltinProviders.AIAPI_NETWORK_ID -> ProviderSourceTypes.AIAPI_NETWORK
             MagpieGatewayHost.LOCAL_PROVIDER_ID -> ProviderSourceTypes.MAGPIE
             else -> null
         }
@@ -126,6 +128,7 @@ internal object ProviderSourceRegistry {
             httpUrl.host.endsWith(".maas.aliyuncs.com") -> ProviderSourceTypes.BAILIAN
             httpUrl.host == "api.siliconflow.cn" -> ProviderSourceTypes.SILICONFLOW
             httpUrl.host == "openrouter.ai" -> ProviderSourceTypes.OPENROUTER
+            httpUrl.host == "api.aiapi.network" -> ProviderSourceTypes.AIAPI_NETWORK
             httpUrl.host == "api.mistral.ai" -> ProviderSourceTypes.MISTRAL
             MagpieGatewayHost.isLocalMagpieEndpoint(httpUrl) -> ProviderSourceTypes.MAGPIE
             else -> null
