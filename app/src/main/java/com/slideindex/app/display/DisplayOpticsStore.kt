@@ -12,6 +12,7 @@ data class DisplayOpticsConfig(
     val autoResetOnAppSwitch: Boolean = false,
     val autoResetOnRecentsClose: Boolean = false,
     val autoResetMediaPackages: Set<String> = emptySet(),
+    val sensorOffsetPct: Int = 0,
     val extraDimEnabled: Boolean = false,
     val extraDimLevel: Int = 40,
     val eyeCareEnabled: Boolean = false,
@@ -27,12 +28,15 @@ data class DisplayOpticsConfig(
  */
 object DisplayOpticsStore {
     internal const val PREFS_NAME = "display_optics_prefs"
+    const val SENSOR_OFFSET_MIN_PCT = -10
+    const val SENSOR_OFFSET_MAX_PCT = 20
 
     private const val KEY_AUTO_RESET_ENABLED = "auto_reset_enabled"
     private const val KEY_AUTO_RESET_SCREEN_OFF = "auto_reset_screen_off"
     private const val KEY_AUTO_RESET_APP_SWITCH = "auto_reset_app_switch"
     private const val KEY_AUTO_RESET_RECENTS_CLOSE = "auto_reset_recents_close"
     private const val KEY_AUTO_RESET_MEDIA_PACKAGES = "auto_reset_media_packages"
+    private const val KEY_SENSOR_OFFSET_PCT = "sensor_offset_pct"
     private const val KEY_EXTRA_DIM_ENABLED = "extra_dim_enabled"
     private const val KEY_EXTRA_DIM_LEVEL = "extra_dim_level"
     private const val KEY_EYE_CARE_ENABLED = "eye_care_enabled"
@@ -67,6 +71,8 @@ object DisplayOpticsStore {
             autoResetOnRecentsClose = p.getBoolean(KEY_AUTO_RESET_RECENTS_CLOSE, false),
             autoResetMediaPackages = p.getStringSet(KEY_AUTO_RESET_MEDIA_PACKAGES, emptySet())
                 ?.toSet().orEmpty(),
+            sensorOffsetPct = p.getInt(KEY_SENSOR_OFFSET_PCT, 0)
+                .coerceIn(SENSOR_OFFSET_MIN_PCT, SENSOR_OFFSET_MAX_PCT),
             extraDimEnabled = p.getBoolean(KEY_EXTRA_DIM_ENABLED, false),
             extraDimLevel = p.getInt(KEY_EXTRA_DIM_LEVEL, 40).coerceIn(10, 90),
             eyeCareEnabled = p.getBoolean(KEY_EYE_CARE_ENABLED, false),
@@ -85,6 +91,8 @@ object DisplayOpticsStore {
     fun update(context: Context, transform: (DisplayOpticsConfig) -> DisplayOpticsConfig): DisplayOpticsConfig {
         val next = transform(read(context)).let {
             it.copy(
+                sensorOffsetPct = it.sensorOffsetPct
+                    .coerceIn(SENSOR_OFFSET_MIN_PCT, SENSOR_OFFSET_MAX_PCT),
                 extraDimLevel = it.extraDimLevel.coerceIn(10, 90),
                 eyeCareKelvin = it.eyeCareKelvin.coerceIn(
                     DisplayEyeCareEngine.MIN_KELVIN,
@@ -100,6 +108,7 @@ object DisplayOpticsStore {
             .putBoolean(KEY_AUTO_RESET_APP_SWITCH, next.autoResetOnAppSwitch)
             .putBoolean(KEY_AUTO_RESET_RECENTS_CLOSE, next.autoResetOnRecentsClose)
             .putStringSet(KEY_AUTO_RESET_MEDIA_PACKAGES, next.autoResetMediaPackages)
+            .putInt(KEY_SENSOR_OFFSET_PCT, next.sensorOffsetPct)
             .putBoolean(KEY_EXTRA_DIM_ENABLED, next.extraDimEnabled)
             .putInt(KEY_EXTRA_DIM_LEVEL, next.extraDimLevel)
             .putBoolean(KEY_EYE_CARE_ENABLED, next.eyeCareEnabled)

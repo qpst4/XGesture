@@ -205,14 +205,14 @@ enum class SettingsBackupExternalStore(
         "hosted_widget_manifest.json",
     ),
 
-    /** 音视控制中心「显示与护眼」偏好（自动恢复自动亮度、更暗、护眼、Smart Pixels）；`display_optics_prefs`。 */
+    /** 音视控制中心「显示与护眼」偏好（自动恢复自动亮度、传感器偏移、更暗、护眼、Smart Pixels）；`display_optics_prefs`。 */
     DISPLAY_OPTICS(
         "display_optics",
         SettingsModule.GENERAL,
         "display_optics_prefs",
     ),
 
-    /** 分应用音量（0%–200%）偏好；`per_app_volume_prefs`。 */
+    /** 分应用音量（0%–100%）偏好；`per_app_volume_prefs`。 */
     PER_APP_VOLUME(
         "per_app_volume",
         SettingsModule.GENERAL,

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.provider.Settings
 import android.util.Log
+import com.slideindex.app.display.DisplayOpticsStore
 import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.gesture.resolve
 import com.slideindex.app.privilege.PrivilegeGateway
@@ -68,7 +69,11 @@ object BrightnessControlHelper {
         return if (adj != null && adj in -1f..1f) adj else 0f
     }
 
-    /** 当前亮度比例（0–1），仅读 Settings（主线程安全，勿走 shell）。 */
+    /**
+     * 当前可调亮度比例（0–1），仅读 Settings（主线程安全，勿走 shell）。
+     *
+     * 返回值已去除「传感器偏移」写入偏置，保证读数与下次写入使用同一基准。
+     */
     fun readBrightnessFraction(context: Context): Float =
         readManualBrightnessFraction(context.applicationContext)
 
@@ -122,11 +127,13 @@ object BrightnessControlHelper {
         if (max <= min) return 0f
         // 强光自动 HBM 时 level 可能高于 SDR 上限 effectiveMax：直接夹紧到 1.0（100%），绝不污染量程。
         val linear = ((level - min).toFloat() / (max - min)).coerceIn(0f, 1f)
+        val sensorOffsetPct = DisplayOpticsStore.read(context.applicationContext).sensorOffsetPct
+        val adjustedLinear = removeSensorOffset(linear, sensorOffsetPct)
         // int 量程是 linear 空间；曲线是全局设置，所有触发点共用。
         return if (BrightnessCurveStore.isGamma(context)) {
-            BrightnessGamma.linearToGamma(linear)
+            BrightnessGamma.linearToGamma(adjustedLinear)
         } else {
-            linear
+            adjustedLinear
         }
     }
 
@@ -275,6 +282,17 @@ object BrightnessControlHelper {
     }
 
     /**
+     * 带符号的亮度写入偏置（-10%..+20%）。
+     *
+     * 写入时加到 linear 亮度上，读取时对称扣除，避免每次拖滑条都再次叠加。
+     */
+    internal fun applySensorOffset(linear: Float, offsetPct: Int): Float =
+        (linear.coerceIn(0f, 1f) + offsetPct / 100f).coerceIn(0f, 1f)
+
+    internal fun removeSensorOffset(linear: Float, offsetPct: Int): Float =
+        (linear.coerceIn(0f, 1f) - offsetPct / 100f).coerceIn(0f, 1f)
+
+    /**
      * 松手提交"自动亮度用户偏移"。
      *
      * 优先 shell（ColorOS 只认 shell 身份），失败再退回 Settings；不阻塞调用线程，
@@ -333,11 +351,15 @@ object BrightnessControlHelper {
         val targetIntLevel = if (max <= min) {
             min
         } else {
-            val linear = if (BrightnessCurveStore.isGamma(appContext)) {
+            val baseLinear = if (BrightnessCurveStore.isGamma(appContext)) {
                 BrightnessGamma.gammaToLinear(clamped)
             } else {
                 clamped
             }
+            val linear = applySensorOffset(
+                baseLinear,
+                DisplayOpticsStore.read(appContext).sensorOffsetPct,
+            )
             (min + (max - min) * linear).roundToInt().coerceIn(min, max)
         }
         var intOk = false
@@ -691,5 +713,4 @@ object BrightnessControlHelper {
     private val transitionPointProbing = java.util.concurrent.atomic.AtomicBoolean(false)
 
 }
-
 

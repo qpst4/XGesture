@@ -21,6 +21,7 @@ object VolumeControlHelper {
         RING,
         NOTIFICATION,
         ALARM,
+        VOICE_CALL,
     }
 
     fun hasAccess(context: Context): Boolean =
@@ -390,6 +391,7 @@ object VolumeControlHelper {
         Stream.RING -> AudioManager.STREAM_RING
         Stream.NOTIFICATION -> AudioManager.STREAM_NOTIFICATION
         Stream.ALARM -> AudioManager.STREAM_ALARM
+        Stream.VOICE_CALL -> AudioManager.STREAM_VOICE_CALL
     }
 
     /** `AudioManager.RINGER_MODE_*` → 动作层档位；未知值按「响铃」（与 [readRingerMode] 的兜底一致）。 */
@@ -491,4 +493,3 @@ object VolumeStepStats {
         return line
     }
 }
-

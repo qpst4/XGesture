@@ -466,6 +466,7 @@ private fun AvAudioTabContent(
     var ringVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.RING)) }
     var notifyVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.NOTIFICATION)) }
     var alarmVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.ALARM)) }
+    var voiceCallVol by remember { mutableFloatStateOf(VolumeControlHelper.readFraction(context, VolumeControlHelper.Stream.VOICE_CALL)) }
     var activeApps by remember { mutableStateOf<List<PerAppVolumeEngine.ActiveAudioApp>>(emptyList()) }
     var privilegeAvailable by remember { mutableStateOf<Boolean?>(null) }
 
@@ -555,7 +556,7 @@ private fun AvAudioTabContent(
                     label = app.label,
                     valueText = "${(vol * 100).roundToInt()}%",
                     value = vol,
-                    valueRange = 0f..2f,
+                    valueRange = 0f..1f,
                     onValueChange = { next ->
                         vol = next
                         PerAppVolumeEngine.setAppVolume(context, app.packageName, next)
@@ -616,6 +617,15 @@ private fun AvAudioTabContent(
             onValueChange = {
                 alarmVol = it
                 VolumeControlHelper.setFraction(context, VolumeControlHelper.Stream.ALARM, it)
+            },
+        )
+        AvSliderItem(
+            label = stringResource(R.string.av_center_stream_voice_call),
+            valueText = "${(voiceCallVol * 100).roundToInt()}%",
+            value = voiceCallVol,
+            onValueChange = {
+                voiceCallVol = it
+                VolumeControlHelper.setFraction(context, VolumeControlHelper.Stream.VOICE_CALL, it)
             },
         )
     }
@@ -769,6 +779,28 @@ private fun AvDisplayTabContent(
                 lastBrightnessAdjustAtMs = SystemClock.elapsedRealtime()
             },
         )
+        AvSliderItem(
+            label = stringResource(R.string.av_center_sensor_offset),
+            valueText = signedPercent(optics.sensorOffsetPct),
+            value = optics.sensorOffsetPct.toFloat(),
+            valueRange = DisplayOpticsStore.SENSOR_OFFSET_MIN_PCT.toFloat()..
+                DisplayOpticsStore.SENSOR_OFFSET_MAX_PCT.toFloat(),
+            onValueChange = { value ->
+                val next = value.roundToInt().coerceIn(
+                    DisplayOpticsStore.SENSOR_OFFSET_MIN_PCT,
+                    DisplayOpticsStore.SENSOR_OFFSET_MAX_PCT,
+                )
+                if (next != optics.sensorOffsetPct) {
+                    DisplayOpticsStore.update(context) { it.copy(sensorOffsetPct = next) }
+                }
+            },
+        )
+        Text(
+            text = stringResource(R.string.av_center_sensor_offset_desc),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
         AvSwitchLine(
             title = stringResource(R.string.av_center_auto_reset_title),
             checked = optics.autoResetEnabled,
@@ -868,6 +900,14 @@ private fun AvDisplayTabContent(
                     )
                 }
             }
+            AvSwitchLine(
+                title = stringResource(R.string.av_center_smart_pixels_cast_bypass),
+                checked = optics.smartPixelsDisableOnCast,
+                onCheckedChange = { enabled ->
+                    DisplayOpticsStore.update(context) { it.copy(smartPixelsDisableOnCast = enabled) }
+                    SmartPixelsOverlay.refreshCastSuppression(context)
+                },
+            )
         }
     }
 
@@ -909,6 +949,9 @@ private fun AvDisplayTabContent(
         )
     }
 }
+
+private fun signedPercent(value: Int): String =
+    if (value > 0) "+$value%" else "$value%"
 
 @Composable
 private fun AvSectionBox(

@@ -84,7 +84,6 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
 
     @Keep
     constructor(context: Context) : this() {
-        ShellAttribution.installIfShellUid(context)
         appContext = context.applicationContext ?: context
     }
 

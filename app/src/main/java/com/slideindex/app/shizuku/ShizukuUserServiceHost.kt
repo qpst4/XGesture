@@ -116,9 +116,8 @@ object ShizukuUserServiceHost {
      *     applyPerAppVolume / replacePerAppVolumeEntries / clearPerAppVolumes），
      *     root RPC 增加 op=150–153；旧用户服务/root 守护进程没有这些方法，必须换进程名。
      *
-     * 87：Shizuku UserService 启动时为 UID 2000 安装 `com.android.shell` AttributionSource，
-     *     修复 Android 16 AudioFlinger 以 EX_SECURITY 拒绝创建 LoudnessEnhancer；
-     *     必须换进程名强制重启旧服务。
+     * 87：曾为分应用音量 >100% 的 LoudnessEnhancer 修复 UID 2000 AttributionSource；
+     *     分应用音量收回 100% 后该修复不再需要；保留版本号，AIDL 接口未变。
      */
     const val SERVICE_BUILD = 87
 

@@ -3,7 +3,6 @@ package com.slideindex.app.audio
 import android.content.Context
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
-import android.media.audiofx.LoudnessEnhancer
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -18,7 +17,6 @@ import kotlin.math.abs
 internal class PerAppVolumePrivilegedOps {
     private val lock = Any()
     private val packageVolumes = HashMap<String, Float>()
-    private val sessionEnhancers = HashMap<Int, LoudnessEnhancer>()
     private var audioManager: AudioManager? = null
     private var callbackContext: Context? = null
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
@@ -31,7 +29,7 @@ internal class PerAppVolumePrivilegedOps {
                 val sep = entry.indexOf('\t')
                 if (sep <= 0) return@forEach
                 val pkg = entry.substring(0, sep).trim()
-                val volume = entry.substring(sep + 1).toFloatOrNull()?.coerceIn(0f, 2f) ?: return@forEach
+                val volume = entry.substring(sep + 1).toFloatOrNull()?.coerceIn(0f, 1f) ?: return@forEach
                 if (pkg.isNotEmpty() && abs(volume - 1f) >= 0.01f) {
                     packageVolumes[pkg] = volume
                 }
@@ -45,7 +43,7 @@ internal class PerAppVolumePrivilegedOps {
         val ctx = context ?: return false
         val pkg = packageName?.trim().orEmpty()
         if (pkg.isEmpty()) return false
-        val clamped = volume.coerceIn(0f, 2f)
+        val clamped = volume.coerceIn(0f, 1f)
         synchronized(lock) {
             if (abs(clamped - 1f) < 0.01f) {
                 packageVolumes.remove(pkg)
@@ -55,7 +53,6 @@ internal class PerAppVolumePrivilegedOps {
             ensureCallbackLocked(ctx)
             val am = audioManager ?: return false
             val configs = runCatching { am.activePlaybackConfigurations }.getOrNull().orEmpty()
-            pruneLocked(configs)
             val pm = ctx.packageManager
             val targetUid = runCatching { pm.getApplicationInfo(pkg, 0).uid }.getOrDefault(-1)
             var applied = false
@@ -81,7 +78,6 @@ internal class PerAppVolumePrivilegedOps {
             val am = audioManager ?: return emptyArray()
             val result = linkedSetOf<String>()
             val configs = runCatching { am.activePlaybackConfigurations }.getOrNull().orEmpty()
-            pruneLocked(configs)
             val pm = ctx.packageManager
             for (config in configs) {
                 val uid = clientUid(config)
@@ -107,7 +103,6 @@ internal class PerAppVolumePrivilegedOps {
                     am.activePlaybackConfigurations.forEach { applyConfigLocked(it, 1f) }
                 }
             }
-            releaseEnhancersLocked()
         }
     }
 
@@ -121,7 +116,6 @@ internal class PerAppVolumePrivilegedOps {
             playbackCallback = null
             audioManager = null
             callbackContext = null
-            releaseEnhancersLocked()
             packageVolumes.clear()
         }
     }
@@ -152,7 +146,6 @@ internal class PerAppVolumePrivilegedOps {
     private fun reapplyLocked(ctx: Context, configs: List<AudioPlaybackConfiguration>?) {
         val am = audioManager ?: return
         val actual = configs ?: runCatching { am.activePlaybackConfigurations }.getOrNull().orEmpty()
-        pruneLocked(actual)
         if (packageVolumes.isEmpty()) return
         val pm = ctx.packageManager
         for (config in actual) {
@@ -166,48 +159,11 @@ internal class PerAppVolumePrivilegedOps {
         }
     }
 
-    private fun pruneLocked(configs: List<AudioPlaybackConfiguration>) {
-        if (sessionEnhancers.isEmpty()) return
-        val activeIds = HashSet<Int>(configs.size)
-        configs.forEach { config ->
-            val id = sessionId(config)
-            if (id != null && id > 0) activeIds.add(id)
-        }
-        val iterator = sessionEnhancers.entries.iterator()
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (entry.key !in activeIds) {
-                runCatching {
-                    entry.value.enabled = false
-                    entry.value.release()
-                }
-                iterator.remove()
-            }
-        }
-    }
-
     private fun applyConfigLocked(config: AudioPlaybackConfiguration, volume: Float): Boolean {
         return try {
             val proxy = config.javaClass.getMethod("getPlayerProxy").invoke(config) ?: return false
             val setVol = proxy.javaClass.getMethod("setVolume", Float::class.javaPrimitiveType)
-            val sessionId = sessionId(config) ?: 0
-            if (volume <= 1f) {
-                sessionEnhancers.remove(sessionId)?.let {
-                    runCatching {
-                        it.enabled = false
-                        it.release()
-                    }
-                }
-                setVol.invoke(proxy, volume)
-            } else {
-                setVol.invoke(proxy, 1f)
-                if (sessionId > 0) {
-                    val gainMb = ((volume - 1f) * 1000f).toInt().coerceIn(0, 1000)
-                    val enhancer = sessionEnhancers.getOrPut(sessionId) { LoudnessEnhancer(sessionId) }
-                    enhancer.setTargetGain(gainMb)
-                    enhancer.enabled = gainMb > 0
-                }
-            }
+            setVol.invoke(proxy, volume.coerceIn(0f, 1f))
             true
         } catch (e: Exception) {
             Log.w(TAG, "applyConfigVolume failed: ${e.javaClass.simpleName}: ${e.message}")
@@ -215,25 +171,9 @@ internal class PerAppVolumePrivilegedOps {
         }
     }
 
-    private fun releaseEnhancersLocked() {
-        sessionEnhancers.values.forEach {
-            runCatching {
-                it.enabled = false
-                it.release()
-            }
-        }
-        sessionEnhancers.clear()
-    }
-
     private fun clientUid(config: AudioPlaybackConfiguration): Int =
         runCatching { config.javaClass.getMethod("getClientUid").invoke(config) as? Int ?: -1 }
             .getOrDefault(-1)
-
-    private fun sessionId(config: AudioPlaybackConfiguration): Int? =
-        runCatching { config.javaClass.getMethod("getSessionId").invoke(config) as? Int }.getOrNull()
-            ?: runCatching {
-                config.javaClass.getMethod("getAudioSessionId").invoke(config) as? Int
-            }.getOrNull()
 
     private companion object {
         const val TAG = "PerAppVolumeService"

@@ -15,6 +15,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.Choreographer
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import com.slideindex.app.di.AppDependencies
 import com.slideindex.app.diagnostic.EdgeDiag
 import com.slideindex.app.clipboard.ClipboardAccess
@@ -291,6 +292,50 @@ class SlideIndexAccessibilityService : AccessibilityService() {
     /** Returns and clears the scroll distance observed since the previous call. */
     fun consumeScrollDeltaY(): Int = pendingScrollDeltaY.getAndSet(0)
 
+    /**
+     * 画中画/小窗里的应用包名。
+     *
+     * 只认同时明显小于屏幕宽高的应用窗口，并排除自身也有全屏窗口的包，避免把
+     * 前台应用的弹窗/对话框当成悬浮应用。返回前会回收节点；调用方可在后台线程使用。
+     */
+    private fun collectAudioCandidateWindowPackages(): Set<String> {
+        val windowList = runCatching { windows }.getOrNull().orEmpty()
+        val display = resources.displayMetrics
+        val fullWidth = display.widthPixels.coerceAtLeast(1).toFloat()
+        val fullHeight = display.heightPixels.coerceAtLeast(1).toFloat()
+        val fullWidthThreshold = fullWidth * 0.85f
+        val fullHeightThreshold = fullHeight * 0.85f
+        val appWindows = ArrayList<Triple<String, Int, Int>>()
+        val bounds = Rect()
+        for (window in windowList) {
+            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val root = window.root ?: continue
+            val pkg = try {
+                root.packageName?.toString()
+            } finally {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    @Suppress("DEPRECATION")
+                    root.recycle()
+                }
+            }
+            if (pkg.isNullOrBlank()) continue
+            window.getBoundsInScreen(bounds)
+            appWindows.add(Triple(pkg, bounds.width(), bounds.height()))
+        }
+        val fullscreenPackages = appWindows.asSequence()
+            .filter { it.second >= fullWidthThreshold && it.third >= fullHeightThreshold }
+            .map { it.first }
+            .toSet()
+        return appWindows.asSequence()
+            .filter {
+                it.first !in fullscreenPackages &&
+                    it.second < fullWidthThreshold &&
+                    it.third < fullHeightThreshold
+            }
+            .map { it.first }
+            .toSet()
+    }
+
     companion object {
         @Volatile
         private var instance: SlideIndexAccessibilityService? = null
@@ -304,6 +349,9 @@ class SlideIndexAccessibilityService : AccessibilityService() {
                 null
             }
         }
+
+        fun audioCandidateWindowPackages(): Set<String> =
+            instance?.collectAudioCandidateWindowPackages().orEmpty()
 
         /**
          * 无障碍实例代次：每绑定 / 重绑一个新实例就 +1。

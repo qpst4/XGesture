@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * 分应用音量引擎（app 侧）：偏好持久化 + 特权服务调用。
  *
- * 真正的活跃播放枚举、真实 UID 解析、PlayerProxy.setVolume / LoudnessEnhancer
+ * 真正的活跃播放枚举、真实 UID 解析和 PlayerProxy.setVolume
  * 全部在 Shizuku UID 2000 / root 的 TaskManagerUserService 内完成；普通 app 进程
  * 拿到的 AudioPlaybackConfiguration 是匿名化副本，不能用来识别/控制其他应用。
  */
@@ -55,10 +55,13 @@ object PerAppVolumeEngine {
         val activePackages = runCatching {
             service.queryActiveAudioPackages().toList()
         }.getOrDefault(emptyList()).filter { it.isNotBlank() }.toSet()
-        val ignored = setOf(appCtx.packageName, "com.android.systemui", "android")
-        val packages = linkedSetOf<String>()
-        packages.addAll(activePackages.filter { it !in ignored })
-        packages.addAll(PerAppVolumeStore.allCustom(appCtx).keys.filter { it !in ignored })
+        val ignored = AudioAppDiscovery.ignoredPackages(appCtx)
+        val packages = AudioAppDiscovery.mergePackages(
+            activePackages = activePackages,
+            discoveredPackages = AudioAppDiscovery.discoverPackages(appCtx),
+            configuredPackages = PerAppVolumeStore.allCustom(appCtx).keys,
+            ignored = ignored,
+        )
         val pm = appCtx.packageManager
         return packages.map { pkg ->
             val label = runCatching {

@@ -203,7 +203,7 @@ interface ITaskManagerService {
      */
     String[] queryActiveAudioPackages() = 60;
 
-    /** 设置单个应用音量（0..2），返回是否至少命中一个活跃播放配置。 */
+    /** 设置单个应用音量（0..1），返回是否至少命中一个活跃播放配置。 */
     boolean applyPerAppVolume(String packageName, float volume) = 61;
 
     /** 用 app 侧持久化值重建服务端映射；每个元素为 `package<TAB>volume`。 */
