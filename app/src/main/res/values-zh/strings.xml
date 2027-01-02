@@ -7611,6 +7611,8 @@ RAM</string>
     <string name="dual_ring_section_preview">预览</string>
     <string name="dual_ring_preview_title">打开双环齿轮启动器</string>
     <string name="dual_ring_preview_desc">立即在屏幕测试旋转、吸附与触感反馈</string>
+    <string name="dual_ring_outer_slots">外环槽位</string>
+    <string name="dual_ring_inner_slots">内环槽位</string>
     <string name="inject_text_panel_blur_scope_screen">屏幕背景</string>
     <string name="inject_text_panel_blur_scope_screen_summary">模糊面板后方的整块屏幕背景</string>
     <string name="inject_text_panel_blur_scope_panel">仅悬浮窗区域</string>

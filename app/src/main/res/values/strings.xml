@@ -7599,6 +7599,8 @@ or revoke permanent Root for Shell in APatch.</string>
     <string name="dual_ring_section_preview">Preview</string>
     <string name="dual_ring_preview_title">Open dual-ring launcher</string>
     <string name="dual_ring_preview_desc">Test rotation, snapping, and haptics on screen</string>
+    <string name="dual_ring_outer_slots">Outer ring slots</string>
+    <string name="dual_ring_inner_slots">Inner ring slots</string>
     <string name="inject_text_panel_blur_scope_screen">Screen background</string>
     <string name="inject_text_panel_blur_scope_screen_summary">Blur the whole screen behind the panel</string>
     <string name="inject_text_panel_blur_scope_panel">Floating panel only</string>

@@ -1968,6 +1968,7 @@ sealed class GestureAction {
                 ShellCommandPanel,
                 HoneycombLauncher,
                 RingLauncher,
+                DualRingLauncher,
                 AppCarouselSwitcher,
                 FingertipRing,
                 AdjustVolume,
@@ -2250,6 +2251,7 @@ fun GestureAction.supportsContinuousTracking(trigger: GestureTriggerType): Boole
         // 不加这一条时长按槽位只能「松手开面板」或「即时开面板」，选不到持续触发。
         GestureAction.OpenIndex,
         GestureAction.RingLauncher,
+        GestureAction.DualRingLauncher,
         GestureAction.AppCarouselSwitcher,
         GestureAction.FingertipRing,
         GestureAction.HoneycombLauncher,
@@ -2268,7 +2270,8 @@ fun GestureAction.preferredTriggerMode(trigger: GestureTriggerType): GestureTrig
         GestureAction.OpenIndex ->
             if (!trigger.isPressOrTap) GestureTriggerMode.CONTINUOUS else null
         is GestureAction.QuickLauncher, GestureAction.ShellCommandPanel, GestureAction.HoneycombLauncher,
-        GestureAction.RingLauncher, GestureAction.FingertipRing, is GestureAction.QuickWheel,
+        GestureAction.RingLauncher, GestureAction.DualRingLauncher, GestureAction.FingertipRing,
+        is GestureAction.QuickWheel,
         ->
             when {
                 trigger.isLongPress -> GestureTriggerMode.CONTINUOUS

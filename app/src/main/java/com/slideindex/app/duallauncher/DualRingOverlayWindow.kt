@@ -3,6 +3,7 @@ package com.slideindex.app.duallauncher
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -19,6 +20,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import com.slideindex.app.MainActivity
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.overlay.GlobalOverlayDismissHelper
@@ -28,6 +30,8 @@ import com.slideindex.app.overlay.overlayHostContext
 import com.slideindex.app.overlay.panels.PanelFloatBallHooks
 import com.slideindex.app.overlay.panels.PanelRuntimeHooks
 import com.slideindex.app.settings.AppSettings
+import com.slideindex.app.ui.navigation.AppNavKey
+import com.slideindex.app.ui.navigation.AppNavRouteCodec
 import com.slideindex.app.util.PermissionHelper
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -46,7 +50,9 @@ object DualRingOverlayWindow {
 
     private var ringView: DualRingOverlayView? = null
     private var windowManager: WindowManager? = null
+    private var windowLayoutParams: WindowManager.LayoutParams? = null
     private var screenOffUnregister: (() -> Unit)? = null
+    private var externalTrackingActive = false
 
     val isShowing: Boolean get() = ringView?.visibility == View.VISIBLE
 
@@ -54,13 +60,30 @@ object DualRingOverlayWindow {
         context: Context,
         settings: AppSettings,
         anchorFromLeft: Boolean = false,
+        externalTracking: Boolean = false,
+        initialRawX: Float = Float.NaN,
+        initialRawY: Float = Float.NaN,
+        inwardDirX: Float = if (anchorFromLeft) 1f else -1f,
+        inwardDirY: Float = 0f,
+        rotationByVertical: Boolean = true,
         executeAction: (GestureAction) -> Unit,
     ): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             var ok = false
             val latch = java.util.concurrent.CountDownLatch(1)
             mainHandler.post {
-                ok = show(context, settings, anchorFromLeft, executeAction)
+                ok = show(
+                    context = context,
+                    settings = settings,
+                    anchorFromLeft = anchorFromLeft,
+                    externalTracking = externalTracking,
+                    initialRawX = initialRawX,
+                    initialRawY = initialRawY,
+                    inwardDirX = inwardDirX,
+                    inwardDirY = inwardDirY,
+                    rotationByVertical = rotationByVertical,
+                    executeAction = executeAction,
+                )
                 latch.countDown()
             }
             runCatching { latch.await(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
@@ -73,10 +96,18 @@ object DualRingOverlayWindow {
         val host = overlayHostContext() ?: return false
         val config = DualRingLauncherStore.read(host)
         val view = ensureView(host) ?: return false
+        applyWindowFlags(view, externalTracking)
+        externalTrackingActive = externalTracking
         view.configure(
             config = config,
             anchorFromLeft = anchorFromLeft,
             hapticEnabled = settings.hapticEnabled,
+            externalTracking = externalTracking,
+            initialRawX = initialRawX,
+            initialRawY = initialRawY,
+            inwardDirX = inwardDirX,
+            inwardDirY = inwardDirY,
+            rotationByVertical = rotationByVertical,
             onActionSelected = { slot ->
                 dismiss()
                 val action = GestureAction.from(
@@ -85,6 +116,10 @@ object DualRingOverlayWindow {
                 )
                 executeAction(action)
             },
+            onOpenSettings = {
+                dismiss()
+                openSettings(host)
+            },
             onDismiss = { dismiss() },
         )
         view.visibility = View.VISIBLE
@@ -92,8 +127,42 @@ object DualRingOverlayWindow {
         screenOffUnregister = PanelRuntimeHooks.registerScreenOffDismiss?.invoke(host) { dismiss() }
         PanelRuntimeHooks.onContentPanelShown?.invoke()
         PanelFloatBallHooks.scheduleChromeAbovePanels?.invoke(200L)
-        view.requestFocus()
+        if (externalTracking) {
+            view.updateExternalPointer(initialRawX, initialRawY)
+        } else {
+            view.requestFocus()
+        }
         return true
+    }
+
+    fun updatePointer(rawX: Float, rawY: Float) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { updatePointer(rawX, rawY) }
+            return
+        }
+        if (!externalTrackingActive) return
+        ringView?.updateExternalPointer(rawX, rawY)
+    }
+
+    fun confirmSelection(rawX: Float, rawY: Float, cancelled: Boolean = false) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { confirmSelection(rawX, rawY, cancelled) }
+            return
+        }
+        if (!externalTrackingActive) return
+        val view = ringView ?: return
+        if (view.visibility != View.VISIBLE) return
+        externalTrackingActive = false
+        if (cancelled) {
+            view.releaseExternalPointer(rawX, rawY, cancelled = true)
+        } else {
+            view.updateExternalPointer(rawX, rawY)
+            view.releaseExternalPointer(rawX, rawY, cancelled = false)
+        }
+    }
+
+    fun onGestureSessionEnd() {
+        if (externalTrackingActive) dismiss()
     }
 
     fun dismiss() {
@@ -101,6 +170,7 @@ object DualRingOverlayWindow {
             mainHandler.post { dismiss() }
             return
         }
+        externalTrackingActive = false
         val view = ringView ?: return
         if (view.visibility != View.VISIBLE) return
         view.cancelAnimations()
@@ -118,8 +188,10 @@ object DualRingOverlayWindow {
         screenOffUnregister?.invoke()
         screenOffUnregister = null
         ringView?.cancelAnimations()
+        externalTrackingActive = false
         ringView = null
         windowManager = null
+        windowLayoutParams = null
         attachment.detach(immediate = true)
     }
 
@@ -153,8 +225,40 @@ object DualRingOverlayWindow {
             return null
         }
         windowManager = wm
+        windowLayoutParams = lp
         ringView = view
         return view
+    }
+
+    private fun applyWindowFlags(view: View, externalTracking: Boolean) {
+        val wm = windowManager ?: return
+        val lp = windowLayoutParams ?: return
+        val externalFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val flags = if (externalTracking) {
+            // 持续触发期间由无障碍侧持续派发移动/抬起事件；窗口若仍可触摸会抢走手势，
+            // 而且会走普通面板的 onTouchEvent，导致松手误判。
+            lp.flags or externalFlags
+        } else {
+            lp.flags and externalFlags.inv()
+        }
+        if (flags != lp.flags) {
+            lp.flags = flags
+            runCatching { wm.updateViewLayout(view, lp) }
+        }
+    }
+
+    private fun openSettings(context: Context) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(
+                MainActivity.EXTRA_NAV_ROUTE,
+                MainActivity.NAV_ROUTE_APP_NAV_KEY_PREFIX +
+                    AppNavRouteCodec.encode(AppNavKey.DualRingLauncherSettings),
+            )
+        }
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.w(TAG, "openSettings failed", it) }
     }
 }
 
@@ -163,7 +267,15 @@ private class DualRingOverlayView(context: Context) : View(context) {
     private var config: DualRingConfig = DualRingConfig()
     private var anchorFromLeft: Boolean = false
     private var hapticEnabled: Boolean = true
+    private var externalTracking: Boolean = false
+    private var inwardDirX: Float = 1f
+    private var inwardDirY: Float = 0f
+    private var rotationByVertical: Boolean = true
+    private var externalStartX: Float = 0f
+    private var externalStartY: Float = 0f
+    private var lastExternalCross: Float = Float.NaN
     private var onActionSelected: ((DualRingSlot) -> Unit)? = null
+    private var onOpenSettings: (() -> Unit)? = null
     private var onDismiss: (() -> Unit)? = null
 
     private var outerRotDeg = 0f
@@ -195,14 +307,20 @@ private class DualRingOverlayView(context: Context) : View(context) {
         color = 0xFFE0F2FE.toInt()
     }
 
-    private fun centerAndRadii(): Triple<Float, Float, Pair<Float, Float>> {
+    private fun centerAndRadiiFor(
+        viewWidth: Int,
+        viewHeight: Int,
+    ): Triple<Float, Float, Pair<Float, Float>> {
         val scale = DualRingGeometry.unitScaleForContext(context, config.dpiIndependent)
-        val cx = width / 2f
-        val cy = height / 2f
-        val outerR = (132f * scale).coerceAtMost(minOf(width, height) * 0.42f)
+        val cx = viewWidth / 2f
+        val cy = viewHeight / 2f
+        val outerR = (132f * scale).coerceAtMost(minOf(viewWidth, viewHeight) * 0.42f)
         val innerR = outerR * 0.62f
         return Triple(cx, cy, outerR to innerR)
     }
+
+    private fun centerAndRadii(): Triple<Float, Float, Pair<Float, Float>> =
+        centerAndRadiiFor(width, height)
 
     private fun reticleAngleDeg(): Float = if (anchorFromLeft) 0f else 180f
 
@@ -210,16 +328,32 @@ private class DualRingOverlayView(context: Context) : View(context) {
         config: DualRingConfig,
         anchorFromLeft: Boolean,
         hapticEnabled: Boolean,
+        externalTracking: Boolean,
+        initialRawX: Float,
+        initialRawY: Float,
+        inwardDirX: Float,
+        inwardDirY: Float,
+        rotationByVertical: Boolean,
         onActionSelected: (DualRingSlot) -> Unit,
+        onOpenSettings: () -> Unit,
         onDismiss: () -> Unit,
     ) {
         this.config = config
         this.anchorFromLeft = anchorFromLeft
         this.hapticEnabled = hapticEnabled
+        this.externalTracking = externalTracking
+        this.inwardDirX = inwardDirX
+        this.inwardDirY = inwardDirY
+        this.rotationByVertical = rotationByVertical
+        this.externalStartX = initialRawX
+        this.externalStartY = initialRawY
         this.onActionSelected = onActionSelected
+        this.onOpenSettings = onOpenSettings
         this.onDismiss = onDismiss
         this.outerRotDeg = reticleAngleDeg()
         this.innerRotDeg = reticleAngleDeg()
+        this.activeRing = -1
+        this.lastExternalCross = Float.NaN
         this.lastOuterFocus = 0
         this.lastInnerFocus = 0
         invalidate()
@@ -231,26 +365,10 @@ private class DualRingOverlayView(context: Context) : View(context) {
     }
 
     private fun outerSlots(): List<DualRingSlot> =
-        config.activeSet().outerSlots.ifEmpty {
-            listOf(
-                DualRingSlot("Home", GestureActionType.HOME.id),
-                DualRingSlot("Back", GestureActionType.BACK.id),
-                DualRingSlot("Recents", GestureActionType.RECENTS.id),
-                DualRingSlot("Search", GestureActionType.SEARCH_PANEL.id),
-                DualRingSlot("A/V", GestureActionType.AV_CONTROL_CENTER.id),
-                DualRingSlot("Quick", GestureActionType.QUICK_MENU.id),
-            )
-        }
+        DualRingLauncherStore.effectiveSlots(config.activeSet(), DualRingRing.OUTER)
 
     private fun innerSlots(): List<DualRingSlot> =
-        config.activeSet().innerSlots.ifEmpty {
-            listOf(
-                DualRingSlot("Clip", GestureActionType.CLIPBOARD_PICK.id),
-                DualRingSlot("Shot", GestureActionType.SCREENSHOT.id),
-                DualRingSlot("DND", GestureActionType.TOGGLE_DND.id),
-                DualRingSlot("Torch", GestureActionType.FLASHLIGHT.id),
-            )
-        }
+        DualRingLauncherStore.effectiveSlots(config.activeSet(), DualRingRing.INNER)
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
@@ -290,14 +408,14 @@ private class DualRingOverlayView(context: Context) : View(context) {
         reticlePaint.strokeWidth = 2.4f * d
         canvas.drawCircle(rx, ry, 24f * d, reticlePaint)
 
-        // Center hub dismiss button
-        fillPaint.color = 0xE60B1120.toInt()
+        // Center hub: tap/release opens slot configuration.
+        fillPaint.color = if (activeRing == 0) 0xFF1D4ED8.toInt() else 0xE60B1120.toInt()
         canvas.drawCircle(cx, cy, 26f * d, fillPaint)
         strokePaint.strokeWidth = 1.4f * d
-        strokePaint.color = 0xAAFFFFFF.toInt()
+        strokePaint.color = if (activeRing == 0) 0xFF93C5FD.toInt() else 0xAAFFFFFF.toInt()
         canvas.drawCircle(cx, cy, 26f * d, strokePaint)
-        textPaint.textSize = 11f * d
-        canvas.drawText("×", cx, cy + 4f * d, textPaint)
+        textPaint.textSize = 15f * d
+        canvas.drawText("⚙", cx, cy + 5f * d, textPaint)
     }
 
     private fun drawSlotRing(
@@ -356,22 +474,7 @@ private class DualRingOverlayView(context: Context) : View(context) {
                     while (delta > 180f) delta -= 360f
                     while (delta < -180f) delta += 360f
                     prevTouchAngleDeg = angle
-                    if (activeRing == 1) {
-                        outerRotDeg += delta
-                        val nextFocus = DualRingGeometry.focusedSlotIndex(outerSlots().size, outerRotDeg, reticleAngleDeg())
-                        if (nextFocus != lastOuterFocus) {
-                            lastOuterFocus = nextFocus
-                            tickHaptic()
-                        }
-                    } else {
-                        innerRotDeg += delta
-                        val nextFocus = DualRingGeometry.focusedSlotIndex(innerSlots().size, innerRotDeg, reticleAngleDeg())
-                        if (nextFocus != lastInnerFocus) {
-                            lastInnerFocus = nextFocus
-                            tickHaptic()
-                        }
-                    }
-                    invalidate()
+                    rotateRing(activeRing, delta)
                 }
                 return true
             }
@@ -379,7 +482,9 @@ private class DualRingOverlayView(context: Context) : View(context) {
                 velocityTracker?.recycle()
                 velocityTracker = null
                 if (!movedBeyondSlop) {
-                    if (activeRing == 0 || activeRing == -1) {
+                    if (activeRing == 0) {
+                        onOpenSettings?.invoke()
+                    } else if (activeRing == -1) {
                         onDismiss?.invoke()
                     } else if (activeRing == 1) {
                         val slots = outerSlots()
@@ -399,6 +504,94 @@ private class DualRingOverlayView(context: Context) : View(context) {
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    fun updateExternalPointer(rawX: Float, rawY: Float) {
+        if (!externalTracking) return
+        if (rawX.isNaN() || rawY.isNaN()) return
+        val d = resources.displayMetrics.density
+        val depthPx = (rawX - externalStartX) * inwardDirX +
+            (rawY - externalStartY) * inwardDirY
+        val nextRing = DualRingGeometry.externalRingForDepth(depthPx, d)
+        // In continuous mode depth from the gesture origin selects the ring. Vertical
+        // rotation must not move the finger in/out of the ring by radial distance, otherwise
+        // spinning the ring would accidentally switch rings mid-gesture.
+        val ringChanged = nextRing != activeRing
+        if (ringChanged) {
+            val previousRing = activeRing
+            activeRing = nextRing
+            lastExternalCross = Float.NaN
+            if (previousRing != -1 && (nextRing == 1 || nextRing == 2)) tickHaptic()
+            invalidate()
+        }
+        if (nextRing == 1 || nextRing == 2) {
+            val cross = if (rotationByVertical) rawY else rawX
+            val previous = lastExternalCross
+            if (!previous.isNaN()) {
+                val deltaDeg = DualRingGeometry.externalRotationDeltaDeg(cross - previous, d)
+                if (deltaDeg != 0f) rotateRing(nextRing, deltaDeg)
+            }
+            lastExternalCross = cross
+        } else {
+            lastExternalCross = Float.NaN
+        }
+    }
+
+    fun releaseExternalPointer(rawX: Float, rawY: Float, cancelled: Boolean) {
+        if (!externalTracking) return
+        if (!cancelled) updateExternalPointer(rawX, rawY)
+        val ring = activeRing
+        externalTracking = false
+        activeRing = -1
+        invalidate()
+        if (cancelled) {
+            onDismiss?.invoke()
+            return
+        }
+        when (ring) {
+            1 -> {
+                val slots = outerSlots()
+                val index = DualRingGeometry.focusedSlotIndex(slots.size, outerRotDeg, reticleAngleDeg())
+                slots.getOrNull(index)?.let { onActionSelected?.invoke(it) } ?: onDismiss?.invoke()
+            }
+            2 -> {
+                val slots = innerSlots()
+                val index = DualRingGeometry.focusedSlotIndex(slots.size, innerRotDeg, reticleAngleDeg())
+                slots.getOrNull(index)?.let { onActionSelected?.invoke(it) } ?: onDismiss?.invoke()
+            }
+            0 -> onOpenSettings?.invoke()
+            else -> onDismiss?.invoke()
+        }
+    }
+
+    private fun rotateRing(ring: Int, deltaDeg: Float) {
+        if (deltaDeg == 0f) return
+        if (ring == 1) {
+            outerRotDeg += deltaDeg
+            val nextFocus = DualRingGeometry.focusedSlotIndex(
+                outerSlots().size,
+                outerRotDeg,
+                reticleAngleDeg(),
+            )
+            if (nextFocus != lastOuterFocus) {
+                lastOuterFocus = nextFocus
+                tickHaptic()
+            }
+        } else if (ring == 2) {
+            innerRotDeg += deltaDeg
+            val nextFocus = DualRingGeometry.focusedSlotIndex(
+                innerSlots().size,
+                innerRotDeg,
+                reticleAngleDeg(),
+            )
+            if (nextFocus != lastInnerFocus) {
+                lastInnerFocus = nextFocus
+                tickHaptic()
+            }
+        } else {
+            return
+        }
+        invalidate()
     }
 
     private fun animateSnap(ring: Int) {

@@ -108,4 +108,24 @@ class GestureActionContinuousTrackingTest {
             )
         )
     }
+
+    @Test
+    fun dualRingLauncher_supportsContinuousOnSwipeAndLongPress() {
+        val action = GestureAction.DualRingLauncher
+        assertTrue(action.isContinuousTrackingKind())
+        assertTrue(action.supportsContinuousTracking(GestureTriggerType.SHORT_SWIPE_IN))
+        assertTrue(action.supportsContinuousTracking(GestureTriggerType.SHORT_LONG_PRESS))
+        assertTrue(
+            GestureTriggerMode.CONTINUOUS.supportsAction(
+                action,
+                GestureTriggerType.SHORT_SWIPE_IN,
+            )
+        )
+        assertFalse(
+            GestureTriggerMode.CONTINUOUS.supportsAction(
+                action,
+                GestureTriggerType.SHORT_SINGLE_TAP,
+            )
+        )
+    }
 }

@@ -41,6 +41,15 @@ internal class GestureSessionCallbackBridge : GestureSession.Callbacks {
         delegate.onRingLauncherPointerMove(rawX, rawY)
     override fun onRingLauncherContinuousRelease(rawX: Float, rawY: Float) =
         delegate.onRingLauncherContinuousRelease(rawX, rawY)
+    override fun onShowDualRingLauncher(
+        continuousPick: Boolean,
+        rawX: Float,
+        rawY: Float
+    ): Boolean = delegate.onShowDualRingLauncher(continuousPick, rawX, rawY)
+    override fun onDualRingLauncherPointerMove(rawX: Float, rawY: Float) =
+        delegate.onDualRingLauncherPointerMove(rawX, rawY)
+    override fun onDualRingLauncherContinuousRelease(rawX: Float, rawY: Float) =
+        delegate.onDualRingLauncherContinuousRelease(rawX, rawY)
     override fun onShowFingertipRing(
         continuousPick: Boolean,
         rawX: Float,
@@ -213,6 +222,7 @@ internal class EdgeGestureSessionCoordinator(
         com.slideindex.app.overlay.floatnav.FloatNavOverlayWindow.onGestureSessionEnd()
         com.slideindex.app.overlay.carousel.AppCarouselSwitcherOverlay.onGestureSessionEnd()
         com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow.onGestureSessionEnd()
+        com.slideindex.app.duallauncher.DualRingOverlayWindow.onGestureSessionEnd()
         layoutCoordinator.notifyOverlayLayoutIfNeeded()
         notifyPresentationTouchRequirementChanged()
         notifyAccessibilityStructure()
@@ -225,12 +235,13 @@ internal class EdgeGestureSessionCoordinator(
      * 独立浮层。这类浮层的窗口是全屏可触摸的，事件流一断就再没有任何东西能关掉它 ——
      * 真机表现就是「整屏点不动，只能再按一次触钮」。
      *
-     * 目前只接快捷轮盘：它的 `onGestureSessionEnd()` 自己判断 externalTracking，不会误关
-     * 用户正在点的普通轮盘。其余同类浮层（圆环 / 蜂巢 / 指尖环 / 轮播）的收尾入口不区分
+     * 快捷轮盘和双环的 `onGestureSessionEnd()` 自己判断 externalTracking，不会误关
+     * 用户正在点的普通面板。其余同类浮层（圆环 / 蜂巢 / 指尖环 / 轮播）的收尾入口不区分
      * externalTracking，直接接到硬复位路径会把正常交互的面板一起关掉，等单独确认后再接。
      */
     fun onSessionAborted() {
         com.slideindex.app.overlay.quickwheel.QuickWheelOverlayWindow.onGestureSessionEnd()
+        com.slideindex.app.duallauncher.DualRingOverlayWindow.onGestureSessionEnd()
     }
 
     override fun onLeaveOpenFingerTrackingFinished() {
@@ -322,6 +333,47 @@ internal class EdgeGestureSessionCoordinator(
             settings = settingsProvider()
         )
         gestureSession.clearRingLauncherContinuousPick()
+    }
+
+    override fun onShowDualRingLauncher(
+        continuousPick: Boolean,
+        rawX: Float,
+        rawY: Float
+    ): Boolean {
+        if (continuousPick) {
+            gestureAnimationCoordinator.hide()
+        }
+        val settings = settingsProvider()
+        val side = gestureSession.sessionSide
+        val (inwardDirX, inwardDirY) = when (side) {
+            PanelSide.LEFT -> 1f to 0f
+            PanelSide.RIGHT -> -1f to 0f
+            PanelSide.TOP -> 0f to 1f
+            PanelSide.BOTTOM -> 0f to -1f
+        }
+        return com.slideindex.app.duallauncher.DualRingOverlayWindow.show(
+            context = view.context,
+            settings = settings,
+            anchorFromLeft = side == PanelSide.LEFT,
+            externalTracking = continuousPick,
+            initialRawX = rawX,
+            initialRawY = rawY,
+            inwardDirX = inwardDirX,
+            inwardDirY = inwardDirY,
+            rotationByVertical = side.isHorizontalEdge,
+            executeAction = { action ->
+                actionExecutor.execute(action, settings)
+            },
+        )
+    }
+
+    override fun onDualRingLauncherPointerMove(rawX: Float, rawY: Float) {
+        com.slideindex.app.duallauncher.DualRingOverlayWindow.updatePointer(rawX, rawY)
+    }
+
+    override fun onDualRingLauncherContinuousRelease(rawX: Float, rawY: Float) {
+        com.slideindex.app.duallauncher.DualRingOverlayWindow.confirmSelection(rawX, rawY)
+        gestureSession.clearDualRingLauncherContinuousPick()
     }
 
     override fun onShowFingertipRing(

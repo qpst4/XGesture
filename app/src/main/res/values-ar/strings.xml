@@ -7549,6 +7549,8 @@ RAM</string>
     <string name="dual_ring_section_preview">Preview</string>
     <string name="dual_ring_preview_title">Open dual-ring launcher</string>
     <string name="dual_ring_preview_desc">Test rotation, snapping, and haptics on screen</string>
+    <string name="dual_ring_outer_slots">Outer ring slots</string>
+    <string name="dual_ring_inner_slots">Inner ring slots</string>
     <string name="side_gestures_tab_direct_dial">القرص</string>
     <string name="side_gestures_tab_hover">تحويم</string>
     <string name="side_gestures_dial_short_badge">قصير</string>

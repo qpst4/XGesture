@@ -23,6 +23,11 @@ enum class DualRingShape(val id: String) {
  */
 object DualRingGeometry {
 
+    private const val CONTINUOUS_ABORT_DEPTH_DP = -8f
+    private const val CONTINUOUS_OUTER_MAX_DEPTH_DP = 50f
+    private const val CONTINUOUS_INNER_MAX_DEPTH_DP = 120f
+    private const val CONTINUOUS_ROTATION_DEG_PER_DP = 1.35f
+
     /**
      * 基于物理屏幕 DPI 计算单位缩放，使圆环半径在大拇指下的真实物理尺寸不受系统 DPI 缩放影响。
      */
@@ -75,6 +80,24 @@ object DualRingGeometry {
         if (d < 0f) d += 360f
         return d
     }
+
+    /**
+     * 持续触发时按“从手势起点向屏幕内拖动”的深度选环。
+     *
+     * @return 1=外环，2=内环，0=中心齿轮（打开设置），-1=已退回边缘（松手取消）。
+     */
+    fun externalRingForDepth(depthPx: Float, density: Float): Int {
+        val depthDp = depthPx / density.coerceAtLeast(0.1f)
+        return when {
+            depthDp < CONTINUOUS_ABORT_DEPTH_DP -> -1
+            depthDp <= CONTINUOUS_OUTER_MAX_DEPTH_DP -> 1
+            depthDp <= CONTINUOUS_INNER_MAX_DEPTH_DP -> 2
+            else -> 0
+        }
+    }
+
+    fun externalRotationDeltaDeg(crossAxisDeltaPx: Float, density: Float): Float =
+        crossAxisDeltaPx / density.coerceAtLeast(0.1f) * CONTINUOUS_ROTATION_DEG_PER_DP
 
     fun slotCenter(
         cx: Float,

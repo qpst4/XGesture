@@ -115,6 +115,7 @@ fun RingSlotPickScreen(
         (AppShortcutLoader.CreatedShortcut?) -> Unit,
     ) -> Unit,
     onBackHandlerReady: ((() -> Unit) -> Unit)? = null,
+    screenTitle: String? = null,
 ) {
     val tabs = remember { QuickLauncherEditorAddTab.entries }
     var selectedTab by remember { mutableIntStateOf(initTabFor(currentItem)) }
@@ -331,7 +332,7 @@ fun RingSlotPickScreen(
         QuickLauncherEditorAddTab.ACTIONS -> R.string.search_actions_hint
         else -> R.string.search_hint
     }
-    val slotTitle = stringResource(R.string.ring_slot_add_title)
+    val slotTitle = screenTitle ?: stringResource(R.string.ring_slot_add_title)
 
     val activeListState = when (tabs.getOrNull(pagerState.currentPage)) {
         QuickLauncherEditorAddTab.ACTIONS -> actionsListState

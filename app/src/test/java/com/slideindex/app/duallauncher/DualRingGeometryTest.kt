@@ -31,4 +31,21 @@ class DualRingGeometryTest {
         val decoded = DualRingLauncherStore.decodeSets(DualRingLauncherStore.encodeSets(sets))
         assertEquals(sets, decoded)
     }
+
+    @Test
+    fun externalDepthSelectsOuterInnerAndCenterHub() {
+        val density = 3f
+        assertEquals(-1, DualRingGeometry.externalRingForDepth(-9f * density, density))
+        assertEquals(1, DualRingGeometry.externalRingForDepth(0f, density))
+        assertEquals(1, DualRingGeometry.externalRingForDepth(50f * density, density))
+        assertEquals(2, DualRingGeometry.externalRingForDepth(51f * density, density))
+        assertEquals(2, DualRingGeometry.externalRingForDepth(120f * density, density))
+        assertEquals(0, DualRingGeometry.externalRingForDepth(121f * density, density))
+    }
+
+    @Test
+    fun externalCrossAxisMovesRotateByDistance() {
+        assertEquals(13.5f, DualRingGeometry.externalRotationDeltaDeg(10f, density = 1f), 0.001f)
+        assertEquals(-13.5f, DualRingGeometry.externalRotationDeltaDeg(-30f, density = 3f), 0.001f)
+    }
 }

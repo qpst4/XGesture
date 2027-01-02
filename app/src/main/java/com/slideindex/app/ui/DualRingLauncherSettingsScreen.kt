@@ -10,8 +10,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
 import com.slideindex.app.duallauncher.DualRingLauncherStore
 import com.slideindex.app.duallauncher.DualRingOverlayWindow
+import com.slideindex.app.duallauncher.DualRingRing
 import com.slideindex.app.duallauncher.DualRingShape
 import com.slideindex.app.gesture.GestureAction
+import com.slideindex.app.service.DualRingSlotConfigActivity
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingDropdownRow
@@ -26,6 +28,7 @@ import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
  *
  * 页面区域 → 组件 → 理由：
  * - 外观与几何 → `groupedCardItems` + `SettingDropdownRow` / `SettingSwitchRow`
+ * - 内外环槽位 → `groupedCardItems` + `SettingNavigationRow`
  * - 预览启动 → `groupedCardItems` + `SettingNavigationRow`
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -43,7 +46,12 @@ fun DualRingLauncherSettingsScreen(
     }
 
     val appearanceTitle = stringResource(R.string.dual_ring_section_appearance)
+    val outerSlotsTitle = stringResource(R.string.dual_ring_outer_slots)
+    val innerSlotsTitle = stringResource(R.string.dual_ring_inner_slots)
     val previewTitle = stringResource(R.string.dual_ring_section_preview)
+    val activeSet = config.activeSet()
+    val outerSlots = DualRingLauncherStore.effectiveSlots(activeSet, DualRingRing.OUTER)
+    val innerSlots = DualRingLauncherStore.effectiveSlots(activeSet, DualRingRing.INNER)
     val shapes = listOf(
         DualRingShape.GEAR to stringResource(R.string.dual_ring_shape_gear),
         DualRingShape.HEX to stringResource(R.string.dual_ring_shape_hex),
@@ -83,6 +91,96 @@ fun DualRingLauncherSettingsScreen(
                     )
                 },
             ),
+        )
+
+        settingsLazySmallTitle(key = "dual-ring-outer-slots", title = outerSlotsTitle)
+        groupedCardItems(
+            keyPrefix = "dual_ring_outer_slots",
+            items = buildList {
+                outerSlots.forEachIndexed { index, slot ->
+                    add(
+                        settingsCardScopeItem("outer-$index") {
+                            SettingNavigationRow(
+                                title = stringResource(R.string.corner_gesture_slot_title, index + 1),
+                                subtitle = slot.label.ifBlank {
+                                    stringResource(R.string.quick_launcher_item_action)
+                                },
+                                onClick = {
+                                    context.startActivity(
+                                        DualRingSlotConfigActivity.createIntent(
+                                            context,
+                                            DualRingRing.OUTER,
+                                            index,
+                                        ),
+                                    )
+                                },
+                            )
+                        },
+                    )
+                }
+                add(
+                    settingsCardScopeItem("outer-add") {
+                        SettingNavigationRow(
+                            title = outerSlotsTitle + " · " + stringResource(R.string.ring_slot_add_title),
+                            subtitle = stringResource(R.string.dual_ring_launcher_desc),
+                            onClick = {
+                                context.startActivity(
+                                    DualRingSlotConfigActivity.createIntent(
+                                        context,
+                                        DualRingRing.OUTER,
+                                        outerSlots.size,
+                                    ),
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        )
+
+        settingsLazySmallTitle(key = "dual-ring-inner-slots", title = innerSlotsTitle)
+        groupedCardItems(
+            keyPrefix = "dual_ring_inner_slots",
+            items = buildList {
+                innerSlots.forEachIndexed { index, slot ->
+                    add(
+                        settingsCardScopeItem("inner-$index") {
+                            SettingNavigationRow(
+                                title = stringResource(R.string.corner_gesture_slot_title, index + 1),
+                                subtitle = slot.label.ifBlank {
+                                    stringResource(R.string.quick_launcher_item_action)
+                                },
+                                onClick = {
+                                    context.startActivity(
+                                        DualRingSlotConfigActivity.createIntent(
+                                            context,
+                                            DualRingRing.INNER,
+                                            index,
+                                        ),
+                                    )
+                                },
+                            )
+                        },
+                    )
+                }
+                add(
+                    settingsCardScopeItem("inner-add") {
+                        SettingNavigationRow(
+                            title = innerSlotsTitle + " · " + stringResource(R.string.ring_slot_add_title),
+                            subtitle = stringResource(R.string.dual_ring_launcher_desc),
+                            onClick = {
+                                context.startActivity(
+                                    DualRingSlotConfigActivity.createIntent(
+                                        context,
+                                        DualRingRing.INNER,
+                                        innerSlots.size,
+                                    ),
+                                )
+                            },
+                        )
+                    },
+                )
+            },
         )
 
         settingsLazySmallTitle(key = "dual-ring-preview", title = previewTitle)

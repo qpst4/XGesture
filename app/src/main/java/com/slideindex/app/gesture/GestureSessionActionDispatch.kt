@@ -144,6 +144,22 @@ internal fun GestureSession.trackContinuousGesture(
             }
         }
 
+        GestureAction.DualRingLauncher -> {
+            if (!sessionContinuousPick.dualRingLauncher) {
+                val shown = sessionCallbacks.onShowDualRingLauncher(
+                    continuousPick = true,
+                    rawX = rawX,
+                    rawY = rawY,
+                )
+                if (shown) {
+                    sessionContinuousPick.dualRingLauncher = true
+                    sessionCallbacks.hapticConfirmLaunch()
+                }
+            } else {
+                sessionCallbacks.onDualRingLauncherPointerMove(rawX, rawY)
+            }
+        }
+
         GestureAction.AppCarouselSwitcher -> {
             if (!sessionContinuousPick.appCarouselSwitcher) {
                 val shown = com.slideindex.app.overlay.carousel.AppCarouselSwitcherOverlay.show(

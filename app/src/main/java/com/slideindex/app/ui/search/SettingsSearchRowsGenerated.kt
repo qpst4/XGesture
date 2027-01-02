@@ -911,6 +911,7 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
     AppNavKey.DualRingLauncherSettings to listOf(
         R.string.dual_ring_shape_title,
         R.string.dual_ring_dpi_independent_title,
+        R.string.ring_slot_add_title,
         R.string.dual_ring_preview_title,
     ),
     AppNavKey.MasterCloakSettings to listOf(
