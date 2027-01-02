@@ -1173,8 +1173,8 @@ private fun QuickWheelIconNameRow(
             }
         }
         MiuixLabeledTextField(
-            // 名称为空时，默认显示所选动作的名字（应用名 / 功能名等）；手动输入即成为自定义名称。
-            value = slot.name.ifBlank { gestureActionLabelText(context, slot.tapAction) },
+            // 默认名称在选动作时已写入 slot.name；这里只显示真实名称，用户主动清空后不再用动作名回填。
+            value = slot.name,
             onValueChange = onNameChange,
             modifier = Modifier.weight(1f),
             singleLine = true,
