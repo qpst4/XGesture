@@ -40,22 +40,4 @@ class DisplayOpticsMathTest {
         assertEquals(16, off)
     }
 
-    @Test
-    fun belowZeroTargetsProgressContinuouslyWithScrubSteps() {
-        assertEquals(10, DisplayEyeCareEngine.belowZeroExtraDimLevel(40, wasEnabled = false, downwardSteps = 1))
-        assertEquals(60, DisplayEyeCareEngine.belowZeroExtraDimLevel(40, wasEnabled = true, downwardSteps = 2))
-        assertEquals(90, DisplayEyeCareEngine.belowZeroExtraDimLevel(85, wasEnabled = true, downwardSteps = 4))
-
-        assertEquals(3200, DisplayEyeCareEngine.belowZeroEyeCareKelvin(3400, downwardSteps = 1))
-        assertEquals(2200, DisplayEyeCareEngine.belowZeroEyeCareKelvin(2300, downwardSteps = 2))
-
-        assertEquals(35, DisplayEyeCareEngine.belowZeroSmartPixelsPct(25, downwardSteps = 1))
-        assertEquals(80, DisplayEyeCareEngine.belowZeroSmartPixelsPct(75, downwardSteps = 2))
-    }
-
-    @Test
-    fun extraDimUpwardScrubReducesBeforeTurningOff() {
-        assertEquals(30, DisplayEyeCareEngine.reducedExtraDimLevel(40, upwardSteps = 1))
-        assertEquals(0, DisplayEyeCareEngine.reducedExtraDimLevel(20, upwardSteps = 3))
-    }
 }

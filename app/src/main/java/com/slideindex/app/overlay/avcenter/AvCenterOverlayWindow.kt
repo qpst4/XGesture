@@ -8,14 +8,11 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.overlay.OverlayCompose
@@ -54,6 +53,8 @@ enum class AvCenterTab(val index: Int) {
     }
 }
 
+private const val SCRIM_ANIM_MS = 180
+
 /**
  * 音视控制中心（双 Tab：声音 / 显示）悬浮大面板。
  *
@@ -63,8 +64,6 @@ enum class AvCenterTab(val index: Int) {
  */
 object AvCenterOverlayWindow {
     private const val TAG = "AvCenterOverlay"
-    private const val SCRIM_ANIM_MS = 180
-    private const val DISMISS_ANIM_MS = 220L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val attachment = WindowAttachment(TAG)
@@ -81,7 +80,6 @@ object AvCenterOverlayWindow {
     private var screenOffUnregister: (() -> Unit)? = null
     private val visibilityState = MutableTransitionState(false)
     private val activeTabState = mutableStateOf(AvCenterTab.AUDIO)
-    private var dismissToken = 0
 
     val isShowing: Boolean
         get() = composeView?.visibility == View.VISIBLE && visibilityState.targetState
@@ -111,7 +109,6 @@ object AvCenterOverlayWindow {
         }
         if (!ensureWindow(host)) return false
 
-        ++dismissToken
         activeTabState.value = initialTab
         composeView?.visibility = View.VISIBLE
         visibilityState.targetState = true
@@ -130,15 +127,10 @@ object AvCenterOverlayWindow {
         }
         val view = composeView ?: return
         if (view.visibility != View.VISIBLE && !visibilityState.targetState) return
-        val token = ++dismissToken
         visibilityState.targetState = false
         screenOffUnregister?.invoke()
         screenOffUnregister = null
         PanelRuntimeHooks.onContentPanelHidden?.invoke()
-        mainHandler.postDelayed({
-            if (token != dismissToken || visibilityState.targetState) return@postDelayed
-            composeView?.visibility = View.GONE
-        }, DISMISS_ANIM_MS)
     }
 
     fun destroy() {
@@ -146,7 +138,6 @@ object AvCenterOverlayWindow {
             mainHandler.post { destroy() }
             return
         }
-        ++dismissToken
         screenOffUnregister?.invoke()
         screenOffUnregister = null
         backHandler?.detach()
@@ -176,6 +167,7 @@ object AvCenterOverlayWindow {
 
         val view = OverlayCompose.createComposeView(themedContext, composeOwner).apply {
             visibility = View.GONE
+            val hostView = this
             setContent {
                 val rootContent: @Composable () -> Unit = {
                     OverlayAwareModuleTheme {
@@ -184,6 +176,9 @@ object AvCenterOverlayWindow {
                             activeTab = activeTabState.value,
                             onSelectTab = { activeTabState.value = it },
                             onDismiss = { dismiss() },
+                            onExitFinished = {
+                                if (!visibilityState.targetState) hostView.visibility = View.GONE
+                            },
                         )
                     }
                 }
@@ -225,21 +220,37 @@ private fun AvCenterOverlayRoot(
     activeTab: AvCenterTab,
     onSelectTab: (AvCenterTab) -> Unit,
     onDismiss: () -> Unit,
+    onExitFinished: () -> Unit,
 ) {
     val dismissInteraction = remember { MutableInteractionSource() }
     val cardInteraction = remember { MutableInteractionSource() }
-    val animSpec = tween<Float>(180)
+    val transition = updateTransition(visibilityState, label = "AvCenterVisibility")
+    val scrimAlpha = transition.animateFloat(
+        transitionSpec = { tween(SCRIM_ANIM_MS) },
+        label = "avCenterScrimAlpha",
+    ) { visible -> if (visible) 1f else 0f }
+    val cardAlpha = transition.animateFloat(
+        transitionSpec = { tween(SCRIM_ANIM_MS) },
+        label = "avCenterCardAlpha",
+    ) { visible -> if (visible) 1f else 0f }
+    val cardScale = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) {
+                spring(dampingRatio = 0.85f, stiffness = 480f)
+            } else {
+                tween(140)
+            }
+        },
+        label = "avCenterCardScale",
+    ) { visible -> if (visible) 1f else 0.94f }
+    val isVisible = transition.currentState || transition.targetState
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AnimatedVisibility(
-            visibleState = visibilityState,
-            enter = fadeIn(animSpec),
-            exit = fadeOut(animSpec),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        if (isVisible) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = scrimAlpha.value }
                     .background(Color.Black.copy(alpha = 0.42f))
                     .clickable(
                         interactionSource = dismissInteraction,
@@ -247,31 +258,37 @@ private fun AvCenterOverlayRoot(
                         onClick = onDismiss,
                     ),
             )
-        }
-        AnimatedVisibility(
-            visibleState = visibilityState,
-            enter = fadeIn(animSpec) + scaleIn(spring(dampingRatio = 0.85f, stiffness = 480f), initialScale = 0.94f),
-            exit = fadeOut(animSpec) + scaleOut(tween(140), targetScale = 0.95f),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 460.dp)
-                    .clickable(
-                        interactionSource = cardInteraction,
-                        indication = null,
-                        onClick = {},
-                    ),
-                contentAlignment = Alignment.Center,
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+                    .graphicsLayer {
+                        scaleX = cardScale.value
+                        scaleY = cardScale.value
+                    },
             ) {
-                AvCenterContent(
-                    activeTab = activeTab,
-                    onSelectTab = onSelectTab,
-                    onDismiss = onDismiss,
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 460.dp)
+                        .clickable(
+                            interactionSource = cardInteraction,
+                            indication = null,
+                            onClick = {},
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AvCenterContent(
+                        activeTab = activeTab,
+                        onSelectTab = onSelectTab,
+                        onDismiss = onDismiss,
+                        cardAlpha = { cardAlpha.value },
+                    )
+                }
+            }
+        } else {
+            LaunchedEffect(Unit) {
+                onExitFinished()
             }
         }
     }

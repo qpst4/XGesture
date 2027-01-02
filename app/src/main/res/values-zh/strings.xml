@@ -7573,8 +7573,6 @@ RAM</string>
     <string name="av_center_reset_app_switch">切应用</string>
     <string name="av_center_reset_recents">划掉应用</string>
     <string name="av_center_section_optics">光学与护眼</string>
-    <string name="av_center_below_zero_label">跌破 0% 接力目标</string>
-    <string name="av_center_target_none">无</string>
     <string name="av_center_eye_care_temp">色温</string>
     <string name="av_center_auto_rotate">自动旋转</string>
     <string name="av_center_magnifier">放大镜</string>

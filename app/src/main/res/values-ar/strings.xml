@@ -7511,8 +7511,6 @@ RAM</string>
     <string name="av_center_reset_app_switch">App switch</string>
     <string name="av_center_reset_recents">Close app</string>
     <string name="av_center_section_optics">Optics &amp; eye care</string>
-    <string name="av_center_below_zero_label">Below 0% scrub action</string>
-    <string name="av_center_target_none">None</string>
     <string name="av_center_eye_care_temp">Color warmth</string>
     <string name="av_center_auto_rotate">Rotate</string>
     <string name="av_center_magnifier">Magnifier</string>
