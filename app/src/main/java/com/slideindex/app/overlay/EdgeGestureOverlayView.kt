@@ -209,7 +209,7 @@ class EdgeGestureOverlayView(
         notifyPresentationTouchRequirementChanged = ::notifyPresentationTouchRequirementChanged,
         requestInvalidate = ::invalidate,
         indexPanelContentRect = { indexPanelRenderer.indexPanelContentRect() },
-        onIndexSessionStart = ::warmIndexLaunchIcons,
+        onSessionFinished = { appRepository.cancelPendingLaunchIconRequests() },
         notifyAccessibilityStructure = ::notifyOverlayAccessibilityStructureIfNeeded
     )
 
@@ -569,7 +569,6 @@ class EdgeGestureOverlayView(
         apps = newApps
         indexSession.setApps(newApps)
         quickLauncherController.setApps(newApps)
-        warmIndexLaunchIcons()
         invalidate()
     }
 
@@ -584,9 +583,8 @@ class EdgeGestureOverlayView(
         }
     }
 
-    fun warmIndexLaunchIcons() {
-        val size = iconSizePx.toInt().coerceAtLeast(1)
-        appRepository.warmLaunchIconBitmapsAsync(apps.map { it.packageName }, size)
+    internal fun onIndexAppsVisible(packageNames: List<String>) {
+        appRepository.retainPendingLaunchIconRequests(packageNames)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

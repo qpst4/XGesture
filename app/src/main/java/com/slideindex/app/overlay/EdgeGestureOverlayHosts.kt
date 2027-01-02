@@ -191,6 +191,10 @@ internal class EdgeGestureOverlayHosts(
 
     override fun iconFor(app: AppInfo): Bitmap = iconForFn(app)
 
+    override fun onIndexAppsVisible(packageNames: List<String>) {
+        view.onIndexAppsVisible(packageNames)
+    }
+
     override fun appRepository(): AppRepository = appRepository
 
     override fun hapticTick() = HapticHelper.appTick(view, settings())

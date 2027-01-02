@@ -24,8 +24,9 @@ enum class ShareSheetKind { TEXT, IMAGE, FILE }
  * 只在"包变了"或缓存过期时重查 PackageManager）。
  *
  * 为什么要缓存：`queryIntentActivities` 之外，`Share*TargetResolver` 还会给每个目标做
- * `getApplicationInfo` + 标签 + 图标解码 + 拼音排序键，几十个目标就是几十次跨进程调用；
- * 面板是高频打开的小工具，每次现场扫一遍完全不值。
+ * `getApplicationInfo` + 标签 + 拼音排序键，几十个目标就是几十次跨进程调用；
+ * 面板是高频打开的小工具，每次现场扫一遍完全不值。图标不在这里取：
+ * 由可见格子各自按需加载，预热阶段生成全部图标反而会把 Flyme 的临时位图堆起来。
  *
  * 失效有三道闸，任何一道成立就重查：
  * 1. [onPackagesChanged] —— `PackageChangeReceiver` 收到安装/卸载/更新/组件变更时调用（即时）；

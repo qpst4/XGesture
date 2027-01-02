@@ -131,11 +131,15 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
 
     private val themeIconChangeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
-            clearThemeIconCaches()
+            val action = intent?.action
+            val themeChanged = action == "android.intent.action.THEME_CHANGED" ||
+                action == "miui.intent.action.THEME_CHANGED" ||
+                action == "com.meizu.intent.action.THEME_CHANGED"
+            clearThemeIconCaches(clearDiskCache = themeChanged)
         }
     }
 
-    private fun clearThemeIconCaches() {
+    private fun clearThemeIconCaches(clearDiskCache: Boolean = false) {
         com.slideindex.app.ui.IconThemeRevision.bump()
         com.slideindex.app.ui.AppIconOverride.clear()
         com.slideindex.app.ui.link.linkAppIconCache.evictAll()
@@ -148,7 +152,12 @@ class SlideIndexApp : Application(), androidx.work.Configuration.Provider {
         val repository = com.slideindex.app.di.OverlayDependencyAccess
             .overlayDependencies(this)?.appRepository ?: return
         repository.clearIconCache()
-        hookScope.launch { runCatching { repository.loadApps(force = true) } }
+        hookScope.launch {
+            if (clearDiskCache) {
+                runCatching { repository.clearLaunchIconDiskCache() }
+            }
+            runCatching { repository.loadApps(force = true) }
+        }
     }
 
     /** 息屏或低内存时裁剪非必需位图缓存，避免数百张历史图标长期滞留 Native Heap。 */

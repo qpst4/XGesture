@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.graphics.drawable.Drawable
 import com.slideindex.app.util.PinyinHelper
 import com.slideindex.app.util.queryIntentActivitiesCompat
 
@@ -15,7 +14,6 @@ data class ShareImageTarget(
     val label: String,
     /** 所属应用的名称，如「淘宝」。 */
     val appLabel: String,
-    val icon: Drawable?,
     /** 应用名的拼音排序键（中文转拼音）：分组按它排，中文应用才不会按 Unicode 乱序。 */
     val appPinyinKey: String = PinyinHelper.sortKey(appLabel),
     /** 应用名首字母键，拼音缩写搜索（如「wx」→ 微信）用。 */
@@ -141,8 +139,7 @@ object ShareImageTargetResolver {
             packageName = activityInfo.packageName,
             activityClassName = activityInfo.name,
             label = label,
-            appLabel = appLabel,
-            icon = runCatching { resolveInfo.loadIcon(pm) }.getOrNull()
+            appLabel = appLabel
         )
     }
 }

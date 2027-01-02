@@ -39,6 +39,7 @@ internal class IndexPanelRenderer(
         fun invalidate()
         fun invalidatePanel(rect: RectF)
         fun iconFor(app: AppInfo): Bitmap
+        fun onIndexAppsVisible(packageNames: List<String>) = Unit
         fun onInitiatingEdgeGestureReleased()
         fun overlayView(): android.view.View? = null
         fun density(): Float = dp(1f)
@@ -48,6 +49,7 @@ internal class IndexPanelRenderer(
     private val popupFrostedGlass = LocalFrostedGlassDrawable { host.overlayView() }
 
     private val iconBoundsRect = RectF()
+    private var lastIconBatch: List<String> = emptyList()
 
     private val railBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val panelBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -318,10 +320,21 @@ internal class IndexPanelRenderer(
     fun drawAppGrid(canvas: Canvas) {
         val indexSession = host.indexSession()
         val filteredApps = indexSession.filteredApps
-        if (filteredApps.isEmpty()) return
+        if (filteredApps.isEmpty()) {
+            if (lastIconBatch.isNotEmpty()) {
+                lastIconBatch = emptyList()
+                host.onIndexAppsVisible(emptyList())
+            }
+            return
+        }
         val isDark = OverlayPanelTheme.isDarkTheme(host.context)
         syncThemeColors(isDark)
         syncGridCellBounds()
+        val iconBatch = filteredApps.map { it.packageName }
+        if (iconBatch != lastIconBatch) {
+            lastIconBatch = iconBatch
+            host.onIndexAppsVisible(iconBatch)
+        }
         val appCount = filteredApps.size
         val layout = layoutInfo(appCount)
         val m = layout.appsPerRow

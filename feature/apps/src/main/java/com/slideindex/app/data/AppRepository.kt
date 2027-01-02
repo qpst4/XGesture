@@ -324,6 +324,20 @@ class AppRepository @Inject constructor(
         launchIconCache.clear()
     }
 
+    /** 系统主题/图标包变化后，内存缓存和磁盘小图标都需要失效。 */
+    fun clearLaunchIconDiskCache() {
+        launchIconCache.clearDiskCache()
+    }
+
+    /** 只保留当前可见应用对应的异步图标请求，其余排队项立即取消。 */
+    fun retainPendingLaunchIconRequests(packageNames: Collection<String>) {
+        launchIconCache.cancelPendingRequestsOutside(packageNames)
+    }
+
+    fun cancelPendingLaunchIconRequests() {
+        launchIconCache.cancelPendingRequests()
+    }
+
     /**
      * 应用图标的四个入口都先问一次「全局覆盖」。
      *

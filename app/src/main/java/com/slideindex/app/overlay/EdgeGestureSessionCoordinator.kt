@@ -98,7 +98,7 @@ internal class EdgeGestureSessionCoordinator(
     private val notifyPresentationTouchRequirementChanged: () -> Unit,
     private val requestInvalidate: () -> Unit,
     private val indexPanelContentRect: () -> android.graphics.RectF,
-    private val onIndexSessionStart: () -> Unit = {},
+    private val onSessionFinished: () -> Unit = {},
     private val notifyAccessibilityStructure: () -> Unit = {}
 ) : GestureSession.Callbacks {
     private var lastAdjustInvalidateMs = 0L
@@ -140,9 +140,6 @@ internal class EdgeGestureSessionCoordinator(
                 }
                 if (mode == OverlayPanelMode.QUICK_LAUNCHER) {
                     quickLauncherController.onSessionStart()
-                }
-                if (mode == OverlayPanelMode.INDEX) {
-                    onIndexSessionStart()
                 }
             }
             OverlayPanelMode.NONE -> {
@@ -199,6 +196,7 @@ internal class EdgeGestureSessionCoordinator(
 
     override fun onSessionEnd() {
         EdgeDiag.logStack("session", "onSessionEnd（面板窗口会被解除全屏直触/摘除）") // i18n-ignore
+        onSessionFinished()
         panelEnterAnimator.cancel()
         adjustPanelController.onSessionEnd()
         panelEnterAnimator.resetToComplete()

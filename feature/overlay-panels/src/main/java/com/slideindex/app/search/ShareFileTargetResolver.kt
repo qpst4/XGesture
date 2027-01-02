@@ -48,8 +48,7 @@ object ShareFileTargetResolver {
             packageName = activityInfo.packageName,
             activityClassName = activityInfo.name,
             label = label,
-            appLabel = appLabel,
-            icon = runCatching { resolveInfo.loadIcon(pm) }.getOrNull()
+            appLabel = appLabel
         )
     }
 }
