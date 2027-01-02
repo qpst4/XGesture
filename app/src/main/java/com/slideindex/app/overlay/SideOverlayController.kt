@@ -267,9 +267,6 @@ class SideOverlayController(
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
             return false
         }
-        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            windowManager.ensurePresentationVisible()
-        }
         return view.handleForwardedTouch(event)
     }
 
@@ -456,7 +453,11 @@ class SideOverlayController(
             return
         }
 
-        val container = FrameLayout(overlayContext)
+        val container = FrameLayout(overlayContext).apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+            defaultFocusHighlightEnabled = false
+        }
         val presentation = EdgeGestureOverlayView(
             context = overlayContext,
             side = side,

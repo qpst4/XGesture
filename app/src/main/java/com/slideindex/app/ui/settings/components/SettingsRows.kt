@@ -1,8 +1,6 @@
 package com.slideindex.app.ui.settings.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -33,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.slideindex.app.ui.SettingIconContainer
 import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.miuix.MiuixArrowRow
+import com.slideindex.app.ui.miuix.MiuixExpandableRow
 import com.slideindex.app.ui.miuix.MiuixGroupedCard
 import com.slideindex.app.ui.miuix.miuixGroupedCardItem
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownPreference
@@ -108,40 +105,15 @@ fun SettingsCardScope.SettingExpandableRow(
 ) {
     SettingsCardRow(key = "$title-expandable") { position ->
         Column(modifier = Modifier.settingsGroupedRowBackground(position.index, position.count)) {
-            val rotation by animateFloatAsState(
-                targetValue = if (expanded) 90f else 0f,
-                animationSpec = tween(200),
-            )
-            BasicComponent(
-                modifier = Modifier.fillMaxWidth(),
+            MiuixExpandableRow(
                 title = title,
-                summary = subtitle,
+                subtitle = subtitle,
+                expanded = expanded,
                 enabled = enabled,
-                onClick = { if (enabled) onExpandedChange(!expanded) },
-                endActions = {
-                    if (endActions != null) {
-                        endActions()
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .rotate(rotation),
-                    )
-                },
+                onExpandedChange = onExpandedChange,
+                endActions = endActions,
+                expandedContent = expandedContent,
             )
-            AnimatedVisibility(
-                visible = expanded && enabled,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    expandedContent()
-                }
-            }
         }
     }
 }
@@ -433,7 +405,7 @@ fun SettingsCardScope.SettingSpinnerRow(
 
 @Composable
 fun SettingsCardScope.SettingNavigationRow(
-    icon: @Composable (accessibilityLabel: String) -> Unit,
+    icon: (@Composable (accessibilityLabel: String) -> Unit)? = null,
     title: String,
     subtitle: String,
     enabled: Boolean = true,
@@ -459,7 +431,7 @@ fun SettingsCardScope.SettingNavigationRow(
                 title = title,
                 summary = subtitle,
                 enabled = enabled,
-                startAction = { SettingIconContainer { icon(title) } },
+                startAction = icon?.let { { SettingIconContainer { it(title) } } },
                 onClick = deferredClick,
                 endActions = { trailingContent() },
             )
@@ -470,7 +442,7 @@ fun SettingsCardScope.SettingNavigationRow(
                 title = title,
                 summary = subtitle,
                 enabled = enabled,
-                startAction = { SettingIconContainer { icon(title) } },
+                startAction = icon?.let { { SettingIconContainer { it(title) } } },
                 onClick = deferredClick,
             )
         }
@@ -771,5 +743,3 @@ fun <T> SettingsCardScope.SettingSegmentedRow(
         }
     }
 }
-
-

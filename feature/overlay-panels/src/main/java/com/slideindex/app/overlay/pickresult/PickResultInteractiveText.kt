@@ -1,9 +1,41 @@
 package com.slideindex.app.overlay.pickresult
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawWithCache
+import com.slideindex.app.overlay.OverlaySelectionToolbarState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.runtime.mutableStateMapOf
 import com.slideindex.app.ui.theme.LocalAppDarkTheme
 
 import android.os.Build
@@ -66,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import com.slideindex.app.overlay.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
@@ -93,7 +126,6 @@ import com.slideindex.app.overlay.OverlaySelectionToolbarActions
 import com.slideindex.app.overlay.OverlaySelectionToolbarOverlay
 import com.slideindex.app.overlay.cutTextFieldValue
 import com.slideindex.app.overlay.fieldModifier
-import com.slideindex.app.overlay.overlayContainerWidthDp
 import com.slideindex.app.overlay.pasteIntoTextFieldValue
 import com.slideindex.app.overlay.rememberOverlaySelectionToolbarState
 import com.slideindex.app.overlay.suppressSystemTextContextMenu
@@ -147,7 +179,15 @@ fun PickResultInteractiveTextSection(
     showActionBar: Boolean = true,
     sectionTitle: String? = null,
     pinActionBarOutside: Boolean = false,
+    revealToken: Int? = null,
+    /** 取词会话标识（与是否播放文字揭示解耦）：换一轮取词时重置 OCR 高度保持。 */
+    sessionToken: Int = revealToken ?: 0,
+    panelRevealed: Boolean = true,
+    onInitialTextReady: (() -> Unit)? = null,
+    reserveLoadingHeight: Boolean = false,
+    syncBodyWithCollapse: Boolean = false,
     expandTextBlock: Boolean = false,
+    onBrowseBodyHeight: (Int) -> Unit = {},
     auxiliaryDragEnabled: Boolean = false,
     bodyMaxHeight: Dp? = null,
     showSearch: Boolean = false,
@@ -217,6 +257,14 @@ fun PickResultInteractiveTextSection(
             }
         }
     }
+    // 从点词切到选择时不立刻清掉词块选中态：旧点词层还要淡出一小段，
+    // 立刻改 selectedWordIndices 会让还在屏幕上的 chip 先闪一下。
+    LaunchedEffect(textMode) {
+        if (textMode == PickResultTextMode.SELECT && selectedWordIndices.isNotEmpty()) {
+            delay(220)
+            selectedWordIndices = emptySet()
+        }
+    }
     val appContext = LocalContext.current.applicationContext
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
@@ -257,13 +305,19 @@ fun PickResultInteractiveTextSection(
     }
     /** 分词时把网址收成一个词块（设置里可关）；关掉后仍按标点拆开。 */
     val wordTapMergeLinks = appSettings.floatBallPickMergeLinks
-    var wordTokens by remember(text) {
-        mutableStateOf<List<String>>(emptyList())
+    val tokenCacheKey = "${wordTapGranularity.storageKey}:$wordTapMergeLinks:$text"
+    val initialCachedTokens = remember(tokenCacheKey, text) {
+        if (text.isBlank()) emptyList() else pickResultTokenCache.get(tokenCacheKey)
+    }
+    var wordTokens by remember(tokenCacheKey, text) {
+        mutableStateOf<List<String>>(initialCachedTokens.orEmpty())
     }
     var wordTokenOverride by remember(text) { mutableStateOf<List<String>?>(null) }
     /** 当前 wordTokens 对应的（文本, 分词模式）；自动全选必须等它匹配当前模式后才能执行。 */
-    var tokensReadyKey by remember(text) {
-        mutableStateOf<Pair<String, com.slideindex.app.settings.PickResultWordTapGranularity>?>(null)
+    var tokensReadyKey by remember(tokenCacheKey, text) {
+        mutableStateOf<Pair<String, com.slideindex.app.settings.PickResultWordTapGranularity>?>(
+            if (initialCachedTokens != null) text to wordTapGranularity else null,
+        )
     }
     var autoSelectedKey by remember {
         mutableStateOf<PickResultAutoSelectKey?>(null)
@@ -272,21 +326,20 @@ fun PickResultInteractiveTextSection(
 
     fun currentWordTokens(): List<String> = wordTokenOverride ?: wordTokens
 
-    LaunchedEffect(text, wordTapGranularity, wordTapMergeLinks) {
+    LaunchedEffect(tokenCacheKey, text, wordTapGranularity, wordTapMergeLinks) {
         wordTokenOverride = null
-        tokensReadyKey = null
         if (text.isBlank()) {
             wordTokens = emptyList()
             tokensReadyKey = text to wordTapGranularity
             return@LaunchedEffect
         }
-        val cacheKey = "${wordTapGranularity.storageKey}:$wordTapMergeLinks:$text"
-        val cached = pickResultTokenCache.get(cacheKey)
+        val cached = pickResultTokenCache.get(tokenCacheKey)
         if (cached != null) {
             wordTokens = cached
             tokensReadyKey = text to wordTapGranularity
             return@LaunchedEffect
         }
+        tokensReadyKey = null
         val newTokens = withContext(Dispatchers.Default) {
             if (wordTapGranularity ==
                 com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER
@@ -299,7 +352,7 @@ fun PickResultInteractiveTextSection(
                 )
             }
         }
-        pickResultTokenCache.put(cacheKey, newTokens)
+        pickResultTokenCache.put(tokenCacheKey, newTokens)
         wordTokens = newTokens
         tokensReadyKey = text to wordTapGranularity
     }
@@ -641,6 +694,45 @@ fun PickResultInteractiveTextSection(
         }
     }
 
+    val selectionScope = rememberCoroutineScope()
+    val selectionMotion = remember(text, textMode, textSource) { PickSelectionMotion(selectionScope) }
+    fun toggleAll() {
+        if (text.isBlank() || (textMode == PickResultTextMode.WORD_TAP && effectiveWordTokens.isEmpty())) return
+        selectionMotion.start(!allSelected, selectedWordIndices)
+        when (textMode) {
+            PickResultTextMode.WORD_TAP -> {
+                selectedWordIndices = if (allSelected) {
+                    emptySet()
+                } else {
+                    effectiveWordTokens.indices.toSet()
+                }
+            }
+            PickResultTextMode.SELECT -> {
+                val length = text.length
+                if (allSelected) {
+                    deselectAllRequest++
+                    selectionStart = 0
+                    selectionEnd = 0
+                } else {
+                    selectAllRequest++
+                    selectionStart = 0
+                    selectionEnd = length
+                }
+            }
+            PickResultTextMode.EDIT -> {
+                textFieldValue = if (allSelected) {
+                    textFieldValue.copy(
+                        selection = TextRange(textFieldValue.text.length),
+                    )
+                } else {
+                    textFieldValue.copy(
+                        selection = TextRange(0, textFieldValue.text.length),
+                    )
+                }
+            }
+        }
+    }
+
     Column(
         modifier = if (expandTextBlock && pinActionBarOutside) {
             modifier.fillMaxSize()
@@ -693,45 +785,14 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
                         onRemoveAllSpaces = { onRemoveSpaces(text, true) },
-                        onSelectAll = {
-                            when (textMode) {
-                                PickResultTextMode.WORD_TAP -> {
-                                    selectedWordIndices = if (allSelected) {
-                                        emptySet()
-                                    } else {
-                                        effectiveWordTokens.indices.toSet()
-                                    }
-                                }
-                                PickResultTextMode.SELECT -> {
-                                    val length = text.length
-                                    if (allSelected) {
-                                        deselectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = 0
-                                    } else {
-                                        selectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = length
-                                    }
-                                }
-                                PickResultTextMode.EDIT -> {
-                                    textFieldValue = if (allSelected) {
-                                        textFieldValue.copy(
-                                            selection = TextRange(textFieldValue.text.length),
-                                        )
-                                    } else {
-                                        textFieldValue.copy(
-                                            selection = TextRange(0, textFieldValue.text.length),
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        onSelectAll = ::toggleAll,
                     )
                     Spacer(modifier = Modifier.height(PickResultTextToolbarBodySpacing))
                 }
@@ -767,45 +828,14 @@ fun PickResultInteractiveTextSection(
                             } else {
                                 PickResultTextMode.WORD_TAP
                             }
-                            selectedWordIndices = emptySet()
+                            if (next == PickResultTextMode.WORD_TAP) {
+                                selectedWordIndices = emptySet()
+                            }
                             onTextModeChange(next)
                         },
                         onTrimSpaces = { onRemoveSpaces(text, false) },
                         onRemoveAllSpaces = { onRemoveSpaces(text, true) },
-                        onSelectAll = {
-                            when (textMode) {
-                                PickResultTextMode.WORD_TAP -> {
-                                    selectedWordIndices = if (allSelected) {
-                                        emptySet()
-                                    } else {
-                                        effectiveWordTokens.indices.toSet()
-                                    }
-                                }
-                                PickResultTextMode.SELECT -> {
-                                    val length = text.length
-                                    if (allSelected) {
-                                        deselectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = 0
-                                    } else {
-                                        selectAllRequest++
-                                        selectionStart = 0
-                                        selectionEnd = length
-                                    }
-                                }
-                                PickResultTextMode.EDIT -> {
-                                    textFieldValue = if (allSelected) {
-                                        textFieldValue.copy(
-                                            selection = TextRange(textFieldValue.text.length),
-                                        )
-                                    } else {
-                                        textFieldValue.copy(
-                                            selection = TextRange(0, textFieldValue.text.length),
-                                        )
-                                    }
-                                }
-                            }
-                        },
+                        onSelectAll = ::toggleAll,
                     )
                 }
             }
@@ -814,94 +844,255 @@ fun PickResultInteractiveTextSection(
             val maxBodyHeight = bodyMaxHeight ?: pickResultMaxTextHeight(textSizeSp)
             val bodyScrollEnabled = textMode != PickResultTextMode.WORD_TAP
             val fillTextBlock = expandTextBlock
+            val exitingEdit = fillTextBlock && !isEditMode
+            val bodyLimitPx = with(LocalDensity.current) { maxBodyHeight.roundToPx() }
+            // 无障碍结果可能在首帧前已经到达，按取词会话初始化，避免切来源或编辑时重播。
+            val reveal = remember(revealToken) {
+                Animatable(if (revealToken != null || showOcrLoading) 0f else 1f)
+            }
+            var hadSpinner by remember(revealToken) { mutableStateOf(showOcrLoading) }
+            val readyToReveal = text.isNotBlank() && textFieldValue.text == text &&
+                (textMode != PickResultTextMode.WORD_TAP || effectiveWordTokens.isNotEmpty())
+            val skipReveal = isEditMode || translateLoading || showingTranslation ||
+                textSource == PickResultTextSource.BARCODE
+            LaunchedEffect(reveal, readyToReveal, skipReveal, reserveLoadingHeight) {
+                if (reserveLoadingHeight && !readyToReveal) hadSpinner = true
+                if (readyToReveal || skipReveal) onInitialTextReady?.invoke()
+            }
+            LaunchedEffect(reveal, showOcrLoading, readyToReveal, skipReveal, panelRevealed) {
+                when {
+                    showOcrLoading -> {
+                        hadSpinner = true
+                        reveal.snapTo(0f)
+                    }
+                    skipReveal || text.isBlank() -> {
+                        hadSpinner = false
+                        reveal.snapTo(1f)
+                    }
+                    panelRevealed && readyToReveal && reveal.value < 1f -> {
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "start source=$textSource token=$revealToken spinner=$hadSpinner"
+                        )
+                        reveal.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(720, easing = CubicBezierEasing(0.22f, 0.42f, 0.32f, 1f))
+                        )
+                        hadSpinner = false
+                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                            "pickTextReveal", "end source=$textSource token=$revealToken"
+                        )
+                    }
+                }
+            }
+            val revealProgress = reveal.value
+            val sweepColor = MaterialTheme.colorScheme.primary
             val bodyContent: @Composable (expandToFill: Boolean, constrainedHeight: Dp) -> Unit =
                 { expandToFill, constrainedHeight ->
                 when {
-                    showOcrLoading -> {
-                        PickResultOcrLoadingBody(
-                            showBackgroundAction = showBackgroundOcrAction,
-                            onBackgroundProcess = onBackgroundOcr,
-                        )
-                    }
                     translateLoading -> {
                         PickResultTranslateLoadingBody()
                     }
                     else -> {
-                        PickResultTextBody(
-                            textMode = textMode,
-                            textFieldValue = textFieldValue,
-                            wordTokens = effectiveWordTokens,
-                            selectedWordIndices = selectedWordIndices,
-                            selectAllRequest = selectAllRequest,
-                            deselectAllRequest = deselectAllRequest,
-                            textSizeSp = textSizeSp,
-                            bodyMaxHeight = if (fillTextBlock) constrainedHeight else maxBodyHeight,
-                            expandToFill = expandToFill,
-                            useInternalScroll = true,
-                            autoSelectAll = effectiveAutoSelectAll,
-                            hapticEnabled = appSettings.floatBallPickHapticEnabled,
-                            onTextFieldValueChange = { updated ->
-                                textFieldValue = updated
-                                onTextChange(updated.text)
-                            },
-                            onSelectionChanged = { start, end ->
-                                selectionStart = start
-                                selectionEnd = end
-                            },
-                            onWordSelectionChange = { selectedWordIndices = it },
-                            onWordLongPress = ::splitWordAt,
-                            wordTapChipFree = wordTapGranularity ==
-                                com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
-                            onZoomText = onZoomText,
-                            onExitEditMode = ::exitEditMode,
-                            selectionToolbarActions = selectionToolbarActions.takeIf {
-                                textMode != PickResultTextMode.SELECT
-                            },
-                            onWordTapScrollableChange = { wordTapScrollable = it },
-                        )
+                        val sourceSnapshots = remember {
+                            mutableStateMapOf<PickResultTextSource, Pair<TextFieldValue, List<String>>>()
+                        }
+                        if (effectiveWordTokens.isNotEmpty() || textFieldValue.text.isBlank()) {
+                            sourceSnapshots[textSource] = textFieldValue to effectiveWordTokens
+                        }
+                        Crossfade(
+                            targetState = textSource,
+                            animationSpec = tween(durationMillis = 150),
+                            label = "pick-text-source-fade",
+                        ) { targetSource ->
+                            val isActiveLayer = targetSource == textSource
+                            val snapshot = sourceSnapshots[targetSource]
+                            val layerFieldValue = if (isActiveLayer) {
+                                textFieldValue
+                            } else {
+                                snapshot?.first ?: textFieldValue
+                            }
+                            val layerTokens = if (isActiveLayer) {
+                                effectiveWordTokens
+                            } else {
+                                snapshot?.second ?: emptyList()
+                            }
+                            PickResultTextBody(
+                                selectionMotion = selectionMotion.takeIf { isActiveLayer },
+                                textMode = textMode,
+                                textFieldValue = layerFieldValue,
+                                wordTokens = layerTokens,
+                                selectedWordIndices = if (isActiveLayer) selectedWordIndices else emptySet(),
+                                selectAllRequest = if (isActiveLayer) selectAllRequest else 0,
+                                deselectAllRequest = if (isActiveLayer) deselectAllRequest else 0,
+                                textSizeSp = textSizeSp,
+                                bodyMaxHeight = if (fillTextBlock && !exitingEdit) constrainedHeight else maxBodyHeight,
+                                expandToFill = expandToFill,
+                                useInternalScroll = true,
+                                autoSelectAll = if (isActiveLayer) effectiveAutoSelectAll else false,
+                                hapticEnabled = appSettings.floatBallPickHapticEnabled,
+                                onTextFieldValueChange = { updated ->
+                                    if (isActiveLayer) {
+                                        textFieldValue = updated
+                                        onTextChange(updated.text)
+                                    }
+                                },
+                                onSelectionChanged = { start, end ->
+                                    if (isActiveLayer) {
+                                        selectionStart = start
+                                        selectionEnd = end
+                                    }
+                                },
+                                onWordSelectionChange = {
+                                    if (isActiveLayer) {
+                                        selectionMotion.cancel()
+                                        selectedWordIndices = it
+                                    }
+                                },
+                                onWordLongPress = { idx ->
+                                    if (isActiveLayer) splitWordAt(idx)
+                                },
+                                wordTapChipFree = wordTapGranularity ==
+                                    com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
+                                onZoomText = onZoomText,
+                                onExitEditMode = ::exitEditMode,
+                                selectionToolbarActions = selectionToolbarActions.takeIf {
+                                    isActiveLayer && textMode != PickResultTextMode.SELECT
+                                },
+                                onWordTapScrollableChange = {
+                                    if (isActiveLayer) wordTapScrollable = it
+                                },
+                            )
+                        }
                     }
                 }
             }
-            if (fillTextBlock) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
-                    val availableHeight = maxHeight
-                    if (bodyScrollEnabled) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(bodyScrollState),
-                        ) {
-                            bodyContent(false, availableHeight)
-                        }
-                    } else {
-                        bodyContent(true, availableHeight)
-                    }
+            // 无障碍 → OCR 切换时正文会被清空：保持切换前的正文视口高度，面板不先缩小，结果到了再展开。
+            var heldBodyHeightPx by remember(sessionToken) { mutableIntStateOf(0) }
+            val heldBodyHeight = with(LocalDensity.current) {
+                if (showOcrLoading && heldBodyHeightPx > 0) {
+                    heldBodyHeightPx.toDp().coerceAtMost(maxBodyHeight)
+                } else {
+                    0.dp
                 }
-                actionBar()
-            } else if (bodyScrollEnabled) {
+            }
+            val reserveBody = reserveLoadingHeight && !readyToReveal
+            val loadingMinHeight = when {
+                reserveBody -> maxBodyHeight
+                showOcrLoading -> maxOf(40.dp, heldBodyHeight)
+                else -> 40.dp
+            }
+            val showLoadingOverlay = showOcrLoading || reserveBody ||
+                (hadSpinner && revealProgress < 0.32f)
+            // 模式切换时保留同一处正文和滚动状态，让内部 Crossfade 连续运行。
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (fillTextBlock) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier
+                                .heightIn(
+                                    min = if (showOcrLoading || reserveBody) loadingMinHeight else 40.dp,
+                                    max = maxBodyHeight
+                                )
+                                .onSizeChanged {
+                                    com.slideindex.app.diagnostic.EdgeDiag.log(
+                                        "pickBodyMeasure", "browse viewport=${it.height} limit=$bodyLimitPx mode=$textMode"
+                                    )
+                                }
+                                .then(
+                                    if (syncBodyWithCollapse || (onInitialTextReady != null && !panelRevealed)) Modifier
+                                    else Modifier.animateContentSize(animationSpec = tween(durationMillis = 200))
+                                )
+                                .onSizeChanged {
+                                    if (!showOcrLoading) heldBodyHeightPx = it.height
+                                    onBrowseBodyHeight(it.height)
+                                }
+                        }
+                    ),
+            ) {
+                val availableHeight = maxHeight
+                val slotHeightPx = constraints.maxHeight
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight)
-                        .verticalScroll(bodyScrollState),
+                        .then(
+                            when {
+                                exitingEdit -> Modifier
+                                    .heightIn(min = 40.dp, max = maxBodyHeight)
+                                    .clipToBounds()
+                                    // 退出编辑时不能拿固定布局里被压缩的视口高度当正文自然高度；
+                                    // 放开高度上限多量一次，外层仍按约束裁剪，只用于取真实高度。
+                                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                                    .onSizeChanged {
+                                        com.slideindex.app.diagnostic.EdgeDiag.log(
+                                            "pickBodyMeasure",
+                                            "exit viewport=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode"
+                                        )
+                                        onBrowseBodyHeight(it.height)
+                                    }
+                                fillTextBlock -> Modifier.fillMaxHeight()
+                                else -> Modifier
+                            }
+                        )
+                        .then(
+                            if (bodyScrollEnabled) {
+                                Modifier.verticalScroll(bodyScrollState)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .onSizeChanged {
+                            com.slideindex.app.diagnostic.EdgeDiag.log(
+                                "pickBodyMeasure",
+                                "content=${it.height} slot=$slotHeightPx limit=$bodyLimitPx mode=$textMode exit=$exitingEdit"
+                            )
+                        },
                 ) {
-                    bodyContent(false, maxBodyHeight)
+                    // 退出时外框仍按剩余空间分配视口，点词正文必须按实际内容测量。
+                    // 加载占位要铺满保留下来的正文视口，才能让转圈在正文区正中而不是贴在顶部。
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                when {
+                                    !showLoadingOverlay -> Modifier
+                                    fillTextBlock -> Modifier.fillMaxHeight()
+                                    else -> Modifier.heightIn(min = loadingMinHeight)
+                                }
+                            )
+                    ) {
+                        if (!showOcrLoading) {
+                            val revealModifier = if (revealProgress < 1f) {
+                                Modifier.revealPickedText(revealProgress, sweepColor)
+                            } else {
+                                Modifier
+                            }
+                            Box(revealModifier.fillMaxWidth()) {
+                                bodyContent(fillTextBlock && !exitingEdit && !bodyScrollEnabled, availableHeight)
+                            }
+                        }
+                        if (showOcrLoading || (hadSpinner && revealProgress < 0.32f) ||
+                            (reserveLoadingHeight && !readyToReveal)
+                        ) {
+                            PickResultOcrLoadingBody(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .then(
+                                        if (showOcrLoading) Modifier
+                                        else Modifier.graphicsLayer {
+                                            alpha = (1f - revealProgress / 0.32f).coerceIn(0f, 1f)
+                                        }
+                                    ),
+                                showBackgroundAction = showOcrLoading && showBackgroundOcrAction,
+                                onBackgroundProcess = onBackgroundOcr,
+                            )
+                        }
+                    }
                 }
-                actionBar()
-            } else {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 40.dp, max = maxBodyHeight),
-                ) {
-                    bodyContent(false, maxHeight)
-                }
-                actionBar()
             }
+            actionBar()
         } else {
             when {
                 showOcrLoading -> {
@@ -915,6 +1106,7 @@ fun PickResultInteractiveTextSection(
                 }
                 else -> {
                     PickResultTextBody(
+                    selectionMotion = selectionMotion,
                     textMode = textMode,
                     textFieldValue = textFieldValue,
                     wordTokens = effectiveWordTokens,
@@ -934,7 +1126,10 @@ fun PickResultInteractiveTextSection(
                         selectionStart = start
                         selectionEnd = end
                     },
-                    onWordSelectionChange = { selectedWordIndices = it },
+                    onWordSelectionChange = {
+                        selectionMotion.cancel()
+                        selectedWordIndices = it
+                    },
                     onWordLongPress = ::splitWordAt,
                     wordTapChipFree = wordTapGranularity ==
                         com.slideindex.app.settings.PickResultWordTapGranularity.CHARACTER,
@@ -951,6 +1146,33 @@ fun PickResultInteractiveTextSection(
         }
     }
 }
+
+// 文字一次排版，渐变只作用于正文图层，避免遮罩擦掉面板的玻璃背景。
+private fun Modifier.revealPickedText(progress: Float, sweepColor: Color): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            if (progress <= 0f || size.height <= 0f) return@drawWithContent
+            drawContent()
+            val feather = minOf(52.dp.toPx(), size.height * 0.45f)
+            val edge = (size.height + feather) * progress
+            val start = edge - feather
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = start,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, sweepColor.copy(alpha = 0.28f), Color.Transparent),
+                    startY = start - feather,
+                    endY = edge,
+                ),
+                blendMode = BlendMode.SrcAtop,
+            )
+        }
 
 @Composable
 fun PickResultTextToolbar(
@@ -1011,9 +1233,9 @@ fun PickResultTextToolbar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else if (hasVisibleSources) {
-            val sourceRowChrome = if (sourceChipStyle ==
-                com.slideindex.app.settings.PickResultSourceChipStyle.PILL
-            ) {
+            val isPlain = sourceChipStyle ==
+                com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN
+            val sourceRowChrome = if (!isPlain) {
                 Modifier
                     .background(color = microBg, shape = RoundedCornerShape(18.dp))
                     .border(0.5.dp, microBorder, RoundedCornerShape(18.dp))
@@ -1021,53 +1243,112 @@ fun PickResultTextToolbar(
             } else {
                 Modifier.padding(horizontal = 4.dp)
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            val chipBounds = remember { mutableStateMapOf<PickResultTextSource, Pair<Float, Float>>() }
+            val activeBounds = chipBounds[activeSource]
+            val indicatorReady = activeBounds != null
+            val indicatorX by animateFloatAsState(
+                targetValue = activeBounds?.first ?: 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+                label = "pick-source-indicator-x",
+            )
+            val indicatorW by animateFloatAsState(
+                targetValue = activeBounds?.second ?: 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+                label = "pick-source-indicator-w",
+            )
+            val primaryColor = MaterialTheme.colorScheme.primary
+            Box(
+                modifier = Modifier
+                    .height(36.dp)
+                    .then(sourceRowChrome)
+                    .drawBehind {
+                        if (indicatorReady && indicatorW > 0f) {
+                            if (isPlain) {
+                                val insetPx = 8.dp.toPx()
+                                val uw = (indicatorW - insetPx * 2f).coerceAtLeast(10.dp.toPx())
+                                val uh = 2.5.dp.toPx()
+                                drawRoundRect(
+                                    color = primaryColor,
+                                    topLeft = Offset(
+                                        indicatorX + insetPx,
+                                        size.height - uh - 3.dp.toPx(),
+                                    ),
+                                    size = Size(uw, uh),
+                                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                                    style = Fill,
+                                )
+                            } else {
+                                val pillH = 28.dp.toPx()
+                                drawRoundRect(
+                                    color = primaryColor,
+                                    topLeft = Offset(indicatorX, (size.height - pillH) / 2f),
+                                    size = Size(indicatorW, pillH),
+                                    cornerRadius = CornerRadius(pillH / 2f, pillH / 2f),
+                                    style = Fill,
+                                )
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Row(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .then(sourceRowChrome),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                if (showA11yChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_a11y),
-                        selected = activeSource == PickResultTextSource.A11Y,
-                        // 以前写死 true：单颗来源时这颗不会出现所以看不出来，常驻后必须跟随可用性置灰。
-                        enabled = a11yAvailable,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = { onSourceChange(PickResultTextSource.A11Y) },
-                    )
-                }
-                if (showOcrChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_ocr),
-                        selected = activeSource == PickResultTextSource.OCR,
-                        enabled = ocrAvailable || ocrLoading,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = {
-                            if (ocrAvailable || ocrLoading) onSourceChange(PickResultTextSource.OCR)
-                        },
-                    )
-                }
-                if (showBarcodeChip) {
-                    PickResultSourceChip(
-                        label = stringResource(R.string.float_ball_pick_source_barcode),
-                        selected = activeSource == PickResultTextSource.BARCODE,
-                        enabled = true,
-                        compact = true,
-                        plain = sourceChipStyle ==
-                            com.slideindex.app.settings.PickResultSourceChipStyle.PLAIN,
-                        onClick = { onSourceChange(PickResultTextSource.BARCODE) },
-                    )
-                }
+                    if (showA11yChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_a11y),
+                            selected = activeSource == PickResultTextSource.A11Y,
+                            // 以前写死 true：单颗来源时这颗不会出现所以看不出来，常驻后必须跟随可用性置灰。
+                            enabled = a11yAvailable,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.A11Y] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = { onSourceChange(PickResultTextSource.A11Y) },
+                        )
+                    }
+                    if (showOcrChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_ocr),
+                            selected = activeSource == PickResultTextSource.OCR,
+                            enabled = ocrAvailable || ocrLoading,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.OCR] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = {
+                                if (ocrAvailable || ocrLoading) onSourceChange(PickResultTextSource.OCR)
+                            },
+                        )
+                    }
+                    if (showBarcodeChip) {
+                        PickResultSourceChip(
+                            label = stringResource(R.string.float_ball_pick_source_barcode),
+                            selected = activeSource == PickResultTextSource.BARCODE,
+                            enabled = true,
+                            compact = true,
+                            plain = isPlain,
+                            drawOwnBackground = !indicatorReady,
+                            modifier = Modifier.onPlaced { coords ->
+                                chipBounds[PickResultTextSource.BARCODE] =
+                                    coords.positionInParent().x to coords.size.width.toFloat()
+                            },
+                            onClick = { onSourceChange(PickResultTextSource.BARCODE) },
+                        )
+                    }
                 }
             }
         } else {
@@ -1096,6 +1377,7 @@ fun PickResultTextToolbar(
                 // 2. Select All / Deselect All icon (做法一：全选线框，全选中切取消且变亮蓝)
                 PickResultTitleIcon(
                     icon = if (allSelected) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                    animateIcon = true,
                     selected = allSelected,
                     contentDescription = selectAllText,
                     onClick = onSelectAll,
@@ -1132,20 +1414,31 @@ private fun PickResultSourceChip(
     compact: Boolean = false,
     /** 极简：不铺胶囊底，选中态只换文字颜色/字重。 */
     plain: Boolean = false,
+    drawOwnBackground: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = when {
-        !enabled -> androidx.compose.ui.graphics.Color.Transparent
-        plain -> androidx.compose.ui.graphics.Color.Transparent
+    val targetBackground = when {
+        !enabled || plain || !drawOwnBackground -> androidx.compose.ui.graphics.Color.Transparent
         selected -> colors.primary
         else -> androidx.compose.ui.graphics.Color.Transparent
     }
-    val contentColor = when {
+    val targetContentColor = when {
         !enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
         selected -> if (plain) colors.primary else colors.onPrimary
         else -> colors.onSurfaceVariant
     }
+    val background by animateColorAsState(
+        targetValue = targetBackground,
+        animationSpec = tween(durationMillis = 140),
+        label = "pick-source-chip-bg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = targetContentColor,
+        animationSpec = tween(durationMillis = 140),
+        label = "pick-source-chip-fg",
+    )
     val chipStyle = MaterialTheme.typography.labelSmall.copy(
         fontSize = 13.sp,
         fontWeight = if (plain && selected) {
@@ -1155,11 +1448,18 @@ private fun PickResultSourceChip(
         },
     )
     val shape = RoundedCornerShape(14.dp)
-    val chipModifier = Modifier
+    val interactionSource = remember { MutableInteractionSource() }
+    val chipModifier = modifier
+        .height(28.dp)
         .clip(shape)
         .background(background)
-        .clickable(enabled = enabled, onClick = onClick)
-        .padding(horizontal = 11.dp, vertical = 5.dp)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick,
+        )
+        .padding(horizontal = 11.dp)
 
     Box(
         modifier = chipModifier,
@@ -1176,6 +1476,7 @@ private fun PickResultSourceChip(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun PickResultTitleIcon(
+    animateIcon: Boolean = false,
     icon: ImageVector,
     selected: Boolean,
     contentDescription: String,
@@ -1183,19 +1484,16 @@ private fun PickResultTitleIcon(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val tint = if (selected) {
+    val targetTint = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val iconContent: @Composable () -> Unit = {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = modifier.size(18.dp),
-        )
-    }
+    val tint by animateColorAsState(
+        targetValue = targetTint,
+        animationSpec = tween(durationMillis = 140),
+        label = "pick-title-icon-tint",
+    )
     val clickModifier = if (onLongClick != null) {
         Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
@@ -1208,7 +1506,35 @@ private fun PickResultTitleIcon(
             .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
-        iconContent()
+        if (animateIcon) {
+            val progress by animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = tween(if (selected) 240 else 180),
+                label = "pick-select-all-icon",
+            )
+            Icon(
+                imageVector = Icons.Outlined.SelectAll,
+                contentDescription = if (selected) null else contentDescription,
+                tint = tint,
+                modifier = modifier.size(18.dp).graphicsLayer {
+                    alpha = 1f - progress
+                    scaleX = 1f - progress * 0.16f
+                    scaleY = scaleX
+                },
+            )
+            Icon(
+                imageVector = Icons.Outlined.Deselect,
+                contentDescription = if (selected) contentDescription else null,
+                tint = tint,
+                modifier = modifier.size(18.dp).graphicsLayer {
+                    alpha = progress
+                    scaleX = 0.84f + progress * 0.16f
+                    scaleY = scaleX
+                },
+            )
+        } else {
+            Icon(icon, contentDescription, modifier.size(18.dp), tint = tint)
+        }
     }
 }
 
@@ -1218,33 +1544,24 @@ fun PickResultOcrLoadingBody(
     showBackgroundAction: Boolean = false,
     onBackgroundProcess: () -> Unit = {},
 ) {
+    val isDark = com.slideindex.app.ui.theme.LocalAppDarkTheme.current
+    // 与链接雷达短链解析胶囊同款的 Miuix 灰色轨道加载点，居中放在正文区。
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-            )
-            Text(
-                text = stringResource(R.string.float_ball_recognizing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+            modifier = Modifier.size(32.dp),
+            color = if (isDark) Color(0xFFBDBDBD) else Color(0xFF6F6F6F),
+            size = 32.dp,
+            strokeWidth = 3.dp,
+            orbitingDotSize = 3.dp,
+        )
         if (showBackgroundAction) {
-            TextButton(
-                onClick = onBackgroundProcess,
-                modifier = Modifier.align(Alignment.End),
-            ) {
+            TextButton(onClick = onBackgroundProcess) {
                 Text(stringResource(R.string.share_image_ocr_background_action))
             }
         }
@@ -1274,8 +1591,67 @@ fun PickResultTranslateLoadingBody(
     }
 }
 
+/** 选区立即生效，整段正文只共用一个高亮进度。连续点击从当前进度反向播放。 */
+internal class PickSelectionMotion(private val scope: CoroutineScope) {
+    private val progress = Animatable(0f)
+    private var job: Job? = null
+    var active by mutableStateOf(false)
+        private set
+    var selecting by mutableStateOf(false)
+        private set
+    var previousWords by mutableStateOf(emptySet<Int>())
+        private set
+    val fraction: Float get() = progress.value
+
+    fun start(select: Boolean, words: Set<Int>) {
+        val reversing = active && selecting != select
+        job?.cancel()
+        if (!reversing) previousWords = if (select) words else emptySet()
+        selecting = select
+        active = true
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (!reversing) progress.snapTo(if (select) 0f else 1f)
+            progress.animateTo(if (select) 1f else 0f, tween(if (select) 240 else 180))
+            active = false
+            previousWords = emptySet()
+        }
+    }
+
+    fun cancel() {
+        job?.cancel()
+        active = false
+        previousWords = emptySet()
+    }
+}
+
+// 取消全选时原生选区已经折叠，短暂保留布局的高亮路径，手柄和光标继续由输入框管理。
 @Composable
-fun PickResultTextBody(
+private fun AnimatedSelectionField(
+    motion: PickSelectionMotion?,
+    toolbar: OverlaySelectionToolbarState,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val colors = LocalTextSelectionColors.current
+    val active = motion != null && motion.active
+    val highlight = if (active && motion != null) Modifier.drawWithCache {
+        val layout = toolbar.textLayoutResult
+        val path = layout?.getPathForRange(0, layout.layoutInput.text.length)
+        onDrawBehind {
+            if (path != null) drawPath(path, colors.backgroundColor, alpha = motion.fraction)
+        }
+    } else Modifier
+    CompositionLocalProvider(
+        LocalTextSelectionColors provides if (active) {
+            TextSelectionColors(colors.handleColor, Color.Transparent)
+        } else colors
+    ) {
+        content(highlight)
+    }
+}
+
+@Composable
+internal fun PickResultTextBody(
+    selectionMotion: PickSelectionMotion?,
     textMode: PickResultTextMode,
     textFieldValue: TextFieldValue,
     wordTokens: List<String>,
@@ -1312,6 +1688,11 @@ fun PickResultTextBody(
     val viewportHeightPx = with(density) { effectiveMaxHeight.roundToPx().toFloat() }
     val paddedModifier = Modifier
         .fillMaxWidth()
+        .onSizeChanged {
+            com.slideindex.app.diagnostic.EdgeDiag.log(
+                "pickBodyMeasure", "text=${it.height} mode=$textMode max=$bodyMaxHeight fill=$expandToFill"
+            )
+        }
         .then(
             when {
                 expandToFill -> Modifier.fillMaxHeight()
@@ -1385,12 +1766,25 @@ fun PickResultTextBody(
         return
     }
 
-    when (textMode) {
-        PickResultTextMode.EDIT -> {
+    val selectMorphGeometry = remember { SelectMorphGeometry() }
+    val wordTapMorph = animateFloatAsState(
+        targetValue = if (textMode == PickResultTextMode.WORD_TAP) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "wordTapMorph",
+    )
+    val wordTapMorphEnabled = wordTokens.size in 1..PICK_TEXT_MORPH_MAX_TOKENS
+
+    Crossfade(
+        targetState = textMode,
+        animationSpec = tween(durationMillis = 220),
+        label = "pick-text-mode-fade",
+    ) { activeMode ->
+        when (activeMode) {
+            PickResultTextMode.EDIT -> {
             val editOuterModifier = when {
                 expandToFill -> paddedModifier.fillMaxHeight()
                 useInternalScroll -> paddedModifier.heightIn(
-                    min = effectiveMaxHeight,
+                    min = 40.dp,
                     max = effectiveMaxHeight,
                 )
                 else -> paddedModifier
@@ -1435,6 +1829,7 @@ fun PickResultTextBody(
                     onTextFieldValueChange(updated)
                 },
                 onSelectAll = {
+                    selectionMotion?.start(true, emptySet())
                     onTextFieldValueChange(
                         textFieldValue.copy(
                             selection = TextRange(0, textFieldValue.text.length),
@@ -1487,6 +1882,7 @@ fun PickResultTextBody(
                         }.collect { (text, sel) ->
                             val current = latestEditValue
                             if (text != current.text || sel != current.selection) {
+                                selectionMotion?.cancel()
                                 latestOnEditChange(TextFieldValue(text = text, selection = sel))
                             }
                         }
@@ -1508,32 +1904,34 @@ fun PickResultTextBody(
                             }
                         }
                     }
-                    BasicTextField(
-                        state = editFieldState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(editFocusRequester)
-                            .suppressSystemTextContextMenu()
-                            .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { getResult -> toolbarState.textLayoutResult = getResult() },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = bodyTextSize,
-                            lineHeight = editLineHeight,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorator = { innerTextField ->
-                            Box(modifier = Modifier.padding(vertical = 8.dp)) {
-                                if (editFieldState.text.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.float_ball_text_not_found),
-                                        style = placeholderStyle,
-                                    )
+                    AnimatedSelectionField(selectionMotion, toolbarState) { highlight ->
+                        BasicTextField(
+                            state = editFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(editFocusRequester)
+                                .suppressSystemTextContextMenu()
+                                .then(Modifier.fieldModifier(toolbarState)),
+                            onTextLayout = { getResult -> toolbarState.textLayoutResult = getResult() },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = bodyTextSize,
+                                lineHeight = editLineHeight,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            decorator = { innerTextField ->
+                                Box(modifier = Modifier.padding(vertical = 8.dp)) {
+                                    if (editFieldState.text.isEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.float_ball_text_not_found),
+                                            style = placeholderStyle,
+                                        )
+                                    }
+                                    Box(highlight) { innerTextField() }
                                 }
-                                innerTextField()
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
                 if (editToolbarActions != null) {
                     OverlaySelectionToolbarOverlay(
@@ -1564,6 +1962,7 @@ fun PickResultTextBody(
                 }
             } else {
                 PickResultWordTapBody(
+                    selectionMotion = selectionMotion,
                     wordTokens = wordTokens,
                     selectedWordIndices = selectedWordIndices,
                     onSelectionChange = onWordSelectionChange,
@@ -1575,10 +1974,14 @@ fun PickResultTextBody(
                     modifier = paddedModifier,
                     onScrollableChange = onWordTapScrollableChange,
                     chipFree = wordTapChipFree,
+                    morphGeometry = selectMorphGeometry,
+                    morphProgress = { wordTapMorph.value },
+                    morphEnabled = wordTapMorphEnabled,
                 )
             }
         }
         PickResultTextMode.SELECT -> {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             var selection by remember(textFieldValue.text) {
                 mutableStateOf(
                     if (autoSelectAll && textFieldValue.text.isNotEmpty()) {
@@ -1614,6 +2017,9 @@ fun PickResultTextBody(
                 }
             }
             val selectScrollState = rememberScrollState()
+            LaunchedEffect(selectScrollState.value) {
+                selectMorphGeometry.scrollY = selectScrollState.value
+            }
             val toolbarState = rememberOverlaySelectionToolbarState()
             // 正文区高度：**先用测量器算出真实文字高度**，不再拿一个"垫数"顶着。
             //
@@ -1624,11 +2030,10 @@ fun PickResultTextBody(
             // 现在首帧就能拿到实测值（测量器与 BasicTextField 用同一套 TextStyle：
             // 同字号、同行高、同可用宽度），所以首帧即终态，那一段跳变消失。
             val textMeasurer = rememberTextMeasurer()
-            // ⚠️ 这里用"容器宽 × 0.92"近似面板宽度：面板在竖屏贴底时约占屏宽 92%，居中/横屏样式会更窄。
-            // 偏窄只会让测量结果偏保守（行数偏多、高度偏大），比偏宽安全——偏宽会少算行数、反而要二次纠正。
-            // 若以后要更精确，把 panelLayoutWidth 沿 PickResultPanelTextSlot → 本函数传下来即可。
+            // 用真实排版宽度测量：外层宽度再扣掉 paddedModifier 的左右各 4dp。
+            // 以前用容器宽 × 0.92 估算，偏宽会少算行数，首帧高度偏小后又被 onTextLayout 改写。
             val textBodyWidthPx = with(density) {
-                (overlayContainerWidthDp() * 0.92f).toPx().toInt()
+                (constraints.maxWidth - 8.dp.roundToPx()).coerceAtLeast(1)
             }
             // ⚠️ 取值必须在可组合上下文里先做好：runCatching 的 lambda 不是 @Composable，不能读 MaterialTheme。
             val measureStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -1689,6 +2094,7 @@ fun PickResultTextBody(
                     LaunchedEffect(selectFieldState) {
                         androidx.compose.runtime.snapshotFlow { selectFieldState.selection }.collect { sel ->
                             if (sel != selection) {
+                                selectionMotion?.cancel()
                                 selection = sel
                                 latestOnSelectionChanged(sel.start, sel.end)
                             }
@@ -1704,41 +2110,50 @@ fun PickResultTextBody(
                                 if (asCharSequence().toString() != targetText) {
                                     replace(0, length, targetText)
                                 }
-                                selection = TextRange(
+                                this.selection = TextRange(
                                     targetSel.start.coerceIn(0, length),
                                     targetSel.end.coerceIn(0, length),
                                 )
                             }
                         }
                     }
-                    BasicTextField(
-                        state = selectFieldState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .suppressSystemTextContextMenu()
-                            .then(Modifier.fieldModifier(toolbarState)),
-                        onTextLayout = { getResult ->
-                            val layoutResult = getResult() ?: return@BasicTextField
-                            toolbarState.textLayoutResult = layoutResult
-                            // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
-                            // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
-                            // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
-                            val measured = with(density) {
-                                (layoutResult.size.height +
-                                    PickResultTextBodyTopPadding.toPx() * 2f).toDp()
-                            }
-                            if (measured != selectContentHeightDp) {
-                                // 与上面的测量器取值同一口径（都夹在可用空间内），避免两边算出不同高度又来一次跳变。
-                                selectContentHeightDp = measured.coerceAtMost(effectiveMaxHeight)
-                            }
-                        },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = bodyTextSize,
-                            lineHeight = editLineHeight,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        readOnly = true,
-                    )
+                    AnimatedSelectionField(selectionMotion, toolbarState) { highlight ->
+                        BasicTextField(
+                            state = selectFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(highlight)
+                                .suppressSystemTextContextMenu()
+                                .then(Modifier.fieldModifier(toolbarState)),
+                            onTextLayout = { getResult ->
+                                val layoutResult = getResult() ?: return@BasicTextField
+                                toolbarState.textLayoutResult = layoutResult
+                                selectMorphGeometry.update(
+                                    layout = layoutResult,
+                                    text = textFieldValue.text,
+                                    tokens = wordTokens,
+                                    scrollY = selectScrollState.value,
+                                )
+                                // 正文区容器高度 = 文字真实高度 + paddedModifier 的上下 4dp。
+                                // ⚠️ "可用空间"那部分不能重复加：effectiveMaxHeight 已经扣过
+                                // PickResultTextBodyVerticalPadding，那是给分词模式的分配量，不是这里的间距。
+                                val measured = with(density) {
+                                    (layoutResult.size.height +
+                                        PickResultTextBodyTopPadding.toPx() * 2f).toDp()
+                                }
+                                if (measured != selectContentHeightDp) {
+                                    // 与上面的测量器取值同一口径（都夹在可用空间内），避免两边算出不同高度又来一次跳变。
+                                    selectContentHeightDp = measured.coerceAtMost(effectiveMaxHeight)
+                                }
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = bodyTextSize,
+                                lineHeight = editLineHeight,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            readOnly = true,
+                        )
+                    }
                 }
                 if (selectToolbarActions != null) {
                     OverlaySelectionToolbarOverlay(
@@ -1752,6 +2167,7 @@ fun PickResultTextBody(
                         viewportHeightPx = viewportHeightPx,
                         actions = selectToolbarActions.copy(
                             onSelectAll = {
+                                selectionMotion?.start(true, emptySet())
                                 selection = TextRange(0, textFieldValue.text.length)
                                 onSelectionChanged(0, textFieldValue.text.length)
                             },
@@ -1759,7 +2175,9 @@ fun PickResultTextBody(
                     )
                 }
             }
+            }
         }
+    }
     }
 }
 
@@ -1768,4 +2186,3 @@ fun PickResultTextBody(
  * `adb logcat -s OverlayBack` 能把"键被 Compose 吃掉"和"键没到浮窗"放进同一条时间线。
  */
 private const val BACK_LOG_TAG = "OverlayBack"
-

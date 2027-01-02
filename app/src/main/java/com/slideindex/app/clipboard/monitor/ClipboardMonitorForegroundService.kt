@@ -150,6 +150,7 @@ class ClipboardMonitorForegroundService : Service() {
         useLsposed = intent?.getBooleanExtra(EXTRA_USE_LSPOSED, false) == true
         useRoot = intent?.getBooleanExtra(EXTRA_USE_ROOT, false) == true
         useHiddenApi = intent?.getBooleanExtra(EXTRA_USE_HIDDEN_API, false) == true
+        syncShizukuBinderCallbacks()
         promoteToForeground(
             ClipboardMonitorNotificationTexts.waitingTitle(this),
             ClipboardMonitorNotificationTexts.waitingText(
@@ -205,10 +206,6 @@ class ClipboardMonitorForegroundService : Service() {
                 ),
             )
             return START_NOT_STICKY
-        }
-        if (!useRoot) {
-            Shizuku.addBinderReceivedListenerSticky(onBinderReceivedListener)
-            Shizuku.addBinderDeadListener(onBinderDeadListener)
         }
         if (useHiddenApi && !copyAssetToExternalPrivateDir(applicationContext, LISTENER_ZIP_ASSET)) {
             updateNotification(
@@ -506,10 +503,7 @@ class ClipboardMonitorForegroundService : Service() {
             runCatching { listenerService?.exit() }
         }
         ClipboardMonitorController.peek()?.unbindListeningService()
-        if (!useRoot && !useStandard && !useLsposed) {
-            Shizuku.removeBinderReceivedListener(onBinderReceivedListener)
-            Shizuku.removeBinderDeadListener(onBinderDeadListener)
-        }
+        shizukuBinderBinding.clear()
         listenerService = null
         stopForegroundCompat()
         super.onDestroy()
@@ -597,13 +591,41 @@ class ClipboardMonitorForegroundService : Service() {
     private fun isShizukuBinderAvailable(): Boolean =
         runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
+    /**
+     * 按当前监听后端同步 Shizuku binder 回调。
+     *
+     * 同一 Service 实例会先后以不同模式启动：切到 Root / 标准 / LSPosed 后旧回调若还在，
+     * Shizuku binder 断开就会走 [stopShizukuListeningLocally]，把正在工作的监听误标为停止。
+     * 对齐上游 a92bf57「keep root mode listening when Shizuku disconnects」并覆盖本地额外模式。
+     */
+    private fun syncShizukuBinderCallbacks() {
+        shizukuBinderBinding.sync(
+            shouldObserveShizukuBinder(useRoot, useStandard, useLsposed),
+        )
+    }
+
     private val onBinderReceivedListener = Shizuku.OnBinderReceivedListener {
         Log.d(tag, "Shizuku binder received")
     }
 
     private val onBinderDeadListener = Shizuku.OnBinderDeadListener {
-        stopShizukuListeningLocally("binder dead")
+        if (shouldObserveShizukuBinder(useRoot, useStandard, useLsposed)) {
+            stopShizukuListeningLocally("binder dead")
+        } else {
+            Log.d(tag, "ignore Shizuku binder dead outside Shizuku mode")
+        }
     }
+
+    private val shizukuBinderBinding = ShizukuBinderBinding(
+        register = {
+            Shizuku.addBinderReceivedListenerSticky(onBinderReceivedListener)
+            Shizuku.addBinderDeadListener(onBinderDeadListener)
+        },
+        unregister = {
+            Shizuku.removeBinderReceivedListener(onBinderReceivedListener)
+            Shizuku.removeBinderDeadListener(onBinderDeadListener)
+        },
+    )
 
     private class ChangeHandler(service: ClipboardMonitorForegroundService) : Handler(Looper.getMainLooper()) {
         private val outer = WeakReference(service)
@@ -656,6 +678,39 @@ class ClipboardMonitorForegroundService : Service() {
             if (applicationId.isNotEmpty() && logLine.contains(applicationId)) return false
             return true
         }
+
+        /** 只有 Shizuku 后端依赖 binder 生命周期；Root / 标准 / LSPosed 都不能被 binder-dead 清状态。 */
+        internal fun shouldObserveShizukuBinder(
+            useRoot: Boolean,
+            useStandard: Boolean,
+            useLsposed: Boolean,
+        ): Boolean = !useRoot && !useStandard && !useLsposed
+    }
+}
+
+/**
+ * 记录 Shizuku binder 回调当前是否已注册，避免同一模式重复注册，并在切换后端时可靠注销。
+ * 注册/注销委托给调用方，便于单测覆盖同实例的模式切换。
+ */
+internal class ShizukuBinderBinding(
+    private val register: () -> Unit,
+    private val unregister: () -> Unit,
+) {
+    private var registered = false
+
+    fun sync(shouldObserve: Boolean) {
+        if (shouldObserve == registered) return
+        if (shouldObserve) {
+            register()
+            registered = true
+        } else {
+            unregister()
+            registered = false
+        }
+    }
+
+    fun clear() {
+        sync(shouldObserve = false)
     }
 }
 

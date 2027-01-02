@@ -200,9 +200,7 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
             onRequestBatteryOptimization = { ctx.requestBatteryOptimization() },
             onGestureEnabledChange = { enabled -> viewModel.setServiceEnabled(enabled) },
             onOpenBackgroundPermissions = { ctx.navigate(AppNavKey.HomeBackgroundPermissions) },
-            onOpenAiServiceModels = { ctx.navigate(AppNavKey.AiServiceModels) },
-            onOpenAiRecognition = { ctx.navigate(AppNavKey.AiServiceRecognition) },
-            onOpenAiOcrRules = { ctx.navigate(AppNavKey.AiServiceOcrRules) },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
             onOpenFloatBallSettings = { ctx.navigate(AppNavKey.FloatBall) },
             onOpenPickSettings = { ctx.navigate(AppNavKey.FloatBallPick) },
             pickOcrFallbackEnabled = appSettings.floatBallOcrFallbackEnabled,
@@ -932,6 +930,30 @@ fun NavEntryBuilder.homeNavEntries(ctx: MainNavContext) {
                         key.profileId,
                     ),
                 )
+            },
+            onTriggerModeChange = { tierTrigger, mode ->
+                val configSide = settings.gestureConfigSide(side, key.handleId)
+                val currentAction = settings.slotAction(configSide, tierTrigger, key.handleId)
+                triggerScope.mutate(
+                    optimistic = true,
+                    global = {
+                        viewModel.setSlotConfig(side, tierTrigger, currentAction, mode, key.handleId)
+                    },
+                ) {
+                    it.withSlotConfigSynced(side, tierTrigger, currentAction, mode, key.handleId)
+                }
+            },
+            onClearAction = { tierTrigger ->
+                val noneAction = GestureAction.None
+                val releaseMode = GestureTriggerMode.ON_RELEASE
+                triggerScope.mutate(
+                    optimistic = true,
+                    global = {
+                        viewModel.setSlotConfig(side, tierTrigger, noneAction, releaseMode, key.handleId)
+                    },
+                ) {
+                    it.withSlotConfigSynced(side, tierTrigger, noneAction, releaseMode, key.handleId)
+                }
             },
             onOpenShellCommand = { tierTrigger, command ->
                 ctx.navigate(

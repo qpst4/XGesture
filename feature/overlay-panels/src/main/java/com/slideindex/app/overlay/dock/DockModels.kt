@@ -6,6 +6,7 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.launcher.AppTarget
 import com.slideindex.app.overlay.panels.PanelRuntimeHooks
+import com.slideindex.app.settings.DockBarAlignment
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.settings.DockPinnedItem
@@ -74,6 +75,7 @@ internal data class DockDisplayModel(
 /** Dock 栏静态基准几何。 */
 internal data class DockBarGeometry(
     val edge: DockEdge,
+    val barAlignment: DockBarAlignment = DockBarAlignment.CENTER,
     val screenW: Int,
     val screenH: Int,
     val density: Float,
@@ -161,7 +163,13 @@ internal object DockGeometry {
     fun gapFactor(iconSizeDp: Float): Float =
         0.17f + ((44f - iconSizeDp) / 20f).coerceIn(0f, 1f) * 0.07f
 
-    fun computeStageRect(edge: DockEdge, screenW: Int, screenH: Int, density: Float): Rect {
+    fun computeStageRect(
+        edge: DockEdge,
+        screenW: Int,
+        screenH: Int,
+        density: Float,
+        topSafeInsetPx: Int = 0,
+    ): Rect {
         val m = (8f * density).roundToInt()
         return when (edge) {
             DockEdge.LEFT -> Rect(0, m, (460f * density).roundToInt().coerceIn(80, screenW), screenH)
@@ -172,6 +180,11 @@ internal object DockGeometry {
             DockEdge.BOTTOM -> {
                 val h = (520f * density).roundToInt().coerceIn(80, max(80, screenH - m))
                 Rect(0, screenH - h, screenW, screenH)
+            }
+            DockEdge.TOP -> {
+                // 顶部 Dock 与底边对称贴边（已接入 GROUP_TOP 原生触控接管，#196）。
+                val h = (520f * density).roundToInt().coerceIn(80, max(80, screenH - m))
+                Rect(0, 0, screenW, h)
             }
         }
     }
@@ -343,15 +356,37 @@ internal object DockGeometry {
         return direct + folder
     }
 
+    fun idleSlotLengthPx(screenLengthPx: Float, density: Float): Float {
+        val gapPx = 8f * density
+        val usablePx = screenLengthPx - 2f * (SCREEN_LONG_MARGIN_DP * density + gapPx)
+        return max(90f * density, usablePx) / 3f
+    }
+
+    fun alignedStartPx(
+        alignment: DockBarAlignment,
+        screenLengthPx: Float,
+        lengthPx: Float,
+        density: Float,
+    ): Float {
+        val spacePx = screenLengthPx - lengthPx
+        val marginPx = min(SCREEN_LONG_MARGIN_DP * density, max(0f, spacePx * 0.5f))
+        return when (alignment) {
+            DockBarAlignment.START -> marginPx
+            DockBarAlignment.CENTER -> spacePx * 0.5f
+            DockBarAlignment.END -> spacePx - marginPx
+        }
+    }
+
     fun computeBarGeometry(
         config: DockConfig,
         displayModel: DockDisplayModel,
         screenW: Int,
         screenH: Int,
         density: Float,
+        topSafeInsetPx: Int = 0,
     ): DockBarGeometry {
         val edge = config.edge
-        val stageRect = computeStageRect(edge, screenW, screenH, density)
+        val stageRect = computeStageRect(edge, screenW, screenH, density, topSafeInsetPx)
         val screenLongPx = (if (edge.isVertical) screenH else screenW).toFloat()
         val longAvailPx = max(48f * density, screenLongPx - 2f * SCREEN_LONG_MARGIN_DP * density)
 
@@ -374,20 +409,21 @@ internal object DockGeometry {
         val contentWidthPx = n * fitIconPx + (n - 1) * gapPx + if (both) (1f * density + gapPx) else 0f
         val barContentLenPx = min(contentWidthPx + sidePadTotalPx, longAvailPx)
         val overflowPx = max(0f, contentWidthPx + sidePadTotalPx - longAvailPx)
-        val statusStripHeightDp = if (edge == DockEdge.BOTTOM && config.showStatusBar) 18f else 0f
+        val statusStripHeightDp = if (config.showStatusBar) 18f else 0f
         val barThicknessDp = fitIconDp + 17f + statusStripHeightDp
         val barThicknessPx = barThicknessDp * density
 
         val alongOrigin = if (edge.isVertical) stageRect.top.toFloat() else stageRect.left.toFloat()
-        val halfCapsulePx = config.capsuleLengthDp * density * 0.5f + 8f * density
-        val minCenterPx = halfCapsulePx.coerceAtMost(screenLongPx * 0.5f)
-        val maxCenterPx = (screenLongPx - halfCapsulePx).coerceAtLeast(screenLongPx * 0.5f)
-        val capsuleCenterScreenPx = (screenLongPx * config.capsuleAlongFraction)
-            .coerceIn(minCenterPx, maxCenterPx)
-        val capsuleCenterAlongStagePx = capsuleCenterScreenPx - alongOrigin
+        val slotLengthPx = idleSlotLengthPx(screenLongPx, density)
+        val slotStartPx = alignedStartPx(config.barAlignment, screenLongPx, slotLengthPx, density)
+        val halfCapsulePx = min(config.capsuleLengthDp * density * 0.5f, screenLongPx * 0.5f)
+        val capsuleCenterPx = (slotStartPx + slotLengthPx * 0.5f)
+            .coerceIn(halfCapsulePx, screenLongPx - halfCapsulePx)
+        val capsuleCenterAlongStagePx = capsuleCenterPx - alongOrigin
 
         return DockBarGeometry(
             edge = edge,
+            barAlignment = config.barAlignment,
             screenW = screenW,
             screenH = screenH,
             density = density,
@@ -442,7 +478,9 @@ internal object DockGeometry {
         val barContentLen = min(contentSum + 2f * sidePadPx, geom.longAvailPx)
         val overflow = max(0f, contentSum + 2f * sidePadPx - geom.longAvailPx)
         val clampedPan = panPx.coerceIn(0f, overflow)
-        val barStart = geom.capsuleCenterAlongPx - barContentLen * 0.5f
+        val screenLongPx = (if (geom.edge.isVertical) geom.screenH else geom.screenW).toFloat()
+        val barStart = alignedStartPx(geom.barAlignment, screenLongPx, barContentLen, geom.density) -
+            geom.alongOriginPx
 
         val itemLeft = FloatArray(n)
         val itemCenter = FloatArray(n)
@@ -462,7 +500,7 @@ internal object DockGeometry {
         return DockLayoutFrame(
             barContentLenPx = barContentLen,
             barStartAlongStagePx = barStart,
-            contentCenterAlongStagePx = geom.capsuleCenterAlongPx,
+            contentCenterAlongStagePx = barStart + barContentLen * 0.5f,
             fitScale = fitScale,
             itemLeftStagePx = itemLeft,
             itemWidthPx = itemWidths,
@@ -535,6 +573,12 @@ internal object DockGeometry {
                     .coerceIn(margin10, max(margin10, geom.screenW - margin10 - panelW))
                 val bottomSafe = (geom.screenH - insetPx).roundToInt()
                 top = max(topSafe64, bottomSafe - panelH)
+            }
+            DockEdge.TOP -> {
+                left = (anchorScreenAlong - panelW * 0.5f).roundToInt()
+                    .coerceIn(margin10, max(margin10, geom.screenW - margin10 - panelW))
+                top = (geom.stageRect.top + insetPx).roundToInt()
+                    .coerceIn(geom.stageRect.top + margin10, max(geom.stageRect.top + margin10, geom.screenH - margin10 - panelH))
             }
         }
 
@@ -649,22 +693,24 @@ internal object DockGeometry {
         DockEdge.LEFT -> rawX
         DockEdge.RIGHT -> geom.screenW - rawX
         DockEdge.BOTTOM -> geom.screenH - rawY
+        DockEdge.TOP -> rawY - geom.stageRect.top
     }
 
     fun alongStageCoord(rawX: Float, rawY: Float, geom: DockBarGeometry): Float = when (geom.edge) {
         DockEdge.LEFT, DockEdge.RIGHT -> rawY - geom.stageRect.top
-        DockEdge.BOTTOM -> rawX - geom.stageRect.left
+        DockEdge.BOTTOM, DockEdge.TOP -> rawX - geom.stageRect.left
     }
 
-    /** 法向朝屏幕内的位移分量（Left=+dx, Right=-dx, Bottom=-dy）。 */
+    /** 法向朝屏幕内的位移分量（Left=+dx, Right=-dx, Bottom=-dy, Top=+dy）。 */
     fun inwardNormalDelta(dx: Float, dy: Float, edge: DockEdge): Float = when (edge) {
         DockEdge.LEFT -> dx
         DockEdge.RIGHT -> -dx
         DockEdge.BOTTOM -> -dy
+        DockEdge.TOP -> dy
     }
 
     fun parallelDelta(dx: Float, dy: Float, edge: DockEdge): Float = when (edge) {
         DockEdge.LEFT, DockEdge.RIGHT -> dy
-        DockEdge.BOTTOM -> dx
+        DockEdge.BOTTOM, DockEdge.TOP -> dx
     }
 }

@@ -149,7 +149,7 @@ import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Mic
@@ -785,7 +785,7 @@ internal fun TodoEditorSheet(
     }
     val cancel: @Composable () -> Unit = {
         IconButton(onClick = close) {
-            MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(SymbolWeights.Normal),
+            MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(SymbolWeights.Normal),
                 contentDescription = stringResource(R.string.todo_cancel),
                 tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
         }
@@ -982,7 +982,7 @@ private fun TodoEditorChip(
         if (onRemove != null) {
             Box(Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center) {
-                MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(SymbolWeights.Regular),
+                MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(SymbolWeights.Regular),
                     contentDescription = stringResource(R.string.todo_cancel) + " " + label,
                     tint = colors.onSurfaceSecondary, modifier = Modifier.size(14.dp))
             }

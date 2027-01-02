@@ -23,7 +23,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -84,7 +84,7 @@ fun MiuixSearchField(
         if (state.text.isNotEmpty()) {
             IconButton(onClick = { state.clearText() }) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Close1.at(330f),
+                    icon = MiuixIcons.Symbol.Close.at(330f),
                     contentDescription = stringResource(R.string.search_clear),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

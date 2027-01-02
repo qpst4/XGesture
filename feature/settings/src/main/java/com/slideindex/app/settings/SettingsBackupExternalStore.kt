@@ -79,11 +79,11 @@ enum class SettingsBackupExternalStore(
     /** 链接分发全量配置；DataStore `slide_index_link_dispatch`。 */
     LINK_DISPATCH("link_dispatch", SettingsModule.LINK_DISPATCH, "slide_index_link_dispatch"),
 
-    /** 链接分发历史流水；DataStore `slide_index_link_history`。 */
+    /** 链接分发历史流水；SQLite `link_dispatch_history.db`。 */
     LINK_DISPATCH_HISTORY(
         "link_dispatch_history",
         SettingsModule.LINK_DISPATCH,
-        "slide_index_link_history",
+        "link_dispatch_history.db",
         sensitive = true,
     ),
 
@@ -190,6 +190,10 @@ enum class SettingsBackupExternalStore(
 
     /** AI 服务：模型接入（含 API Key）、识别场景与 OCR 规则；按敏感数据保存。 */
     AI_SERVICE("ai_service", SettingsModule.GENERAL, "ai_service_prefs", sensitive = true),
+    /** Eta 模型提供商子系统的选中项与目录版本；DataStore `eta_provider_settings`。 */
+    AI_PROVIDER_SETTINGS("ai_provider_settings", SettingsModule.GENERAL, "eta_provider_settings"),
+    /** 模型提供商、模型与 API Key；Room 数据库 `eta_provider.db`。 */
+    AI_PROVIDERS("ai_providers", SettingsModule.GENERAL, "eta_provider.db", sensitive = true),
 
     /** 待办提醒：待办、标签、图片路径与提醒配置；`todo_prefs`。 */
     TODO("todo", SettingsModule.GENERAL, "todo_prefs"),

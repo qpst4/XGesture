@@ -1,6 +1,49 @@
 package com.slideindex.app.ai
 
-/** 一个已保存的 OpenAI 兼容模型接入连接。 */
+/** 模型接入使用的接口协议。 */
+enum class AiProtocol(
+    val wireId: String,
+    val label: String,
+    val defaultBaseUrl: String,
+) {
+    OPENAI_CHAT(
+        wireId = "openai_chat_completions",
+        label = "OpenAI Chat",
+        defaultBaseUrl = "https://api.openai.com/v1",
+    ),
+    OPENAI_RESPONSES(
+        wireId = "openai_responses",
+        label = "OpenAI Responses",
+        defaultBaseUrl = "https://api.openai.com/v1",
+    ),
+    ANTHROPIC_MESSAGES(
+        wireId = "anthropic_messages",
+        label = "Anthropic Messages",
+        defaultBaseUrl = "https://api.anthropic.com/v1",
+    ),
+    GEMINI_GENERATE_CONTENT(
+        wireId = "gemini_generate_content",
+        label = "Gemini GenerateContent",
+        defaultBaseUrl = "https://generativelanguage.googleapis.com/v1beta",
+    ),
+    ;
+
+    companion object {
+        fun fromWire(value: String?): AiProtocol =
+            entries.firstOrNull { it.wireId.equals(value?.trim(), ignoreCase = true) }
+                ?: OPENAI_CHAT
+    }
+}
+
+/** 单个模型条目的可见状态（名称、启用、是否手动添加）。 */
+data class AiModelEntry(
+    val modelId: String,
+    val displayName: String = modelId,
+    val isEnabled: Boolean = true,
+    val isManual: Boolean = false,
+)
+
+/** 一个已保存的模型接入连接。 */
 data class AiConnection(
     val id: String,
     val name: String,
@@ -11,10 +54,24 @@ data class AiConnection(
     val selectedModels: List<String> = emptyList(),
     /** 手动补充、模型列表接口没返回的模型。 */
     val extraModels: List<String> = emptyList(),
+    val protocol: String = AiProtocol.OPENAI_CHAT.wireId,
+    val isBuiltIn: Boolean = false,
+    val models: List<AiModelEntry> = emptyList(),
 ) {
-    val hasRequiredCredentials: Boolean
-        get() = if (AiServiceClient.allowsKeylessConnection(baseUrl)) apiKey.isBlank() else apiKey.isNotBlank()
-    val allModels: List<String> get() = (selectedModels + extraModels).distinct()
+    val effectiveProtocol: AiProtocol get() = AiProtocol.fromWire(protocol)
+    val modelEntries: List<AiModelEntry>
+        get() = if (models.isNotEmpty()) {
+            models
+        } else {
+            buildList {
+                selectedModels.distinct().forEach { add(AiModelEntry(modelId = it)) }
+                extraModels.filterNot { it in selectedModels }.distinct().forEach {
+                    add(AiModelEntry(modelId = it, isManual = true))
+                }
+            }
+        }
+    val allModels: List<String>
+        get() = modelEntries.filter { it.isEnabled }.map { it.modelId }.distinct()
 }
 
 enum class AiTimeRule { DIRECT, LEAD, NONE }

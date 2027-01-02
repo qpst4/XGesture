@@ -48,10 +48,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.slideindex.app.R
 import com.slideindex.app.ai.AiItemMode
+import com.slideindex.app.ai.AiModule
 import com.slideindex.app.ai.AiScene
 import com.slideindex.app.ai.AiSceneExample
 import com.slideindex.app.ai.AiSceneType
-import com.slideindex.app.ai.AiServiceClient
+import com.slideindex.app.ai.AiModelGateway
 import com.slideindex.app.ai.AiServiceResult
 import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.ai.AiTimeRule
@@ -545,19 +546,17 @@ fun AiServiceSceneEditScreen(
                     Button(
                         onClick = {
                             if (testing) return@Button
-                            val settings = AiServiceStore.loadRecognitionSettings(context)
-                            val connection = settings.connectionId?.let {
-                                AiServiceStore.connectionById(context, it)
-                            }
-                            if (connection == null) {
-                                Toast.makeText(context, noConnection, Toast.LENGTH_SHORT).show()
-                            } else if (settings.model.isBlank()) {
-                                Toast.makeText(context, noModel, Toast.LENGTH_SHORT).show()
-                            } else if (exampleInput.isBlank()) {
+                            if (exampleInput.isBlank()) {
                                 Toast.makeText(context, exampleInputLabel, Toast.LENGTH_SHORT).show()
                             } else {
                                 testing = true
                                 scope.launch {
+                                    val config = AiModelGateway.configFor(AiModule.RECOGNITION)
+                                    if (config == null) {
+                                        testing = false
+                                        Toast.makeText(context, noConnection, Toast.LENGTH_SHORT).show()
+                                        return@launch
+                                    }
                                     val scene = AiScene(
                                         id = currentId ?: "draft",
                                         name = name,
@@ -574,16 +573,12 @@ fun AiServiceSceneEditScreen(
                                         builtin = builtin,
                                         icon = icon,
                                     )
-                                    val outcome = withContext(Dispatchers.IO) {
-                                        AiServiceClient.recognize(
-                                            baseUrl = connection.baseUrl,
-                                            apiKey = connection.apiKey,
-                                            model = settings.model,
+                                    val outcome = AiModelGateway.recognizeScene(
                                             scene = scene,
                                             input = exampleInput,
                                             imageDataUrl = null,
+                                            config = config,
                                         )
-                                    }
                                     testing = false
                                     testResult = when (outcome) {
                                         is AiServiceResult.Success -> outcome.value

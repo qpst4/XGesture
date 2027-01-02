@@ -181,7 +181,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Image
 
 enum class SearchMode { TEXT, IMAGE }
@@ -1739,7 +1739,7 @@ fun SearchPanelScreen(
                                                                     clearSearchLocks()
                                                                 }) {
                                                                     MiuixSymbolIcon(
-                                                                        MiuixIcons.Symbol.Close1.at(430f),
+                                                                        MiuixIcons.Symbol.Close.at(430f),
                                                                         contentDescription = null,
                                                                     )
                                                                 }
@@ -1836,7 +1836,7 @@ fun SearchPanelScreen(
                                                             RoundedCornerShape(50),
                                                         ),
                                                 ) {
-                                                    MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(430f), contentDescription = null)
+                                                    MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(430f), contentDescription = null)
                                                 }
                                             }
                                         }

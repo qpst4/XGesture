@@ -153,8 +153,8 @@ fun DragDropFlowSettingsScreen(
     onGlobalPressTimeoutChange: (Int) -> Unit = {},
     onGlobalPressVibrateChange: (Boolean) -> Unit = {},
     onGlobalPressImmediateChange: (Boolean) -> Unit = {},
-    onGlobalPressEarlyTextChange: (Boolean) -> Unit = {},
-    onGlobalPressWhitelistChange: (String) -> Unit = {},
+    onGlobalPressReleasePickChange: (Boolean) -> Unit = {},
+    onOpenAdvancedSettings: (() -> Unit)? = null,
     onOpenTextSearchEngines: (() -> Unit)? = null,
     onOpenImageSearchEngines: (() -> Unit)? = null,
     onOpenFileShareEngines: (() -> Unit)? = null,
@@ -164,7 +164,6 @@ fun DragDropFlowSettingsScreen(
     // LazyListScope 顶层（settingsLazySmallTitle / settingsLazyTipCard）不是 @Composable 上下文，
     // 文案必须在这里先取出来。
     val sectionBasic = stringResource(R.string.drag_drop_flow_section_basic)
-    val triggerHint = stringResource(R.string.drag_drop_flow_trigger_hint)
     val sectionLayout = stringResource(R.string.drag_drop_flow_section_layout)
     val sectionTargets = stringResource(R.string.drag_drop_flow_section_targets)
     val sectionGlobalPress = stringResource(R.string.drag_drop_flow_section_global_press)
@@ -186,30 +185,24 @@ fun DragDropFlowSettingsScreen(
         stringResource(R.string.drag_drop_flow_timeout_1_75s),
         stringResource(R.string.drag_drop_flow_timeout_2s),
     )
+    val readyActionLabels = listOf(
+        stringResource(R.string.drag_drop_flow_global_press_ready_action_drag),
+        stringResource(R.string.drag_drop_flow_global_press_ready_action_release),
+        stringResource(R.string.drag_drop_flow_global_press_ready_action_immediate),
+    )
+    val currentReadyActionIndex = when {
+        settings.dragDropFlowGlobalPressReleasePick -> 1
+        settings.dragDropFlowGlobalPressImmediate -> 2
+        else -> 0
+    }
     val currentTimeoutIndex = timeoutValues.indexOf(settings.dragDropFlowGlobalPressTimeoutMs).let {
         if (it < 0) 3 else it
-    }
-    var showWhitelistSheet by remember { mutableStateOf(false) }
-    val whitelistPackages = remember(settings.dragDropFlowGlobalPressWhitelist) {
-        if (settings.dragDropFlowGlobalPressWhitelist.isBlank()) {
-            emptySet()
-        } else {
-            settings.dragDropFlowGlobalPressWhitelist
-                .split('|', ',')
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .toSet()
-        }
     }
 
     SettingsScreenScaffold(
         title = stringResource(R.string.drag_drop_flow_title),
         onBack = onBack,
     ) {
-        settingsLazyTipCard(
-            key = "drag_drop_flow_trigger_hint",
-            text = triggerHint,
-        )
         settingsLazySmallTitle(
             key = "drag_drop_flow_basic_section",
             title = sectionBasic,
@@ -238,28 +231,18 @@ fun DragDropFlowSettingsScreen(
                         )
                     }
                 )
+                add(
+                    settingsCardScopeItem("appearance") {
+                        SettingNavigationRow(
+                            title = sectionLayout,
+                            subtitle = stringResource(settings.dragDropFlowPosition.labelRes),
+                            icon = { label: String -> SymbolsIcon("OpenWith", contentDescription = label) },
+                            enabled = settings.dragDropFlowEnabled,
+                            onClick = onOpenAppearanceSettings,
+                        )
+                    }
+                )
             }
-        )
-
-        if (settings.dragDropFlowEnabled) {
-            item(key = "drag_drop_flow_try_it") {
-                DragFlowTryItCard()
-            }
-        }
-
-        groupedCardItems(
-            keyPrefix = "drag_drop_flow_layout_entry",
-            items = listOf(
-                settingsCardScopeItem("appearance") {
-                    SettingNavigationRow(
-                        title = sectionLayout,
-                        subtitle = stringResource(settings.dragDropFlowPosition.labelRes),
-                        icon = { label: String -> SymbolsIcon("OpenWith", contentDescription = label) },
-                        enabled = settings.dragDropFlowEnabled,
-                        onClick = onOpenAppearanceSettings,
-                    )
-                },
-            ),
         )
 
         settingsLazySmallTitle(
@@ -356,6 +339,28 @@ fun DragDropFlowSettingsScreen(
                         }
                     )
                     add(
+                        settingsCardScopeItem("global_press_ready_action") {
+                            SettingDropdownRow(
+                                title = stringResource(R.string.drag_drop_flow_global_press_ready_action_title),
+                                subtitle = stringResource(R.string.drag_drop_flow_global_press_ready_action_summary),
+                                items = readyActionLabels,
+                                selectedIndex = currentReadyActionIndex,
+                                enabled = settings.dragDropFlowEnabled,
+                                icon = { label: String -> SymbolsIcon("TextFields", contentDescription = label) },
+                                onSelectedIndexChange = { index ->
+                                    when (index) {
+                                        0 -> {
+                                            onGlobalPressReleasePickChange(false)
+                                            onGlobalPressImmediateChange(false)
+                                        }
+                                        1 -> onGlobalPressReleasePickChange(true)
+                                        2 -> onGlobalPressImmediateChange(true)
+                                    }
+                                },
+                            )
+                        }
+                    )
+                    add(
                         settingsCardScopeItem("global_press_vibrate") {
                             SettingSwitchRow(
                                 title = stringResource(R.string.drag_drop_flow_global_press_vibrate_title),
@@ -367,49 +372,19 @@ fun DragDropFlowSettingsScreen(
                             )
                         }
                     )
-                    add(
-                        settingsCardScopeItem("global_press_immediate") {
-                            SettingSwitchRow(
-                                title = stringResource(R.string.drag_drop_flow_global_press_immediate_title),
-                                subtitle = stringResource(R.string.drag_drop_flow_global_press_immediate_summary),
-                                icon = { label: String -> SymbolsIcon("Bolt", contentDescription = label) },
-                                checked = settings.dragDropFlowGlobalPressImmediate,
-                                enabled = settings.dragDropFlowEnabled,
-                                onCheckedChange = onGlobalPressImmediateChange,
-                            )
-                        }
-                    )
-                    add(
-                        settingsCardScopeItem("global_press_early_text") {
-                            SettingSwitchRow(
-                                title = stringResource(R.string.drag_drop_flow_global_press_early_text_title),
-                                subtitle = stringResource(R.string.drag_drop_flow_global_press_early_text_summary),
-                                icon = { label: String -> SymbolsIcon("AutoAwesome", contentDescription = label) },
-                                checked = settings.dragDropFlowGlobalPressEarlyText,
-                                enabled = settings.dragDropFlowEnabled,
-                                onCheckedChange = onGlobalPressEarlyTextChange,
-                            )
-                        }
-                    )
-                    add(
-                        settingsCardScopeItem("global_press_whitelist") {
-                            val whitelistSummary = if (whitelistPackages.isEmpty()) {
-                                stringResource(R.string.drag_drop_flow_global_press_whitelist_all_hint)
-                            } else {
-                                stringResource(
-                                    R.string.drag_drop_flow_global_press_whitelist_limited,
-                                    whitelistPackages.size,
+                    if (onOpenAdvancedSettings != null) {
+                        add(
+                            settingsCardScopeItem("global_press_advanced") {
+                                SettingNavigationRow(
+                                    title = stringResource(R.string.drag_drop_flow_global_press_advanced_entry),
+                                    subtitle = stringResource(R.string.drag_drop_flow_global_press_advanced_summary),
+                                    icon = { label: String -> SymbolsIcon("Tune", contentDescription = label) },
+                                    enabled = settings.dragDropFlowEnabled,
+                                    onClick = onOpenAdvancedSettings,
                                 )
                             }
-                            SettingNavigationRow(
-                                title = stringResource(R.string.drag_drop_flow_whitelist_title),
-                                subtitle = whitelistSummary,
-                                icon = { label: String -> SymbolsIcon("Apps", contentDescription = label) },
-                                enabled = settings.dragDropFlowEnabled,
-                                onClick = { showWhitelistSheet = true },
-                            )
-                        }
-                    )
+                        )
+                    }
                 }
             }
         )
@@ -419,16 +394,6 @@ fun DragDropFlowSettingsScreen(
             text = guideText,
         )
     }
-
-    GlobalPressWhitelistBottomSheet(
-        show = showWhitelistSheet,
-        selectedPackages = whitelistPackages,
-        onDismissRequest = { showWhitelistSheet = false },
-        onSave = { selected ->
-            onGlobalPressWhitelistChange(selected.joinToString("|"))
-            showWhitelistSheet = false
-        },
-    )
 }
 
 private data class WhitelistAppItem(
@@ -437,7 +402,7 @@ private data class WhitelistAppItem(
 )
 
 @Composable
-private fun GlobalPressWhitelistBottomSheet(
+internal fun GlobalPressWhitelistBottomSheet(
     show: Boolean,
     selectedPackages: Set<String>,
     onDismissRequest: () -> Unit,
@@ -802,6 +767,11 @@ fun DragDropFlowAppearanceSettingsScreen(
         // 首项直接是卡片：补上顶栏下方标准 12dp 间距（不补只有 4dp）。
         contentTopPadding = MiuixTopBarContentDefaults.ContentTopPadding,
     ) {
+        if (settings.dragDropFlowEnabled) {
+            item(key = "drag_drop_flow_try_it") {
+                DragFlowTryItCard()
+            }
+        }
         groupedCardItems(
             keyPrefix = "drag_drop_flow_layout",
             items = buildList {

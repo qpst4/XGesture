@@ -134,13 +134,24 @@
     <string name="drag_drop_flow_toast_converted_to_image">Converted to image</string>
 
     <!-- Global Press Forced Drag (Shizuku) -->
-    <string name="drag_drop_flow_section_global_press">Global Long-press Drag (Shizuku / Root)</string>
+<string name="drag_drop_flow_section_global_press">Global Long-press Drag</string>
     <string name="drag_drop_flow_global_press_title">Enable global long-press drag</string>
-    <string name="drag_drop_flow_global_press_summary">Monitors global touch via Shizuku, interrupts the source app upon hold, captures text, and opens the flow bar</string>
+<string name="drag_drop_flow_global_press_summary">Takes over long-press via Shizuku/Root, captures text, and opens the flow bar when dragging</string>
     <string name="drag_drop_flow_global_press_timeout_title">Long-press hold duration</string>
     <string name="drag_drop_flow_global_press_timeout_summary">Duration required to lock the drag gesture (current: %1$d ms)</string>
     <string name="drag_drop_flow_global_press_vibrate_title">Haptic feedback on lock</string>
-    <string name="drag_drop_flow_global_press_vibrate_summary">Provide subtle vibration when the gesture is locked</string>
+<string name="drag_drop_flow_global_press_vibrate_summary">Vibrate when drag or release-pick is ready</string>
+<string name="drag_drop_flow_global_press_ready_action_title">Action when hold is ready</string>
+<string name="drag_drop_flow_global_press_ready_action_summary">Pick on release, wait for drag, or start immediately</string>
+<string name="drag_drop_flow_global_press_ready_action_drag">Wait for drag</string>
+<string name="drag_drop_flow_global_press_ready_action_release">Pick on release</string>
+<string name="drag_drop_flow_global_press_ready_action_immediate">Start immediately</string>
+<string name="drag_drop_flow_global_press_advanced_entry">Advanced settings</string>
+<string name="drag_drop_flow_global_press_advanced_title">Global long-press advanced settings</string>
+<string name="drag_drop_flow_global_press_advanced_section">Advanced options</string>
+<string name="drag_drop_flow_global_press_advanced_summary">Prefetch text and choose allowed apps</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">Pick text on release</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">Release without moving once the long press is ready to open word segmentation directly; dragging after the long press still opens the flow bar; enabling this turns off \"Trigger immediately on hold\"; if the text matches the link capsule rules the capsule shows first, otherwise word pick opens on release</string>
     <string name="drag_drop_flow_global_press_immediate_title">Trigger immediately on hold</string>
     <string name="drag_drop_flow_global_press_immediate_summary">Directly start recognition and open the flow bar on hold timeout without requiring finger movement</string>
     <string name="drag_drop_flow_global_press_early_text_title">Prefetch long-press text</string>

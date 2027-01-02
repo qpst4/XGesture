@@ -195,6 +195,7 @@ object SettingsModuleRegistry {
         SettingsModule.EDGE_GESTURE to "trigger_",
         SettingsModule.EDGE_GESTURE to "gesture_",
         SettingsModule.EDGE_GESTURE to "system_gesture_takeover_",
+        SettingsModule.EDGE_GESTURE to "native_touch_takeover_",
         SettingsModule.EDGE_GESTURE to "keyboard_trigger_",
         SettingsModule.EDGE_GESTURE to "hide_trigger_",
         SettingsModule.EDGE_GESTURE to "swipe_",
@@ -250,6 +251,7 @@ object SettingsModuleRegistry {
         "link_rule_icons" to SettingsModule.LINK_DISPATCH,
         "todo_images" to SettingsModule.GENERAL,
         "todo_audio" to SettingsModule.GENERAL,
+        "inject_text_files" to SettingsModule.EDGE_GESTURE,
     )
 
     /** 仅供备份注册表守卫测试使用：所有“顶层目录 → 模块”的映射键。 */

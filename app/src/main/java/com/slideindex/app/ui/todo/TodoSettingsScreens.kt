@@ -7,7 +7,12 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -413,98 +418,126 @@ fun TodoNotificationSettingsScreen(onBack: () -> Unit) {
             title = styleTitle,
         )
 
-        MiuixGroupedTabSettingsCard(
-            keyPrefix = "todo-notify-style-card", tabs = labels,
-            selectedTabIndex = options.indexOfFirst { it.first == settings.style },
-            onTabSelected = { update(settings.copy(style = options[it].first)) },
-            items = if (settings.style != TodoNotificationStyle.SUPER_ISLAND) emptyList() else listOf(
-                CardItem("hint") {
-                    Text(
-                        text = stringResource(R.string.todo_notify_style_hint),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                },
-                CardItem("bypass") {
-                    SwitchPreference(
-                        title = stringResource(R.string.todo_notify_bypass),
-                        summary = stringResource(R.string.todo_notify_bypass_sub),
-                        checked = settings.bypassSuperIslandLimit,
-                        onCheckedChange = { update(settings.copy(bypassSuperIslandLimit = it)) },
-                    )
-                },
-                CardItem("delay") {
-                    TodoSettingSlider(
-                        title = stringResource(R.string.todo_notify_xmsf),
-                        subtitle = stringResource(R.string.todo_notify_xmsf_sub),
-                        value = settings.xmsfBlindMs.toFloat(),
-                        range = 0f..500f,
-                        valueLabel = stringResource(R.string.todo_notify_ms, settings.xmsfBlindMs),
-                        onValueChange = {
-                            update(settings.copy(xmsfBlindMs = it.toInt().coerceIn(0, 500)))
-                        },
-                    )
-                },
-                CardItem("expand") {
-                    SwitchPreference(
-                        title = stringResource(R.string.todo_notify_auto_expand),
-                        summary = stringResource(R.string.todo_notify_auto_expand_sub),
-                        checked = settings.autoExpand,
-                        onCheckedChange = { update(settings.copy(autoExpand = it)) },
-                    )
-                },
-                CardItem("glow") {
-                    SwitchPreference(
-                        title = stringResource(R.string.todo_notify_glow),
-                        summary = stringResource(R.string.todo_notify_glow_sub),
-                        checked = settings.glow,
-                        onCheckedChange = { update(settings.copy(glow = it)) },
-                    )
-                },
-                CardItem("share") {
-                    SwitchPreference(
-                        title = stringResource(R.string.todo_notify_drag_share),
-                        summary = stringResource(R.string.todo_notify_drag_share_sub),
-                        checked = settings.dragShare,
-                        onCheckedChange = { update(settings.copy(dragShare = it)) },
-                    )
-                },
-                CardItem("test") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                color = MiuixTheme.colorScheme.onSurface,
-                                text = stringResource(R.string.todo_notify_test),
-                                style = MiuixTheme.textStyles.body2,
-                            )
-                            Text(
-                                text = stringResource(R.string.todo_notify_test_sub),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            )
-                        }
-                        Button(onClick = { sendTestTodoNotification(context) }) {
-                            Text(stringResource(R.string.todo_notify_test_button), color = MiuixTheme.colorScheme.onSurface)
-                        }
+        item(key = "todo-notify-style-card") {
+            val initialStyleIndex = options.indexOfFirst { it.first == settings.style }.coerceAtLeast(0)
+            val stylePagerState = rememberPagerState(
+                initialPage = initialStyleIndex,
+                pageCount = { options.size },
+            )
+            val pagerScope = rememberCoroutineScope()
+            LaunchedEffect(initialStyleIndex) {
+                if (stylePagerState.currentPage != initialStyleIndex) {
+                    stylePagerState.springAnimateToPage(initialStyleIndex)
+                }
+            }
+            LaunchedEffect(stylePagerState.settledPage) {
+                val settled = options.getOrNull(stylePagerState.settledPage)?.first ?: return@LaunchedEffect
+                if (settled != settings.style) {
+                    update(settings.copy(style = settled))
+                }
+            }
+            com.slideindex.app.ui.miuix.MiuixTabSettingsCard(
+                tabs = labels,
+                selectedTabIndex = stylePagerState.targetPage,
+                onTabSelected = { index ->
+                    pagerScope.launch {
+                        stylePagerState.springAnimateToPage(index)
                     }
                 },
-                CardItem("log") {
-                    SwitchPreference(
-                        title = stringResource(R.string.todo_notify_diag),
-                        summary = stringResource(R.string.todo_notify_diag_sub),
-                        checked = settings.diagnosticLog,
-                        onCheckedChange = { update(settings.copy(diagnosticLog = it)) },
-                    )
-                },
-
-            ),
-        )
+            ) {
+                HorizontalPager(
+                    state = stylePagerState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(),
+                    userScrollEnabled = true,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = 12.dp,
+                    key = { it },
+                ) { page ->
+                    val pageStyle = options.getOrNull(page)?.first ?: return@HorizontalPager
+                    if (pageStyle != TodoNotificationStyle.SUPER_ISLAND) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth())
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.todo_notify_style_hint),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.todo_notify_bypass),
+                                summary = stringResource(R.string.todo_notify_bypass_sub),
+                                checked = settings.bypassSuperIslandLimit,
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                                onCheckedChange = { update(settings.copy(bypassSuperIslandLimit = it)) },
+                            )
+                            TodoSettingSlider(
+                                title = stringResource(R.string.todo_notify_xmsf),
+                                subtitle = stringResource(R.string.todo_notify_xmsf_sub),
+                                value = settings.xmsfBlindMs.toFloat(),
+                                range = 0f..500f,
+                                valueLabel = stringResource(R.string.todo_notify_ms, settings.xmsfBlindMs),
+                                onValueChange = {
+                                    update(settings.copy(xmsfBlindMs = it.toInt().coerceIn(0, 500)))
+                                },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.todo_notify_auto_expand),
+                                summary = stringResource(R.string.todo_notify_auto_expand_sub),
+                                checked = settings.autoExpand,
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                                onCheckedChange = { update(settings.copy(autoExpand = it)) },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.todo_notify_glow),
+                                summary = stringResource(R.string.todo_notify_glow_sub),
+                                checked = settings.glow,
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                                onCheckedChange = { update(settings.copy(glow = it)) },
+                            )
+                            SwitchPreference(
+                                title = stringResource(R.string.todo_notify_drag_share),
+                                summary = stringResource(R.string.todo_notify_drag_share_sub),
+                                checked = settings.dragShare,
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                                onCheckedChange = { update(settings.copy(dragShare = it)) },
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        color = MiuixTheme.colorScheme.onSurface,
+                                        text = stringResource(R.string.todo_notify_test),
+                                        style = MiuixTheme.textStyles.body2,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.todo_notify_test_sub),
+                                        style = MiuixTheme.textStyles.footnote2,
+                                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                    )
+                                }
+                                Button(onClick = { sendTestTodoNotification(context) }) {
+                                    Text(stringResource(R.string.todo_notify_test_button), color = MiuixTheme.colorScheme.onSurface)
+                                }
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.todo_notify_diag),
+                                summary = stringResource(R.string.todo_notify_diag_sub),
+                                checked = settings.diagnosticLog,
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                                onCheckedChange = { update(settings.copy(diagnosticLog = it)) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

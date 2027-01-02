@@ -13,7 +13,6 @@ import androidx.dynamicanimation.animation.SpringForce
 import com.slideindex.app.gesture.GestureTriggerType
 import com.slideindex.app.gesture.SwipeDirection
 import com.slideindex.app.overlay.PanelSide
-import com.slideindex.app.perf.PerfProbe
 import com.slideindex.app.settings.WaveStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.abs
@@ -131,21 +130,19 @@ class GestureAnimationState(
         currentDistancePx: Float = 0f,
     ) {
         if (!isActive) return
-        PerfProbe.probe("Edge.animState.onDrag") {
-            val dx = rawX - finger.x
-            val dy = rawY - finger.y
-            finger = Offset(rawX, rawY)
+        val dx = rawX - finger.x
+        val dy = rawY - finger.y
+        finger = Offset(rawX, rawY)
 
-            val longDistance = inwardPx >= longTriggerDistancePx || currentDistancePx >= longTriggerDistancePx
-            this.swipeDirection = swipeDirection
-            this.currentTrigger = currentTrigger
-            this.currentDistancePx = currentDistancePx
-            triggerDirection = swipeDirection.toGestureTriggerDirection(longDistance)
+        val longDistance = inwardPx >= longTriggerDistancePx || currentDistancePx >= longTriggerDistancePx
+        this.swipeDirection = swipeDirection
+        this.currentTrigger = currentTrigger
+        this.currentDistancePx = currentDistancePx
+        triggerDirection = swipeDirection.toGestureTriggerDirection(longDistance)
 
-            if (!fingerXAnimVal.isNaN()) fingerXAnimVal += dx
-            if (!fingerYAnimVal.isNaN()) fingerYAnimVal += dy
-            onInvalidate()
-        }
+        if (!fingerXAnimVal.isNaN()) fingerXAnimVal += dx
+        if (!fingerYAnimVal.isNaN()) fingerYAnimVal += dy
+        onInvalidate()
     }
 
     fun onDragEnd() {
@@ -182,6 +179,7 @@ class GestureAnimationState(
             currentTrigger = null
             currentDistancePx = 0f
             clearAnimValues()
+            onSettled?.invoke()
             return
         }
         if (fingerXAnimVal.isNaN() || fingerYAnimVal.isNaN() ||
@@ -192,6 +190,7 @@ class GestureAnimationState(
             currentTrigger = null
             currentDistancePx = 0f
             clearAnimValues()
+            onSettled?.invoke()
             return
         }
 

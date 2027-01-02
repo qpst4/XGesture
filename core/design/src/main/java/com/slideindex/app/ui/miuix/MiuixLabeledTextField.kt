@@ -154,41 +154,71 @@ private fun LabeledTextFieldImpl(
     trailingIcon: @Composable (() -> Unit)?,
 ) {
     val useGlass = LocalMiuixGlassSurface.current && !LocalMiuixInCard.current
-    Column(modifier = Modifier.fillMaxWidth()) {
-    if (useGlass) {
-        GlassTextField(
-            state = state,
-            modifier = modifier.fillMaxWidth(),
-            insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            lineLimits = lineLimits,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
-    } else {
-        TextField(
-            state = state,
-            modifier = modifier.fillMaxWidth(),
-            insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            lineLimits = lineLimits,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
-    }
-        if (supportingText != null) {
-            Text(
-                text = supportingText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (isError) {
-                    MiuixTheme.colorScheme.error
-                } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
-                },
-                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+    // supportingText 需要一个纵向容器把说明文字放在输入框下方。
+    // 没有说明文字时**不要**额外包一层 Column：调用方传入的 Modifier.weight(1f)
+    // 必须挂在 Row 的直接子项上才能参与宽度分配；被外层 Column 包住时会截走布局约束，
+    // 导致 Row 内的输入框宽度为 0、看不见但还能输入。
+    // 有说明文字时，modifier 统一作用在最外层 Column 上，保持“控制整个复合组件”的语义，
+    // 并与无说明文字分支保持 modifier.fillMaxWidth() 的顺序一致。
+    if (supportingText == null) {
+        if (useGlass) {
+            GlassTextField(
+                state = state,
+                modifier = modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        } else {
+            TextField(
+                state = state,
+                modifier = modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
             )
         }
+        return
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (useGlass) {
+            GlassTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        } else {
+            TextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
+                label = label,
+                useLabelAsPlaceholder = useLabelAsPlaceholder,
+                lineLimits = lineLimits,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
+        Text(
+            text = supportingText,
+            style = MiuixTheme.textStyles.footnote1,
+            color = if (isError) {
+                MiuixTheme.colorScheme.error
+            } else {
+                MiuixTheme.colorScheme.onSurfaceVariantSummary
+            },
+            modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+        )
     }
 }

@@ -22,6 +22,8 @@ internal object SettingsBackupPaths {
         // 待办条目的图片、语音附件。
         "todo_images",
         "todo_audio",
+        // 注入文本附件：通过选择文件/长按转换得到的文件内置备份。
+        "inject_text_files",
     )
 
     val SENSITIVE_BACKUP_DIRS = listOf(

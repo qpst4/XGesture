@@ -555,11 +555,12 @@ fun QuickWheelOverlayContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 背景（模糊 + 色调）：画在轮盘下层，容器自身不透明，所以"容器位置看不到底部内容"始终成立。
-        // 「仅轮盘区域」用的外接区域由布局算出（展开二级会自动变大），整屏模式忽略。
+        // 「仅轮盘区域」按一级 / 二级分别算区域（展开二级时各画各的），整屏模式忽略。
         if (backdropDimAlpha > 0f || backdropBlurRadiusPx > 0) {
-            val region = remember(layout, wheel.primaryShape, densityFloat) {
+            val regions = remember(layout, wheel.primaryShape, wheel.secondaryShape, densityFloat) {
                 layout.backdropRegion(
-                    shape = wheel.primaryShape,
+                    primaryShape = wheel.primaryShape,
+                    secondaryShape = wheel.secondaryShape,
                     paddingPx = QUICK_WHEEL_BACKDROP_PADDING_DP * densityFloat,
                 )
             }
@@ -570,7 +571,12 @@ fun QuickWheelOverlayContent(
                 blurScope = backdropBlurScope,
                 dimScope = backdropDimScope,
                 featherPx = backdropFeatherPx,
-                region = region,
+                regions = regions,
+                // 「一级区域减去二级区域」与一级容器共用 appearSecondary 进度，动画期间同步压暗。
+                primaryDimStrength = primaryDimStrength,
+                primaryDimProgress = {
+                    if (expandedPrimary >= 0) appearSecondary.value else 0f
+                },
             )
         }
         val touchModifier = if (externalTracking) {
@@ -649,13 +655,9 @@ fun QuickWheelOverlayContent(
         // 动作提示条：手指会遮住容器，这里固定显示"此刻松手会发生什么"（方案 C）。
         // 位置**固定贴屏幕上部**（不再跟随手指半屏互换）。
         val hudHit = if (armedHit.kind != QuickWheelHitKind.NONE) armedHit else hoverHit
-        // 空白占位（用户主动留出的空位）不是"可执行动作"：滑到它上面不弹提示条 ——
+        // 空容器（空白占位 / 空中心）不是"可执行动作"：滑到它上面不弹提示条 ——
         // 否则只会显示一句「未设置动作」，纯属噪音（松手也确实什么都不做）。
-        // 中心大圆出厂同样没有动作：按在它上面也不该弹「未设置动作」（要配置时照常显示）。
-        val hudSlot = slotOf(hudHit)?.takeUnless { slot ->
-            !slot.isConfigured &&
-                (slot.placeholder || hudHit.kind == QuickWheelHitKind.CENTER)
-        }
+        val hudSlot = slotOf(hudHit)?.takeUnless { slot -> !slot.isConfigured }
         if (hudSlot != null && QuickWheelHintPrefs.isEnabled(LocalContext.current)) {
             // 二级展开时命中父容器 → 松手执行的是父容器长按（与 handleRelease 一致）。
             val isParentWhileExpanded = expandedPrimary >= 0 &&
@@ -699,11 +701,9 @@ fun PlacedContainer(
     showPlaceholders: Boolean = false,
 ) {
     if (placed == null) return
-    // 只有「**还没配置内容**的空白占位」在真实呼出时完全透明；其余容器（含未设动作的）照常绘制。
-    // ⚠️ 必须叠加 `!isConfigured`：`placeholder` 标记生成后不会清除，用户随后给这个空位
-    // 赋予动作 / 名称 / 图标时它仍然为 true —— 只看标记就会把"已配置的占位"整格跳过，
-    // 表现为"设置页里能看见图标、轮盘预览与真机呼出却什么都不显示"（位置仍能命中动作）。
-    if (slot.placeholder && !slot.isConfigured && !showPlaceholders) return
+    // 只有「**还没配置内容**的空容器」在真实呼出时完全透明；其余照常绘制。
+    // 判定只看内容（不看来源），所以"清空全部信息的容器"会自动回到这里。
+    if (!slot.isConfigured && !showPlaceholders) return
     val originX = appearOriginX ?: placed.centerX
     val originY = appearOriginY ?: placed.centerY
     // ⚠️ 顺序很重要：基础摆位必须在调用方手势修饰符**之前**（外层）。

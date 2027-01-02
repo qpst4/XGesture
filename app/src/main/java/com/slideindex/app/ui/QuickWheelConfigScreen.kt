@@ -147,6 +147,8 @@ fun QuickWheelConfigScreen(
     onPatch: (QuickWheel) -> Unit,
     onPreview: (QuickWheel) -> Unit,
     onOpenSlot: (String) -> Unit,
+    /** 点「+」或空容器（空白占位 / 空中心）：直接进动作选择，跳过空的编辑页。 */
+    onOpenActionPick: (String) -> Unit = onOpenSlot,
     /**
      * 本次会话里刚新建、还没保存过的轮盘。
      *
@@ -1045,6 +1047,7 @@ fun QuickWheelConfigScreen(
                         )
                     },
                     onOpenSlot = onOpenSlot,
+                    onOpenActionPick = onOpenActionPick,
                     onClose = { editMode = false },
                 )
             } else if (previewVisible) {
@@ -1095,13 +1098,15 @@ fun QuickWheelConfigScreen(
                 if (previewWheel.backdropDimPercent > 0) {
                     // 与真机同一套区域计算：选「仅轮盘区域」时预览也只铺在轮盘外接区域上。
                     val previewDensity = LocalDensity.current.density
-                    val previewRegion = remember(
+                    val previewRegions = remember(
                         previewLayout,
                         previewWheel.primaryShape,
+                        previewWheel.secondaryShape,
                         previewDensity,
                     ) {
                         previewLayout.backdropRegion(
-                            shape = previewWheel.primaryShape,
+                            primaryShape = previewWheel.primaryShape,
+                            secondaryShape = previewWheel.secondaryShape,
                             paddingPx = QUICK_WHEEL_BACKDROP_PADDING_DP * previewDensity,
                         )
                     }
@@ -1113,7 +1118,12 @@ fun QuickWheelConfigScreen(
                         blurScope = previewWheel.backdropBlurScope,
                         dimScope = previewWheel.backdropDimScope,
                         featherPx = previewWheel.backdropFeatherDp * previewDensity,
-                        region = previewRegion,
+                        regions = previewRegions,
+                        primaryDimStrength = previewWheel.primaryDimPercent / 100f,
+                        // 样本二级是直接就位的静态预览：与下面渲染器共用同一份展开状态。
+                        primaryDimProgress = {
+                            if (previewLayout.expandedPrimaryIndex >= 0) 1f else 0f
+                        },
                     )
                 }
                 QuickWheelWheelRenderer(
@@ -1129,6 +1139,12 @@ fun QuickWheelConfigScreen(
                     showPlaceholders = true,
                     // 轮盘预览里：红点跟随「隐藏二级红点」开关，与真机呼出一致。
                     showSecondaryDots = !wheel.hideSecondaryDots,
+                    // 样本二级预览同样把一级容器压暗，避免背景已变淡、容器却保持全亮的假象。
+                    primaryDimStrength = previewWheel.primaryDimPercent / 100f,
+                    primaryDimProgress = {
+                        if (previewLayout.expandedPrimaryIndex >= 0) 1f else 0f
+                    },
+                    expandedPrimaryIndex = previewLayout.expandedPrimaryIndex,
                 )
             }
 

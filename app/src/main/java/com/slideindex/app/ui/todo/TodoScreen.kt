@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import com.slideindex.app.ui.SymbolsIcon
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.Tags
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -158,10 +158,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.slideindex.app.ui.miuix.MiuixSettingsFabInset
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.at
-import dev.chrisbanes.haze.HazeDefaults
+import com.slideindex.app.ui.rememberGlassBlurStyle
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import java.time.Instant
 import java.time.LocalDate
@@ -182,11 +182,11 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.IcSplitScreenVertical
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SplitScreenVertical
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -247,6 +247,7 @@ fun TodoScreen(
     onBack: () -> Unit,
     onOpenNotificationSettings: () -> Unit = {},
     onOpenTodoPreferences: () -> Unit = {},
+    onOpenTodoRecognition: (() -> Unit)? = null,
     sidebarMode: Boolean = false,
     sidebarBackgroundArgb: Int? = null,
     sidebarTagsSearchAtBottom: Boolean = false,
@@ -693,7 +694,7 @@ fun TodoScreen(
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                     MiuixSymbolIcon(
-                        MiuixIcons.Symbol.Close1.at(SymbolWeights.Normal),
+                        MiuixIcons.Symbol.Close.at(SymbolWeights.Normal),
                         contentDescription = if (searching) stringResource(R.string.todo_cancel) else null,
                         modifier = Modifier.size(26.dp).graphicsLayer {
                             alpha = searchProgress.value
@@ -722,6 +723,12 @@ fun TodoScreen(
                     add(DropdownItem(text = stringResource(R.string.todo_notification_settings_title),
                         onClick = onOpenNotificationSettings))
                     add(DropdownItem(text = stringResource(R.string.todo_preferences_title), onClick = onOpenTodoPreferences))
+                    if (onOpenTodoRecognition != null) {
+                        add(DropdownItem(
+                            text = stringResource(R.string.todo_recognition_title),
+                            onClick = onOpenTodoRecognition,
+                        ))
+                    }
                 })),
             )
             }
@@ -949,7 +956,7 @@ fun TodoScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     MiuixSymbolIcon(
-                                        MiuixIcons.Symbol.Close1.at(SymbolWeights.Normal),
+                                        MiuixIcons.Symbol.Close.at(SymbolWeights.Normal),
                                         contentDescription = stringResource(R.string.search_clear),
                                         modifier = Modifier.offset(x = 16.dp).size(18.dp),
                                         tint = MiuixTheme.colorScheme.onSurfaceSecondary,
@@ -1140,7 +1147,11 @@ fun TodoScreen(
         when (view) {
             TodoView.LIST, TodoView.TIMELINE -> {
                 var lastDate: LocalDate? = null
-                val ordered = if (view == TodoView.TIMELINE) active.sortedBy { it.remindAtEpochMs ?: Long.MAX_VALUE } else active
+                val ordered = if (view == TodoView.TIMELINE) {
+                    active.filter { it.remindAtEpochMs != null }.sortedBy { it.remindAtEpochMs }
+                } else {
+                    active
+                }
                 ordered.forEach { item ->
                     val date = item.remindAtEpochMs?.let(::dayOf)
                     if (view == TodoView.TIMELINE && date != null && date != lastDate) {
@@ -1158,7 +1169,40 @@ fun TodoScreen(
                         taskRow(item)
                     }
                 }
-
+                if (view == TodoView.TIMELINE) {
+                    val undatedItems = active.filter { it.remindAtEpochMs == null }
+                    if (undatedItems.isNotEmpty()) {
+                        item(key = "todo-timeline-undated-header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showUndated = !showUndated }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.todo_undated, undatedItems.size),
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                SymbolsIcon(
+                                    if (showUndated) "ExpandLess" else "ExpandMore",
+                                    modifier = Modifier.size(20.dp),
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurfaceSecondary,
+                                )
+                            }
+                        }
+                        if (showUndated) {
+                            undatedItems.forEach { item ->
+                                item(key = "todo-timeline-undated-${item.id}") {
+                                    taskRow(item)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             TodoView.CALENDAR -> {
                 val agenda = byDate[selectedDate].orEmpty()
@@ -2327,7 +2371,7 @@ private fun TodoSelectionBar(
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MiuixSymbolIcon(MiuixIcons.Symbol.Close1.at(SymbolWeights.Medium), contentDescription = stringResource(R.string.todo_cancel), modifier = Modifier.size(15.dp))
+                    MiuixSymbolIcon(MiuixIcons.Symbol.Close.at(SymbolWeights.Medium), contentDescription = stringResource(R.string.todo_cancel), modifier = Modifier.size(15.dp))
                 }
             }
             Box(
@@ -2388,7 +2432,7 @@ private fun TodoViewSwitcher(
     }
     val icon = when (view) {
         TodoView.LIST -> MiuixIcons.Symbol.ListView.toImageVector(SymbolWeights.Normal)
-        TodoView.TIMELINE -> MiuixIcons.Symbol.IcSplitScreenVertical.toImageVector(SymbolWeights.Normal)
+        TodoView.TIMELINE -> MiuixIcons.Symbol.SplitScreenVertical.toImageVector(SymbolWeights.Normal)
         TodoView.CALENDAR -> MiuixIcons.Symbol.Months.toImageVector(SymbolWeights.Normal)
         TodoView.QUADRANT -> MiuixIcons.Symbol.GridView.toImageVector(SymbolWeights.Normal)
     }
@@ -2553,17 +2597,13 @@ private fun TodoSidebarBottomControls(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeDefaults.style(
-                            backgroundColor = MiuixTheme.colorScheme.surface,
-                            tint = HazeTint(
-                                MiuixTheme.colorScheme.surfaceContainer.copy(
-                                    alpha = effectiveBottomAlpha,
-                                ),
-                            ),
-                            blurRadius = bottomBlurRadiusDp.dp,
-                            noiseFactor = 0f,
+                    .hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = rememberGlassBlurStyle(
+                            background = MiuixTheme.colorScheme.surface,
+                            tint = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = effectiveBottomAlpha),
+                            radius = bottomBlurRadiusDp.dp,
+                            noise = 0f,
                         ),
                     ),
             )

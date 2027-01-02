@@ -491,6 +491,8 @@ sealed interface AppNavKey : NavKey {
         val wheelId: String,
         /** `C` 中心容器 / `0:<i>` 一级 / `0:<i>>1:<j>` 二级。 */
         val path: String,
+        /** 直接从动作选择开始（点「+」/ 空容器）；选完仍进容器编辑页。 */
+        val startAtActionPick: Boolean = false,
     ) : AppNavKey
     @Serializable data object AppCarouselSwitcherSettings : AppNavKey
     @Serializable data object ExtensionExternalInvocations : AppNavKey
@@ -503,9 +505,29 @@ sealed interface AppNavKey : NavKey {
 /** 「AI 服务」模型连接列表。 */
     @Serializable data object AiServiceHub : AppNavKey
     @Serializable data object AiServiceModels : AppNavKey
+    /** 统一模型选择器；module 为空表示编辑全局默认模型。 */
+    @Serializable data class AiServiceModelPicker(val moduleKey: String? = null) : AppNavKey
 
 /** 「AI 服务」连接编辑；null 表示新建。 */
 @Serializable data class AiServiceConnectionEdit(val connectionId: String? = null) : AppNavKey
+
+/** Eta 模型提供商页的新建入口（按 NewProviderType 名称创建）。 */
+@Serializable data class AiProviderNew(val newType: String = "Custom") : AppNavKey
+
+/** Eta 模型编辑页；modelId 为空表示新增。 */
+@Serializable data class AiProviderModelEdit(
+    val providerId: String,
+    val modelId: String? = null,
+) : AppNavKey
+
+/** models.dev 社区目录浏览。 */
+@Serializable data object AiCommunityCatalog : AppNavKey
+
+/** models.dev 目录中的某个提供商模型选择页。 */
+@Serializable data class AiCommunityCatalogProvider(val catalogId: String) : AppNavKey
+
+/** Magpie 本机网关安装、启停与 Provider 接入页。 */
+@Serializable data object AiMagpieGateway : AppNavKey
 
 /** 「AI 服务」AI 识别设置与测试。 */
 @Serializable data object AiServiceRecognition : AppNavKey
@@ -555,6 +577,7 @@ sealed interface AppNavKey : NavKey {
 ) : AppNavKey
     @Serializable data object DragDropFlowSettings : AppNavKey
     @Serializable data object DragDropFlowAppearanceSettings : AppNavKey
+    @Serializable data object DragDropFlowGlobalPressAdvancedSettings : AppNavKey
     @Serializable data object FileShareEngineSettings : AppNavKey
     @Serializable data object FileSharePickApp : AppNavKey
     @Serializable data object ShareSheetSettings : AppNavKey
@@ -764,7 +787,6 @@ sealed interface AppNavKey : NavKey {
     @Serializable data object SearchPanelSystemSettingsSearch : AppNavKey
     @Serializable data object FloatBall : AppNavKey
     @Serializable data object OcrModels : AppNavKey
-    @Serializable data class VlmOcrSettings(val providerId: String? = null) : AppNavKey
     @Serializable data object NativeEnginePacks : AppNavKey
     @Serializable data object FloatBallAppearance : AppNavKey
     @Serializable data object FloatBallStyle : AppNavKey
@@ -866,7 +888,6 @@ sealed interface AppNavKey : NavKey {
         val appWidgetId: Int,
         val isLongPress: Boolean,
     ) : AppNavKey
-    @Serializable data class CloudTranslateModelPicker(val providerId: String) : AppNavKey
     @Serializable data object FloatBallSearchEngine : AppNavKey
     @Serializable data object FloatBallSearchEnginePresetPicker : AppNavKey
     @Serializable data class FloatBallSearchEngineEditor(val engineId: String = "") : AppNavKey

@@ -8,15 +8,17 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slideindex.app.overlay.LocalFrostedGlassDrawable
@@ -35,7 +37,8 @@ import kotlin.math.max
  * （最外 1/N … 最内 1）。外层低 alpha ⇒ 只混入少量模糊，越往里越糊，累积到中心即全糊 ——
  * 等于给模糊也做了一条浓度渐变带，宽度就是羽化宽度。级宽约 4dp，N 取 2–8，肉眼基本无缝。
  *
- * 色调 = Compose 纯色形状整体过一遍 `blur`，边缘同样是浓度渐变。
+ * 色调 = Compose 纯色形状整体过一遍 `blur`，边缘同样是浓度渐变。一级 / 二级区域先做
+ * Path 布尔运算再绘制，避免重叠处源覆叠加变深。
  * 两层因此都在**同一条羽化带**里收边，不会再出现"着色和谐、模糊切一刀"。
  *
  * @param alpha 色调浓度（0–1）
@@ -44,7 +47,11 @@ import kotlin.math.max
  * @param blurScope 模糊的作用范围
  * @param dimScope 色调的作用范围
  * @param featherPx 边缘羽化宽度（px，0 = 硬边）；模糊与色调共用
- * @param region 「仅轮盘区域」的几何（圆形 / 圆角矩形）
+ * @param regions 「仅轮盘区域」的几何列表（一级 / 二级各自一个圆形 / 圆角矩形）
+ * @param primaryDimStrength 二级展开时「一级区域减去二级区域」的压暗强度（0–1，复用
+ *   `primaryDimPercent`）；色调 alpha 与一级容器同一条 `1 - strength × progress` 公式
+ * @param primaryDimProgress 一级压暗进度（0–1，绘制阶段读取，避免动画期间逐帧重组）；
+ *   二级展开时与一级容器的 `appearSecondary` 使用同一进度
  */
 @Composable
 fun QuickWheelBackdropDim(
@@ -54,7 +61,9 @@ fun QuickWheelBackdropDim(
     blurScope: QuickWheelBackdropScope,
     dimScope: QuickWheelBackdropScope,
     featherPx: Float,
-    region: QuickWheelBackdropRegion,
+    regions: List<QuickWheelBackdropRegion>,
+    primaryDimStrength: Float = 0f,
+    primaryDimProgress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
 ) {
     val safeAlpha = alpha.coerceIn(0f, 1f)
@@ -68,7 +77,7 @@ fun QuickWheelBackdropDim(
             BackdropBlurLayer(
                 radiusPx = radius,
                 scope = blurScope,
-                region = region,
+                regions = regions,
                 featherPx = feather,
             )
         }
@@ -77,8 +86,10 @@ fun QuickWheelBackdropDim(
                 alpha = safeAlpha,
                 colorArgb = colorArgb,
                 scope = dimScope,
-                region = region,
+                regions = regions,
                 featherPx = feather,
+                primaryDimStrength = primaryDimStrength,
+                primaryDimProgress = primaryDimProgress,
             )
         }
     }
@@ -107,7 +118,7 @@ private const val TAG = "QuickWheelBlur"
 private fun BackdropBlurLayer(
     radiusPx: Int,
     scope: QuickWheelBackdropScope,
-    region: QuickWheelBackdropRegion,
+    regions: List<QuickWheelBackdropRegion>,
     featherPx: Float,
 ) {
     AndroidView(
@@ -117,7 +128,7 @@ private fun BackdropBlurLayer(
             view.blurRadiusPx = radiusPx
             view.featherPx = featherPx
             view.blurScope = scope
-            view.region = region
+            view.regions = regions
             view.invalidate()
         },
     )
@@ -136,9 +147,9 @@ private class QuickWheelBlurView(context: Context) : View(context) {
     var blurRadiusPx: Int = 0
     var featherPx: Float = 0f
     var blurScope: QuickWheelBackdropScope = QuickWheelBackdropScope.FULL_SCREEN
-    var region: QuickWheelBackdropRegion = QuickWheelBackdropRegion.None
+    var regions: List<QuickWheelBackdropRegion> = emptyList()
 
-    /** 每层一张 drawable（懒创建），下标 0 = 最内层（alpha 最大）。 */
+    /** 每个「区域 × 羽化层」一张 drawable（懒创建），保证一帧里一张只画一个矩形。 */
     private val blurLayers = ArrayList<LocalFrostedGlassDrawable>(BLUR_FEATHER_MAX_STEPS)
     private val rect = RectF()
 
@@ -181,20 +192,36 @@ private class QuickWheelBlurView(context: Context) : View(context) {
                 "blur ladder: steps=$steps featherPx=$feather blurPx=$blurRadiusPx scope=$blurScope",
             )
         }
-        // 由外向内：外圈 alpha 最低（≈ 半糊），内圈叠加到不透明（全糊），累积成渐变带。
-        // ⚠️ 部分 ROM（实测 ColorOS）会忽略 BlurRegion.alpha，此时阶梯退化成一层、边界仍硬 ——
-        // 这是系统差异，不做机型判断（能生效的生效，不生效的保持现状）。
-        for (index in steps - 1 downTo 0) {
-            val inset = feather * index / steps
-            val layerAlpha = (steps - index).toFloat() / steps
-            if (!drawLayer(layerAt(index), canvas, inset, layerAlpha)) {
-                // 拿不到 drawable（窗口不支持 / 非硬件加速）：把所有层都清掉，别留残影。
+        // 整屏模糊与轮盘区域无关：无论一级 / 二级有几个区域、regions 是否为空，都只能画这一层。
+        // 不能把它交给下面的 regions 循环——二级展开时 regions 有两项，会重复提交两条整屏
+        // BlurRegion；矩形一级且无槽位时 regions 为空，则会连整屏模糊都消失。
+        if (blurScope != QuickWheelBackdropScope.WHEEL_ONLY) {
+            rect.set(0f, 0f, width.toFloat(), height.toFloat())
+            if (!layerAt(0).draw(canvas, rect, 0f, blurRadiusPx, 0, 1f)) {
                 for (i in 0 until blurLayers.size) blurLayers[i].clear()
                 return
             }
+            for (i in 1 until blurLayers.size) blurLayers[i].clear()
+            return
+        }
+        // 区域数 × 阶梯层数：每个组合一张独立 drawable，按遍历顺序递增下标。
+        // 由外向内：外圈 alpha 最低（≈ 半糊），内圈叠加到不透明（全糊），累积成渐变带。
+        // ⚠️ 部分 ROM（实测 ColorOS）会忽略 BlurRegion.alpha，此时阶梯退化成一层、边界仍硬 ——
+        // 这是系统差异，不做机型判断（能生效的生效，不生效的保持现状）。
+        var used = 0
+        regions.forEach { region ->
+            for (index in steps - 1 downTo 0) {
+                val inset = feather * index / steps
+                val layerAlpha = (steps - index).toFloat() / steps
+                if (!drawLayer(layerAt(used++), canvas, region, inset, layerAlpha)) {
+                    // 拿不到 drawable（窗口不支持 / 非硬件加速）：把所有层都清掉，别留残影。
+                    for (i in 0 until blurLayers.size) blurLayers[i].clear()
+                    return
+                }
+            }
         }
         // 本帧用不到的层（羽化刚被调小）要主动清掉，否则上一帧的区域会继续参与合成。
-        for (i in steps until blurLayers.size) blurLayers[i].clear()
+        for (i in used until blurLayers.size) blurLayers[i].clear()
     }
 
     private fun layerAt(index: Int): LocalFrostedGlassDrawable {
@@ -206,13 +233,10 @@ private class QuickWheelBlurView(context: Context) : View(context) {
     private fun drawLayer(
         layer: LocalFrostedGlassDrawable,
         canvas: Canvas,
+        region: QuickWheelBackdropRegion,
         inset: Float,
         layerAlpha: Float,
     ): Boolean {
-        if (blurScope != QuickWheelBackdropScope.WHEEL_ONLY) {
-            rect.set(0f, 0f, width.toFloat(), height.toFloat())
-            return layer.draw(canvas, rect, 0f, blurRadiusPx, 0, layerAlpha)
-        }
         return when (val r = region) {
             is QuickWheelBackdropRegion.Circle -> {
                 val side = (r.radiusPx - inset) * 2f
@@ -245,10 +269,14 @@ private fun BackdropTintLayer(
     alpha: Float,
     colorArgb: Int,
     scope: QuickWheelBackdropScope,
-    region: QuickWheelBackdropRegion,
+    regions: List<QuickWheelBackdropRegion>,
     featherPx: Float,
+    primaryDimStrength: Float,
+    primaryDimProgress: () -> Float,
 ) {
-    val tintColor = Color(colorArgb).copy(alpha = alpha)
+    val baseAlpha = alpha.coerceIn(0f, 1f)
+    val tintColor = Color(colorArgb).copy(alpha = baseAlpha)
+    val dimStrength = primaryDimStrength.coerceIn(0f, 1f)
     val density = LocalDensity.current
 
     if (scope != QuickWheelBackdropScope.WHEEL_ONLY) {
@@ -263,44 +291,66 @@ private fun BackdropTintLayer(
     } else {
         Modifier
     }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (region) {
-            is QuickWheelBackdropRegion.Circle -> {
-                val sidePx = region.radiusPx * 2f
-                if (sidePx <= 0f) return@Box
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { (region.centerX - region.radiusPx).toDp() },
-                            y = with(density) { (region.centerY - region.radiusPx).toDp() },
-                        )
-                        .size(with(density) { sidePx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, CircleShape))
+    // ⚠️ 不能用 offset + size + CircleShape：SizeNode 会用 enforceIncoming 把尺寸夹进
+    // 父 Box(fillMaxSize) 的约束里，圆超出屏幕时被压成椭圆/弓形，与模糊层的 BlurRegion
+    // （不受 Compose 布局约束）对不上。改为直接按 px 画在铺满的画布上，形状与坐标系
+    // 与 QuickWheelBlurView.drawLayer 的 RectF 完全一致。
+    // 两个区域先做 Path 布尔运算再绘制：重叠处只画一次，避免同一 tintColor 源覆叠加变深。
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(featherModifier)
+            .drawBehind {
+                val paths = regions.mapNotNull { it.toPath() }
+                if (paths.isEmpty()) return@drawBehind
+                val primaryPath = paths.first()
+                val secondaryPath = paths.getOrNull(1)
+                if (secondaryPath == null) {
+                    drawPath(path = primaryPath, color = tintColor)
+                    return@drawBehind
                 }
-            }
+                // 一级减去二级：这部分用更深的色调（复用一级容器压暗强度）。
+                val primaryOnly = Path.combine(PathOperation.Difference, primaryPath, secondaryPath)
+                // 与一级容器 graphicsLayer.alpha 同一条 1 - strength × progress 公式：
+                // progress 在绘制阶段读取，随二级展开动画同步变淡，不会在展开第一帧直接跳变。
+                val dimProgress = primaryDimProgress().coerceIn(0f, 1f)
+                val primaryOnlyColor = tintColor.copy(
+                    alpha = baseAlpha * (1f - dimStrength * dimProgress),
+                )
+                drawPath(path = primaryOnly, color = primaryOnlyColor)
+                // 二级区域（含与一级重叠部分）用正常色调，只画一次 → 重叠不再叠加。
+                drawPath(path = secondaryPath, color = tintColor)
+            },
+    )
+}
 
-            is QuickWheelBackdropRegion.RoundedBox -> {
-                val widthPx = (region.right - region.left).coerceAtLeast(0f)
-                val heightPx = (region.bottom - region.top).coerceAtLeast(0f)
-                if (widthPx <= 0f || heightPx <= 0f) return@Box
-                val shape = RoundedCornerShape(with(density) { region.cornerPx.coerceAtLeast(0f).toDp() })
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { region.left.toDp() },
-                            y = with(density) { region.top.toDp() },
-                        )
-                        .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
-                        .then(featherModifier),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(tintColor, shape))
-                }
-            }
-
-            QuickWheelBackdropRegion.None -> Unit
+/** 区域转 Compose Path，供色调层做布尔运算。坐标系与模糊层的 RectF 一致（px）。 */
+private fun QuickWheelBackdropRegion.toPath(): Path? = when (this) {
+    is QuickWheelBackdropRegion.Circle -> {
+        if (radiusPx <= 0f) null else Path().apply {
+            addOval(
+                Rect(
+                    left = centerX - radiusPx,
+                    top = centerY - radiusPx,
+                    right = centerX + radiusPx,
+                    bottom = centerY + radiusPx,
+                ),
+            )
         }
     }
+
+    is QuickWheelBackdropRegion.RoundedBox -> {
+        val widthPx = (right - left).coerceAtLeast(0f)
+        val heightPx = (bottom - top).coerceAtLeast(0f)
+        if (widthPx <= 0f || heightPx <= 0f) null else Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(left, top, right, bottom),
+                    cornerRadius = CornerRadius(cornerPx, cornerPx),
+                ),
+            )
+        }
+    }
+
+    QuickWheelBackdropRegion.None -> null
 }

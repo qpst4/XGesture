@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,11 +33,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +49,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,18 +64,24 @@ import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.ui.gesturepicker.ACTION_GRID_COLUMNS
 import com.slideindex.app.ui.gesturepicker.gestureActionMatchesSearchQuery
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.LocalMiuixContentUnderBar
 import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchBottomContent
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixGlassBackNavigationIcon
 import com.slideindex.app.ui.miuix.MiuixCardSpacing
 import com.slideindex.app.ui.miuix.MiuixListScaffold
 import com.slideindex.app.ui.miuix.MiuixSectionSpacing
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixSectionTitle
 import com.slideindex.app.ui.picker.GestureActionCategory
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
+import kotlinx.coroutines.launch
 
 /**
  * 库 → 内置动作页：筛选行（默认「面板与启动」）+ 六段动作卡片。
@@ -101,6 +114,21 @@ fun ActionCenterScreen(
     // 空分类不显示（例如「其他」现在没有条目），避免点进去是一片空白。
     val tabs = remember(entries) { ActionCenterTab.entries.filter { tab -> entries.any(tab::contains) } }
     val selectedTab = tabs.firstOrNull { it.name == selectedTabName } ?: tabs.first()
+    val selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+    val pagerState = rememberPagerState(
+        initialPage = selectedTabIndex,
+        pageCount = { tabs.size },
+    )
+    val pageListStates = remember(tabs) {
+        tabs.map { androidx.compose.foundation.lazy.LazyListState() }
+    }
+    val activeListState = if (searching) listState else (pageListStates.getOrNull(pagerState.currentPage) ?: listState)
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage, tabs) {
+        tabs.getOrNull(pagerState.settledPage)?.let { tab ->
+            selectedTabName = tab.name
+        }
+    }
     val filtered = remember(entries, selectedTab, searchQuery, context) {
         // 搜索跨所有分类；不搜索时只看当前 tab。
         val byTab = if (searchQuery.isNotBlank()) {
@@ -133,7 +161,7 @@ fun ActionCenterScreen(
     }
     val emptyText = stringResource(R.string.search_no_actions)
     val tabLabels = tabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${entries.count(tab::contains)}"
+        stringResource(tab.labelRes)
     }
     // 列数：手机 4 列；宽屏自适应（与 miuix 示例的 80dp 单格同口径），不改共享的 ACTION_GRID_COLUMNS。
     val gridColumns = with(LocalConfiguration.current) {
@@ -184,42 +212,127 @@ fun ActionCenterScreen(
                 if (!searching) {
                     ActionCenterTabRow(
                         labels = tabLabels,
-                        selectedIndex = tabs.indexOf(selectedTab),
-                        onSelect = { selectedTabName = tabs[it].name },
+                        selectedIndex = pagerState.targetPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
+                        onSelect = { index ->
+                            pagerScope.launch {
+                                pagerState.springAnimateToPage(index)
+                            }
+                        },
                     )
                 }
             }
         },
-        listState = listState,
+        listState = activeListState,
         bottomContentPadding = 8.dp + bottomContentPadding,
-    ) {
-        sections.forEachIndexed { index, (titleRes, items) ->
-            if (titleRes != 0) {
-                item(key = "action-center-section-$index") {
-                    MiuixSectionTitle(
-                        text = stringResource(titleRes),
-                        textColor = MiuixTheme.colorScheme.primary,
-                    )
+        body = { innerPadding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+            val bottomInset = 8.dp + bottomContentPadding
+            if (searching) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPagerListScroll(),
+                    contentPadding = pageContentPadding,
+                    overscrollEffect = null,
+                ) {
+                    sections.forEachIndexed { index, (titleRes, items) ->
+                        if (titleRes != 0) {
+                            item(key = "action-center-section-$index") {
+                                MiuixSectionTitle(
+                                    text = stringResource(titleRes),
+                                    textColor = MiuixTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        actionCenterCard(
+                            key = "action-center-card-$index",
+                            entries = items,
+                            columns = gridColumns,
+                            onOpen = onOpenActionDetail,
+                        )
+                    }
+                    if (sections.isEmpty()) {
+                        item(key = "action-center-empty") {
+                            Text(
+                                text = emptyText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp),
+                            )
+                        }
+                    }
+                    if (bottomInset > 0.dp) {
+                        item(key = "action-center-search-bottom-inset") {
+                            Spacer(Modifier.height(bottomInset))
+                        }
+                    }
+                }
+            } else {
+                val flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapAnimationSpec = PagerNavigationSpringSpec,
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = true,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = 12.dp,
+                    flingBehavior = flingBehavior,
+                    key = { tabs.getOrNull(it)?.name ?: it },
+                ) { page ->
+                    val pageTab = tabs[page]
+                    val pageListState = pageListStates[page]
+                    val pageSections = remember(entries, pageTab) {
+                        val pageEntries = entries.filter { pageTab.contains(it) }
+                        ActionCenterCatalog.subGroups(pageTab, pageEntries)
+                    }
+                    LazyColumn(
+                        state = pageListState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .miuixPagerListScroll(),
+                        contentPadding = pageContentPadding,
+                        overscrollEffect = null,
+                    ) {
+                        pageSections.forEachIndexed { index, (titleRes, items) ->
+                            if (titleRes != 0) {
+                                item(key = "action-center-${pageTab.name}-section-$index") {
+                                    MiuixSectionTitle(
+                                        text = stringResource(titleRes),
+                                        textColor = MiuixTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            actionCenterCard(
+                                key = "action-center-${pageTab.name}-card-$index",
+                                entries = items,
+                                columns = gridColumns,
+                                onOpen = onOpenActionDetail,
+                            )
+                        }
+                        if (pageSections.isEmpty()) {
+                            item(key = "action-center-${pageTab.name}-empty") {
+                                Text(
+                                    text = emptyText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp),
+                                )
+                            }
+                        }
+                        if (bottomInset > 0.dp) {
+                            item(key = "action-center-${pageTab.name}-bottom-inset") {
+                                Spacer(Modifier.height(bottomInset))
+                            }
+                        }
+                    }
                 }
             }
-            actionCenterCard(
-                key = "action-center-card-$index",
-                entries = items,
-                columns = gridColumns,
-                onOpen = onOpenActionDetail,
-            )
-        }
-        if (sections.isEmpty()) {
-            item(key = "action-center-empty") {
-                Text(
-                    text = emptyText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp),
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -235,7 +348,7 @@ private fun ActionCenterTabRow(
 ) {
     val backdrop = LocalMiuixScreenBackdrop.current
     if (backdrop != null) {
-        GlassScrollableTabRow(
+        MiuixGlassCapsuleTabRow(
             tabs = labels,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
@@ -243,7 +356,6 @@ private fun ActionCenterTabRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp),
         )
         return
     }

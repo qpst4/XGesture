@@ -124,6 +124,17 @@ fun NavEntryBuilder.quickWheelNavEntries(ctx: MainNavContext) {
                     provisionalNewWheelId = null
                     ctx.navigate(AppNavKey.QuickWheelSlotEditor(wheel.id, path))
                 },
+                onOpenActionPick = { path ->
+                    // 点「+」/ 空容器直达动作选择：同样是容器编辑子页，只是初始页不同。
+                    provisionalNewWheelId = null
+                    ctx.navigate(
+                        AppNavKey.QuickWheelSlotEditor(
+                            wheel.id,
+                            path,
+                            startAtActionPick = true,
+                        ),
+                    )
+                },
             )
         }
     }
@@ -152,6 +163,7 @@ fun NavEntryBuilder.quickWheelNavEntries(ctx: MainNavContext) {
                     )
                     ctx.navigateBackTo(editorReturnKey)
                 },
+                startAtActionPick = key.startAtActionPick,
             )
         }
     }

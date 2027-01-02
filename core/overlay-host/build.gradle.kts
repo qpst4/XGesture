@@ -41,10 +41,10 @@ dependencies {
     implementation(libs.core.ktx)
 
     // 浮层 Compose 宿主（OverlayComposeOwner / OverlayFullScreenPanelHost）需要的最小集。
-    implementation(platform(libs.compose.bom.alpha))
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
-    implementation(libs.compose.material3.pinned)
+    implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.lifecycle.runtime)
     implementation(libs.lifecycle.viewmodel)

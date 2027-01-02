@@ -48,6 +48,7 @@ internal data class SettingsStorageEntry(
 internal object SettingsStorageAudit {
     val entries: List<SettingsStorageEntry> = listOf(
         // —— SharedPreferences：主设置镜像 / 运行态 / 可重建 ——
+        SettingsStorageEntry("slide_index_link_history", SettingsStorageKind.DATASTORE, SettingsStoragePolicy.NEVER, "旧版跳转记录迁移源，SQLite 事务提交后移除历史键，备份由 link_dispatch_history.db 提供"),
         SettingsStorageEntry("gesture_service_enabled_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "服务开关镜像：service_enabled 在主设置里且已备份，启动时重写"),
         SettingsStorageEntry("shake_enabled_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "摇一摇开关镜像：shake_enabled 在主设置里，启动时重写"),
         SettingsStorageEntry("predictive_back_startup_mirror", SettingsStorageKind.PREFS, SettingsStoragePolicy.NEVER, "预测性返回启动镜像：主设置已备份，attachBaseContext 期间重写"),
@@ -90,5 +91,7 @@ internal object SettingsStorageAudit {
         SettingsStorageEntry("carrier", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "运营商话费流量查询缓存，可联网重建"),
         SettingsStorageEntry("ai_audio", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "AI 识别测试用的临时录音，只服务当前测试请求，不承载用户设置"),
         SettingsStorageEntry("todo_holidays", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "在线节假日与调休缓存（holiday-cn），可联网重新拉取且离线有内置库兜底"),
+        SettingsStorageEntry("catalog", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "models.dev 目录缓存：可联网重新拉取，APK 内置快照兜底"),
+        SettingsStorageEntry("magpie", SettingsStorageKind.DIRECTORY, SettingsStoragePolicy.NEVER, "Magpie 官方可执行文件、网关日志/进程号及其独立配置目录；二进制按官方清单校验重下，独立网关数据不纳入应用设置备份"),
     )
 }

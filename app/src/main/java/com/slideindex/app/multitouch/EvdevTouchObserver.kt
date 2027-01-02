@@ -1,5 +1,8 @@
 package com.slideindex.app.multitouch
 
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
 import android.util.Log
 import com.slideindex.app.gesture.multitouch.CollectedPath
 import com.slideindex.app.gesture.multitouch.MtProtocolSniffer
@@ -12,6 +15,7 @@ import com.slideindex.app.gesture.multitouch.TouchDisplayTransform
 import com.slideindex.app.gesture.multitouch.TouchPointer
 import com.slideindex.app.gesture.multitouch.rotatePanelPointToScreen
 import com.slideindex.app.gesture.multitouch.touchAnchorOf
+import com.slideindex.app.touchtakeover.service.RelayState
 import java.io.FileInputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -47,6 +51,7 @@ class EvdevTouchObserver(
     private val protocolOverride: () -> String = { MultiTouchGestureSettings.PROTOCOL_AUTO },
     /** 手动指定触摸设备路径；空串 = 自动挑。 */
     private val devicePathOverride: () -> String = { "" },
+    private val currentRelay: () -> RelayState? = { null },
     /** 诊断信息（设备/协议/候选），服务端会转给设置页。 */
     private val onDiagnostics: (String) -> Unit = {},
     /** 触摸设备候选（每行 `eventPath|name|protocol|width|height`），设置页「触摸设备」用。 */
@@ -124,26 +129,28 @@ class EvdevTouchObserver(
     private fun runLoop() {
         onState(true, "starting")
         while (running) {
-            val device = findTouchscreen() ?: run {
-                reportConflict(emptyList())
+            val relay = currentRelay()
+            val device = findTouchscreen(relay)
+            if (relay != currentRelay()) continue
+            if (device == null) {
                 onState(false, "no-touchscreen")
-                sleepQuietly(1_500L)
+                sleepQuietly(if (relay?.grabbed == true) 100L else 1_500L)
                 continue
             }
             reportConflict(device.virtualDevices)
             recognizer.reset()
+            pathCollector.cancel()
+            sessionActive = false
+            sessionStartAnchor = null
             log(
                 "touch device=${device.eventPath} name=${device.name} protocol=${device.protocol} " +
                     "slot=${device.hasSlot} track=${device.hasTrackingId} btn=${device.hasBtnTouch} " +
                     "range=${device.width}x${device.height}",
             )
-            onState(true, "watching:${device.eventPath}")
             try {
                 readDevice(
-                    eventPath = device.eventPath,
-                    ranges = AbsRanges(device.width, device.height),
-                    protocol = device.protocol,
-                    trackingIdOptionalHint = device.trackingIdOptionalHint,
+                    device = device,
+                    relay = relay,
                 )
             } catch (error: Throwable) {
                 if (running) {
@@ -154,19 +161,23 @@ class EvdevTouchObserver(
                 runCatching { openStream?.close() }
                 openStream = null
             }
-            if (running) sleepQuietly(600L)
+            if (running && relay == currentRelay()) sleepQuietly(600L)
         }
         onState(false, "stopped")
     }
 
-    private fun readDevice(
-        eventPath: String,
-        ranges: AbsRanges,
-        protocol: MtTouchFrameDecoder.Protocol,
-        trackingIdOptionalHint: Boolean,
-    ) {
-        FileInputStream(eventPath).use { stream ->
+    private fun readDevice(device: Touchscreen, relay: RelayState?) {
+        val ranges = AbsRanges(device.width, device.height)
+        val protocol = device.protocol
+        val trackingIdOptionalHint = device.trackingIdOptionalHint
+        FileInputStream(device.eventPath).use { stream ->
             openStream = stream
+            val descriptor = StructPollfd().apply {
+                fd = stream.fd
+                events = OsConstants.POLLIN.toShort()
+            }
+            val descriptors = arrayOf(descriptor)
+            onState(true, "watching:${device.eventPath}")
             val buffer = ByteArray(EVENT_SIZE)
             // Type A / Type B 的差异全部收在解码器里：这里只负责读事件、喂帧、驱动识别。
             var decoder = MtTouchFrameDecoder(
@@ -176,7 +187,7 @@ class EvdevTouchObserver(
             )
             // 静态能力表只是初判：第一次真正摸上来时用真实事件流定案（防混合驱动判错）。
             // 手动指定协议时尊重用户选择，不再自动嗅探/回退。
-            val allowSniffing = runCatching { protocolOverride() }
+            val allowSniffing = relay?.grabbed != true && runCatching { protocolOverride() }
                 .getOrDefault(MultiTouchGestureSettings.PROTOCOL_AUTO) ==
                 MultiTouchGestureSettings.PROTOCOL_AUTO
             val sniffer = MtProtocolSniffer()
@@ -187,6 +198,16 @@ class EvdevTouchObserver(
             val startedAtMs = android.os.SystemClock.elapsedRealtime()
 
             while (running) {
+                // 独占后物理节点不再发事件，不能靠阻塞 read 等设备切换。
+                val ready = Os.poll(descriptors, TICK_INTERVAL_MS.toInt())
+                if (!running) return
+                val latest = currentRelay()
+                // 等待注册时仍读物理屏，避免打断正在进行的手势。
+                if (relay?.grabbed == true || latest?.grabbed == true) {
+                    if (relay != latest) return
+                }
+                if (ready == 0) continue
+                if (descriptor.revents.toInt() and OsConstants.POLLIN == 0) break
                 if (!readFully(stream, buffer)) break
                 val type = readShort(buffer, 16)
                 val code = readShort(buffer, 18)
@@ -415,7 +436,7 @@ class EvdevTouchObserver(
     private fun conflictLoop() {
         while (running) {
             runCatching {
-                val device = findTouchscreen()
+                val device = findTouchscreen(currentRelay())
                 Log.i(TAG, "conflict scan: device=${device?.eventPath} virtual=${device?.virtualDevices}")
                 reportConflict(device?.virtualDevices ?: emptyList())
             }.onFailure {
@@ -468,7 +489,7 @@ class EvdevTouchObserver(
      *                 0036  : value 0, min 0, max 23400, ...
      * ```
      */
-    private fun findTouchscreen(): Touchscreen? {
+    private fun findTouchscreen(relay: RelayState?): Touchscreen? {
         val output = runCatching {
             val process = ProcessBuilder("/system/bin/getevent", "-p")
                 .redirectErrorStream(true)
@@ -478,6 +499,10 @@ class EvdevTouchObserver(
             text
         }.getOrNull() ?: return null
 
+        return selectTouchscreen(output, relay)
+    }
+
+    private fun selectTouchscreen(output: String, relay: RelayState?): Touchscreen? {
         var currentPath: String? = null
         var currentName = ""
         var maxX = 0
@@ -488,16 +513,18 @@ class EvdevTouchObserver(
         var hasTrackingId = false
         var hasBtnTouch = false
         val candidates = ArrayList<Touchscreen>()
+        var relayDevice: Touchscreen? = null
         val virtualDevices = ArrayList<String>()
 
         fun flush() {
             val path = currentPath ?: return
             val hasTouchRange = hasMtPositionX && hasMtPositionY && maxX > 1 && maxY > 1
-            // 虚拟/中继设备：记录名字用于冲突提示，但绝不选作触摸屏。
+            // 只认当前会话的中继，其他虚拟设备继续参与冲突检测。
+            val ownRelay = relay != null && currentName.startsWith(relay.prefix)
             val isVirtual = currentName.contains("uinput", ignoreCase = true) ||
                 currentName.contains("virtual", ignoreCase = true) ||
                 currentName.contains("relay", ignoreCase = true)
-            if (isVirtual) {
+            if (isVirtual && !ownRelay) {
                 if (hasTouchRange && currentName.isNotBlank()) {
                     virtualDevices += currentName
                 }
@@ -507,16 +534,17 @@ class EvdevTouchObserver(
             // 手动覆盖优先；auto 时先按能力表初判，第一帧真正触摸再由嗅探纠正。
             val protocolMode = runCatching { protocolOverride() }
                 .getOrDefault(MultiTouchGestureSettings.PROTOCOL_AUTO)
-            val protocol = when (protocolMode) {
-                MultiTouchGestureSettings.PROTOCOL_TYPE_A -> MtTouchFrameDecoder.Protocol.TYPE_A
-                MultiTouchGestureSettings.PROTOCOL_TYPE_B -> MtTouchFrameDecoder.Protocol.TYPE_B
+            val protocol = when {
+                ownRelay -> MtTouchFrameDecoder.Protocol.TYPE_B
+                protocolMode == MultiTouchGestureSettings.PROTOCOL_TYPE_A -> MtTouchFrameDecoder.Protocol.TYPE_A
+                protocolMode == MultiTouchGestureSettings.PROTOCOL_TYPE_B -> MtTouchFrameDecoder.Protocol.TYPE_B
                 else -> if (hasMtSlot && hasTrackingId) {
                     MtTouchFrameDecoder.Protocol.TYPE_B
                 } else {
                     MtTouchFrameDecoder.Protocol.TYPE_A
                 }
             }
-            candidates += Touchscreen(
+            val device = Touchscreen(
                 eventPath = path,
                 name = currentName,
                 width = maxX.toFloat(),
@@ -527,6 +555,11 @@ class EvdevTouchObserver(
                 hasTrackingId = hasTrackingId,
                 hasBtnTouch = hasBtnTouch,
             )
+            if (ownRelay) {
+                relayDevice = device
+            } else {
+                candidates += device
+            }
         }
 
         for (line in output.lineSequence()) {
@@ -577,7 +610,9 @@ class EvdevTouchObserver(
             },
         )
         val overridePath = runCatching { devicePathOverride() }.getOrDefault("")
-        val pool = if (overridePath.isBlank()) {
+        val pool = if (relay?.grabbed == true) {
+            listOfNotNull(relayDevice)
+        } else if (overridePath.isBlank()) {
             candidates
         } else {
             candidates.filter { it.eventPath == overridePath }.ifEmpty {

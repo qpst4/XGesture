@@ -34,7 +34,7 @@
     <string name="ocr_error_unknown_model">Unknown OCR model: %1$s</string>
     <string name="ocr_error_model_not_installed">OCR model not installed</string>
     <string name="ocr_error_native_engine_not_ready">OCR runtime not ready</string>
-    <string name="ocr_error_api_key_not_configured">API key not configured. Set it under OCR models → Cloud</string>
+    <string name="ocr_error_api_key_not_configured">No usable cloud OCR model selected. Choose a vision-capable model in AI Services first.</string>
     <string name="ocr_error_unsupported_engine">Unsupported OCR engine</string>
     <string name="ocr_error_no_text_recognized">No text recognized</string>
 

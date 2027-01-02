@@ -164,18 +164,30 @@ internal object SettingsSearchIndex {
         page(R.string.gesture_hint_style_wave, MainBottomNavDestination.Home, AppNavKey.HomeWaveAnimationStyle)
         page(R.string.native_engine_packs_title, MainBottomNavDestination.Home, AppNavKey.NativeEnginePacks, parent = AppNavKey.TranslateModels)
         page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick)
-        page(R.string.ai_service_section_title, MainBottomNavDestination.Extension, AppNavKey.AiServiceHub)
+        page(R.string.ai_service_section_title, MainBottomNavDestination.Home, AppNavKey.AiServiceHub)
         page(
             R.string.ai_service_models_title,
-            MainBottomNavDestination.Extension,
+            MainBottomNavDestination.Home,
             AppNavKey.AiServiceModels,
             parent = AppNavKey.AiServiceHub,
+        )
+        page(
+            R.string.catalog_i18n_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiCommunityCatalog,
+            parent = AppNavKey.AiServiceModels,
+        )
+        page(
+            R.string.magpie_title,
+            MainBottomNavDestination.Home,
+            AppNavKey.AiMagpieGateway,
+            parent = AppNavKey.AiServiceModels,
         )
         page(
             R.string.ai_service_recognition_title,
             MainBottomNavDestination.Extension,
             AppNavKey.AiServiceRecognition,
-            parent = AppNavKey.AiServiceHub,
+            parent = AppNavKey.TodoRecognitionSettings,
         )
         page(
             R.string.ai_scenes_title,
@@ -187,7 +199,7 @@ internal object SettingsSearchIndex {
             R.string.ai_service_ocr_rules_title,
             MainBottomNavDestination.Extension,
             AppNavKey.AiServiceOcrRules,
-            parent = AppNavKey.AiServiceHub,
+            parent = AppNavKey.TodoRecognitionSettings,
         )
         page(R.string.physical_key_title, MainBottomNavDestination.Home, AppNavKey.PhysicalKeySettings)
         page(R.string.search_panel_settings_title, MainBottomNavDestination.Home, AppNavKey.SearchPanel)
@@ -240,13 +252,19 @@ internal object SettingsSearchIndex {
         page(R.string.clipboard_lsposed_whitelist, MainBottomNavDestination.Extension, AppNavKey.ClipboardLsposedWhitelist, parent = AppNavKey.ClipboardMonitoringSettings)
         page(R.string.clipboard_monitoring_page_title, MainBottomNavDestination.Extension, AppNavKey.ClipboardMonitoringSettings, parent = AppNavKey.StashClipboard)
         page(R.string.drag_drop_flow_title, MainBottomNavDestination.Extension, AppNavKey.DragDropFlowSettings)
-        page(
-            R.string.drag_drop_flow_section_layout,
-            MainBottomNavDestination.Extension,
-            AppNavKey.DragDropFlowAppearanceSettings,
-            parent = AppNavKey.DragDropFlowSettings,
-        )
-        page(R.string.drag_drop_flow_file_engines_title, MainBottomNavDestination.Extension, AppNavKey.FileShareEngineSettings, parent = AppNavKey.DragDropFlowSettings)
+page(
+R.string.drag_drop_flow_section_layout,
+MainBottomNavDestination.Extension,
+AppNavKey.DragDropFlowAppearanceSettings,
+parent = AppNavKey.DragDropFlowSettings,
+)
+page(
+R.string.drag_drop_flow_global_press_advanced_title,
+MainBottomNavDestination.Extension,
+AppNavKey.DragDropFlowGlobalPressAdvancedSettings,
+parent = AppNavKey.DragDropFlowSettings,
+)
+page(R.string.drag_drop_flow_file_engines_title, MainBottomNavDestination.Extension, AppNavKey.FileShareEngineSettings, parent = AppNavKey.DragDropFlowSettings)
         page(R.string.about_section_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionAbout)
         page(R.string.settings_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionBackup)
         page(R.string.cloud_backup_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionCloudBackup, parent = AppNavKey.ExtensionBackup)
@@ -261,7 +279,12 @@ internal object SettingsSearchIndex {
         page(R.string.todo_title, MainBottomNavDestination.Extension, AppNavKey.TodoReminders)
         page(R.string.todo_preferences_title, MainBottomNavDestination.Extension, AppNavKey.TodoPreferences)
         page(R.string.todo_notification_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoNotificationSettings)
-        page(R.string.todo_recognition_title, MainBottomNavDestination.Extension, AppNavKey.TodoRecognitionSettings)
+        page(
+            R.string.todo_recognition_title,
+            MainBottomNavDestination.Extension,
+            AppNavKey.TodoRecognitionSettings,
+            parent = AppNavKey.TodoReminders,
+        )
         page(R.string.todo_sidebar_settings_title, MainBottomNavDestination.Extension, AppNavKey.TodoSidebarSettings)
 
         page(R.string.diagnostic_log_title, MainBottomNavDestination.Extension, AppNavKey.ExtensionDiagnosticLogs)

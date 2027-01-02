@@ -58,6 +58,33 @@ class SettingsSearchIndexTest {
     }
 
     @Test
+    fun `ai service belongs to home and todo-specific ai settings stay in extension`() {
+        listOf(
+            AppNavKey.AiServiceHub,
+            AppNavKey.AiServiceModels,
+            AppNavKey.AiCommunityCatalog,
+            AppNavKey.AiMagpieGateway,
+        ).forEach { key ->
+            assertEquals(
+                "$key 应跟随首页的 AI 服务入口",
+                MainBottomNavDestination.Home,
+                SettingsSearchIndex.byKey.getValue(key).tab,
+            )
+        }
+        listOf(
+            AppNavKey.AiServiceRecognition,
+            AppNavKey.AiServiceScenes,
+            AppNavKey.AiServiceOcrRules,
+        ).forEach { key ->
+            assertEquals(
+                "$key 属于待办识别链路，仍归扩展 tab",
+                MainBottomNavDestination.Extension,
+                SettingsSearchIndex.byKey.getValue(key).tab,
+            )
+        }
+    }
+
+    @Test
     fun `shared-key pages get unique result keys`() {
         // 索引允许多个标题共用同一路由（历史上的「内置动作」与「应用内直达」都落库根）：
         // 列表 key 必须带标题，否则 LazyColumn 抛重复 key（2026-12-11 真机崩溃）。
@@ -114,7 +141,15 @@ class SettingsSearchIndexTest {
         // 2026-12-27：PR #183 的 AI 服务/待办条目入库，AI 服务配置收进扩展 hub（新增 3 行）并把三页从 Home 移到 Extension。
         // 2026-12-27：待办偏好页新增「更新节假日调休数据」一行（Extension +1）；搜索匹配特性空壳下拉暂不展示。
         // 2026-12-28：Dock 新增锁屏隐藏（Home +1），布局设置 13 行从 Extension 移至 Library。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 882, total)
+        // 2026-12-28：Shizuku/Root 原生触摸接管新增 5 个设置行（Home +5）。
+        // 2026-12-30：Dock 新增「菜单中显示应用快捷方式」一行（Home +1）。
+        // 2027-01-01：全局长按新增「长按松手取词」一行（Extension +1）；同时校准 main 此前未同步的行数漂移。
+        // 2027-01-01：合并上游 AI/OCR 设置调整后行数再增：Home 419 → 420、Extension 339 → 340（总行数 905 → 907）。
+        // 2027-01-01：随后 main 又合入注入文本设置（Extension +6）与剪贴板历史容量（Extension +1），总行数 907 → 914。
+        // 2027-01-02：AI 服务入口移回首页顶栏；扩展 hub 入口删除 1 行，4 个 AI 页共 22 行从 Extension 改挂 Home。
+        // 2027-01-02：合入 feat/lightspeed-suite：扩展 hub 新增隐身入口 + 隐身设置页 3 行（Extension +4），
+        //             库 hub 新增双环启动器入口 + 双环设置页 3 行（Library +4），总行数 913 → 921。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 921, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -157,10 +192,14 @@ class SettingsSearchIndexTest {
                 // 2026-12-23：取词面板新增「文本区优先扫码」一行（Home +1）。
                 // PR #183：AI 服务与待办接入搜索；2026-12-27 AI 服务配置入口移到扩展 hub：
                 // Home 的 AI 三页与入口移出（Home 432 → 412），扩展 hub +1 行、AI hub 新页 3 行（Extension 300 → 334）。
-                MainBottomNavDestination.Home to 413,
+                // 2027-01-01：全局长按新增「长按松手取词」一行（Extension +1）；同时校准 main 此前未同步的
+                //             Extension 漂移 +16（扩展 hub 322 → 339，总行数 888 → 905）。
+                // 2027-01-01：合并上游 AI/OCR 设置调整后 Home +1（420）、Extension +1（340），总行数 907。
+                // 2027-01-01：main 后续注入文本设置 +6、剪贴板历史容量 +1（均 Extension），总行数 914。
+                MainBottomNavDestination.Home to 442,
                 MainBottomNavDestination.Shake to 38,
-                MainBottomNavDestination.Library to 109,
-                MainBottomNavDestination.Extension to 322,
+                MainBottomNavDestination.Library to 113,
+                MainBottomNavDestination.Extension to 328,
             ),
             byTab,
         )

@@ -6,7 +6,22 @@
 
 ## 待下一版发布致谢
 
-（暂无）
+### PR #222 — 全局长按松手取词
+
+| 贡献者 | 来源 | main 落地提交 | 发版处理 |
+|---|---|---|---|
+| [@susan8991](https://github.com/susan8991) | [PR #222](https://github.com/qpst4/XGesture/pull/222)（说明后关闭，未 merge） | `a8928188c` | 待下一版在对应条目末尾写 `（感谢 @susan8991）` / `(thanks @susan8991)` |
+
+#### 贡献说明
+
+- **PR #222**：新增全局长按松手取词、整块文本 / 内容块 OCR 取词和识别文字过少时整屏重取，并与链接胶囊状态机共存。原 PR 的旧 head 已通过 `a8928188c` 合入；之后作者 force-push/rebase 重写提交，GitHub 未自动标记 merged，因此关闭 PR 并在此登记。
+
+#### 发版检查
+
+- [ ] 下一版 `CHANGELOG.md` 对应条目末尾包含 `（感谢 @susan8991）`
+- [ ] 下一版 `CHANGELOG.en.md` 对应条目末尾包含 `(thanks @susan8991)`
+- [ ] GitHub Release 正文与 `update.json` 的 `notes` / `notesEn` 包含署名
+- [ ] 把对应条目移入「已发布致谢」，完成这份待办记录
 
 ## 已发布致谢
 

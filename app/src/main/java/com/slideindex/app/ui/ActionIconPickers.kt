@@ -22,7 +22,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -357,6 +366,15 @@ internal fun IconLibraryPickerPage(
         }
     }
 
+    val libraryPagerState = rememberPagerState(
+        initialPage = selectedLibraryIndex.coerceIn(0, libraries.lastIndex),
+        pageCount = { libraries.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(libraryPagerState.settledPage) {
+        selectedLibraryIndex = libraryPagerState.settledPage
+    }
+
     // 仓库封装：搜索按钮/搜索框/焦点/返回键都在 Scaffold 里，不用自己拼
     SettingsLazyScreenScaffoldWithExpandableSearch(
         title = stringResource(R.string.action_icon_library_title),
@@ -371,8 +389,12 @@ internal fun IconLibraryPickerPage(
         item(key = "icon-library-tabs") {
             MiuixTabRowWithContourInCard(
                 tabs = libraries.map { it.label },
-                selectedTabIndex = selectedLibraryIndex.coerceIn(0, libraries.lastIndex),
-                onTabSelected = { selectedLibraryIndex = it },
+                selectedTabIndex = libraryPagerState.targetPage,
+                onTabSelected = { index ->
+                    pagerScope.launch {
+                        libraryPagerState.springAnimateToPage(index)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -392,28 +414,58 @@ internal fun IconLibraryPickerPage(
             }
         }
 
-
-        // 单一滚动容器：按 5 个一行拆成行项交给外层 LazyColumn 懒加载。
-        // 不能在 LazyColumn 里再套固定高度的 LazyVerticalGrid——两层滚动会互相推，滑动时底下露白。
-        items(
-            items = items.chunked(5),
-            key = { row -> row.joinToString("|") { it.key } },
-        ) { row ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                row.forEach { item ->
-                    IconGridCell(
-                        item = item,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onPick(item.key) },
+        item(key = "icon-library-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = libraryPagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = libraryPagerState,
+                modifier = Modifier.fillParentMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                val pageLibrary = libraries[page]
+                val pageItems = remember(query, page, remixLineStyle) {
+                    val base = IconFontCatalog.search(
+                        context = context,
+                        query = query,
+                        library = pageLibrary,
+                        limit = 2400,
                     )
+                    base.filter { item ->
+                        when (item.library) {
+                            IconFontLibrary.REMIX -> item.name.endsWith(if (remixLineStyle) "-line" else "-fill")
+                            else -> true
+                        }
+                    }
                 }
-                repeat(5 - row.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+                LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                    items(
+                        items = pageItems.chunked(5),
+                        key = { row -> "$page-" + row.joinToString("|") { it.key } },
+                    ) { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            row.forEach { item ->
+                                IconGridCell(
+                                    item = item,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onPick(item.key) },
+                                )
+                            }
+                            repeat(5 - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -1,5 +1,11 @@
 package com.slideindex.app.ui.todo
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -181,33 +187,56 @@ fun TodoSlotEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(14.dp))
-            Text(if (relative) durationLabel(minutes) else slotLabel(draft),
-                style = MiuixTheme.textStyles.title3, color = MiuixTheme.colorScheme.onSurface)
-            Text(caption, style = MiuixTheme.textStyles.footnote2,
-                color = if (duplicate || target <= now) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceSecondary)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                val h = if (relative) minutes / 60 else hour
-                val m = if (relative) minutes % 60 else minute
-                TodoWheel(h, 0..23, Modifier.weight(1f)) {
-                    if (relative) minutes = it * 60 + minutes % 60 else hour = it
+            val modePagerState = rememberPagerState(
+                initialPage = if (relative) 0 else 1,
+                pageCount = { 2 },
+            )
+            LaunchedEffect(relative) {
+                val target = if (relative) 0 else 1
+                if (modePagerState.currentPage != target) {
+                    modePagerState.springAnimateToPage(target)
                 }
-                Text(stringResource(R.string.todo_hour_unit), color = MiuixTheme.colorScheme.onSurfaceSecondary)
-                Spacer(Modifier.width(16.dp))
-                TodoWheel(m, 0..59, Modifier.weight(1f)) {
-                    if (relative) minutes = minutes / 60 * 60 + it else minute = it
-                }
-                Text(stringResource(R.string.todo_minute_unit), color = MiuixTheme.colorScheme.onSurfaceSecondary)
             }
-            if (relative) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(10, 45, 90).forEach { n ->
-                        TodoChip(minutes == n, { minutes = n }, { Text("$n " + stringResource(R.string.todo_minute_unit)) })
+            HorizontalPager(
+                state = modePagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
+                userScrollEnabled = false,
+                verticalAlignment = Alignment.Top,
+                key = { it },
+            ) { page ->
+                val isRelative = page == 0
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (isRelative) durationLabel(minutes) else slotLabel(draft),
+                        style = MiuixTheme.textStyles.title3, color = MiuixTheme.colorScheme.onSurface)
+                    Text(caption, style = MiuixTheme.textStyles.footnote2,
+                        color = if (duplicate || target <= now) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceSecondary)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        val h = if (isRelative) minutes / 60 else hour
+                        val m = if (isRelative) minutes % 60 else minute
+                        TodoWheel(h, 0..23, Modifier.weight(1f)) {
+                            if (isRelative) minutes = it * 60 + minutes % 60 else hour = it
+                        }
+                        Text(stringResource(R.string.todo_hour_unit), color = MiuixTheme.colorScheme.onSurfaceSecondary)
+                        Spacer(Modifier.width(16.dp))
+                        TodoWheel(m, 0..59, Modifier.weight(1f)) {
+                            if (isRelative) minutes = minutes / 60 * 60 + it else minute = it
+                        }
+                        Text(stringResource(R.string.todo_minute_unit), color = MiuixTheme.colorScheme.onSurfaceSecondary)
+                    }
+                    if (isRelative) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(10, 45, 90).forEach { n ->
+                                TodoChip(minutes == n, { minutes = n }, { Text("$n " + stringResource(R.string.todo_minute_unit)) })
+                            }
+                        }
+                    } else {
+                        val today = LocalDate.now()
+                        DayShortcuts(today.plusDays(dayOffset.toLong()), today) { dayOffset = (it.toEpochDay() - today.toEpochDay()).toInt() }
                     }
                 }
-            } else {
-                val today = LocalDate.now()
-                DayShortcuts(today.plusDays(dayOffset.toLong()), today) { dayOffset = (it.toEpochDay() - today.toEpochDay()).toInt() }
             }
         }
     }

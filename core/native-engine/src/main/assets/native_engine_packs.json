@@ -3,14 +3,14 @@
   "packs": [
     {
       "id": "ocr-engine",
-      "packRevision": 7,
-      "displayVersion": "ONNX Runtime 1.32.0 / OpenCV 5.0.0.1",
-      "sizeBytes": 16653311,
-      "url": "https://github.com/qpst4/XGesture/releases/download/v1.13.0/ocr-engine-arm64-v7.zip",
+      "packRevision": 8,
+      "displayVersion": "ONNX Runtime 1.32.0 / OpenCV 5.1.0",
+      "sizeBytes": 15075249,
+      "url": "https://github.com/qpst4/XGesture/releases/download/v1.13.0/ocr-engine-arm64-v8.zip",
       "mirrorUrls": [
-        "https://gh-proxy.com/https://github.com/qpst4/XGesture/releases/download/v1.13.0/ocr-engine-arm64-v7.zip"
+        "https://gh-proxy.com/https://github.com/qpst4/XGesture/releases/download/v1.13.0/ocr-engine-arm64-v8.zip"
       ],
-      "sha256": "9f2aaa9ae442339635597eb8dea2b33b591c1a31dbe02b73d5be9f74d1ae75ba",
+      "sha256": "d6e2a7dc85d7da1aa52b878d7b5cb8fa4b7f1eccbfaa8fa8b20b66e2bffe9614",
       "minAppVersionCode": 6,
       "libraries": [
         "libopencv_java5.so",

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -20,7 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +49,8 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
@@ -50,6 +59,8 @@ import com.slideindex.app.ui.miuix.MiuixSymbolIcon
 import com.slideindex.app.ui.miuix.MiuixTopBarIconButton
 import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.picker.AppPickerPageTabRow
 import com.slideindex.app.ui.picker.filterShortcutCatalog
 import com.slideindex.app.ui.picker.rememberLoadedShortcutCatalog
@@ -58,9 +69,12 @@ import com.slideindex.app.ui.requestPermissionForAdjustAction
 import com.slideindex.app.ui.settings.components.SettingsLazyScreenScaffold
 import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddFolder
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,6 +103,15 @@ fun QuickLauncherAddPickerScreen(
     var searchExpanded by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
     val tabs = remember { QuickLauncherEditorAddTab.entries }
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab,
+        pageCount = { tabs.size },
+    )
+    val pageListStates = remember { List(tabs.size) { LazyListState() } }
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedTab = pagerState.settledPage
+    }
     // 「手势宏」要先挑一条宏再落库：这里挂待处理回调，弹选择框。
     var pendingMacroPick by remember { mutableStateOf<((GestureAction) -> Unit)?>(null) }
     val requestComposite = com.slideindex.app.ui.composite.rememberCompositePickRequester()
@@ -174,10 +197,11 @@ fun QuickLauncherAddPickerScreen(
     val groupKeys = remember(groupTabs) { groupTabs.map { it.name } }
     val resolvedGroupKey = selectedGroupKey.takeIf { it in groupKeys } ?: groupKeys.firstOrNull()
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-    val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() && groupKeys.size > 1
+    val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+    val actionsLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
+    val showGroupTabs = tabs[pagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS && hasGroupTabs
     val groupLabels = groupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }}"
+        stringResource(tab.labelRes)
     }
 
     val addPickerBack: () -> Unit = {
@@ -201,6 +225,7 @@ fun QuickLauncherAddPickerScreen(
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.quick_launcher_add),
         onBack = addPickerBack,
+        listState = pageListStates.getOrNull(pagerState.currentPage),
         modifier = Modifier.fillMaxSize(),
         actions = {
             // 文件夹只有一层，已经在文件夹内时不再提供新建文件夹。
@@ -239,8 +264,12 @@ fun QuickLauncherAddPickerScreen(
                                     },
                                 )
                             },
-                            selectedTabIndex = selectedTab,
-                            onTabSelected = { selectedTab = it },
+                            selectedTabIndex = pagerState.targetPage,
+                            onTabSelected = { index ->
+                                pagerScope.launch {
+                                    pagerState.springAnimateToPage(index)
+                                }
+                            },
                         )
                         if (showGroupTabs) {
                             MiuixTabRowBottomContent(
@@ -248,82 +277,119 @@ fun QuickLauncherAddPickerScreen(
                                 topPadding = 12.dp,
                                 bottomPadding = 0.dp,
                             ) {
-                                MiuixGlassGroupTabRow(
-                                    labels = groupLabels,
-                                    selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                    onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                                )
+                                val barBackdrop = LocalMiuixScreenBackdrop.current
+                                if (barBackdrop != null) {
+                                    MiuixGlassCapsuleTabRow(
+                                        tabs = groupLabels,
+                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                        backdrop = barBackdrop,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    MiuixGlassGroupTabRow(
+                                        labels = groupLabels,
+                                        selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                        onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                    )
+                                }
                             }
                         }
                     }
                 },
             )
         },
-    ) {
-        when (tabs[selectedTab]) {
-            QuickLauncherEditorAddTab.ACTIONS -> {
-                quickLauncherAddPickerActionItems(
-                    filtered = filteredActions,
-                    libraryTab = if (showGroupTabs) resolvedGroupTab else null,
-                    configuredActionKeys = configuredActionKeys,
-                    onToggleItem = { item, added ->
-                        if (!added) {
-                            QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
-                                requestPermissionForAdjustAction(context, action)
-                            }
+        body = { innerPadding ->
+            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+            val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                LazyColumn(
+                    state = pageListStates[page],
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPagerListScroll(),
+                    contentPadding = pageContentPadding,
+                    overscrollEffect = null,
+                ) {
+                    when (tabs[page]) {
+                        QuickLauncherEditorAddTab.ACTIONS -> {
+                            quickLauncherAddPickerActionItems(
+                                filtered = filteredActions,
+                                libraryTab = actionsLibraryTab,
+                                configuredActionKeys = configuredActionKeys,
+                                onToggleItem = { item, added ->
+                                    if (!added) {
+                                        QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
+                                            requestPermissionForAdjustAction(context, action)
+                                        }
+                                    }
+                                    onToggleItem(item, added)
+                                },
+                                onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
+                                onOpenOpenLink = onOpenOpenLink,
+                                onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                                onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
+                                onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
+                                onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                                onRequestComposite = requestComposite,
+                                onRequestInjectText = requestInjectText,
+                                onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
+                                onRequestOpenLink = requestOpenLink,
+                                onRequestWidgetPanel = requestWidgetPanel,
+                                liveRingerMode = liveRingerMode,
+                                columns = gridColumns,
+                            )
                         }
-                        onToggleItem(item, added)
-                    },
-                    onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
-                    onOpenOpenLink = onOpenOpenLink,
-                    onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
-                    onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                    onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
-                    onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-                    onRequestComposite = requestComposite,
-                    onRequestInjectText = requestInjectText,
-                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
-                    onRequestOpenLink = requestOpenLink,
-                    onRequestWidgetPanel = requestWidgetPanel,
-                    liveRingerMode = liveRingerMode,
-                    columns = gridColumns,
-                )
+                        QuickLauncherEditorAddTab.APPS -> {
+                            quickLauncherAddPickerAppItems(
+                                filtered = filteredApps,
+                                configuredAppPackages = configuredAppPackages,
+                                onToggle = { app, added ->
+                                    onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
+                                },
+                                columns = gridColumns,
+                            )
+                        }
+                        QuickLauncherEditorAddTab.SHORTCUTS -> {
+                            quickLauncherAddPickerShortcutItems(
+                                searchQuery = searchQuery,
+                                activityShortcuts = settings.activityShortcuts,
+                                configuredShortcutKeys = configuredShortcutKeys,
+                                filtered = filteredShortcuts,
+                                appsByPackage = appsByPackage,
+                                loading = loadedCatalog.loading,
+                                scanProgress = loadedCatalog.scanProgress,
+                                onCreateHostClick = { host ->
+                                    pendingCreateHost = host
+                                    runCatching { createLauncher.launch(host.createIntent()) }
+                                        .onFailure { pendingCreateHost = null }
+                                },
+                                onToggle = { app, shortcut, added ->
+                                    onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
+                                },
+                                onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
+                                onBrowseActivityShortcut = onPickApp,
+                                onOpenMyShortcuts = onMyShortcuts,
+                                onOpenPresetShortcuts = onPresetShortcuts,
+                            )
+                        }
+                    }
+                }
             }
-            QuickLauncherEditorAddTab.APPS -> {
-                quickLauncherAddPickerAppItems(
-                    filtered = filteredApps,
-                    configuredAppPackages = configuredAppPackages,
-                    onToggle = { app, added ->
-                        onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
-                    },
-                    columns = gridColumns,
-                )
-            }
-            QuickLauncherEditorAddTab.SHORTCUTS -> {
-                quickLauncherAddPickerShortcutItems(
-                    searchQuery = searchQuery,
-                    activityShortcuts = settings.activityShortcuts,
-                    configuredShortcutKeys = configuredShortcutKeys,
-                    filtered = filteredShortcuts,
-                    appsByPackage = appsByPackage,
-                    loading = loadedCatalog.loading,
-                    scanProgress = loadedCatalog.scanProgress,
-                    onCreateHostClick = { host ->
-                        pendingCreateHost = host
-                        runCatching { createLauncher.launch(host.createIntent()) }
-                            .onFailure { pendingCreateHost = null }
-                    },
-                    onToggle = { app, shortcut, added ->
-                        onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
-                    },
-                    onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
-                    onBrowseActivityShortcut = onPickApp,
-                    onOpenMyShortcuts = onMyShortcuts,
-                    onOpenPresetShortcuts = onPresetShortcuts,
-                )
-            }
-        }
-    }
+        },
+    )
 
     val macroPick = pendingMacroPick
     MacroPickDialog(
@@ -381,6 +447,15 @@ fun QuickLauncherCreateFolderScreen(
         )
     }
     var folderSelectedTab by remember { mutableIntStateOf(0) }
+    val folderPagerState = rememberPagerState(
+        initialPage = folderSelectedTab,
+        pageCount = { tabs.size },
+    )
+    val folderPageListStates = remember { List(tabs.size) { LazyListState() } }
+    val folderPagerScope = rememberCoroutineScope()
+    LaunchedEffect(folderPagerState.settledPage) {
+        folderSelectedTab = folderPagerState.settledPage
+    }
 
     val appsByPackage = remember(allApps) {
         allApps.groupBy { it.packageName }.mapValues { (_, apps) ->
@@ -445,10 +520,11 @@ fun QuickLauncherCreateFolderScreen(
     val folderGroupKeys = remember(folderGroupTabs) { folderGroupTabs.map { it.name } }
     val folderResolvedGroupKey = folderSelectedGroupKey.takeIf { it in folderGroupKeys } ?: folderGroupKeys.firstOrNull()
     val folderResolvedGroupTab = folderGroupTabs.firstOrNull { it.name == folderResolvedGroupKey }
-    val showFolderGroupTabs = tabs[folderSelectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() && folderGroupKeys.size > 1
+    val hasFolderGroupTabs = searchQuery.isBlank() && folderGroupKeys.size > 1
+    val folderActionsLibraryTab = if (hasFolderGroupTabs) folderResolvedGroupTab else null
+    val showFolderGroupTabs = tabs[folderPagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS && hasFolderGroupTabs
     val folderGroupLabels = folderGroupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { com.slideindex.app.ui.ActionCenterCatalog.tabFor(it.type) == tab }}"
+        stringResource(tab.labelRes)
     }
 
     val createFolderBack: () -> Unit = {
@@ -472,6 +548,7 @@ fun QuickLauncherCreateFolderScreen(
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.quick_launcher_create_folder),
         onBack = createFolderBack,
+        listState = folderPageListStates.getOrNull(folderPagerState.currentPage),
         modifier = Modifier.fillMaxSize(),
         actions = {
             MiuixExpandableSearchIconAction(
@@ -507,8 +584,12 @@ fun QuickLauncherCreateFolderScreen(
                                     },
                                 )
                             },
-                            selectedTabIndex = folderSelectedTab,
-                            onTabSelected = { folderSelectedTab = it },
+                            selectedTabIndex = folderPagerState.targetPage,
+                            onTabSelected = { index ->
+                                folderPagerScope.launch {
+                                    folderPagerState.springAnimateToPage(index)
+                                }
+                            },
                         )
                         if (showFolderGroupTabs) {
                             MiuixTabRowBottomContent(
@@ -516,108 +597,147 @@ fun QuickLauncherCreateFolderScreen(
                                 topPadding = 12.dp,
                                 bottomPadding = 0.dp,
                             ) {
-                                MiuixGlassGroupTabRow(
-                                    labels = folderGroupLabels,
-                                    selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
-                                    onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
-                                )
+                                val barBackdrop = LocalMiuixScreenBackdrop.current
+                                if (barBackdrop != null) {
+                                    MiuixGlassCapsuleTabRow(
+                                        tabs = folderGroupLabels,
+                                        selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
+                                        onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
+                                        backdrop = barBackdrop,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    MiuixGlassGroupTabRow(
+                                        labels = folderGroupLabels,
+                                        selectedIndex = folderGroupKeys.indexOf(folderResolvedGroupKey),
+                                        onSelect = { index -> folderSelectedGroupKey = folderGroupKeys[index] },
+                                    )
+                                }
                             }
                         }
                     }
                 },
             )
         },
-    ) {
-        item(key = "folder_name_card") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                MiuixLabeledTextField(
-                    value = folderName,
-                    onValueChange = onFolderNameChange,
-                    label = stringResource(R.string.quick_launcher_folder_name),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (folderItems.isNotEmpty()) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.quick_launcher_folder_items_count,
-                            folderItems.size,
-                            folderItems.size,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-                    )
-                }
-            }
-        }
-        when (tabs[folderSelectedTab]) {
-            QuickLauncherEditorAddTab.ACTIONS -> {
-                quickLauncherAddPickerActionItems(
-                    filtered = filteredActions,
-                    libraryTab = if (showFolderGroupTabs) folderResolvedGroupTab else null,
-                    configuredActionKeys = configuredFolderActionKeys,
-                    onToggleItem = { item, added ->
-                        if (!added) {
-                            QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
-                                requestPermissionForAdjustAction(context, action)
+        body = { innerPadding ->
+            val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+            val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = folderPagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = folderPagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                LazyColumn(
+                    state = folderPageListStates[page],
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .miuixPagerListScroll(),
+                    contentPadding = pageContentPadding,
+                    overscrollEffect = null,
+                ) {
+                    if (page == 0) {
+                        item(key = "folder_name_card") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                MiuixLabeledTextField(
+                                    value = folderName,
+                                    onValueChange = onFolderNameChange,
+                                    label = stringResource(R.string.quick_launcher_folder_name),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                if (folderItems.isNotEmpty()) {
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.quick_launcher_folder_items_count,
+                                            folderItems.size,
+                                            folderItems.size,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+                                    )
+                                }
                             }
                         }
-                        onToggleItem(item, added)
-                    },
-                    onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
-                    onOpenOpenLink = onOpenOpenLink,
-                    onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
-                    onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                    onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
-                    onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-                    onRequestComposite = requestComposite,
-                    onRequestInjectText = requestInjectText,
-                    onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
-                    onRequestOpenLink = requestOpenLink,
-                    onRequestWidgetPanel = requestWidgetPanel,
-                    liveRingerMode = liveRingerMode,
-                    columns = gridColumns,
-                )
+                    }
+                    when (tabs[page]) {
+                        QuickLauncherEditorAddTab.ACTIONS -> {
+                            quickLauncherAddPickerActionItems(
+                                filtered = filteredActions,
+                                libraryTab = folderActionsLibraryTab,
+                                configuredActionKeys = configuredFolderActionKeys,
+                                onToggleItem = { item, added ->
+                                    if (!added) {
+                                        QuickLauncherItemCodec.parseActionPayload(item.payload)?.let { action ->
+                                            requestPermissionForAdjustAction(context, action)
+                                        }
+                                    }
+                                    onToggleItem(item, added)
+                                },
+                                onOpenExecuteShellCommand = { openActionConfig(GestureAction.ExecuteShellCommand("")) },
+                                onOpenOpenLink = onOpenOpenLink,
+                                onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                                onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
+                                onOpenSimulateKeyEvent = { openActionConfig(GestureAction.SimulateKeyEvent()) },
+                                onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                                onRequestComposite = requestComposite,
+                                onRequestInjectText = requestInjectText,
+                                onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
+                                onRequestOpenLink = requestOpenLink,
+                                onRequestWidgetPanel = requestWidgetPanel,
+                                liveRingerMode = liveRingerMode,
+                                columns = gridColumns,
+                            )
+                        }
+                        QuickLauncherEditorAddTab.APPS -> {
+                            quickLauncherAddPickerAppItems(
+                                filtered = filteredApps,
+                                configuredAppPackages = configuredFolderAppPackages,
+                                onToggle = { app, added ->
+                                    onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
+                                },
+                                columns = gridColumns,
+                            )
+                        }
+                        QuickLauncherEditorAddTab.SHORTCUTS -> {
+                            quickLauncherAddPickerShortcutItems(
+                                searchQuery = searchQuery,
+                                activityShortcuts = settings.activityShortcuts,
+                                configuredShortcutKeys = configuredFolderShortcutKeys,
+                                filtered = filteredShortcuts,
+                                appsByPackage = appsByPackage,
+                                loading = loadedCatalog.loading,
+                                scanProgress = loadedCatalog.scanProgress,
+                                onCreateHostClick = { host ->
+                                    pendingCreateHost = host
+                                    runCatching { createLauncher.launch(host.createIntent()) }
+                                        .onFailure { pendingCreateHost = null }
+                                },
+                                onToggle = { app, shortcut, added ->
+                                    onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
+                                },
+                                onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
+                                onBrowseActivityShortcut = onPickApp,
+                                onOpenMyShortcuts = onMyShortcuts,
+                                onOpenPresetShortcuts = onPresetShortcuts,
+                            )
+                        }
+                    }
+                }
             }
-            QuickLauncherEditorAddTab.APPS -> {
-                quickLauncherAddPickerAppItems(
-                    filtered = filteredApps,
-                    configuredAppPackages = configuredFolderAppPackages,
-                    onToggle = { app, added ->
-                        onToggleItem(QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId), added)
-                    },
-                    columns = gridColumns,
-                )
-            }
-            QuickLauncherEditorAddTab.SHORTCUTS -> {
-                quickLauncherAddPickerShortcutItems(
-                    searchQuery = searchQuery,
-                    activityShortcuts = settings.activityShortcuts,
-                    configuredShortcutKeys = configuredFolderShortcutKeys,
-                    filtered = filteredShortcuts,
-                    appsByPackage = appsByPackage,
-                    loading = loadedCatalog.loading,
-                    scanProgress = loadedCatalog.scanProgress,
-                    onCreateHostClick = { host ->
-                        pendingCreateHost = host
-                        runCatching { createLauncher.launch(host.createIntent()) }
-                            .onFailure { pendingCreateHost = null }
-                    },
-                    onToggle = { app, shortcut, added ->
-                        onToggleItem(shortcut.toQuickLauncherItem(app.packageName), added)
-                    },
-                    onToggleActivityShortcut = { item, added -> onToggleItem(item, added) },
-                    onBrowseActivityShortcut = onPickApp,
-                    onOpenMyShortcuts = onMyShortcuts,
-                    onOpenPresetShortcuts = onPresetShortcuts,
-                )
-            }
-        }
-    }
+        },
+    )
 
     val macroPick = pendingMacroPick
     MacroPickDialog(

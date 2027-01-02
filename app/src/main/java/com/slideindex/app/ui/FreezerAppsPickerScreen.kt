@@ -2,6 +2,10 @@ package com.slideindex.app.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -16,7 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -165,6 +172,17 @@ fun FreezerAppsPickerScreen(
         FreezerPickerFilter.IN_LIST -> 0
         FreezerPickerFilter.ALL -> 1
     }
+    val pagerState = rememberPagerState(initialPage = selectedFilterTabIndex, pageCount = { 2 })
+    LaunchedEffect(pagerState.settledPage) {
+        listFilter = if (pagerState.settledPage == 0) FreezerPickerFilter.IN_LIST else FreezerPickerFilter.ALL
+    }
+    val loadingText = stringResource(R.string.loading)
+    val noAppsText = stringResource(R.string.no_apps)
+    val emptyInListText = stringResource(R.string.freezer_list_empty_in_list)
+    val addToListDesc = stringResource(R.string.freezer_add_to_list)
+    val unfreezeAndRemoveDesc = stringResource(R.string.freezer_unfreeze_and_remove)
+    val unpauseAndRemoveDesc = stringResource(R.string.freezer_unpause_and_remove)
+    val removeFromListDesc = stringResource(R.string.freezer_remove_from_list)
 
     SettingsLazyScreenScaffoldWithExpandableSearch(
         title = stringResource(R.string.freezer_manage_apps),
@@ -181,99 +199,117 @@ fun FreezerAppsPickerScreen(
                 )
             }
         },
-        // Tab 条必须挂在顶栏的附加内容里，不能放进列表：
-        // 它采样的是栏级背板，而 surfaceAlpha 在「内容滚到栏下」时才变 1 ——
-        // 放在被录制的那块列表里，一滚动就开始采样到自己，HWUI 渲染树无限嵌套直接原生闪退。
         extraBottomContent = {
             MiuixScaffoldTabRowBottomContent {
                 MiuixGlassSegmentedTabRow(
                     tabs = filterTabs,
-                    selectedTabIndex = selectedFilterTabIndex,
+                    selectedTabIndex = pagerState.targetPage,
                     onTabSelected = { index ->
-                        listFilter = when (index) {
-                            0 -> FreezerPickerFilter.IN_LIST
-                            else -> FreezerPickerFilter.ALL
+                        scope.launch {
+                            pagerState.springAnimateToPage(index)
                         }
                     },
                 )
             }
         },
     ) {
-        // 只在真的没授权时出现：原来「Shizuku 已授权」这种正常状态也常驻一行灰字，属于没信息量的日志。
         if (privilegedAccessGranted == false) {
             settingsLazyTipCard(
                 key = "freezer-picker-permission",
                 text = permissionBannerText,
             )
         }
-        when {
-            isLoading -> {
-                item(key = "freezer-picker-loading") {
-                    LoadingContent(
-                        message = stringResource(R.string.loading),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        item(key = "freezer-picker-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillParentMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                val pageFilter = if (page == 0) FreezerPickerFilter.IN_LIST else FreezerPickerFilter.ALL
+                val pageApps = remember(searchFilteredApps, memberPackages, pageFilter) {
+                    searchFilteredApps
+                        .filter { app -> pageFilter == FreezerPickerFilter.ALL || FreezerOperations.keyOf(app) in memberPackages }
+                        .sortedWith(
+                            compareByDescending<AppInfo> { FreezerOperations.keyOf(it) in memberPackages }
+                                .thenBy { it.pinyinKey }
+                        )
                 }
-            }
-            displayedApps.isEmpty() -> {
-                item(key = "freezer-picker-empty") {
-                    val emptyText = when {
-                        searchQuery.isNotBlank() -> stringResource(R.string.no_apps)
-                        listFilter == FreezerPickerFilter.IN_LIST ->
-                            stringResource(R.string.freezer_list_empty_in_list)
-                        else -> stringResource(R.string.no_apps)
-                    }
-                    Text(
-                        text = emptyText,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp)
-                    )
-                }
-            }
-            else -> {
-                items(displayedApps.size, key = { FreezerOperations.keyOf(displayedApps[it]) }) { index ->
-                    val app = displayedApps[index]
-                    val inList = FreezerOperations.keyOf(app) in memberPackages
-                    val state = FreezerOperations.stateOf(context, app)
-                    // 在列表里 → 副标题回答「它现在什么状态」；不在列表里 → 回答「这是哪个包」。
-                    val subtitle = when {
-                        !inList -> app.packageName
-                        state.isFrozen -> frozenLabel
-                        state.isPaused -> pausedLabel
-                        else -> activeLabel
-                    }
-                    AppPackageListRow(
-                        entry = AppPackageEntry.Installed(app),
-                        segmentIndex = index,
-                        segmentCount = displayedApps.size,
-                        actionIcon = if (inList) Icons.Default.Close else Icons.Default.Add,
-                        actionDescription = when {
-                            !inList -> stringResource(R.string.freezer_add_to_list)
-                            state.isFrozen -> stringResource(R.string.freezer_unfreeze_and_remove)
-                            state.isPaused -> stringResource(R.string.freezer_unpause_and_remove)
-                            else -> stringResource(R.string.freezer_remove_from_list)
-                        },
-                        missingIcon = Icons.Default.TouchApp,
-                        subtitle = subtitle,
-                        onAction = {
-                            if (!inList) {
-                                scope.launch { settingsRepository.addFreezerApp(FreezerOperations.keyOf(app)) }
-                            } else if (state.isActive) {
-                                scope.launch {
-                                    FreezerListOperations.removeFromList(
-                                        context = context,
-                                        settingsRepository = settingsRepository,
-                                        target = FreezerOperations.targetOf(app),
-                                        appRepository = appRepository
-                                    )
-                                }
-                            } else {
-                                // 冻结 / 暂停中的成员：先问要不要恢复再移出，而不是把按钮直接置灰
-                                // （那样在这一页根本删不掉一个冻着的成员）。
-                                pendingRemove = app
+                LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                    when {
+                        isLoading -> {
+                            item(key = "freezer-picker-loading-$page") {
+                                LoadingContent(
+                                    message = loadingText,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
-                    )
+                        pageApps.isEmpty() -> {
+                            item(key = "freezer-picker-empty-$page") {
+                                val emptyText = when {
+                                    searchQuery.isNotBlank() -> noAppsText
+                                    pageFilter == FreezerPickerFilter.IN_LIST -> emptyInListText
+                                    else -> noAppsText
+                                }
+                                Text(
+                                    text = emptyText,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp)
+                                )
+                            }
+                        }
+                        else -> {
+                            items(pageApps.size, key = { "$page-${FreezerOperations.keyOf(pageApps[it])}" }) { index ->
+                                val app = pageApps[index]
+                                val inList = FreezerOperations.keyOf(app) in memberPackages
+                                val state = FreezerOperations.stateOf(context, app)
+                                val subtitle = when {
+                                    !inList -> app.packageName
+                                    state.isFrozen -> frozenLabel
+                                    state.isPaused -> pausedLabel
+                                    else -> activeLabel
+                                }
+                                AppPackageListRow(
+                                    entry = AppPackageEntry.Installed(app),
+                                    segmentIndex = index,
+                                    segmentCount = pageApps.size,
+                                    actionIcon = if (inList) Icons.Default.Close else Icons.Default.Add,
+                                    actionDescription = when {
+                                        !inList -> addToListDesc
+                                        state.isFrozen -> unfreezeAndRemoveDesc
+                                        state.isPaused -> unpauseAndRemoveDesc
+                                        else -> removeFromListDesc
+                                    },
+                                    missingIcon = Icons.Default.TouchApp,
+                                    subtitle = subtitle,
+                                    onAction = {
+                                        if (!inList) {
+                                            scope.launch { settingsRepository.addFreezerApp(FreezerOperations.keyOf(app)) }
+                                        } else if (state.isActive) {
+                                            scope.launch {
+                                                FreezerListOperations.removeFromList(
+                                                    context = context,
+                                                    settingsRepository = settingsRepository,
+                                                    target = FreezerOperations.targetOf(app),
+                                                    appRepository = appRepository
+                                                )
+                                            }
+                                        } else {
+                                            pendingRemove = app
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

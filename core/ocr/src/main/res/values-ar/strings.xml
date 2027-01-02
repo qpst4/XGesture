@@ -33,7 +33,7 @@
     <string name="ocr_error_unknown_model">نموذج OCR غير معروف: %1$s</string>
     <string name="ocr_error_model_not_installed">لم يتم تثبيت نموذج OCR</string>
     <string name="ocr_error_native_engine_not_ready">مكتبة OCR التشغيلية غير جاهزة</string>
-    <string name="ocr_error_api_key_not_configured">لم يتم تكوين مفتاح API، يرجى التهيئة في إدارة نماذج OCR → الإعدادات السحابية</string>
+    <string name="ocr_error_api_key_not_configured">لم يتم اختيار طراز OCR سحابي صالح. اختر أولًا طرازًا يدعم الصور في خدمات الذكاء الاصطناعي.</string>
     <string name="ocr_error_unsupported_engine">محرك OCR غير مدعوم</string>
     <string name="ocr_error_no_text_recognized">لم يتم التعرف على أي نص</string>
     <string name="vlm_error_cloud_http">فشل التعرف السحابي (HTTP %1$d): %2$s</string>

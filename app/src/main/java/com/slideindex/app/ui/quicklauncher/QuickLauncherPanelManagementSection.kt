@@ -1,7 +1,12 @@
 package com.slideindex.app.ui.quicklauncher
 
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,77 +191,99 @@ fun QuickLauncherPanelManagementSection(
             selectedTabIndex = if (showPanelSwitcher) safeIndex else 0,
             onTabSelected = onSelectedIndexChange,
         ) {
-            Row(
+            val panelPagerState = rememberPagerState(
+                initialPage = safeIndex,
+                pageCount = { panels.size.coerceAtLeast(1) },
+            )
+            LaunchedEffect(safeIndex, panels.size) {
+                if (panelPagerState.currentPage != safeIndex && safeIndex in 0 until panelPagerState.pageCount) {
+                    panelPagerState.springAnimateToPage(safeIndex)
+                }
+            }
+            HorizontalPager(
+                state = panelPagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
+                    .animateContentSize(),
+                userScrollEnabled = false,
                 verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (panelIconKey != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { iconTarget = currentPanel },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        ActionIconView(
-                            action = GestureAction.QuickLauncher(currentPanel.id),
-                            iconKey = panelIconKey,
-                            sizeDp = 24,
-                            showBackground = false,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
+                key = { panels.getOrNull(it)?.id ?: it },
+            ) { panelIndex ->
+                val activePanel = panels.getOrNull(panelIndex) ?: currentPanel
+                val activeName = activePanel.name.ifBlank {
+                    stringResource(R.string.quick_launcher_panel_default_name, panelIndex + 1)
                 }
-                Text(
-                    text = displayName,
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clickable {
-                            renameTarget = currentPanel
-                            renameText = currentPanel.name
-                        }
-                        .padding(vertical = 8.dp),
-                    style = MiuixTheme.textStyles.title4,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (allowAddPanel) {
-                    IconButton(
-                        // 到上限时不再置灰：点一下给「已达上限」提示，比一个没反应的灰按钮好懂。
-                        onClick = {
-                            val added = QuickLauncherPanelMutator.addPanel(
-                                panels = latestPanels,
-                                defaultColumns = defaultColumns,
-                                defaultRows = defaultRows,
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (panelIconKey != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { iconTarget = activePanel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ActionIconView(
+                                action = GestureAction.QuickLauncher(activePanel.id),
+                                iconKey = panelIconKey,
+                                sizeDp = 24,
+                                showBackground = false,
                             )
-                            if (added == null) {
-                                Toast.makeText(
-                                    context,
-                                    panelLimitReachedMessage,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                return@IconButton
-                            }
-                            onPanelsChange(added)
-                            onSelectedIndexChange(added.lastIndex)
-                        },
-                    ) {
-                        MiuixSymbolIcon(
-                            MiuixIcons.Symbol.Add.at(430f),
-                            contentDescription = stringResource(R.string.quick_launcher_panel_add),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        }
+                        Spacer(Modifier.width(8.dp))
                     }
+                    Text(
+                        text = activeName,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                renameTarget = activePanel
+                                renameText = activePanel.name
+                            }
+                            .padding(vertical = 8.dp),
+                        style = MiuixTheme.textStyles.title4,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (allowAddPanel) {
+                        IconButton(
+                            onClick = {
+                                val added = QuickLauncherPanelMutator.addPanel(
+                                    panels = latestPanels,
+                                    defaultColumns = defaultColumns,
+                                    defaultRows = defaultRows,
+                                )
+                                if (added == null) {
+                                    Toast.makeText(
+                                        context,
+                                        panelLimitReachedMessage,
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    return@IconButton
+                                }
+                                onPanelsChange(added)
+                                onSelectedIndexChange(added.lastIndex)
+                            },
+                        ) {
+                            MiuixSymbolIcon(
+                                MiuixIcons.Symbol.Add.at(430f),
+                                contentDescription = stringResource(R.string.quick_launcher_panel_add),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    MiuixGlassIconDropdown(
+                        entries = listOf(panelMenuEntry),
+                        icon = materialSymbol("MoreVert"),
+                        contentDescription = renameLabel,
+                        capsule = false,
+                    )
                 }
-                MiuixGlassIconDropdown(
-                    entries = listOf(panelMenuEntry),
-                    icon = materialSymbol("MoreVert"),
-                    contentDescription = renameLabel,
-                    capsule = false,
-                )
             }
             MiuixSliderRow(
                 title = stringResource(R.string.quick_launcher_grid_columns),

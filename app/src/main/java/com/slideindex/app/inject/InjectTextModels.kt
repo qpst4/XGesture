@@ -11,6 +11,9 @@ enum class InjectTextEntryType(val storageKey: String) {
     TEXT("text"),
     SHELL("shell"),
     AI("ai"),
+    IMAGE("image"),
+    VIDEO("video"),
+    FILE("file"),
     ;
 
     companion object {
@@ -37,6 +40,18 @@ data class InjectTextEntry(
     val tagId: String? = null,
     /** 组内顺序（长按拖动排序后重排）。 */
     val order: Int = 0,
+    /** 正则文本提取：待匹配文本（支持普通占位符）。 */
+    val regexText: String = "",
+    /** 正则文本提取：正则匹配式，分组用 `${1}`、`${2}` 在 content 中引用。 */
+    val regexPattern: String = "",
+    /** 子项：右滑单选后注入其中一个子项的内容（仅纯文本 / Shell / AI 条目使用）。 */
+    val subItems: List<InjectTextSubItem> = emptyList(),
+)
+
+/** 条目子项：名称用于单选列表展示，内容支持占位符并沿用条目的执行类型。 */
+data class InjectTextSubItem(
+    val name: String = "",
+    val content: String = "",
 )
 
 /** 分组（面板顶部的标签；[order] 越小越靠左）。 */
@@ -46,6 +61,10 @@ data class InjectTextGroup(
     val order: Int = 0,
     /** false = 不在悬浮面板里显示（设置页仍然列出来，方便重新打开）。 */
     val visible: Boolean = true,
+    /** 触发词（每行一个正则）：命中时显示该分组下全部条目。 */
+    val triggerWords: String = "",
+    /** 快速输入中是否显示该分组条目的输入框内容；标签可覆盖此设置。 */
+    val showEntryContent: Boolean = true,
 )
 
 /**
@@ -60,7 +79,19 @@ data class InjectTextTag(
     val parentId: String? = null,
     val name: String,
     val order: Int = 0,
+    /** 触发词（每行一个正则）：命中时显示该标签下全部条目。 */
+    val triggerWords: String = "",
+    /** 快速输入中是否显示该标签条目的输入框内容；覆盖分组设置。 */
+    val showEntryContent: Boolean = true,
 )
+
+/** 毛玻璃作用范围。 */
+enum class InjectTextBlurScope {
+    /** 整块屏幕背景都模糊（窗口级 FLAG_BLUR_BEHIND）。 */
+    SCREEN,
+    /** 只在悬浮面板窗口区域内模糊（用打开前的屏幕截图作面板背景）。 */
+    PANEL,
+}
 
 /** 面板外观（扩展里可调；存进同一份库 prefs，所以随备份一起走）。 */
 data class InjectTextPanelSettings(
@@ -70,8 +101,10 @@ data class InjectTextPanelSettings(
     /** 自动适配系统亮/暗主题：亮色用浅底、暗色用深底。默认开启。 */
     val followSystemTheme: Boolean = true,
     val opacity: Float = 1f,
-    /** 毛玻璃模糊（dp）。0 = 关；只作用于面板背后的屏幕内容（系统跨窗口模糊）。 */
+    /** 毛玻璃模糊（dp）。0 = 关；作用范围见 [blurScope]。 */
     val blurRadiusDp: Float = 0f,
+    /** 毛玻璃作用范围；默认沿用旧版的屏幕背景模糊。 */
+    val blurScope: InjectTextBlurScope = InjectTextBlurScope.SCREEN,
     val gridColumns: Int = 3,
     /** 悬浮面板里分组标签显示几行（1–3）；超出可横向滑动。 */
     val groupRows: Int = 2,
@@ -81,8 +114,14 @@ data class InjectTextPanelSettings(
     val maxHeightPercent: Float = 0.6f,
     /** 单个条目格子的高度（dp）。 */
     val entryHeightDp: Float = 84f,
+    /** 条目高度强制统一：开启后所有条目高度固定为 entryHeightDp，不随内容/预览变化。 */
+    val entryHeightUniform: Boolean = true,
     /** 条目名称的字号（sp）。格子变小的时候名字也要能一起缩。 */
     val entryNameSizeSp: Float = 13f,
+    /** 面板条目里附件预览图的大小（dp）。 */
+    val panelPreviewSizeDp: Float = 44f,
+    /** 快速输入悬浮窗里附件预览图的大小（dp）。 */
+    val quickPreviewSizeDp: Float = 32f,
     /** 注入方式开关：开启后才参与注入链路（默认只开无障碍方式）。 */
     val injectMethodAccessibility: Boolean = true,
     val injectMethodShellInput: Boolean = false,
@@ -96,6 +135,10 @@ data class InjectTextPanelSettings(
     val keepOpenAfterInject: Boolean = false,
     /** 是否启用快速输入悬浮窗（触发词命中时弹出）。 */
     val quickInputEnabled: Boolean = true,
+    /** 快速输入悬浮窗：是否显示条目输入内容（默认开启）。 */
+    val quickShowEntryContent: Boolean = true,
+    /** 快速输入悬浮窗：是否显示附件预览缩略图（默认开启）。 */
+    val quickShowPreviewThumbnail: Boolean = true,
     /** 快速输入悬浮窗：条目名称 / 注入内容的字号（sp）。 */
     val quickNameSizeSp: Float = 14f,
     val quickContentSizeSp: Float = 12f,
@@ -132,6 +175,8 @@ object InjectTextPanelLimits {
     const val MAX_ENTRY_HEIGHT_DP = 140f
 
     const val MIN_ENTRY_NAME_SIZE_SP = 8f
+    const val MIN_ATTACHMENT_PREVIEW_DP = 16f
+    const val MAX_ATTACHMENT_PREVIEW_DP = 72f
     const val MAX_ENTRY_NAME_SIZE_SP = 22f
 
     const val MIN_INJECT_TIMEOUT_SECONDS = 1

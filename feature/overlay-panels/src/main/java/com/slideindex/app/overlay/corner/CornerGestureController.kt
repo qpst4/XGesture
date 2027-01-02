@@ -370,7 +370,12 @@ class CornerGestureController(
                     syncOverlayBackgroundBlur(active = false)
                     detachOverlay()
                 },
-                onReleaseCapture = ::restoreCaptureSize,
+                onReleaseCapture = {
+                    restoreCaptureSize()
+                    if (overlayView?.isDismissing() == true) {
+                        setOverlayPassthrough(true)
+                    }
+                },
                 onOpenSlotPicker = ::openSlotPicker,
                 onMoveSlots = ::moveCornerSlot,
                 onShellCommandsPersist = onShellCommandsPersist,
@@ -692,12 +697,16 @@ class CornerGestureController(
      */
     fun cancelForwardedTouch(anchor: CornerAnchor, keepPinned: Boolean = false) {
         val view = overlayView
-        if (keepPinned && view?.isWheelPinned() == true) return
+        // 模块正常松手（keepPinned = true）时，已钉住与正在收起动画中的轮盘都不要掐断：
+        // 提前 cancelSession() 会打断 dismissAnimator（wasCanceled = true）并跳过 onSessionEnd()，
+        // 导致收起动画消失、全屏 XG:corner-overlay 残留吃掉整屏触摸。
+        if (keepPinned && (view?.isWheelPinned() == true || view?.isDismissing() == true)) return
         view?.cancelSession()
         expandedCaptureAnchor = null
         expandedCaptureStrip = null
         cancelCaptureGuard()
         if (capturesAttached) syncCaptureWindows()
+        detachOverlay()
     }
 
     private fun stripForPoint(anchor: CornerAnchor, x: Float, y: Float): CornerZoneStrip =
@@ -762,7 +771,7 @@ class CornerGestureController(
             overlayAttached = false
         }
         if (overlayAttached) {
-            // 挂着但不可见/不可交互（挂起恢复失败等）：补一次，避免“轮盘看不见却在吃触摸”。
+            // 挂着但不可见/不可交互（挂起恢复失败或收起动画期间被新会话重新拉起）：补回交互态。
             if (!suspendedForExternalActivity && !isOverlayShown()) {
                 root.visibility = View.VISIBLE
                 OverlayWindowTypes.applyPresentationInteractiveFlags(params)
@@ -785,6 +794,22 @@ class CornerGestureController(
                 view.applySettings(settings, density)
             }
             .onFailure { Log.e(TAG, "Failed to attach corner overlay", it) }
+    }
+
+    private fun setOverlayPassthrough(passthrough: Boolean) {
+        val root = overlayRoot ?: return
+        val params = overlayParams ?: return
+        if (!overlayAttached || !root.isAttachedToWindow) return
+        val oldFlags = params.flags
+        if (passthrough) {
+            OverlayWindowTypes.applyPresentationPassthroughFlags(params)
+        } else {
+            OverlayWindowTypes.applyPresentationInteractiveFlags(params)
+        }
+        if (params.flags != oldFlags) {
+            runCatching { windowManager.updateViewLayout(root, params) }
+                .onFailure { Log.w(TAG, "Failed to update corner overlay passthrough=$passthrough", it) }
+        }
     }
 
     private fun detachOverlay() {

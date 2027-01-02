@@ -58,10 +58,11 @@ object RegionalScreenshotOcr {
         service: AccessibilityService,
         screenRect: Rect,
         expandFraction: Float = 0f,
-        edgePaddingPx: Int = FloatBallOcrRegions.CROP_EDGE_PADDING_PX
+        edgePaddingPx: Int = FloatBallOcrRegions.CROP_EDGE_PADDING_PX,
+        onRawCaptured: (() -> Unit)? = null
     ): RegionalScreenshotCrop? {
         val (screenWidth, screenHeight) = logicalScreenSizePx(service)
-        val fullBitmap = captureDisplayBitmap(service) ?: return null
+        val fullBitmap = captureDisplayBitmap(service, onRawCaptured = onRawCaptured) ?: return null
         var cropped: Bitmap? = null
         return try {
             val layoutMeta = ScreenshotLayoutMeta(
@@ -265,7 +266,10 @@ object RegionalScreenshotOcr {
 
 
 
-    private suspend fun captureDisplayBitmap(service: AccessibilityService): Bitmap? {
+    private suspend fun captureDisplayBitmap(
+        service: AccessibilityService,
+        onRawCaptured: (() -> Unit)? = null
+    ): Bitmap? {
 
         val start = SystemClock.elapsedRealtime()
 
@@ -294,6 +298,10 @@ object RegionalScreenshotOcr {
                             return
 
                         }
+
+                        // 快门已经落地，浮层面板此刻不可能再被截进画面：立刻通知上层开始揭示面板，
+                        // 不必再等待全屏 HardwareBuffer→软件位图拷贝和后续裁剪。
+                        onRawCaptured?.invoke()
 
                         try {
 

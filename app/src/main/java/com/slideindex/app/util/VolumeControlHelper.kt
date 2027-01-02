@@ -11,6 +11,7 @@ import com.slideindex.app.gesture.ToggleMode
 import com.slideindex.app.gesture.resolve
 import com.slideindex.app.gesture.resolveRinger
 import com.slideindex.app.privilege.PrivilegeGateway
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -275,11 +276,19 @@ object VolumeControlHelper {
      *
      * @return 实际生效的音量级数
      */
-    fun applyStreamLevel(manager: AudioManager, stream: Int, target: Int, min: Int, max: Int): Int {
+    fun applyStreamLevel(
+        manager: AudioManager,
+        stream: Int,
+        target: Int,
+        min: Int,
+        max: Int,
+        shouldContinue: () -> Boolean = { true },
+    ): Int {
         val startedAt = SystemClock.uptimeMillis()
         val want = target.coerceIn(min, max)
         var actual = manager.getStreamVolume(stream).coerceIn(min, max)
         if (actual == want) return actual
+        if (!shouldContinue()) return actual
 
         var absoluteTried = 0
         var absoluteOk = 0
@@ -287,7 +296,7 @@ object VolumeControlHelper {
 
         // ① 绝对设置（被拒后短暂退避，别每条事件都试）
         val now = SystemClock.uptimeMillis()
-        if (now >= (absoluteRejectedUntilMs[stream] ?: 0L)) {
+        if (shouldContinue() && now >= (absoluteRejectedUntilMs[stream] ?: 0L)) {
             absoluteTried = 1
             try {
                 manager.setStreamVolume(stream, want, 0)
@@ -307,7 +316,11 @@ object VolumeControlHelper {
 
         // ② 单调步进到「吸附后的目标」
         val deadline = SystemClock.uptimeMillis() + STEP_BUDGET_MS
-        while (adjusts < MAX_STEPS_PER_CALL && SystemClock.uptimeMillis() <= deadline) {
+        while (
+            adjusts < MAX_STEPS_PER_CALL &&
+            SystemClock.uptimeMillis() <= deadline &&
+            shouldContinue()
+        ) {
             val step = stepCache[stream] ?: 1
             val snapped = snapToGrid(want, min, max, step)
             if (actual == snapped) break
@@ -418,11 +431,11 @@ object VolumeControlHelper {
     /** 绝对设置被 ROM 拒绝后的退避时间：这段时间内直接走步进，不白打 binder。 */
     private const val ABSOLUTE_REJECT_BACKOFF_MS = 5_000L
 
-    /** 实测到的每档级数：stream -> step（首次步进时学到）。 */
-    private val stepCache = HashMap<Int, Int>()
+    /** 实测到的每档级数：stream -> step（首次步进时学到；原版队列与直连后台回退共用）。 */
+    private val stepCache = ConcurrentHashMap<Int, Int>()
 
     /** 绝对设置最近一次被拒的时刻（stream -> 可重试时间点）。 */
-    private val absoluteRejectedUntilMs = HashMap<Int, Long>()
+    private val absoluteRejectedUntilMs = ConcurrentHashMap<Int, Long>()
 }
 
 /**

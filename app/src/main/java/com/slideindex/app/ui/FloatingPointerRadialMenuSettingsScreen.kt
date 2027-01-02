@@ -1,7 +1,15 @@
 package com.slideindex.app.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,8 +25,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +44,7 @@ import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.FloatingPointerRadialMenuCodec
 import com.slideindex.app.ui.animationstyle.AnimationStyleColorPickerDialog
 import com.slideindex.app.ui.animationstyle.AnimationStyleColorRow
+import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixGlassSegmentedTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldTabRowBottomContent
 import com.slideindex.app.ui.miuix.MiuixSymbolIcon
@@ -367,6 +381,15 @@ fun FloatingPointerRadialMenuSettingsScreen(
         },
     )
 
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab.ordinal,
+        pageCount = { RadialMenuTab.entries.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedTab = RadialMenuTab.entries[pagerState.settledPage]
+    }
+
     SettingsLazyScreenScaffold(
         title = stringResource(R.string.floating_pointer_radial_settings_title),
         onBack = onBack,
@@ -383,40 +406,79 @@ fun FloatingPointerRadialMenuSettingsScreen(
                             }
                         )
                     },
-                    selectedTabIndex = selectedTab.ordinal,
-                    onTabSelected = { selectedTab = RadialMenuTab.entries[it] }
+                    selectedTabIndex = pagerState.targetPage,
+                    onTabSelected = { index ->
+                        pagerScope.launch {
+                            pagerState.springAnimateToPage(index)
+                        }
+                    }
                 )
             }
         }
     ) {
-        when (selectedTab) {
-            RadialMenuTab.Settings -> groupedCardItems(
-                keyPrefix = "radial-settings",
-                items = settingsTabItems,
+        item(key = "radial-tabs-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
             )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                when (RadialMenuTab.entries[page]) {
+                    RadialMenuTab.Settings -> Column(modifier = Modifier.fillMaxWidth()) {
+                        settingsTabItems.forEachIndexed { index, cardItem ->
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == settingsTabItems.lastIndex,
+                                outerBottomPadding = if (index == settingsTabItems.lastIndex) 12.dp else 0.dp,
+                            ) {
+                                with(cardItem) { this@CardSegment.content() }
+                            }
+                        }
+                    }
 
-            RadialMenuTab.Functions -> {
-                settingsLazySmallTitle(
-                    key = "radial-functions-title",
-                    title = functionsSectionTitle,
-                )
-                groupedCardItems(
-                    keyPrefix = "radial-functions",
-                    items = functionsTabItems,
-                )
-            }
+                    RadialMenuTab.Functions -> Column(modifier = Modifier.fillMaxWidth()) {
+                        top.yukonga.miuix.kmp.basic.SmallTitle(text = functionsSectionTitle)
+                        functionsTabItems.forEachIndexed { index, cardItem ->
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == functionsTabItems.lastIndex,
+                                outerBottomPadding = if (index == functionsTabItems.lastIndex) 12.dp else 0.dp,
+                            ) {
+                                with(cardItem) { this@CardSegment.content() }
+                            }
+                        }
+                    }
 
-            RadialMenuTab.Design -> {
-                groupedCardItems(
-                    keyPrefix = "radial-design",
-                    items = designTabItems,
-                )
-                // 两组卡片之间留一条 12dp：同一 keyPrefix 之外的第二张卡，靠 outerTopPadding 拉开。
-                groupedCardItems(
-                    keyPrefix = "radial-design-reset",
-                    items = designResetItems,
-                    outerTopPadding = 12.dp,
-                )
+                    RadialMenuTab.Design -> Column(modifier = Modifier.fillMaxWidth()) {
+                        designTabItems.forEachIndexed { index, cardItem ->
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == designTabItems.lastIndex,
+                            ) {
+                                with(cardItem) { this@CardSegment.content() }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        designResetItems.forEachIndexed { index, cardItem ->
+                            CardSegment(
+                                isFirst = index == 0,
+                                isLast = index == designResetItems.lastIndex,
+                                outerBottomPadding = if (index == designResetItems.lastIndex) 12.dp else 0.dp,
+                            ) {
+                                with(cardItem) { this@CardSegment.content() }
+                            }
+                        }
+                    }
+                }
             }
         }
 

@@ -465,6 +465,7 @@ data class AppSettings(
     val floatBallPositionYFraction get() = floatBall.floatBallPositionYFraction
     val floatBallOcrFallbackEnabled get() = floatBall.floatBallOcrFallbackEnabled
     val floatBallOcrModelId get() = floatBall.floatBallOcrModelId
+    val floatBallOcrLocalModelId get() = floatBall.floatBallOcrLocalModelId
     val ocrDownloadWifiOnly get() = floatBall.ocrDownloadWifiOnly
     val sttModelPackId get() = floatBall.sttModelPackId
     val floatBallPointerSpeedFraction get() = floatBall.floatBallPointerSpeedFraction
@@ -707,6 +708,7 @@ data class AppSettings(
     val dragDropFlowGlobalPressTimeoutMs get() = dragDropFlow.dragDropFlowGlobalPressTimeoutMs
     val dragDropFlowGlobalPressVibrate get() = dragDropFlow.dragDropFlowGlobalPressVibrate
     val dragDropFlowGlobalPressImmediate get() = dragDropFlow.dragDropFlowGlobalPressImmediate
+    val dragDropFlowGlobalPressReleasePick get() = dragDropFlow.dragDropFlowGlobalPressReleasePick
     val dragDropFlowGlobalPressEarlyText get() = dragDropFlow.dragDropFlowGlobalPressEarlyText
     val dragDropFlowGlobalPressWhitelist get() = dragDropFlow.dragDropFlowGlobalPressWhitelist
     val dragFlowTextEngines: List<SearchEngineConfig> get() = dragDropFlow.dragFlowTextEngines

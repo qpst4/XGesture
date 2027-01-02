@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -21,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +57,12 @@ import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.viewmodel.GlobalIconLibraryViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /**
  * 扩展页里的「图标库」：**全局**给动作类型 / 应用指定图标。
@@ -123,6 +131,18 @@ fun GlobalIconLibraryScreen(
         }
     }
 
+    val pagerState = rememberPagerState(initialPage = tab, pageCount = { 2 })
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        tab = pagerState.settledPage
+    }
+    val emptyActionsText = stringResource(R.string.search_no_actions)
+    val loadingText = stringResource(R.string.loading)
+    val cloneHintText = stringResource(R.string.app_clone_package_only)
+    val cloneShortText = stringResource(R.string.app_clone_package_only_short)
+    val emptyAppsText = stringResource(R.string.no_apps)
+    val tabs = listOf(actionsTabLabel, appsTabLabel)
+
     SettingsScreenScaffold(
         title = stringResource(R.string.action_icon_library_title),
         onBack = onBack,
@@ -137,112 +157,128 @@ fun GlobalIconLibraryScreen(
         bottomContent = {
             // tab 行迁到玻璃栏的 bottomContent（与「通知滤盒」一致）：能拿到栏的背板，
             // 内容滚到栏下时升起玻璃；空列表/未滚动时退回纯色，避免越界采样。
-            // 注意：顶栏 bottomContent 是单槽，tab 行必须走 extraContent，不能与搜索条当兄弟节点
-            // 直接并列（那样会叠在一起，搜索框展开后被 tab 行压住）。
-            val tabs = listOf(actionsTabLabel, appsTabLabel)
-            val tabBackdrop = LocalMiuixScreenBackdrop.current ?: LocalMiuixPageBackdrop.current
             MiuixExpandableSearchBottomContent(
                 searchExpanded = searchExpanded,
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
                 focusRequester = searchFocusRequester,
                 extraContent = {
-MiuixGlassSegmentedTabRow(
-    tabs = tabs,
-    selectedTabIndex = tab,
-    onTabSelected = { tab = it },
-    modifier = Modifier.fillMaxWidth(),
-    contentHorizontalPadding = 16.dp,
-    verticalPadding = 8.dp,
-)
+                    MiuixGlassSegmentedTabRow(
+                        tabs = tabs,
+                        selectedTabIndex = pagerState.targetPage,
+                        onTabSelected = { index ->
+                            pagerScope.launch {
+                                pagerState.springAnimateToPage(index)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        contentHorizontalPadding = 16.dp,
+                        verticalPadding = 8.dp,
+                    )
                 },
             )
         },
     ) {
-
-        if (tab == 0) {
-            if (filteredActions.isEmpty()) {
-                item(key = "global-icon-actions-empty") {
-                    GlobalIconEmptyHint(text = stringResource(R.string.search_no_actions))
-                }
-            }
-            items(
-                items = filteredActions,
-                key = { "action-${it.type.id}" },
-            ) { action ->
-                GlobalIconRow(
-                    label = gestureActionLabel(action),
-                    currentKey = GlobalIconStore.actionIcon(context, action.type.name),
-                    defaultIcon = gestureActionIcon(action, outlined = true),
-                    onPick = { key -> GlobalIconStore.setActionIcon(context, action.type.name, key) },
-                    resetKey = "global:action:${action.type.name}",
-                )
-            }
-        } else {
-            if (apps.isEmpty()) {
-                // 列表在后台取：先占位，不阻塞首帧
-                // （原来是同步扫全量应用 + 逐包解码图标，实测首帧冻结 1.3–1.6 秒）。
-                item(key = "global-icon-apps-loading") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.loading),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+        item(key = "global-icon-pager") {
+            val flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapAnimationSpec = PagerNavigationSpringSpec,
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillParentMaxSize(),
+                userScrollEnabled = true,
+                verticalAlignment = Alignment.Top,
+                pageSpacing = 12.dp,
+                flingBehavior = flingBehavior,
+                key = { it },
+            ) { page ->
+                if (page == 0) {
+                    LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                        if (filteredActions.isEmpty()) {
+                            item(key = "global-icon-actions-empty") {
+                                GlobalIconEmptyHint(text = emptyActionsText)
+                            }
+                        }
+                        items(
+                            items = filteredActions,
+                            key = { "action-${it.type.id}" },
+                        ) { action ->
+                            GlobalIconRow(
+                                label = gestureActionLabel(action),
+                                currentKey = GlobalIconStore.actionIcon(context, action.type.name),
+                                defaultIcon = gestureActionIcon(action, outlined = true),
+                                onPick = { key -> GlobalIconStore.setActionIcon(context, action.type.name, key) },
+                                resetKey = "global:action:${action.type.name}",
+                            )
+                        }
                     }
-                }
-            }
-            if (apps.any { it.isClone } && filteredApps.any { it.isClone }) {
-                item(key = "global-icon-clone-hint") {
-                    Text(
-                        text = stringResource(R.string.app_clone_package_only),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            if (apps.isNotEmpty() && filteredApps.isEmpty()) {
-                item(key = "global-icon-apps-empty") {
-                    GlobalIconEmptyHint(text = stringResource(R.string.no_apps))
-                }
-            }
-            items(
-                count = filteredApps.size,
-                key = { index ->
-                    val app = filteredApps[index]
-                    "app-" + com.slideindex.app.launcher.AppTarget.encode(app.packageName, app.cloneUserId)
-                },
-            ) { index ->
-                val app = filteredApps[index]
-                if (app.isClone) {
-                    // 分身：只展示，不给设图标（GlobalIconStore 的键是包名，设了会连主实例一起换）。
-                    Md3PickerListRow(
-                        segmentIndex = index,
-                        segmentCount = filteredApps.size,
-                        title = app.label,
-                        subtitle = app.packageName + " · " + stringResource(R.string.app_clone_package_only_short),
-                        selected = false,
-                        enabled = false,
-                        onClick = null,
-                        leadingContent = { Md3PickerAppLeading(app) },
-                        trailingMode = PickerTrailingMode.None,
-                    )
                 } else {
-                    GlobalIconRow(
-                        label = app.label,
-                        currentKey = GlobalIconStore.appIcon(context, app.packageName),
-                        iconBitmap = viewModel.icons[app.packageName],
-                        loadIcon = { viewModel.requestIcon(app.packageName) },
-                        onPick = { key -> GlobalIconStore.setAppIcon(context, app.packageName, key) },
-                        resetKey = "global:app:${app.packageName}",
-                        appPackageName = app.packageName,
-                    )
+                    LazyColumn(modifier = Modifier.fillParentMaxSize()) {
+                        if (apps.isEmpty()) {
+                            item(key = "global-icon-apps-loading") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 24.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = loadingText,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                        }
+                        if (apps.any { it.isClone } && filteredApps.any { it.isClone }) {
+                            item(key = "global-icon-clone-hint") {
+                                Text(
+                                    text = cloneHintText,
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                        if (apps.isNotEmpty() && filteredApps.isEmpty()) {
+                            item(key = "global-icon-apps-empty") {
+                                GlobalIconEmptyHint(text = emptyAppsText)
+                            }
+                        }
+                        items(
+                            count = filteredApps.size,
+                            key = { index ->
+                                val app = filteredApps[index]
+                                "app-" + com.slideindex.app.launcher.AppTarget.encode(app.packageName, app.cloneUserId)
+                            },
+                        ) { index ->
+                            val app = filteredApps[index]
+                            if (app.isClone) {
+                                Md3PickerListRow(
+                                    segmentIndex = index,
+                                    segmentCount = filteredApps.size,
+                                    title = app.label,
+                                    subtitle = app.packageName + " · " + cloneShortText,
+                                    selected = false,
+                                    enabled = false,
+                                    onClick = null,
+                                    leadingContent = { Md3PickerAppLeading(app) },
+                                    trailingMode = PickerTrailingMode.None,
+                                )
+                            } else {
+                                GlobalIconRow(
+                                    label = app.label,
+                                    currentKey = GlobalIconStore.appIcon(context, app.packageName),
+                                    iconBitmap = viewModel.icons[app.packageName],
+                                    loadIcon = { viewModel.requestIcon(app.packageName) },
+                                    onPick = { key -> GlobalIconStore.setAppIcon(context, app.packageName, key) },
+                                    resetKey = "global:app:${app.packageName}",
+                                    appPackageName = app.packageName,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

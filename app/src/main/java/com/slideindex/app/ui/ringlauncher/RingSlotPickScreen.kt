@@ -7,20 +7,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -53,11 +60,15 @@ import com.slideindex.app.ui.gesturepicker.MacroPickDialog
 import com.slideindex.app.ui.gesturepicker.calculateActionGridColumns
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.miuix.MiuixExpandableSearchIconAction
+import com.slideindex.app.ui.miuix.LocalMiuixScreenBackdrop
+import com.slideindex.app.ui.miuix.MiuixGlassCapsuleTabRow
 import com.slideindex.app.ui.miuix.MiuixGlassGroupTabRow
 import com.slideindex.app.ui.miuix.MiuixScaffoldSearchTabBottomContent
 import com.slideindex.app.ui.miuix.MiuixTabRowBottomContent
 import com.slideindex.app.ui.miuix.consumeExpandableSearchBack
 import com.slideindex.app.ui.miuix.syncCollapseAfterProgrammaticScroll
+import com.slideindex.app.ui.miuix.miuixPagerListScroll
+import com.slideindex.app.ui.miuix.withListContentPadding
 import com.slideindex.app.ui.picker.ActivityShortcutPickActivityScreen
 import com.slideindex.app.ui.picker.ActivityShortcutPickAppScreen
 import com.slideindex.app.ui.picker.AppPickerPageTabRow
@@ -78,6 +89,8 @@ import com.slideindex.app.util.AppShortcutLoader
 import com.slideindex.app.util.AppShortcutLoader.toQuickLauncherItem
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 /**
  * 圆环启动器 · 槽位选择页（标准列表页，单选）。
@@ -105,10 +118,21 @@ fun RingSlotPickScreen(
 ) {
     val tabs = remember { QuickLauncherEditorAddTab.entries }
     var selectedTab by remember { mutableIntStateOf(initTabFor(currentItem)) }
+    val pagerState = rememberPagerState(
+        initialPage = selectedTab,
+        pageCount = { tabs.size },
+    )
+    val pagerScope = rememberCoroutineScope()
+    LaunchedEffect(pagerState.settledPage) {
+        selectedTab = pagerState.settledPage
+    }
     var searchExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val searchFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
+    val actionsListState = rememberLazyListState()
+    val appsListState = rememberLazyListState()
+    val shortcutsListState = rememberLazyListState()
     // 顶栏折叠态只由 nestedScroll 写；本页是程序化定位，所以要把它注入脚手架再手动同步一次。
     val listScrollBehavior = MiuixScrollBehavior()
     var page by remember { mutableStateOf<RingSlotPage>(RingSlotPage.Main) }
@@ -170,14 +194,14 @@ fun RingSlotPickScreen(
         ?: defaultGroupKey.takeIf { it in groupKeys }
         ?: groupKeys.firstOrNull()
     val resolvedGroupTab = groupTabs.firstOrNull { it.name == resolvedGroupKey }
-    val showGroupTabs = tabs[selectedTab] == QuickLauncherEditorAddTab.ACTIONS &&
-        searchQuery.isBlank() &&
-        groupKeys.size > 1
+    val hasGroupTabs = searchQuery.isBlank() && groupKeys.size > 1
+    val showGroupTabs = tabs[pagerState.targetPage] == QuickLauncherEditorAddTab.ACTIONS &&
+        hasGroupTabs
     val groupLabels = groupTabs.map { tab ->
-        "${stringResource(tab.labelRes)} ${filteredActions.count { ActionCenterCatalog.tabFor(it.type) == tab }}"
+        stringResource(tab.labelRes)
     }
-    // 分类行只在「有这一行」时才真正按分类过滤；否则列表仍按旧的全量分类展示。
-    val activeLibraryTab = if (showGroupTabs) resolvedGroupTab else null
+    // 动作页始终按当前分类过滤（避免切页动画期间先出全量再跳变）；搜词时才展示全量匹配。
+    val activeLibraryTab = if (hasGroupTabs) resolvedGroupTab else null
     val filteredApps = rememberQuickLauncherFilteredApps(
         apps = apps,
         searchQuery = searchQuery,
@@ -249,7 +273,8 @@ fun RingSlotPickScreen(
                 val key = QuickLauncherItemCodec.parseActionPayload(item.payload)
                     ?.let(QuickLauncherItemCodec::actionKey)
                     ?: return@LaunchedEffect
-                ringActionScrollItemIndex(filteredActions, key, libraryTab = activeLibraryTab)
+                (ringActionScrollItemIndex(filteredActions, key, libraryTab = activeLibraryTab) - RingSlotListHeaderItems)
+                    .takeIf { it >= 0 } ?: -1
             }
             QuickLauncherEditorAddTab.APPS -> {
                 val index = if (item.type == QuickLauncherItemType.APP) {
@@ -259,18 +284,23 @@ fun RingSlotPickScreen(
                 } else {
                     -1
                 }
-                if (index < 0) -1 else RingSlotListHeaderItems + index / gridColumns
+                if (index < 0) -1 else index / gridColumns
             }
             QuickLauncherEditorAddTab.SHORTCUTS -> -1
         }
         if (target < 0) return@LaunchedEffect
-        listState.scrollToItem(target)
+        val targetListState = when (tabs[selectedTab]) {
+            QuickLauncherEditorAddTab.ACTIONS -> actionsListState
+            QuickLauncherEditorAddTab.APPS -> appsListState
+            QuickLauncherEditorAddTab.SHORTCUTS -> shortcutsListState
+        }
+        targetListState.scrollToItem(target)
         revealApplied = true
         // 程序化定位不经过 nestedScroll：不补这一步，顶栏会停在
         // "内容已经在中间、材质 alpha 仍是 0" 的透明态（和选择操作页同一个病根）。
         launch {
             listScrollBehavior.syncCollapseAfterProgrammaticScroll(
-                canCollapse = { listState.canScrollBackward },
+                canCollapse = { targetListState.canScrollBackward },
             )
         }
     }
@@ -303,6 +333,12 @@ fun RingSlotPickScreen(
     }
     val slotTitle = stringResource(R.string.ring_slot_add_title)
 
+    val activeListState = when (tabs.getOrNull(pagerState.currentPage)) {
+        QuickLauncherEditorAddTab.ACTIONS -> actionsListState
+        QuickLauncherEditorAddTab.APPS -> appsListState
+        QuickLauncherEditorAddTab.SHORTCUTS -> shortcutsListState
+        null -> listState
+    }
     val currentPage = page
     when (currentPage) {
         RingSlotPage.Main -> {
@@ -310,7 +346,7 @@ fun RingSlotPickScreen(
                 title = slotTitle,
                 modifier = Modifier.fillMaxSize(),
                 enableBackHandler = false,
-                listState = listState,
+                listState = activeListState,
                 scrollBehavior = listScrollBehavior,
                 onBack = handleBack,
                 actions = {
@@ -340,8 +376,12 @@ fun RingSlotPickScreen(
                                             },
                                         )
                                     },
-                                    selectedTabIndex = selectedTab,
-                                    onTabSelected = { selectedTab = it },
+                                    selectedTabIndex = pagerState.targetPage,
+                                    onTabSelected = { index ->
+                                        pagerScope.launch {
+                                            pagerState.springAnimateToPage(index)
+                                        }
+                                    },
                                 )
                                 if (showGroupTabs) {
                                     // 两行之间 12dp；这一行下面再补 4dp，加上组件的 8dp = 列表前 12dp。
@@ -350,88 +390,130 @@ fun RingSlotPickScreen(
                                         topPadding = 12.dp,
                                         bottomPadding = 0.dp,
                                     ) {
-                                        MiuixGlassGroupTabRow(
-                                            labels = groupLabels,
-                                            selectedIndex = groupKeys.indexOf(resolvedGroupKey),
-                                            onSelect = { index -> selectedGroupKey = groupKeys[index] },
-                                        )
+                                        val barBackdrop = LocalMiuixScreenBackdrop.current
+                                        if (barBackdrop != null) {
+                                            MiuixGlassCapsuleTabRow(
+                                                tabs = groupLabels,
+                                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                                backdrop = barBackdrop,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        } else {
+                                            MiuixGlassGroupTabRow(
+                                                labels = groupLabels,
+                                                selectedIndex = groupKeys.indexOf(resolvedGroupKey),
+                                                onSelect = { index -> selectedGroupKey = groupKeys[index] },
+                                            )
+                                        }
                                     }
                                 }
                             }
                         },
                     )
                 },
-            ) {
-                when (tabs[selectedTab]) {
-                    QuickLauncherEditorAddTab.ACTIONS -> {
-                        quickLauncherAddPickerActionItems(
-                            filtered = filteredActions,
-                            libraryTab = activeLibraryTab,
-                            configuredActionKeys = configuredActionKeys,
-                            onToggleItem = { item, _ -> onSelectItem(item) },
-                            onOpenExecuteShellCommand = {
-                                openActionConfig(GestureAction.ExecuteShellCommand(""))
-                            },
-                            onOpenOpenLink = { page = RingSlotPage.OpenLink },
-                            onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
-                            onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
-                            onOpenSimulateKeyEvent = {
-                                openActionConfig(GestureAction.SimulateKeyEvent())
-                            },
-                            onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
-                            onRequestComposite = requestComposite,
-                            onRequestInjectText = requestInjectText,
-                            onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
-                            onRequestOpenLink = requestOpenLink,
-                            onRequestWidgetPanel = requestWidgetPanel,
-                            singleSelect = true,
-                            noneSelected = currentItem == null || currentItem.payload.isBlank(),
-                            onSelectNone = { onSelectItem(null) },
-                            noneMode = currentItem.ringSlotNoneMode(),
-                            onSelectNoneMode = onSelectNoneMode,
-                            searchQuery = searchQuery,
-                            columns = gridColumns,
-                        )
+                body = { innerPadding ->
+                    val layoutDirection = LocalLayoutDirection.current
+                    val pageContentPadding = innerPadding.withListContentPadding(layoutDirection)
+                    val flingBehavior = PagerDefaults.flingBehavior(
+                        state = pagerState,
+                        snapAnimationSpec = PagerNavigationSpringSpec,
+                    )
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        userScrollEnabled = true,
+                        verticalAlignment = Alignment.Top,
+                        pageSpacing = 12.dp,
+                        flingBehavior = flingBehavior,
+                        key = { it },
+                    ) { pageIndex ->
+                        val pageListState = when (tabs[pageIndex]) {
+                            QuickLauncherEditorAddTab.ACTIONS -> actionsListState
+                            QuickLauncherEditorAddTab.APPS -> appsListState
+                            QuickLauncherEditorAddTab.SHORTCUTS -> shortcutsListState
+                        }
+                        LazyColumn(
+                            state = pageListState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .miuixPagerListScroll(),
+                            contentPadding = pageContentPadding,
+                            overscrollEffect = null,
+                        ) {
+                            when (tabs[pageIndex]) {
+                                QuickLauncherEditorAddTab.ACTIONS -> {
+                                    quickLauncherAddPickerActionItems(
+                                        filtered = filteredActions,
+                                        libraryTab = activeLibraryTab,
+                                        configuredActionKeys = configuredActionKeys,
+                                        onToggleItem = { item, _ -> onSelectItem(item) },
+                                        onOpenExecuteShellCommand = {
+                                            openActionConfig(GestureAction.ExecuteShellCommand(""))
+                                        },
+                                        onOpenOpenLink = { page = RingSlotPage.OpenLink },
+                                        onOpenQuickWheel = { openActionConfig(GestureAction.QuickWheel()) },
+                                        onOpenQuickLauncher = { openActionConfig(GestureAction.QuickLauncher()) },
+                                        onOpenSimulateKeyEvent = {
+                                            openActionConfig(GestureAction.SimulateKeyEvent())
+                                        },
+                                        onRequestRunMacro = { onPicked -> pendingMacroPick = onPicked },
+                                        onRequestComposite = requestComposite,
+                                        onRequestInjectText = requestInjectText,
+                                        onRequestXiaomiMiniWindow = requestXiaomiMiniWindow,
+                                        onRequestOpenLink = requestOpenLink,
+                                        onRequestWidgetPanel = requestWidgetPanel,
+                                        singleSelect = true,
+                                        noneSelected = currentItem == null || currentItem.payload.isBlank(),
+                                        onSelectNone = { onSelectItem(null) },
+                                        noneMode = currentItem.ringSlotNoneMode(),
+                                        onSelectNoneMode = onSelectNoneMode,
+                                        searchQuery = searchQuery,
+                                        columns = gridColumns,
+                                    )
+                                }
+                                QuickLauncherEditorAddTab.APPS -> {
+                                    quickLauncherAddPickerAppItems(
+                                        filtered = filteredApps,
+                                        configuredAppPackages = configuredAppPackages,
+                                        onToggle = { app, _ ->
+                                            onSelectItem(
+                                                QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId),
+                                            )
+                                        },
+                                        singleSelect = true,
+                                        columns = gridColumns,
+                                    )
+                                }
+                                QuickLauncherEditorAddTab.SHORTCUTS -> {
+                                    quickLauncherAddPickerShortcutItems(
+                                        searchQuery = searchQuery,
+                                        activityShortcuts = settings.activityShortcuts,
+                                        configuredShortcutKeys = configuredShortcutKeys,
+                                        filtered = filteredShortcuts,
+                                        appsByPackage = appsByPackage,
+                                        loading = loadedCatalog.loading,
+                                        scanProgress = loadedCatalog.scanProgress,
+                                        onCreateHostClick = { host ->
+                                            pendingCreateHost = host
+                                            runCatching { createLauncher.launch(host.createIntent()) }
+                                                .onFailure { pendingCreateHost = null }
+                                        },
+                                        onToggle = { app, shortcut, _ ->
+                                            onSelectItem(shortcut.toQuickLauncherItem(app.packageName))
+                                        },
+                                        onToggleActivityShortcut = { item, _ -> onSelectItem(item) },
+                                        onBrowseActivityShortcut = { page = RingSlotPage.PickApp },
+                                        onOpenMyShortcuts = { page = RingSlotPage.MyShortcuts },
+                                        onOpenPresetShortcuts = { page = RingSlotPage.PresetShortcuts },
+                                        singleSelect = true,
+                                    )
+                                }
+                            }
+                        }
                     }
-                    QuickLauncherEditorAddTab.APPS -> {
-                        quickLauncherAddPickerAppItems(
-                            filtered = filteredApps,
-                            configuredAppPackages = configuredAppPackages,
-                            onToggle = { app, _ ->
-                                onSelectItem(
-                                    QuickLauncherItem.app(app.packageName, app.label, app.cloneUserId),
-                                )
-                            },
-                            singleSelect = true,
-                            columns = gridColumns,
-                        )
-                    }
-                    QuickLauncherEditorAddTab.SHORTCUTS -> {
-                        quickLauncherAddPickerShortcutItems(
-                            searchQuery = searchQuery,
-                            activityShortcuts = settings.activityShortcuts,
-                            configuredShortcutKeys = configuredShortcutKeys,
-                            filtered = filteredShortcuts,
-                            appsByPackage = appsByPackage,
-                            loading = loadedCatalog.loading,
-                            scanProgress = loadedCatalog.scanProgress,
-                            onCreateHostClick = { host ->
-                                pendingCreateHost = host
-                                runCatching { createLauncher.launch(host.createIntent()) }
-                                    .onFailure { pendingCreateHost = null }
-                            },
-                            onToggle = { app, shortcut, _ ->
-                                onSelectItem(shortcut.toQuickLauncherItem(app.packageName))
-                            },
-                            onToggleActivityShortcut = { item, _ -> onSelectItem(item) },
-                            onBrowseActivityShortcut = { page = RingSlotPage.PickApp },
-                            onOpenMyShortcuts = { page = RingSlotPage.MyShortcuts },
-                            onOpenPresetShortcuts = { page = RingSlotPage.PresetShortcuts },
-                            singleSelect = true,
-                        )
-                    }
-                }
-            }
+                },
+            )
         }
 
         RingSlotPage.PickApp -> ActivityShortcutPickAppScreen(

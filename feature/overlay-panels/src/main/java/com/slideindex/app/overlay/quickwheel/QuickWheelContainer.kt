@@ -105,9 +105,9 @@ fun QuickWheelContainer(
     }.coerceIn(6f, 16f).sp
     val shape = RoundedCornerShape(cornerDp)
 
-    // placeholder：用户主动留出的空位（预览 / 配置显示"空白阴影"，运行时由 PlacedContainer 跳过）。
-    // 其余容器一律是真实容器——哪怕点击 / 长按都没设动作，也渲染成"空图标"。
-    val isEmptyGap = !slot.isConfigured && slot.placeholder
+    // 空白占位：内容全空（预览 / 配置显示"空白阴影"，运行时由 PlacedContainer 跳过）。
+    // 判定只看内容，与它怎么来的无关。
+    val isEmptyGap = !slot.isConfigured
     // 底板（容器底色）按「图标来源」分到三个**互相独立**的开关上，三者是并列关系、没有主从：
     // - 位图桶（应用图标 / 图库 / 快捷方式 / 宏）→ [QuickWheelStyleSpec.transparentUserIcons]（历史命名）；
     // - 内置矢量桶（内置动作 / 图标库 / 字体图标）→ [QuickWheelStyleSpec.transparentBuiltinIcons]；

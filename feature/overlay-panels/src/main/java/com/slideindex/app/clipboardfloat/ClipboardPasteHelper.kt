@@ -177,12 +177,16 @@ object ClipboardPasteHelper {
      * 不写剪贴板的文本注入（注入文本的优先策略）：对当前焦点可编辑节点执行
      * ACTION_SET_TEXT，在光标/选区处插入；返回 true 表示已写入并通过验证。
      */
-    fun setTextIntoFocusedField(service: AccessibilityService, text: String): Boolean {
+    fun setTextIntoFocusedField(
+        service: AccessibilityService,
+        text: String,
+        cursorOffsetInInserted: Int? = null,
+    ): Boolean {
         if (text.isEmpty()) return false
         val focused = findFocusedEditableAcrossWindows(service) ?: return false
         return try {
             if (!canTrySetText(focused)) return false
-            insertViaSetText(focused, text) is PasteResult.Success
+            insertViaSetText(focused, text, cursorOffsetInInserted) is PasteResult.Success
         } finally {
             recycleNode(focused)
         }
@@ -385,11 +389,13 @@ object ClipboardPasteHelper {
 
     private fun insertViaSetText(
         node: AccessibilityNodeInfo,
-        clipText: String
+        clipText: String,
+        cursorOffsetInInserted: Int? = null,
     ): PasteResult {
         prepareNodeForPaste(node)
         val hint = readHintText(node)
         val snapshot = ClipboardPasteTextLogic.snapshotEditableText(node.text, hint)
+        var insertionStart = 0
         val merged = if (snapshot.content.isEmpty() || isLikelyHintText(node, hint)) {
             clipText
         } else {
@@ -397,6 +403,7 @@ object ClipboardPasteHelper {
             val rawEnd = readSelectionEnd(node)
             val start = (rawStart - snapshot.leadingPlaceholderLength).coerceIn(0, snapshot.content.length)
             val end = (rawEnd - snapshot.leadingPlaceholderLength).coerceIn(start, snapshot.content.length)
+            insertionStart = start
             ClipboardPasteTextLogic.mergeClipAtSelection(
                 currentText = snapshot.content,
                 clipText = clipText,
@@ -409,6 +416,17 @@ object ClipboardPasteHelper {
         }
         if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
             return PasteResult.Failure(PasteFailureReason.PASTE_AND_INSERT_FAILED)
+        }
+        if (cursorOffsetInInserted != null) {
+            runCatching {
+                node.refresh()
+                val cursor = (insertionStart + cursorOffsetInInserted).coerceIn(0, merged.length)
+                val selection = Bundle().apply {
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
+                    putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
+                }
+                node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selection)
+            }
         }
         return if (verifyTextPaste(node, clipText, snapshot.content, expectedAfterSetText = merged)) {
             PasteResult.Success

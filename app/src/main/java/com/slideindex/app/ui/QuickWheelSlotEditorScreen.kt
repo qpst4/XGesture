@@ -37,7 +37,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import com.slideindex.app.ui.miuix.MiuixGlassDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.SwapVert
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,9 +84,9 @@ import com.slideindex.app.settings.QuickWheelTapTrigger
 import com.slideindex.app.settings.slotAt
 import com.slideindex.app.settings.opensSomething
 import com.slideindex.app.settings.toLaunchWindowMode
-import com.slideindex.app.settings.toQuickWheelLaunchMode
 import com.slideindex.app.settings.withoutLaunchWindowMode
 import com.slideindex.app.shell.ShellCommandLabelResolver
+import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.gesturepicker.gestureActionLabelText
 import com.slideindex.app.ui.gesturepicker.launchShortcutDisplayLabel
 import com.slideindex.app.ui.miuix.MiuixColorPickerDialog
@@ -104,6 +107,65 @@ import kotlinx.coroutines.withContext
 
 /** 容器编辑页里正在配置的动作槽位。 */
 enum class QuickWheelSlotActionTarget { TAP, LONG }
+
+/**
+ * 把动作选择结果应用到容器草稿。
+ *
+ * 只改动作本身与（单击目标时的）图标 / 名称；**打开方式始终保留草稿里的原值**：
+ * 容器编辑页的「打开方式」控件是唯一维护入口，动作选择器返回的启动形态不回写这里。
+ */
+internal fun QuickWheelSlot.withPickedAction(
+    action: GestureAction,
+    target: QuickWheelSlotActionTarget,
+    previousLabel: String,
+    newLabel: String,
+    newIconSource: QuickWheelIconSource,
+    newIconValue: String,
+): QuickWheelSlot {
+    if (target == QuickWheelSlotActionTarget.LONG) {
+        // ⚠️ 长按动作**只**改长按：容器图标与名称一律不动。
+        // 图标只跟「单击动作」或用户手动配置的图标走，改长按不应产生任何视觉变化。
+        return copy(longPressAction = action)
+    }
+    val fillsLongPress = longPressAction == GestureAction.None
+    return copy(
+        tapAction = action,
+        // 单击动作同时作为长按的默认动作：未单独配置长按时，该容器单击与长按都能用。
+        longPressAction = if (fillsLongPress) action else longPressAction,
+        iconSource = newIconSource,
+        iconValue = newIconValue,
+        name = when {
+            name.isBlank() || name == previousLabel -> newLabel
+            else -> name
+        },
+    )
+}
+
+/** 某个「打开方式」档位当前是否可选：不涉及打开时全禁；自由窗口总开关关闭时只保留「跟随全局」。 */
+internal fun quickWheelLaunchModeOptionEnabled(
+    option: QuickWheelLaunchMode,
+    launchesSomething: Boolean,
+    freeWindowEnabled: Boolean,
+): Boolean = launchesSomething &&
+    (option == QuickWheelLaunchMode.INHERIT || freeWindowEnabled)
+
+/** 单击 / 长按动作的触发方式选项（顺序即分段控件里的显示顺序）。 */
+private val TAP_TRIGGER_ITEMS = listOf(
+    QuickWheelTapTrigger.ON_RELEASE,
+    QuickWheelTapTrigger.ON_TOUCH,
+)
+
+private val LONG_PRESS_TRIGGER_ITEMS = listOf(
+    QuickWheelLongPressTrigger.ON_RELEASE,
+    QuickWheelLongPressTrigger.ON_TIMEOUT,
+)
+
+/** 打开方式三档（跟随 / 全屏 / 小窗），顺序与旧 Chip 行一致。 */
+private val LAUNCH_MODE_ITEMS = listOf(
+    QuickWheelLaunchMode.INHERIT,
+    QuickWheelLaunchMode.FULLSCREEN,
+    QuickWheelLaunchMode.FREE_WINDOW,
+)
 
 /**
  * 文字图标的预设色（白 / 黑 / 红 / 橙 / 绿 / 蓝）。
@@ -183,6 +245,13 @@ fun QuickWheelSlotEditorScreen(
     appSettings: AppSettings,
     onExit: () -> Unit,
     onSave: (QuickWheelSlot) -> Unit,
+    /**
+     * 是否从「点加号 / 点空容器」直接进入动作选择（跳过空的编辑页）。
+     *
+     * ⚠️ 进去后什么都没选就返回，必须**直接回轮盘编辑层**（本页不留空编辑页）；
+     * 选中动作后照常回到容器编辑页（继续配打开方式 / 长按 / 名称 / 图标）。
+     */
+    startAtActionPick: Boolean = false,
 ) {
     val context = LocalContext.current
     // ⚠️ 资源文案必须走 stringResource：`LocalContext.current.getString(...)` 不是配置感知的，
@@ -195,10 +264,22 @@ fun QuickWheelSlotEditorScreen(
             ?: gestureActionLabelText(context, action)
     val scope = rememberCoroutineScope()
     val original = remember(wheel, path) { wheel.slotAt(path) ?: QuickWheelSlot() }
-    val isExisting = original.isConfigured
+    // 标题只分「轮盘里已有的容器」与「加号追加的新容器」：占位虽未配置，但已经占了位置，
+    // 沿用「编辑轮盘容器」的说法（空中心同理）。
+    val isExisting = remember(wheel, path) { wheel.slotAt(path) != null }
 
     var draft by remember(wheel.id, path) { mutableStateOf(original) }
-    var page by remember { mutableStateOf<QuickWheelSlotEditorPage>(QuickWheelSlotEditorPage.SlotSettings) }
+    var page by remember {
+        mutableStateOf<QuickWheelSlotEditorPage>(
+            if (startAtActionPick) {
+                QuickWheelSlotEditorPage.ActionPick
+            } else {
+                QuickWheelSlotEditorPage.SlotSettings
+            },
+        )
+    }
+    // 从空容器直达动作选择时：还没选过动作就返回 → 等于放弃新增，直接回轮盘。
+    var pickedFromQuickAdd by remember { mutableStateOf(false) }
     var pickTarget by remember { mutableStateOf(QuickWheelSlotActionTarget.TAP) }
     var iconMenuExpanded by remember { mutableStateOf(false) }
     var showIconLibrary by remember { mutableStateOf(false) }
@@ -210,9 +291,9 @@ fun QuickWheelSlotEditorScreen(
 
     /** 动作选择结果只写入草稿，并回到主设置页。 */
     fun applyPickedAction(picked: GestureAction) {
-        // 上游那个「启动方式」弹窗的结果 = **本容器的打开方式**（它就是容器的首次设置入口）：
-        // 收编进容器字段，并把动作那一段清成"跟随" —— 容器是唯一来源，动作不再自带形态。
-        val pickedMode = (picked as? GestureAction.LaunchApp)?.windowMode?.toQuickWheelLaunchMode()
+        // 容器的打开方式只由本页「打开方式」控件维护。动作选择器在轮盘入口跳过「启动方式」弹窗，
+        // 返回的 LaunchApp 默认是 FOLLOW_GLOBAL；这里绝不能拿它回写容器字段，否则会把用户
+        // 已设置的「始终全屏 / 始终小窗」静默重置成「跟随全局」。
         val action = picked.withoutLaunchWindowMode()
         val previousAction = if (pickTarget == QuickWheelSlotActionTarget.LONG) {
             draft.longPressAction
@@ -237,6 +318,10 @@ fun QuickWheelSlotEditorScreen(
             is GestureAction.LaunchShortcut ->
                 launchShortcutDisplayLabel(action).ifBlank { launchShortcutFallbackLabel }
 
+            // 「无」不是内容：选中它时不要把名称自动填成「无」，否则清空全部信息后
+            // 名称非空 → 仍算已配置，容器永远回不到空白占位。
+            GestureAction.None -> ""
+
             else -> labelFor(action)
         }
         val newIconSource = if (appPackage != null) {
@@ -244,31 +329,15 @@ fun QuickWheelSlotEditorScreen(
         } else {
             QuickWheelIconSource.NONE
         }
-        val fillsLongPress = draft.longPressAction == GestureAction.None
-        draft = if (pickTarget == QuickWheelSlotActionTarget.LONG) {
-            // ⚠️ 长按动作**只**改长按：容器图标与名称一律不动。
-            // 图标只跟「单击动作」或用户手动配置的图标走，改长按不应产生任何视觉变化。
-            draft.copy(
-                longPressAction = action,
-                longPressLaunchMode = pickedMode ?: draft.longPressLaunchMode,
-            )
-        } else {
-            draft.copy(
-                tapAction = action,
-                tapLaunchMode = pickedMode ?: draft.tapLaunchMode,
-                // 单击动作同时作为长按的默认动作：未单独配置长按时，该容器单击与长按都能用
-                //（打开方式一并带过去，避免同一个应用的两行显示不一致）。
-                longPressAction = if (fillsLongPress) action else draft.longPressAction,
-                longPressLaunchMode = if (fillsLongPress && pickedMode != null) {
-                    pickedMode
-                } else {
-                    draft.longPressLaunchMode
-                },
-                iconSource = newIconSource,
-                iconValue = appPackage.orEmpty(),
-                name = if (draft.name.isBlank() || draft.name == previousLabel) newLabel else draft.name,
-            )
-        }
+        draft = draft.withPickedAction(
+            action = action,
+            target = pickTarget,
+            previousLabel = previousLabel,
+            newLabel = newLabel,
+            newIconSource = newIconSource,
+            newIconValue = appPackage.orEmpty(),
+        )
+        pickedFromQuickAdd = true
         page = QuickWheelSlotEditorPage.SlotSettings
     }
 
@@ -310,10 +379,20 @@ fun QuickWheelSlotEditorScreen(
         }
     }
 
+    // 从空容器直达动作选择时，"没选动作就返回"等于放弃新增 → 直接回轮盘编辑层。
+    // 选过动作后（以及普通进入编辑页的路径）返回照旧回到容器编辑页。
+    fun leaveActionPick() {
+        if (startAtActionPick && !pickedFromQuickAdd) {
+            onExit()
+        } else {
+            page = QuickWheelSlotEditorPage.SlotSettings
+        }
+    }
+
     BackHandler {
         when (page) {
             QuickWheelSlotEditorPage.SlotSettings -> onExit()
-            QuickWheelSlotEditorPage.ActionPick -> page = QuickWheelSlotEditorPage.SlotSettings
+            QuickWheelSlotEditorPage.ActionPick -> leaveActionPick()
             QuickWheelSlotEditorPage.ActionPickMyShortcuts ->
                 page = QuickWheelSlotEditorPage.ActionPick
 
@@ -412,8 +491,10 @@ fun QuickWheelSlotEditorScreen(
                         },
                     ),
                     catalogPolicy = ActionPickerCatalogPolicy.Slot(SlotPickerKind.CornerWheel),
-                    onDismiss = { page = QuickWheelSlotEditorPage.SlotSettings },
+                    onDismiss = { leaveActionPick() },
                     onSelect = ::applyPickedAction,
+                    // 轮盘容器的启动方式由容器自己的「打开方式」字段统一控制，选应用时不再弹窗。
+                    skipLaunchWindowModeDialog = true,
                     onOpenMyShortcuts = {
                         page = QuickWheelSlotEditorPage.ActionPickMyShortcuts
                     },
@@ -639,8 +720,8 @@ private fun QuickWheelSlotSettingsPage(
     onOpenGallery: () -> Unit,
 ) {
     val sectionTapTitle = stringResource(R.string.quick_wheel_tap_section)
-    val sectionSyncTitle = stringResource(R.string.quick_wheel_sync_hint)
     val sectionLongTitle = stringResource(R.string.quick_wheel_long_section)
+    val sectionAppearanceTitle = stringResource(R.string.quick_wheel_section_appearance)
 
     MiuixSettingsScreenScaffold(
         title = stringResource(
@@ -664,25 +745,14 @@ private fun QuickWheelSlotSettingsPage(
             }
         },
     ) {
-        settingsLazySmallTitle(key = "quick_wheel_tap", title = sectionTapTitle)
+        // 容器图标（图标 + 名称）独立一段，放在「单击动作」上面。
+        settingsLazySmallTitle(
+            key = "quick_wheel_icon_name",
+            title = sectionAppearanceTitle,
+        )
         groupedCardItems(
-            keyPrefix = "quick_wheel_tap",
+            keyPrefix = "quick_wheel_icon_name",
             items = buildList {
-                add(
-                    settingsCardScopeItem("tap-trigger") {
-                        QuickWheelChipRow(
-                            label = stringResource(R.string.quick_wheel_trigger_mode),
-                            options = listOf(
-                                stringResource(R.string.quick_wheel_tap_trigger_release) to
-                                    QuickWheelTapTrigger.ON_RELEASE,
-                                stringResource(R.string.quick_wheel_tap_trigger_touch) to
-                                    QuickWheelTapTrigger.ON_TOUCH,
-                            ),
-                            selected = draft.tapTrigger,
-                            onSelect = { value -> onPatch { it.copy(tapTrigger = value) } },
-                        )
-                    },
-                )
                 add(
                     settingsCardScopeItem("icon-name") {
                         QuickWheelIconNameRow(
@@ -731,12 +801,34 @@ private fun QuickWheelSlotSettingsPage(
                         )
                     },
                 )
+            },
+        )
+
+        // 「单击动作」是卡片内的行内标签（与「触发方式 / 打开方式」完全同层级），
+        // 不是卡片外的段标题。
+        groupedCardItems(
+            keyPrefix = "quick_wheel_tap_action",
+            items = buildList {
                 add(
                     settingsCardScopeItem("tap-action") {
                         QuickWheelActionRow(
-                            title = stringResource(R.string.quick_wheel_function_type),
+                            label = sectionTapTitle,
                             action = draft.tapAction,
                             onClick = { onPickAction(QuickWheelSlotActionTarget.TAP) },
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("tap-trigger") {
+                        QuickWheelSegmentedRow(
+                            label = stringResource(R.string.quick_wheel_trigger_mode),
+                            items = TAP_TRIGGER_ITEMS,
+                            labels = listOf(
+                                stringResource(R.string.quick_wheel_tap_trigger_release),
+                                stringResource(R.string.quick_wheel_tap_trigger_touch),
+                            ),
+                            selected = draft.tapTrigger,
+                            onSelect = { value -> onPatch { it.copy(tapTrigger = value) } },
                         )
                     },
                 )
@@ -753,7 +845,6 @@ private fun QuickWheelSlotSettingsPage(
             },
         )
 
-        settingsLazySmallTitle(key = "quick_wheel_sync", title = sectionSyncTitle)
         groupedCardItems(
             keyPrefix = "quick_wheel_sync",
             items = buildList {
@@ -776,6 +867,12 @@ private fun QuickWheelSlotSettingsPage(
                                 },
                                 modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowDownward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.size(4.dp))
                                 Text(stringResource(R.string.quick_wheel_sync_down))
                             }
                             TextButton(
@@ -791,6 +888,12 @@ private fun QuickWheelSlotSettingsPage(
                                 },
                                 modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SwapVert,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.size(4.dp))
                                 Text(stringResource(R.string.quick_wheel_sync_swap))
                             }
                             TextButton(
@@ -804,6 +907,12 @@ private fun QuickWheelSlotSettingsPage(
                                 },
                                 modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowUpward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.size(4.dp))
                                 Text(stringResource(R.string.quick_wheel_sync_up))
                             }
                         }
@@ -812,31 +921,30 @@ private fun QuickWheelSlotSettingsPage(
             },
         )
 
-        settingsLazySmallTitle(key = "quick_wheel_long", title = sectionLongTitle)
+        // 「长按动作」与「单击动作」同结构：卡片内的行内标签。
         groupedCardItems(
             keyPrefix = "quick_wheel_long",
             items = buildList {
                 add(
-                    settingsCardScopeItem("long-trigger") {
-                        QuickWheelChipRow(
-                            label = stringResource(R.string.quick_wheel_trigger_mode),
-                            options = listOf(
-                                stringResource(R.string.quick_wheel_long_trigger_release) to
-                                    QuickWheelLongPressTrigger.ON_RELEASE,
-                                stringResource(R.string.quick_wheel_long_trigger_timeout) to
-                                    QuickWheelLongPressTrigger.ON_TIMEOUT,
-                            ),
-                            selected = draft.longPressTrigger,
-                            onSelect = { value -> onPatch { it.copy(longPressTrigger = value) } },
+                    settingsCardScopeItem("long-action") {
+                        QuickWheelActionRow(
+                            label = sectionLongTitle,
+                            action = draft.longPressAction,
+                            onClick = { onPickAction(QuickWheelSlotActionTarget.LONG) },
                         )
                     },
                 )
                 add(
-                    settingsCardScopeItem("long-action") {
-                        QuickWheelActionRow(
-                            title = stringResource(R.string.quick_wheel_function_type),
-                            action = draft.longPressAction,
-                            onClick = { onPickAction(QuickWheelSlotActionTarget.LONG) },
+                    settingsCardScopeItem("long-trigger") {
+                        QuickWheelSegmentedRow(
+                            label = stringResource(R.string.quick_wheel_trigger_mode),
+                            items = LONG_PRESS_TRIGGER_ITEMS,
+                            labels = listOf(
+                                stringResource(R.string.quick_wheel_long_trigger_release),
+                                stringResource(R.string.quick_wheel_long_trigger_timeout),
+                            ),
+                            selected = draft.longPressTrigger,
+                            onSelect = { value -> onPatch { it.copy(longPressTrigger = value) } },
                         )
                     },
                 )
@@ -857,14 +965,22 @@ private fun QuickWheelSlotSettingsPage(
 
 }
 
+/**
+ * 标签行 + [SegmentedControl]（与轮盘形态设置同一套横向分段控件）。
+ *
+ * [enabled] 为 false 时整条置灰、点击无响应；[itemEnabled] 可逐项禁用（与 [enabled] 叠加）；
+ * [hint] 非空时在分段控件下方显示一行说明。
+ */
 @Composable
-private fun <T> QuickWheelChipRow(
+private fun <T> QuickWheelSegmentedRow(
     label: String,
-    options: List<Pair<String, T>>,
+    items: List<T>,
+    labels: List<String>,
     selected: T,
-    /** 逐项是否可点（默认全可点）：用于"总开关关闭时禁用『全屏 / 小窗』"这类情形。 */
-    optionEnabled: (T) -> Boolean = { true },
     onSelect: (T) -> Unit,
+    enabled: Boolean = true,
+    itemEnabled: (T) -> Boolean = { true },
+    hint: String? = null,
 ) {
     Column(
         modifier = Modifier
@@ -877,21 +993,27 @@ private fun <T> QuickWheelChipRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (text, value) ->
-                FilterChip(
-                    selected = selected == value,
-                    enabled = optionEnabled(value),
-                    onClick = { onSelect(value) },
-                    label = { Text(text, style = MaterialTheme.typography.bodyMedium) },
-                )
-            }
+        SegmentedControl(
+            items = items,
+            selected = selected,
+            labels = labels,
+            onSelect = onSelect,
+            enabled = enabled,
+            itemEnabled = itemEnabled,
+        )
+        if (hint != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 /**
- * 一个动作的「打开方式」行：三档 Chip +（必要时）一行说明。
+ * 一个动作的「打开方式」行：三档分段控件 +（必要时）一行说明。
  *
  * 单击动作 / 长按动作各有一份（容器里分开设置），互不影响。
  *
@@ -913,41 +1035,36 @@ private fun QuickWheelLaunchModeRow(
         !freeWindowEnabled -> stringResource(R.string.quick_wheel_launch_gate_off)
         else -> null
     }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        QuickWheelChipRow(
-            label = stringResource(R.string.quick_wheel_launch_mode),
-            options = listOf(
-                stringResource(R.string.quick_wheel_launch_inherit) to QuickWheelLaunchMode.INHERIT,
-                stringResource(R.string.quick_wheel_launch_fullscreen) to
-                    QuickWheelLaunchMode.FULLSCREEN,
-                stringResource(R.string.quick_wheel_launch_free_window) to
-                    QuickWheelLaunchMode.FREE_WINDOW,
-            ),
-            selected = mode,
-            optionEnabled = { option ->
-                launchesSomething &&
-                    (option == QuickWheelLaunchMode.INHERIT || freeWindowEnabled)
-            },
-            onSelect = onSelect,
-        )
-        if (hint != null) {
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp),
+    // 「跟随全局」始终可点（便于把之前设置的全屏 / 小窗改回来）；
+    // 动作不涉及打开时整条禁用，自由窗口总开关关闭时只禁「全屏 / 小窗」。
+    QuickWheelSegmentedRow(
+        label = stringResource(R.string.quick_wheel_launch_mode),
+        items = LAUNCH_MODE_ITEMS,
+        labels = listOf(
+            stringResource(R.string.quick_wheel_launch_inherit),
+            stringResource(R.string.quick_wheel_launch_fullscreen),
+            stringResource(R.string.quick_wheel_launch_free_window),
+        ),
+        selected = mode,
+        enabled = launchesSomething,
+        itemEnabled = { option ->
+            quickWheelLaunchModeOptionEnabled(
+                option = option,
+                launchesSomething = launchesSomething,
+                freeWindowEnabled = freeWindowEnabled,
             )
-        }
-    }
+        },
+        hint = hint,
+        onSelect = onSelect,
+    )
 }
 
 /**
  * 把容器的「打开方式」投影到动作自带的启动形态上。
  *
- * **只用于动作选择器的显示与预选**（含上游那个"启动方式"弹窗的初始选中项与已选应用行的副标题）——
- * 选中后会被 `applyPickedAction` 收编回容器字段，动作本身仍然保持"跟随"。
+ * **只用于动作选择器的显示**（如已选应用行的副标题）。
+ * 选中动作时 `applyPickedAction` 会先清掉动作自带的形态；容器打开方式只由本页的
+ * 「打开方式」控件单独维护，不随动作选择回写。
  */
 private fun GestureAction.withLaunchMode(mode: QuickWheelLaunchMode): GestureAction =
     if (this is GestureAction.LaunchApp) copy(windowMode = mode.toLaunchWindowMode()) else this
@@ -1069,36 +1186,42 @@ private fun QuickWheelIconNameRow(
 
 @Composable
 private fun QuickWheelActionRow(
-    title: String,
+    label: String,
     action: GestureAction,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 与容器 / HUD 同一套渲染：打开应用 / 快捷方式显示真实图标（原来这里只画通用矢量箭头）。
-        QuickWheelSlotIcon(
-            slot = QuickWheelSlot(tapAction = action),
-            builtinDp = 24.dp,
-            rasterDp = 24.dp,
-            tint = MaterialTheme.colorScheme.onSurface,
+        // 顶部一行小标题（「单击动作 / 长按动作」）——与「触发方式」完全同一套位置与样式：
+        // 标题独立一行，下面是这一行的内容（图标 + 动作名），不再把标题塞在图标右侧。
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // 与容器 / HUD 同一套渲染：打开应用 / 快捷方式显示真实图标（原来这里只画通用矢量箭头）。
+            QuickWheelSlotIcon(
+                slot = QuickWheelSlot(tapAction = action),
+                builtinDp = 24.dp,
+                rasterDp = 24.dp,
+                tint = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = gestureActionLabelText(context, action),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
             )
         }
     }

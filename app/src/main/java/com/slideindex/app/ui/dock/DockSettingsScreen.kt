@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.overlay.dock.drawDockProceduralTexture
+import com.slideindex.app.settings.DockBarAlignment
 import com.slideindex.app.settings.DockConfig
 import com.slideindex.app.settings.DockEdge
 import com.slideindex.app.settings.DockSettingsStore
@@ -148,9 +149,10 @@ fun DockSettingsScreen(
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                         Spacer(Modifier.height(10.dp))
-                        val edges = listOf(DockEdge.BOTTOM, DockEdge.LEFT, DockEdge.RIGHT)
+                        val edges = listOf(DockEdge.BOTTOM, DockEdge.TOP, DockEdge.LEFT, DockEdge.RIGHT)
                         val labels = listOf(
                             stringResource(R.string.dock_edge_bottom),
+                            stringResource(R.string.dock_edge_top),
                             stringResource(R.string.dock_edge_left),
                             stringResource(R.string.dock_edge_right),
                         )
@@ -160,6 +162,45 @@ fun DockSettingsScreen(
                             labels = labels,
                             onSelect = { edge ->
                                 DockSettingsStore.update(context) { it.copy(edge = edge) }
+                            },
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = stringResource(R.string.dock_bar_alignment_title),
+                            style = MiuixTheme.textStyles.headline1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.dock_bar_alignment_summary),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        val alignments = listOf(
+                            DockBarAlignment.START,
+                            DockBarAlignment.CENTER,
+                            DockBarAlignment.END,
+                        )
+                        val alignmentLabels = if (config.edge.isVertical) {
+                            listOf(
+                                stringResource(R.string.dock_align_top),
+                                stringResource(R.string.dock_align_center),
+                                stringResource(R.string.dock_align_bottom),
+                            )
+                        } else {
+                            listOf(
+                                stringResource(R.string.dock_align_left),
+                                stringResource(R.string.dock_align_center),
+                                stringResource(R.string.dock_align_right),
+                            )
+                        }
+                        SegmentedControl(
+                            items = alignments,
+                            selected = config.barAlignment,
+                            labels = alignmentLabels,
+                            onSelect = { align ->
+                                DockSettingsStore.update(context) { it.copy(barAlignment = align) }
                             },
                         )
                     }
@@ -402,7 +443,7 @@ fun DockSettingsScreen(
         // 卡片 4：自动最小化与长按/扩展增强（均默认关闭）
         groupedCardItems(
             keyPrefix = "dock_auto_minimize",
-            items = listOf(
+            items = listOfNotNull(
                 settingsCardScopeItem("dock-collapse-outside") {
                     SettingSwitchRow(
                         title = stringResource(R.string.dock_collapse_outside_title),
@@ -425,6 +466,19 @@ fun DockSettingsScreen(
                         },
                     )
                 },
+                if (config.appLongPressMenuEnabled) {
+                    settingsCardScopeItem("dock-app-shortcuts-in-menu") {
+                        SettingSwitchRow(
+                            title = stringResource(R.string.dock_app_shortcuts_in_menu_title),
+                            subtitle = stringResource(R.string.dock_app_shortcuts_in_menu_subtitle),
+                            checked = config.showAppShortcutsInMenu,
+                            enabled = true,
+                            onCheckedChange = { checked ->
+                                DockSettingsStore.update(context) { it.copy(showAppShortcutsInMenu = checked) }
+                            },
+                        )
+                    }
+                } else null,
                 settingsCardScopeItem("dock-show-status-bar") {
                     SettingSwitchRow(
                         title = stringResource(R.string.dock_show_status_bar_title),
@@ -684,7 +738,6 @@ private fun DockCapsuleStyleDialog(
     var lengthDp by remember(config.capsuleLengthDp) { mutableFloatStateOf(config.capsuleLengthDp) }
     var thicknessDp by remember(config.capsuleThicknessDp) { mutableFloatStateOf(config.capsuleThicknessDp) }
     var marginDp by remember(config.capsuleEdgeMarginDp) { mutableFloatStateOf(config.capsuleEdgeMarginDp) }
-    var alongFraction by remember(config.capsuleAlongFraction) { mutableFloatStateOf(config.capsuleAlongFraction) }
     var alpha by remember(config.capsuleAlpha) { mutableFloatStateOf(config.capsuleAlpha) }
 
     MiuixAdaptiveDialog(
@@ -759,17 +812,6 @@ private fun DockCapsuleStyleDialog(
                 onValueChange = { v ->
                     marginDp = v
                     onUpdate { it.copy(capsuleEdgeMarginDp = v) }
-                },
-            )
-            MiuixSliderRow(
-                title = stringResource(R.string.dock_capsule_along_position_label),
-                value = alongFraction,
-                valueRange = DockConfig.MIN_CAPSULE_ALONG_FRACTION..DockConfig.MAX_CAPSULE_ALONG_FRACTION,
-                insideMargin = dialogSliderMargin,
-                formatLabel = { "${(it * 100f).roundToInt()}%" },
-                onValueChange = { v ->
-                    alongFraction = v
-                    onUpdate { it.copy(capsuleAlongFraction = v) }
                 },
             )
             MiuixSliderRow(

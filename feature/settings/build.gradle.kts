@@ -41,10 +41,10 @@ dependencies {
 
     // 主题层（ModuleTheme / OverlayAwareModuleTheme / Miuix 毛玻璃）——
     // 面板模块都依赖 :feature:settings，把主题放这里面板才能用。
-    implementation(platform(libs.compose.bom.alpha))
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
-    implementation(libs.compose.material3.pinned)
+    implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)

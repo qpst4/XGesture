@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,6 +65,8 @@ internal fun DockOverlayContent(
     onAppMenuExitComplete: () -> Unit = {},
     onAppMenuAction: (DockAppMenuState, DockAppMenuAction) -> Unit = { _, _ -> },
     onAppMenuBoundsChanged: (Map<DockAppMenuAction, Rect>) -> Unit = {},
+    onAppMenuShortcutBoundsChanged: (Map<String, Rect>) -> Unit = {},
+    onAppMenuShortcutClick: (DockAppMenuState, String) -> Unit = { _, _ -> },
 ) {
     val tick = state.frameTick
     val geom = state.barGeometry ?: return
@@ -91,7 +94,7 @@ internal fun DockOverlayContent(
     val retractPx = density * (0.9f * config.capsuleThicknessDp + config.capsuleEdgeMarginDp) * (1f - rClamped)
     val curNormalTopPx = lerpF(config.capsuleEdgeMarginDp, DockGeometry.BAR_EDGE_MARGIN_DP, sClamped) * density - retractPx
     val curBarCenterNormalPx = curNormalTopPx + curBarThick * 0.5f
-    val statusReservePx = if (geom.edge == DockEdge.BOTTOM) geom.statusStripHeightDp * density * sClamped else 0f
+    val statusReservePx = geom.statusStripHeightDp * density * sClamped
     val curIconCenterNormalPx = curNormalTopPx + statusReservePx + (curBarThick - statusReservePx) * 0.5f
     val repositionAlpha by animateFloatAsState(
         targetValue = if (state.edgeRepositionTarget != null) 0.32f else 1f,
@@ -102,10 +105,33 @@ internal fun DockOverlayContent(
     val alongCollapseRatio = ((curBarLen - 2f * DockGeometry.SIDE_PADDING_DP * density * sClamped) /
         max(frame.barContentLenPx - 2f * DockGeometry.SIDE_PADDING_DP * density, 1f)).coerceIn(0f, 1f)
 
+    // 只缩放相对展开栏中心的距离，整组元素随当前栏体中心平移。
+    fun mapAlong(expandedPositionPx: Float): Float =
+        alongCenter + (expandedPositionPx - frame.contentCenterAlongStagePx) * alongCollapseRatio
+
+    val isRepositioning = state.edgeRepositionTarget != null
+    val stageOffsetX = if (isRepositioning) geom.stageRect.left.toFloat() else 0f
+    val stageOffsetY = if (isRepositioning) geom.stageRect.top.toFloat() else 0f
+    val localDensity = androidx.compose.ui.platform.LocalDensity.current
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .then(
+                    if (isRepositioning) {
+                        with(localDensity) {
+                            Modifier
+                                .offset {
+                                    androidx.compose.ui.unit.IntOffset(
+                                        stageOffsetX.toInt(),
+                                        stageOffsetY.toInt(),
+                                    )
+                                }
+                                .size(stageW.toDp(), stageH.toDp())
+                        }
+                    } else {
+                        Modifier.fillMaxSize()
+                    },
+                )
                 .graphicsLayer { alpha = repositionAlpha },
         ) {
         // 1. 栏体与胶囊变形背景
@@ -135,7 +161,7 @@ internal fun DockOverlayContent(
                 val divLenDp = 0.62f * geom.fitIconDp
                 val divWpx = (if (geom.edge.isVertical) divLenDp else 1f) * density
                 val divHpx = (if (geom.edge.isVertical) 1f else divLenDp) * density
-                val mappedDividerAlong = lerpF(alongCenter, dividerCenter, alongCollapseRatio)
+                val mappedDividerAlong = mapAlong(dividerCenter)
 
                 val posX: Float
                 val posY: Float
@@ -151,6 +177,10 @@ internal fun DockOverlayContent(
                     DockEdge.BOTTOM -> {
                         posX = mappedDividerAlong - divWpx * 0.5f
                         posY = stageH - curIconCenterNormalPx - divHpx * 0.5f
+                    }
+                    DockEdge.TOP -> {
+                        posX = mappedDividerAlong - divWpx * 0.5f
+                        posY = curIconCenterNormalPx - divHpx * 0.5f
                     }
                 }
                 Box(
@@ -195,7 +225,7 @@ internal fun DockOverlayContent(
                 val centerNormalFromEdgePx = curIconCenterNormalPx + magExtraNormalPx + liftNormalPx
 
                 val slotSizePx = geom.fitIconPx
-                val centerAlong = lerpF(alongCenter, frame.itemCenterStagePx[index] + offsetPx, alongCollapseRatio)
+                val centerAlong = mapAlong(frame.itemCenterStagePx[index] + offsetPx)
                 val tx: Float
                 val ty: Float
                 when (geom.edge) {
@@ -210,6 +240,10 @@ internal fun DockOverlayContent(
                     DockEdge.BOTTOM -> {
                         tx = centerAlong - slotSizePx * 0.5f
                         ty = stageH - centerNormalFromEdgePx - slotSizePx * 0.5f
+                    }
+                    DockEdge.TOP -> {
+                        tx = centerAlong - slotSizePx * 0.5f
+                        ty = centerNormalFromEdgePx - slotSizePx * 0.5f
                     }
                 }
 
@@ -251,6 +285,10 @@ internal fun DockOverlayContent(
                         DockEdge.BOTTOM -> {
                             dx = centerAlong - dotSizePx * 0.5f
                             dy = stageH - dotEdgeDistPx - dotSizePx
+                        }
+                        DockEdge.TOP -> {
+                            dx = centerAlong - dotSizePx * 0.5f
+                            dy = dotEdgeDistPx
                         }
                     }
                     Box(
@@ -314,10 +352,11 @@ internal fun DockOverlayContent(
         }
         }
 
-        // 7. 长按固定功能项拖动贴边预览
+        // 7. 长按固定功能项拖动贴边预览（4 边 × 3 档对齐插槽）
         state.edgeRepositionTarget?.let { targetEdge ->
             DockEdgeDropPreviewOverlay(
                 targetEdge = targetEdge,
+                targetAlignment = state.edgeRepositionAlignment ?: config.barAlignment,
                 pointerStageX = state.edgeRepositionPointerStageX,
                 pointerStageY = state.edgeRepositionPointerStageY,
                 geom = geom,
@@ -333,9 +372,11 @@ internal fun DockOverlayContent(
                 geom = geom,
                 palette = palette,
                 onActionBoundsChanged = onAppMenuBoundsChanged,
+                onShortcutBoundsChanged = onAppMenuShortcutBoundsChanged,
                 onDismiss = onDismissAppMenu,
                 onExitComplete = onAppMenuExitComplete,
                 onAction = { action -> onAppMenuAction(menu, action) },
+                onShortcutClick = { shortcutId -> onAppMenuShortcutClick(menu, shortcutId) },
             )
         }
     }
@@ -375,6 +416,12 @@ private fun DrawScope.drawBarAndCapsuleBackground(
         DockEdge.BOTTOM -> {
             x = alongCenter - curBarLen * 0.5f
             y = stageH - curNormalTopPx - curBarThick
+            rectW = curBarLen
+            rectH = curBarThick
+        }
+        DockEdge.TOP -> {
+            x = alongCenter - curBarLen * 0.5f
+            y = curNormalTopPx
             rectW = curBarLen
             rectH = curBarThick
         }
@@ -623,6 +670,10 @@ private fun DockFolderPopupLayer(
             anchorX = anchorAlong
             anchorY = barGeom.stageRect.height() - barCenterNormal
         }
+        DockEdge.TOP -> {
+            anchorX = anchorAlong
+            anchorY = barCenterNormal
+        }
     }
 
     val lClamped = openProgress.coerceIn(0f, 1f)
@@ -741,7 +792,7 @@ private fun DockLabelBubbleOverlay(
     val bh = measuredSize.height.toFloat()
     val slideOffsetDp = max(bubble.normalDp - (1f - alpha) * 7.5f, 0f)
     val scale = ((bubble.bounce + 1f) * (bubble.alpha * 0.3f + 0.7f)).coerceIn(0.45f, 1.18f)
-    val rotZ = if (geom.edge == DockEdge.BOTTOM) {
+    val rotZ = if (geom.edge == DockEdge.BOTTOM || geom.edge == DockEdge.TOP) {
         (bubble.alongVel * 0.0072f).coerceIn(-3.6f, 3.6f)
     } else {
         0f
@@ -771,11 +822,19 @@ private fun DockLabelBubbleOverlay(
             tipOffsetPx = (bubble.anchorAlongStagePx - (clampedLeft + bw * 0.5f))
             pivot = TransformOrigin(0.5f, 1f)
         }
+        DockEdge.TOP -> {
+            val rawLeft = bubble.alongStagePx - bw * 0.5f
+            val clampedLeft = rawLeft.coerceIn(safePadPx, max(safePadPx, stageW - safePadPx - bw))
+            tx = clampedLeft
+            ty = slideOffsetDp * density
+            tipOffsetPx = (bubble.anchorAlongStagePx - (clampedLeft + bw * 0.5f))
+            pivot = TransformOrigin(0.5f, 0f)
+        }
     }
 
     val startPad = metrics.horizontalPaddingDp + if (geom.edge == DockEdge.LEFT) metrics.tipHeightDp else 0f
     val endPad = metrics.horizontalPaddingDp + if (geom.edge == DockEdge.RIGHT) metrics.tipHeightDp else 0f
-    val topPad = metrics.verticalPaddingDp
+    val topPad = metrics.verticalPaddingDp + if (geom.edge == DockEdge.TOP) metrics.tipHeightDp else 0f
     val bottomPad = metrics.verticalPaddingDp + if (geom.edge == DockEdge.BOTTOM) metrics.tipHeightDp else 0f
 
     Box(
@@ -947,6 +1006,43 @@ private fun DrawScope.drawPointedPillBubble(
             path.lineTo(tipX + 0.75f, h - 1.2f)
             path.quadraticTo(tipX, h - 0.5f, tipX - 0.75f, h - 1.2f)
             path.lineTo(tipX - tipHalfWidthPx, bodyBottom)
+            path.lineTo(bodyLeft + r, bodyBottom)
+            path.arcTo(
+                rect = Rect(bodyLeft, bodyTop, bodyLeft + 2f * r, bodyBottom),
+                startAngleDegrees = 90f,
+                sweepAngleDegrees = 180f,
+                forceMoveTo = false,
+            )
+            path.close()
+        }
+        DockEdge.TOP -> {
+            val bodyLeft = inset
+            val bodyRight = w - inset
+            val bodyTop = tipHeightPx + inset
+            val bodyBottom = h - inset
+            val bodyW = max(2f, bodyRight - bodyLeft)
+            val bodyH = max(2f, bodyBottom - bodyTop)
+            val r = min(bodyH * 0.5f, bodyW * 0.5f)
+            val minTipX = bodyLeft + r + tipHalfWidthPx + 0.5f
+            val maxTipX = bodyRight - r - tipHalfWidthPx - 0.5f
+            val tipX = if (minTipX <= maxTipX) {
+                (w * 0.5f + tipOffsetPx).coerceIn(minTipX, maxTipX)
+            } else {
+                w * 0.5f
+            }
+
+            path.moveTo(bodyLeft + r, bodyTop)
+            path.lineTo(tipX - tipHalfWidthPx, bodyTop)
+            path.lineTo(tipX - 0.75f, 1.2f)
+            path.quadraticTo(tipX, 0.5f, tipX + 0.75f, 1.2f)
+            path.lineTo(tipX + tipHalfWidthPx, bodyTop)
+            path.lineTo(bodyRight - r, bodyTop)
+            path.arcTo(
+                rect = Rect(bodyRight - 2f * r, bodyTop, bodyRight, bodyBottom),
+                startAngleDegrees = -90f,
+                sweepAngleDegrees = 180f,
+                forceMoveTo = false,
+            )
             path.lineTo(bodyLeft + r, bodyBottom)
             path.arcTo(
                 rect = Rect(bodyLeft, bodyTop, bodyLeft + 2f * r, bodyBottom),

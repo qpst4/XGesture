@@ -818,6 +818,7 @@ internal object SettingsPreferenceKeys {
     val FLOAT_BALL_POSITION_Y_FRACTION = floatPreferencesKey("float_ball_position_y_fraction")
     val FLOAT_BALL_OCR_FALLBACK_ENABLED = booleanPreferencesKey("float_ball_ocr_fallback_enabled")
     val FLOAT_BALL_OCR_MODEL_ID = stringPreferencesKey("float_ball_ocr_model_id")
+    val FLOAT_BALL_OCR_LOCAL_MODEL_ID = stringPreferencesKey("float_ball_ocr_local_model_id")
     val OCR_DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("ocr_download_wifi_only")
     val STT_MODEL_PACK_ID = stringPreferencesKey("stt_model_pack_id")
     val FLOAT_BALL_POINTER_SPEED_FRACTION = floatPreferencesKey("float_ball_pointer_speed_fraction")
@@ -1333,6 +1334,7 @@ internal object SettingsPreferenceKeys {
     val DRAG_DROP_FLOW_GLOBAL_PRESS_TIMEOUT = intPreferencesKey("drag_drop_flow_global_press_timeout")
     val DRAG_DROP_FLOW_GLOBAL_PRESS_VIBRATE = booleanPreferencesKey("drag_drop_flow_global_press_vibrate")
     val DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE = booleanPreferencesKey("drag_drop_flow_global_press_immediate")
+    val DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK = booleanPreferencesKey("drag_drop_flow_global_press_release_pick")
     val DRAG_DROP_FLOW_GLOBAL_PRESS_EARLY_TEXT = booleanPreferencesKey("drag_drop_flow_global_press_early_text")
     val DRAG_DROP_FLOW_GLOBAL_PRESS_WHITELIST = stringPreferencesKey("drag_drop_flow_global_press_whitelist")
 

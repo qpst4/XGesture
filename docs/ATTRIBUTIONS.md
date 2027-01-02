@@ -195,5 +195,7 @@
 | `app/src/test/.../longshot/port/CaptureSessionTest.kt` | 同上 | 裁剪改编（同 fixture/测试名） | MIT |
 | `app/.../longshot/LongScreenshotController.kt`、`LongScreenshotOverlay.kt` | 同上 | 集成改写（行为对齐，无逐行对应） | MIT |
 | `app/.../search/settings/SystemSettingsSearch*.kt` | — | 本项目自有（Android `indexables/raw`） | AGPL-3.0 |
+| `app/.../eta/**`（模型提供商、协议、OAuth、models.dev 目录与 Magpie 页面） | [Eta](https://github.com/Mangi-11/Eta) | 移植+适配（接入 XGesture 导航与备份；移除 Agent 对话；Magpie 改用官方 Android 原生 CLI） | GPL-3.0 |
+| `app/src/main/jniLibs/arm64-v8a/libproot_exec.so`、`libproot_loader.so` | Eta 分发的 PRoot/Termux 预编译库（proot / libandroid-shmem / talloc） | 复用（通过 `MagpieStorage.processBuilder` 加载私有目录内的 Magpie 二进制，未修改加载器） | GPL-2.0-or-later / BSD-2-Clause / LGPL-3.0 |
 
 更新借鉴代码时请同步修改 `THIRD_PARTY_NOTICES.md` 与本表。

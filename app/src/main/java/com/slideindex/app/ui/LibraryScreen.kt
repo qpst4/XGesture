@@ -191,7 +191,7 @@ fun LibraryScreen(
                         SettingNavigationRow(
                             icon = { label -> Icon(ThinActionIcons.QuickWheel, contentDescription = label) },
                             title = stringResource(R.string.quick_wheel_title),
-                            subtitle = stringResource(R.string.quick_wheel_function_desc),
+                            subtitle = stringResource(R.string.quick_wheel_library_desc),
                             onClick = onOpenQuickWheel,
                         )
                     },

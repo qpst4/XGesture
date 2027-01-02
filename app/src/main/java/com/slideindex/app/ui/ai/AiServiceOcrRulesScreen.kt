@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,32 +18,38 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
-import com.slideindex.app.ai.AiOcrRules
 import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.ui.SegmentedControl
 import com.slideindex.app.ui.miuix.CardSegment
+import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
+import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var rules by remember { mutableStateOf(AiServiceStore.loadOcrRules(context)) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     val title = stringResource(R.string.ai_service_ocr_rules_title)
-    val section = stringResource(R.string.ai_ocr_section)
     val takeout = stringResource(R.string.ai_ocr_tab_takeout)
     val express = stringResource(R.string.ai_ocr_tab_express)
     val brandsLabel = stringResource(R.string.ai_ocr_brands)
     val keywordsLabel = stringResource(R.string.ai_ocr_keywords)
     val regexesLabel = stringResource(R.string.ai_ocr_regexes)
+    val listHint = stringResource(R.string.ai_ocr_list_hint)
+    val regexesHint = stringResource(R.string.ai_ocr_regexes_hint)
     val resetLabel = stringResource(R.string.ai_ocr_reset)
     val saveLabel = stringResource(R.string.ai_ocr_save)
     val savedLabel = stringResource(R.string.ai_ocr_saved)
     val resetDone = stringResource(R.string.ai_ocr_reset_done)
+    val resetConfirmTitle = stringResource(R.string.ai_ocr_reset_confirm)
+    val resetConfirmDesc = stringResource(R.string.ai_ocr_reset_confirm_desc)
+    val cancelLabel = stringResource(R.string.cancel)
 
     val current = if (tab == 0) rules.takeout else rules.express
     val updateCurrent: (com.slideindex.app.ai.AiOcrRuleSet) -> Unit = { updated ->
@@ -55,14 +60,6 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
         title = title,
         onBack = onBack,
     ) {
-        item(key = "ai-ocr-section") {
-            Text(
-                text = section,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-            )
-        }
         item(key = "ai-ocr-card") {
             CardSegment(
                 isFirst = true,
@@ -70,21 +67,12 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
                 insidePadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Button(
-                            onClick = { tab = 0 },
-                            modifier = Modifier.weight(1f),
-                            colors = if (tab == 0) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
-                        ) { Text(takeout) }
-                        Button(
-                            onClick = { tab = 1 },
-                            modifier = Modifier.weight(1f),
-                            colors = if (tab == 1) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
-                        ) { Text(express) }
-                    }
+                    SegmentedControl(
+                        items = listOf(0, 1),
+                        selected = tab,
+                        labels = listOf(takeout, express),
+                        onSelect = { tab = it },
+                    )
                     MiuixLabeledTextField(
                         value = current.brands,
                         onValueChange = { updateCurrent(current.copy(brands = it)) },
@@ -92,6 +80,7 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
                         singleLine = false,
                         minLines = 2,
                         maxLines = 4,
+                        supportingText = listHint,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     MiuixLabeledTextField(
@@ -101,6 +90,7 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
                         singleLine = false,
                         minLines = 2,
                         maxLines = 4,
+                        supportingText = listHint,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     MiuixLabeledTextField(
@@ -110,6 +100,7 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
                         singleLine = false,
                         minLines = 4,
                         maxLines = 8,
+                        supportingText = regexesHint,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
@@ -117,15 +108,7 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Button(
-                            onClick = {
-                                val defaults = AiServiceStore.defaultOcrRulesFor(context)
-                                rules = if (tab == 0) {
-                                    rules.copy(takeout = defaults.takeout)
-                                } else {
-                                    rules.copy(express = defaults.express)
-                                }
-                                Toast.makeText(context, resetDone, Toast.LENGTH_SHORT).show()
-                            },
+                            onClick = { showResetConfirm = true },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(),
                         ) { Text(resetLabel) }
@@ -143,4 +126,29 @@ fun AiServiceOcrRulesScreen(onBack: () -> Unit) {
         }
         item(key = "ai-ocr-bottom") { Spacer(Modifier.height(24.dp)) }
     }
+
+    MiuixAdaptiveDialog(
+        show = showResetConfirm,
+        onDismissRequest = { showResetConfirm = false },
+        title = resetConfirmTitle,
+        summary = resetConfirmDesc,
+        actions = listOf(
+            MiuixDialogAction(cancelLabel, { showResetConfirm = false }),
+            MiuixDialogAction(
+                resetLabel,
+                onClick = {
+                    val defaults = AiServiceStore.defaultOcrRulesFor(context)
+                    rules = if (tab == 0) {
+                        rules.copy(takeout = defaults.takeout)
+                    } else {
+                        rules.copy(express = defaults.express)
+                    }
+                    showResetConfirm = false
+                    Toast.makeText(context, resetDone, Toast.LENGTH_SHORT).show()
+                },
+                destructive = true,
+            ),
+        ),
+        content = {},
+    )
 }

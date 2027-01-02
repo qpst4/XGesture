@@ -135,7 +135,9 @@ fun SettingsLazyScreenScaffold(
     bottomBar: @Composable () -> Unit = {},
     /** 顶栏与第一张卡之间的额外间距；首项是 `SmallTitle` 的页面传 0。 */
     contentTopPadding: Dp = 0.dp,
-    content: LazyListScope.() -> Unit,
+    /** 自定义滚动内容槽：透传给 [MiuixListScaffold]（给 HorizontalPager 页面用，避免嵌套 LazyColumn 截断模糊）。 */
+    body: (@Composable (PaddingValues) -> Unit)? = null,
+    content: LazyListScope.() -> Unit = {},
 ) {
     MiuixListScaffold(
         title = title,
@@ -153,6 +155,7 @@ fun SettingsLazyScreenScaffold(
         listState = listState,
         scrollBehavior = scrollBehavior,
         contentTopPadding = contentTopPadding,
+        body = body,
     ) {
         content()
     }

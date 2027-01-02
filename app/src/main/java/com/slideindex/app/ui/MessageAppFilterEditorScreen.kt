@@ -34,7 +34,7 @@ import com.slideindex.app.ui.settings.components.SettingsCardScope
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 
 @Composable
 fun MessageAppFilterEditorScreen(
@@ -170,7 +170,7 @@ private fun SettingsCardScope.MessageFilterConditionRow(
             )
             IconButton(onClick = onRemove) {
                 MiuixSymbolIcon(
-                    MiuixIcons.Symbol.Close1.at(430f),
+                    MiuixIcons.Symbol.Close.at(430f),
                     contentDescription = stringResource(R.string.message_filter_remove_condition),
                 )
             }

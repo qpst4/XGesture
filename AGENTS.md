@@ -123,7 +123,7 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 ### 5.4 页面导航硬约束
 
 1. 页面跳转必须走 `AppNavKey` + 现有 Miuix NavHost。
-2. **禁止**用 `AnimatedContent`、`Dialog`、全屏 `Surface` 冒充页面导航。
+2. **禁止**用 `AnimatedContent`、`Dialog`、全屏 `Surface` 冒充页面导航。仅用于页内局部内容切换、不改变页面路由的 `AnimatedContent` 可以保留，但必须在调用处用 `// ui-patterns-ignore: local-transition` 标注并在同一行或上一行说明用途；该标记只豁免本处调用。
 3. 进入、返回必须使用 Miuix 页面转场和真实返回栈。
 4. 选择器类页面（选择操作类型、选择应用、选择快捷方式）必须复用现有页面，不能自建精简列表。
 
@@ -140,7 +140,7 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 1. `.\gradlew.bat :app:compileFullDebugKotlin --offline`
 2. 搜索并确认没有新增：
    - `summary = ""` 的导航行
-   - 业务页面里的 `AnimatedContent`
+   - 业务页面里用于页面导航的 `AnimatedContent`（局部内容切换须就地标注 `// ui-patterns-ignore: local-transition`）
    - 用 `Dialog` 当页面
    - 裸 `Card(`
    - 只靠 `remember(revision)` 刷新列表
@@ -286,3 +286,16 @@ overlay 迁移已完成到"可维护"的程度，**不再启动项目级重构**
 2. **一张 `LocalFrostedGlassDrawable` 一帧只能画一个矩形**：同一帧多块模糊必须每层各建一个实例，本帧不用的层必须 `clear()`。
 3. **关闭带模糊的浮窗前先摘掉模糊背景并优先 `removeViewImmediate`**（`WindowAttachment.detach(immediate = true)`）；挂载时的 `isHardwareAccelerated` 检查不能代替绘制期兜底。
 4. **模糊失败必须回落实色底**：`setupBackgroundBlur` 返回 false 时不得继续按有模糊铺半透明 tint；模糊判定统一走 `OverlayBlurGate`，并消费 `setupBackgroundBlur` 返回值。
+
+### 十.补　Compose 面板的玻璃（与上面的原生 View 规则分开）
+
+> 起因：2026-12-30 取词面板把玻璃从内容层挪到外层 `drawBehind`（位于缩放 / Offscreen 的 `graphicsLayer` 之外），
+> 面板里多出独立的直角模糊矩形；同时模糊比面板先出现、后消失。
+
+原生 View（微件悬浮窗等）走 `setupBackgroundBlur`；Compose 面板用下面的做法，不要硬凑成一套：
+
+1. **玻璃必须放在内容层里**，作为铺满的子层（`Box(Modifier.matchParentSize().drawBehind { … })`）绘制；
+   **禁止**画在会缩放 / `alpha` / `Offscreen` 的 `graphicsLayer` 外面的 `drawBehind`。
+2. **透明度直接传面板自己的显隐进度**（如 `visibility`）：等待期为 0，入退场同步，最后一帧 `clear()`。
+3. 一张 `LocalFrostedGlassDrawable` 一帧只画一个矩形（同第十条第 2 点）。
+4. `draw` 返回 false 必须回落实色底并 `clear()`，不得留透明。

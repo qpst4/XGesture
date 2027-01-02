@@ -11,8 +11,11 @@ import com.slideindex.app.iconpack.IconThemeStore
 import com.slideindex.app.link.LinkDispatchHistoryRepository
 import com.slideindex.app.link.LinkRuleRepository
 import com.slideindex.app.macro.MacroStore
+import com.slideindex.app.inject.InjectTextAttachments
 import com.slideindex.app.inject.InjectTextStore
 import com.slideindex.app.ai.AiServiceStore
+import com.slideindex.app.eta.data.datastore.SettingsDataStore
+import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.overlay.MagnifierPrefs
 import com.slideindex.app.overlay.filebrowser.FileBrowserPreferences
@@ -34,6 +37,7 @@ import com.slideindex.app.screendraw.ScreenDrawPrefs
 import com.slideindex.app.screencontrol.ScreenControlPrefs
 import com.slideindex.app.settings.DockSettingsStore
 import com.slideindex.app.settings.SettingsBackupExternalStore
+import com.slideindex.app.settings.DataStorePreferencesBackupCodec
 import com.slideindex.app.settings.SearchLibraryPrefs
 import com.slideindex.app.shortcuts.DynamicShortcutsManager
 import com.slideindex.app.stash.StashMetaRepository
@@ -86,7 +90,16 @@ class SettingsBackupExternalStores @Inject constructor(
 
     private suspend fun encode(store: SettingsBackupExternalStore): String? = when (store) {
         SettingsBackupExternalStore.MACRO -> prefs(MacroStore.PREFS_NAME)
-        SettingsBackupExternalStore.INJECT_TEXT -> prefs(InjectTextStore.PREFS_NAME)
+        SettingsBackupExternalStore.INJECT_TEXT -> {
+            // 备份前回收已删除/取消编辑遗留的内置附件，避免它们继续占用备份体积。
+            runCatching {
+                InjectTextAttachments.cleanupUnreferencedFiles(
+                    context,
+                    InjectTextStore.loadEntries(context),
+                )
+            }
+            prefs(InjectTextStore.PREFS_NAME)
+        }
         SettingsBackupExternalStore.ACTION_DISPLAY_NAMES -> prefs(ActionDisplayNameStore.PREFS_NAME)
         SettingsBackupExternalStore.GLOBAL_ICON_OVERRIDES -> prefs(GlobalIconStore.PREFS)
         SettingsBackupExternalStore.PAGE_SCROLL -> prefs(PageScrollPrefs.PREFS_NAME)
@@ -140,6 +153,8 @@ class SettingsBackupExternalStores @Inject constructor(
         SettingsBackupExternalStore.DOCK_SETTINGS ->
             prefs(DockSettingsStore.PREFS_NAME)
         SettingsBackupExternalStore.AI_SERVICE -> prefs(AiServiceStore.PREFS_NAME)
+        SettingsBackupExternalStore.AI_PROVIDER_SETTINGS -> SettingsDataStore.exportBackupJson()
+        SettingsBackupExternalStore.AI_PROVIDERS -> ProviderRepository.exportBackupJson()
         SettingsBackupExternalStore.TODO -> prefs(TodoStore.PREFS_NAME)
         SettingsBackupExternalStore.HOSTED_WIDGET_MANIFEST ->
             com.slideindex.app.widget.HostedWidgetBackupHelper.exportManifestJson(
@@ -331,6 +346,10 @@ class SettingsBackupExternalStores @Inject constructor(
             }
             SettingsBackupExternalStore.AI_SERVICE ->
                 SharedPreferencesBackupCodec.import(context, AiServiceStore.PREFS_NAME, raw)
+            SettingsBackupExternalStore.AI_PROVIDER_SETTINGS ->
+                SettingsDataStore.importBackupJson(raw)
+            SettingsBackupExternalStore.AI_PROVIDERS ->
+                ProviderRepository.importBackupJson(raw)
             SettingsBackupExternalStore.TODO ->
                 SharedPreferencesBackupCodec.import(context, TodoStore.PREFS_NAME, raw)
             SettingsBackupExternalStore.HOSTED_WIDGET_MANIFEST -> {

@@ -136,13 +136,24 @@
     <string name="drag_drop_flow_toast_converted_to_image">已转为图片</string>
 
     <!-- 全局长按触摸强行拖拽（Shizuku） -->
-    <string name="drag_drop_flow_section_global_press">全局长按强行拖拽 (Shizuku / Root)</string>
-    <string name="drag_drop_flow_global_press_title">启用全局长按强行拖拽</string>
-    <string name="drag_drop_flow_global_press_summary">通过 Shizuku 监听全局触摸并在长按时掐断源应用，直接抓取文字唤出流转栏（解决大多数应用不支持原生拖拽的痛点）</string>
+<string name="drag_drop_flow_section_global_press">全局长按拖拽</string>
+<string name="drag_drop_flow_global_press_title">启用全局长按拖拽</string>
+<string name="drag_drop_flow_global_press_summary">通过 Shizuku / Root 接管长按并抓取文字，拖拽时唤出流转栏</string>
     <string name="drag_drop_flow_global_press_timeout_title">长按触发时延</string>
     <string name="drag_drop_flow_global_press_timeout_summary">长按不动达到此时间后锁定手势（当前：%1$d ms）</string>
     <string name="drag_drop_flow_global_press_vibrate_title">长按触觉提示</string>
-    <string name="drag_drop_flow_global_press_vibrate_summary">手势锁定成功时提供轻微震动提示</string>
+<string name="drag_drop_flow_global_press_vibrate_summary">拖拽或松手取词就绪时震动提示</string>
+<string name="drag_drop_flow_global_press_ready_action_title">长按就绪后的动作</string>
+<string name="drag_drop_flow_global_press_ready_action_summary">松手取词、等待拖动或超时直接开始</string>
+<string name="drag_drop_flow_global_press_ready_action_drag">仅等待拖动</string>
+<string name="drag_drop_flow_global_press_ready_action_release">松手取词</string>
+<string name="drag_drop_flow_global_press_ready_action_immediate">超时直接开始</string>
+<string name="drag_drop_flow_global_press_advanced_entry">高级设置</string>
+<string name="drag_drop_flow_global_press_advanced_title">全局长按高级设置</string>
+<string name="drag_drop_flow_global_press_advanced_section">高级选项</string>
+<string name="drag_drop_flow_global_press_advanced_summary">预取长按文字与选择生效应用</string>
+    <string name="drag_drop_flow_global_press_release_pick_title">长按松手取词</string>
+    <string name="drag_drop_flow_global_press_release_pick_summary">长按就绪后松手（不移动）直接打开取词分词，长按后拖动仍进入流转栏；开启后自动关闭「长按超时直接开始」；命中链接胶囊规则时优先弹出胶囊，未命中再取词</string>
     <string name="drag_drop_flow_global_press_immediate_title">长按超时直接开始</string>
     <string name="drag_drop_flow_global_press_immediate_summary">按住达到预设时长直接识别并展开流转栏，无需手指位移；关闭需轻移才触发</string>
     <string name="drag_drop_flow_global_press_early_text_title">提前读取长按文字</string>

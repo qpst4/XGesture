@@ -1,6 +1,7 @@
 package com.slideindex.app.ai
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -11,20 +12,57 @@ object AiServiceStore {
     const val PREFS_NAME = "ai_service_prefs"
 
     private const val KEY_SEEDED = "seeded"
+    private const val KEY_BUILTIN_SEEDED = "builtin_connections_seeded_v2"
     private const val KEY_CONNECTIONS = "connections"
     private const val KEY_SCENES = "scenes"
     private const val KEY_RECOGNITION = "recognition"
     private const val KEY_OCR_RULES = "ocr_rules"
     private const val KEY_TEST_AUDIO = "recognition_test_audio_path"
+    private const val KEY_ETA_PROVIDER_MIGRATED = "eta_provider_migrated_v1"
+    private const val KEY_CLOUD_TRANSLATE_PROMPT_ENABLED = "cloud_translate_prompt_enabled"
+    private const val KEY_CLOUD_TRANSLATE_PROMPT = "cloud_translate_prompt"
+    private const val KEY_CLOUD_OCR_PROMPT = "cloud_ocr_prompt"
+    private const val KEY_LEGACY_CLOUD_AI_MIGRATED = "legacy_cloud_ai_migrated_v1"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun defaultConnections(): List<AiConnection> = listOf(
-        AiConnection("zhipu", "智谱 GLM", "https://open.bigmodel.cn/api/paas/v4", ""), // i18n-ignore
-        AiConnection("siliconflow", "硅基流动", "https://api.siliconflow.cn/v1", ""), // i18n-ignore
-        AiConnection("qianfan", "百度千帆", "https://qianfan.baidubce.com/v2", ""), // i18n-ignore
-        AiConnection("deepseek", "deepseek", "https://api.deepseek.com/v1", ""),
+    private fun builtinConnections(): List<AiConnection> = listOf(
+        AiConnection(
+            id = "openai",
+            name = "OpenAI",
+            baseUrl = "https://api.openai.com/v1",
+            apiKey = "",
+            protocol = AiProtocol.OPENAI_CHAT.wireId,
+            isBuiltIn = true,
+        ),
+        AiConnection(
+            id = "anthropic",
+            name = "Anthropic",
+            baseUrl = "https://api.anthropic.com/v1",
+            apiKey = "",
+            protocol = AiProtocol.ANTHROPIC_MESSAGES.wireId,
+            isBuiltIn = true,
+        ),
+        AiConnection(
+            id = "gemini",
+            name = "Google Gemini",
+            baseUrl = "https://generativelanguage.googleapis.com/v1beta",
+            apiKey = "",
+            protocol = AiProtocol.GEMINI_GENERATE_CONTENT.wireId,
+            isBuiltIn = true,
+        ),
+        AiConnection("zhipu", "智谱 GLM", "https://open.bigmodel.cn/api/paas/v4", "", isBuiltIn = true), // i18n-ignore
+        AiConnection("siliconflow", "硅基流动", "https://api.siliconflow.cn/v1", "", isBuiltIn = true), // i18n-ignore
+        AiConnection("qianfan", "百度千帆", "https://qianfan.baidubce.com/v2", "", isBuiltIn = true), // i18n-ignore
+        AiConnection("deepseek", "DeepSeek", "https://api.deepseek.com", "", isBuiltIn = true),
+        AiConnection("dashscope", "阿里云百炼", "https://dashscope.aliyuncs.com/compatible-mode/v1", "", isBuiltIn = true), // i18n-ignore
+        AiConnection("volcengine", "火山方舟", "https://ark.cn-beijing.volces.com/api/v3", "", isBuiltIn = true), // i18n-ignore
+        AiConnection("moonshot", "Moonshot", "https://api.moonshot.cn/v1", "", isBuiltIn = true),
+        AiConnection("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "", isBuiltIn = true),
+        AiConnection("xai", "xAI", "https://api.x.ai/v1", "", isBuiltIn = true),
+        AiConnection("mistral", "Mistral", "https://api.mistral.ai/v1", "", isBuiltIn = true),
+        AiConnection("groq", "Groq", "https://api.groq.com/openai/v1", "", isBuiltIn = true),
     )
 
     private fun defaultScenes(): List<AiScene> = listOf(
@@ -114,11 +152,35 @@ object AiServiceStore {
     fun loadConnections(context: Context): List<AiConnection> {
         val prefs = prefs(context)
         if (!prefs.getBoolean(KEY_SEEDED, false)) {
-            val defaults = defaultConnections()
+            val defaults = builtinConnections()
             saveConnections(context, defaults)
-            prefs.edit().putBoolean(KEY_SEEDED, true).apply()
+            prefs.edit()
+                .putBoolean(KEY_SEEDED, true)
+                .putBoolean(KEY_BUILTIN_SEEDED, true)
+                .apply()
             return defaults
         }
+        var connections = readConnections(prefs)
+        if (!prefs.getBoolean(KEY_BUILTIN_SEEDED, false)) {
+            val byId = connections.associateBy { it.id }
+            val merged = connections.toMutableList()
+            builtinConnections().forEach { builtin ->
+                val existing = byId[builtin.id]
+                if (existing == null) {
+                    merged.add(builtin)
+                } else if (!existing.isBuiltIn) {
+                    val index = merged.indexOfFirst { it.id == existing.id }
+                    if (index >= 0) merged[index] = existing.copy(isBuiltIn = true)
+                }
+            }
+            connections = merged
+            saveConnections(context, connections)
+            prefs.edit().putBoolean(KEY_BUILTIN_SEEDED, true).apply()
+        }
+        return connections
+    }
+
+    private fun readConnections(prefs: SharedPreferences): List<AiConnection> {
         val raw = prefs.getString(KEY_CONNECTIONS, null)
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching {
@@ -134,6 +196,9 @@ object AiServiceStore {
                             apiKey = obj.optString("apiKey"),
                             selectedModels = obj.optJSONArray("selectedModels").toStringList(),
                             extraModels = obj.optJSONArray("extraModels").toStringList(),
+                            protocol = AiProtocol.fromWire(obj.optString("protocol")).wireId,
+                            isBuiltIn = obj.optBoolean("isBuiltIn", false),
+                            models = obj.optJSONArray("models").toModelEntries(),
                         ),
                     )
                 }
@@ -145,6 +210,16 @@ object AiServiceStore {
     fun saveConnections(context: Context, connections: List<AiConnection>) {
         val array = JSONArray()
         connections.forEach { c ->
+            val modelsArray = JSONArray()
+            c.modelEntries.forEach { model ->
+                modelsArray.put(
+                    JSONObject()
+                        .put("modelId", model.modelId)
+                        .put("displayName", model.displayName)
+                        .put("isEnabled", model.isEnabled)
+                        .put("isManual", model.isManual),
+                )
+            }
             array.put(
                 JSONObject()
                     .put("id", c.id)
@@ -152,7 +227,10 @@ object AiServiceStore {
                     .put("baseUrl", c.baseUrl)
                     .put("apiKey", c.apiKey)
                     .put("selectedModels", JSONArray(c.selectedModels))
-                    .put("extraModels", JSONArray(c.extraModels)),
+                    .put("extraModels", JSONArray(c.extraModels))
+                    .put("protocol", c.effectiveProtocol.wireId)
+                    .put("isBuiltIn", c.isBuiltIn)
+                    .put("models", modelsArray),
             )
         }
         prefs(context).edit().putString(KEY_CONNECTIONS, array.toString()).commit()
@@ -408,6 +486,50 @@ object AiServiceStore {
 
     fun defaultOcrRulesFor(context: Context): AiOcrRules = defaultOcrRules()
 
+    fun isEtaProviderMigrated(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ETA_PROVIDER_MIGRATED, false)
+
+    fun markEtaProviderMigrated(context: Context) {
+        prefs(context).edit().putBoolean(KEY_ETA_PROVIDER_MIGRATED, true).commit()
+    }
+
+    fun isCloudTranslatePromptEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CLOUD_TRANSLATE_PROMPT_ENABLED, false)
+
+    fun saveCloudTranslatePromptEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CLOUD_TRANSLATE_PROMPT_ENABLED, enabled).apply()
+    }
+
+    fun loadCloudTranslatePromptDraft(context: Context): String =
+        prefs(context).getString(KEY_CLOUD_TRANSLATE_PROMPT, null).orEmpty()
+
+    fun saveCloudTranslatePromptDraft(context: Context, draft: String) {
+        prefs(context).edit().apply {
+            val trimmed = draft.trim()
+            if (trimmed.isBlank()) remove(KEY_CLOUD_TRANSLATE_PROMPT) else putString(KEY_CLOUD_TRANSLATE_PROMPT, trimmed)
+            apply()
+        }
+    }
+
+    /** 云端 OCR 的模块级提示词；返回空字符串表示使用 core/ocr 的默认提示词。 */
+    fun loadCloudOcrPrompt(context: Context): String =
+        prefs(context).getString(KEY_CLOUD_OCR_PROMPT, null).orEmpty()
+
+    fun saveCloudOcrPrompt(context: Context, prompt: String) {
+        prefs(context).edit().apply {
+            val trimmed = prompt.trim()
+            if (trimmed.isBlank()) remove(KEY_CLOUD_OCR_PROMPT) else putString(KEY_CLOUD_OCR_PROMPT, trimmed)
+            apply()
+        }
+    }
+
+    fun isLegacyCloudAiMigrated(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LEGACY_CLOUD_AI_MIGRATED, false)
+
+    fun markLegacyCloudAiMigrated(context: Context) {
+        prefs(context).edit().putBoolean(KEY_LEGACY_CLOUD_AI_MIGRATED, true).commit()
+    }
+
     private fun JSONObject?.toRuleSet(): AiOcrRuleSet {
         if (this == null) return AiOcrRuleSet()
         return AiOcrRuleSet(
@@ -428,6 +550,25 @@ object AiServiceStore {
             for (i in 0 until length()) {
                 val value = optString(i)
                 if (value.isNotBlank()) add(value)
+            }
+        }
+    }
+
+    private fun JSONArray?.toModelEntries(): List<AiModelEntry> {
+        if (this == null) return emptyList()
+        return buildList {
+            for (i in 0 until length()) {
+                val obj = optJSONObject(i) ?: continue
+                val modelId = obj.optString("modelId").trim()
+                if (modelId.isBlank()) continue
+                add(
+                    AiModelEntry(
+                        modelId = modelId,
+                        displayName = obj.optString("displayName").ifBlank { modelId },
+                        isEnabled = obj.optBoolean("isEnabled", true),
+                        isManual = obj.optBoolean("isManual", false),
+                    ),
+                )
             }
         }
     }

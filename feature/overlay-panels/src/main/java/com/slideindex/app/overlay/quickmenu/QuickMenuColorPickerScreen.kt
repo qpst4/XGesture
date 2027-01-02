@@ -75,7 +75,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 
 /**
@@ -487,7 +487,7 @@ internal fun QuickMenuColorPickFullscreen(
             ) {
                 IconButton(onClick = onExit) {
                     MiuixSymbolIcon(
-                        icon = MiuixIcons.Symbol.Close1.at(430f),
+                        icon = MiuixIcons.Symbol.Close.at(430f),
                         contentDescription = stringResource(R.string.quick_menu_back),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )

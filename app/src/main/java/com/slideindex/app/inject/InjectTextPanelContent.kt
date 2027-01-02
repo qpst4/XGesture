@@ -1,5 +1,8 @@
 package com.slideindex.app.inject
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
@@ -37,14 +43,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -80,6 +92,8 @@ fun InjectTextPanelContent(
     panel: InjectTextPanelSettings,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    /** 面板右上角“编辑”模式：条目按钮右上角显示编辑标识。 */
+    editing: Boolean = false,
     onSelectGroup: (String) -> Unit = {},
     onAddGroup: () -> Unit = {},
     onEditGroup: (InjectTextGroup) -> Unit = {},
@@ -104,6 +118,8 @@ fun InjectTextPanelContent(
     onAddEntry: () -> Unit = {},
     onEditEntry: (InjectTextEntry) -> Unit = {},
     onRunEntry: (InjectTextEntry) -> Unit = {},
+    /** 附件条目右滑：打开多选悬浮窗（centerY 为条目中心屏幕坐标）。 */
+    onSwipeRightAttachment: ((InjectTextEntry, Float?) -> Unit)? = null,
     /** 命中区登记：把每个分组标签 / 条目的窗口内矩形报给宿主，供持续触发的指针命中用。 */
     onRegisterHit: (key: String, rect: androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
     /** 持续触发时手指悬停的条目 id（高亮用）。 */
@@ -112,15 +128,28 @@ fun InjectTextPanelContent(
     hoveredGroupId: String? = null,
     /** 手指当前是否落在面板范围内：给整块面板加一圈描边，明确"手势已经进面板了"。 */
     pointerOnPanel: Boolean = false,
+    /** 仅悬浮窗区域模糊时的屏幕截图；设置页预览传 null。 */
+    blurBackdrop: ImageBitmap? = null,
     headerActions: @Composable RowScope.() -> Unit = {},
 ) {
     // 自适应：底色跟随系统亮/暗主题（也可手动指定色），
     // 正文字色再按底色亮度挑深/浅，不再写死主题色——换了浅色底也不会白字糊成一片。
+    val attachmentDragView = androidx.compose.ui.platform.LocalView.current
+    val attachmentContext = androidx.compose.ui.platform.LocalContext.current
     val tintColor = Color(panel.effectiveTintArgb(androidx.compose.foundation.isSystemInDarkTheme()))
     val luminance = 0.299f * tintColor.red + 0.587f * tintColor.green + 0.114f * tintColor.blue
     val contentColor = if (luminance > 0.55f) Color(0xFF141414) else Color.White
     val mutedColor = contentColor.copy(alpha = 0.72f)
-    Column(
+    val shape = RoundedCornerShape(22.dp)
+    // 截图模糊模式下给底色留出透光率，否则 100% 底色会把模糊完全盖住。
+    val effectiveOpacity = if (blurBackdrop != null) {
+        panel.opacity.coerceAtMost(0.55f)
+    } else {
+        panel.opacity
+    }
+    val panelOrigin = remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    val density = LocalDensity.current
+    Box(
         modifier = modifier
             .fillMaxWidth(panel.widthPercent)
             // 高度由「面板 → 面板高度」按**屏幕高度百分比**换算；条目多时条目区在面板内部滚动。
@@ -135,21 +164,45 @@ fun InjectTextPanelContent(
                     Modifier
                 },
             )
-            .clip(RoundedCornerShape(22.dp))
+            .clip(shape)
             .then(
                 if (pointerOnPanel) {
                     Modifier.border(
                         width = 2.dp,
                         color = contentColor.copy(alpha = 0.75f),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = shape,
                     )
                 } else {
                     Modifier
                 },
             )
-            .background(tintColor.copy(alpha = panel.opacity))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .onGloballyPositioned { panelOrigin.value = it.positionInWindow() },
     ) {
+        if (blurBackdrop != null && panel.blurRadiusDp > 0f) {
+            Box(modifier = Modifier.matchParentSize()) {
+                Image(
+                    bitmap = blurBackdrop,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .requiredSize(
+                            width = with(density) { blurBackdrop.width.toDp() },
+                            height = with(density) { blurBackdrop.height.toDp() },
+                        )
+                        .offset(
+                            x = with(density) { (-panelOrigin.value.x).toDp() },
+                            y = with(density) { (-panelOrigin.value.y).toDp() },
+                        )
+                        .blur(panel.blurRadiusDp.dp),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(tintColor.copy(alpha = effectiveOpacity))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -260,10 +313,28 @@ fun InjectTextPanelContent(
                             contentColor = contentColor,
                             mutedColor = mutedColor,
                             heightDp = panel.entryHeightDp,
+                            uniformHeight = panel.entryHeightUniform,
                             nameSizeSp = panel.entryNameSizeSp,
+                            previewSizeDp = panel.panelPreviewSizeDp,
                             hovered = entry.id == hoveredEntryId,
+                            editing = editing,
                             onClick = { onRunEntry(entry) },
                             onLongClick = { onEditEntry(entry) },
+                            onSwipeRightAttachment = onSwipeRightAttachment?.let { cb ->
+                                { centerY -> cb(entry, centerY) }
+                            },
+                            onDragStart = {
+                                val started = InjectTextAttachments.startDrag(attachmentDragView, entry)
+                                if (!started && entry.type.isAttachment &&
+                                    !InjectTextAttachments.share(attachmentContext, entry)
+                                ) {
+                                    android.widget.Toast.makeText(
+                                        attachmentContext,
+                                        R.string.inject_text_attachment_drag_failed,
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
                         )
                     }
                 }
@@ -289,7 +360,9 @@ fun InjectTextPanelContent(
                                     contentColor = contentColor,
                                     mutedColor = mutedColor,
                                     heightDp = panel.entryHeightDp,
+                                    uniformHeight = panel.entryHeightUniform,
                                     nameSizeSp = panel.entryNameSizeSp,
+                                    previewSizeDp = panel.panelPreviewSizeDp,
                                     hovered = entry.id == hoveredEntryId,
                                     onClick = {},
                                     onLongClick = {},
@@ -323,6 +396,7 @@ fun InjectTextPanelContent(
             )
         }
     }
+        }
 }
 
 @Composable
@@ -644,9 +718,9 @@ internal fun InjectTextTagRow(
                 onLongClick = null,
                 enabled = interactive && canAdd,
             )
+            }
         }
     }
-}
 
 @Composable
 internal fun InjectTextEntryTile(
@@ -654,21 +728,79 @@ internal fun InjectTextEntryTile(
     contentColor: Color,
     mutedColor: Color,
     heightDp: Float,
+    /** true：固定高度，不随文字/预览内容撑高。 */
+    uniformHeight: Boolean = false,
     nameSizeSp: Float,
+    previewSizeDp: Float = 44f,
     hovered: Boolean = false,
+    /** 编辑模式下在右上角显示铅笔标识。 */
+    editing: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onDragStart: (() -> Unit)? = null,
+    /** 附件条目右滑回调（参数为条目中心屏幕 y）；null 时不启用右滑。 */
+    onSwipeRightAttachment: ((Float?) -> Unit)? = null,
+    /** 设置页条目网格由外层统一处理单击/长按拖动时关闭自身手势。 */
+    longClickEnabled: Boolean = true,
+    /** false 时只负责外观，点击和拖动由外层包装器分发。 */
+    gestureEnabled: Boolean = true,
 ) {
     // 名称也支持占位符：面板上显示**展开后的实际结果**，而不是 `${date}` 字面量。
     // remember 一次即可，格子每帧重组时不必反复读剪贴板/格式化日期。
     val context = androidx.compose.ui.platform.LocalContext.current
-    val displayName = remember(entry.name) {
-        InjectTextPlaceholders.expand(context, entry.name)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val expandedNameState = produceState(
+        initialValue = entry.name,
+        entry.name,
+        entry.regexText,
+        entry.regexPattern,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            InjectTextPlaceholders.expand(
+                context.applicationContext,
+                entry.name,
+                regexText = entry.regexText,
+                regexPattern = entry.regexPattern,
+            ).replace(InjectTextPlaceholders.CURSOR_MARKER, "")
+        }
+    }
+    val expandedName = expandedNameState.value
+    val displayName = remember(entry.name, entry.content, expandedName) {
+        InjectTextAttachments.displayName(entry, expandedName)
     }
     val shape = RoundedCornerShape(14.dp)
+    val tileCenterY = remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     Box(
         modifier = Modifier
-            .height(heightDp.dp)
+            .then(
+                if (uniformHeight) Modifier.height(heightDp.dp)
+                else Modifier.heightIn(min = heightDp.dp),
+            )
+            .onGloballyPositioned { coords ->
+                tileCenterY.value = coords.positionInWindow().y + coords.size.height / 2f
+            }
+            .pointerInput(entry.id, entry.content, entry.subItems) {
+                if ((entry.type.isAttachment || entry.subItems.isNotEmpty()) &&
+                    onSwipeRightAttachment != null
+                ) {
+                    var dragged = 0f
+                    var fired = false
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragged = 0f
+                            fired = false
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            dragged += dragAmount
+                            if (!fired && dragged > 48.dp.toPx()) {
+                                change.consume()
+                                fired = true
+                                onSwipeRightAttachment(tileCenterY.value)
+                            }
+                        },
+                    )
+                }
+            }
             .fillMaxWidth()
             .clip(shape)
             .background(contentColor.copy(alpha = 0.10f))
@@ -677,21 +809,65 @@ internal fun InjectTextEntryTile(
                 color = if (hovered) contentColor.copy(alpha = 0.85f) else contentColor.copy(alpha = 0.18f),
                 shape = shape,
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .then(
+                when {
+                    !gestureEnabled -> Modifier
+                    longClickEnabled -> Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = {
+                            if (onDragStart != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onDragStart()
+                            } else {
+                                onLongClick()
+                            }
+                        },
+                    )
+                    else -> Modifier.clickable(onClick = onClick)
+                },
+            )
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
-        Text(
-            text = displayName.ifBlank { entry.content.take(12) },
-            color = contentColor,
-            fontSize = nameSizeSp.sp,
-            lineHeight = (nameSizeSp * 1.2f).sp,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth(),
-        )
+        if (entry.type.isAttachment) {
+            InjectTextAttachmentEntryContent(
+                entry = entry,
+                displayName = displayName,
+                nameSizeSp = nameSizeSp,
+                previewSizeDp = previewSizeDp,
+                contentColor = contentColor,
+            )
+        } else {
+            Text(
+                text = displayName.ifBlank { entry.content.take(12) },
+                color = contentColor,
+                fontSize = nameSizeSp.sp,
+                lineHeight = (nameSizeSp * 1.2f).sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth(),
+            )
+        }
+        if (editing) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 5.dp)
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(contentColor.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
     }
 }
 

@@ -78,6 +78,7 @@ object BrightnessControlHelper {
     fun readBrightnessFractionAccurate(context: Context): Float {
         val appContext = context.applicationContext
         if (TaskManagerUtil.hasPermission()) {
+            ensureTransitionPointProbedSync()
             val intResult = TaskManagerUtil.runShellCommandOutput(
                 "settings",
                 "get",
@@ -114,15 +115,55 @@ object BrightnessControlHelper {
     }
 
     private fun levelToFraction(context: Context, level: Int): Float {
-        val max = brightnessMax(context).coerceAtLeast(level)
-        val min = writableMin(context, max)
+        ensureTransitionPointProbedAsync()
+        val rawMax = brightnessMax(context)
+        val min = writableMin(context, rawMax)
+        val max = effectiveBrightnessMax(min, rawMax)
         if (max <= min) return 0f
+        // 强光自动 HBM 时 level 可能高于 SDR 上限 effectiveMax：直接夹紧到 1.0（100%），绝不污染量程。
         val linear = ((level - min).toFloat() / (max - min)).coerceIn(0f, 1f)
         // int 量程是 linear 空间；曲线是全局设置，所有触发点共用。
         return if (BrightnessCurveStore.isGamma(context)) {
             BrightnessGamma.linearToGamma(linear)
         } else {
             linear
+        }
+    }
+
+    private fun effectiveBrightnessMax(min: Int, rawMax: Int): Int =
+        BrightnessScaleResolver.effectiveMax(min, rawMax, cachedTransitionPoint)
+
+    private fun ensureTransitionPointProbedAsync() {
+        if (transitionPointProbed || !TaskManagerUtil.hasPermission()) return
+        if (!transitionPointProbing.compareAndSet(false, true)) return
+        autoAdjExecutor.execute {
+            try {
+                probeTransitionPointNow()
+            } finally {
+                transitionPointProbing.set(false)
+            }
+        }
+    }
+
+    private fun ensureTransitionPointProbedSync() {
+        if (transitionPointProbed || !TaskManagerUtil.hasPermission()) return
+        if (!transitionPointProbing.compareAndSet(false, true)) return
+        try {
+            probeTransitionPointNow()
+        } finally {
+            transitionPointProbing.set(false)
+        }
+    }
+
+    private fun probeTransitionPointNow() {
+        val result = runCatching {
+            TaskManagerUtil.runShellCommandOutput("dumpsys", "display")
+        }.getOrNull()
+        if (result != null && result.success) {
+            val parsed = BrightnessScaleResolver.parseTransitionPoint(result.output)
+            cachedTransitionPoint = parsed
+            transitionPointProbed = true
+            Log.d(TAG, "probed display TransitionPoint=$parsed")
         }
     }
 
@@ -285,8 +326,10 @@ object BrightnessControlHelper {
         logSuccess: Boolean = true,
     ): Boolean {
         val appContext = context.applicationContext
-        val max = brightnessMax(appContext)
-        val min = writableMin(appContext, max)
+        ensureTransitionPointProbedAsync()
+        val rawMax = brightnessMax(appContext)
+        val min = writableMin(appContext, rawMax)
+        val max = effectiveBrightnessMax(min, rawMax)
         val targetIntLevel = if (max <= min) {
             min
         } else {
@@ -365,8 +408,10 @@ object BrightnessControlHelper {
     /** 诊断用：量程 / 当前值（int 与 float 两条）/ 亮度模式 / 写权限，一次说清"这条机器上能怎么写"。 */
     fun describeScale(context: Context): String {
         val appContext = context.applicationContext
-        val max = brightnessMax(appContext)
-        val min = writableMin(appContext, max)
+        ensureTransitionPointProbedAsync()
+        val rawMax = brightnessMax(appContext)
+        val min = writableMin(appContext, rawMax)
+        val max = effectiveBrightnessMax(min, rawMax)
         val level = runCatching {
             Settings.System.getInt(appContext.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1)
         }.getOrDefault(-1)
@@ -375,7 +420,8 @@ object BrightnessControlHelper {
         val floatLevel = runCatching {
             Settings.System.getFloat(appContext.contentResolver, SCREEN_BRIGHTNESS_FLOAT)
         }.getOrNull()
-        return "range=$min..$max level=$level float=$floatLevel " +
+        return "range=$min..$max rawMax=$rawMax transitionPoint=$cachedTransitionPoint " +
+            "level=$level float=$floatLevel " +
             "configMax=${configuredMax(appContext)} configMin=${brightnessMin(appContext)} " +
             "brightnessOn=${brightnessOnValue()} observedMax=$observedMaxLevel " +
             "auto=${readAutoBrightnessEnabled(appContext)} " +
@@ -634,6 +680,15 @@ object BrightnessControlHelper {
     /** 运行期观察到的最大亮度读数：只用来抬高上限，不压低。 */
     @Volatile
     private var observedMaxLevel = 0
+
+    /** 从 `dumpsys display` 探测到的 SDR→HBM 切换点（如 0.858262）；null 表示未探测或无 HBM 预留。 */
+    @Volatile
+    private var cachedTransitionPoint: Float? = null
+
+    @Volatile
+    private var transitionPointProbed = false
+
+    private val transitionPointProbing = java.util.concurrent.atomic.AtomicBoolean(false)
 
 }
 

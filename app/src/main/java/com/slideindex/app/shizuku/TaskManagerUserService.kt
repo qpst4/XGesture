@@ -161,6 +161,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
             displayTransform = { displayTransform },
             protocolOverride = { protocolOverride },
             devicePathOverride = { devicePathOverride },
+            currentRelay = touchTakeover::currentRelay,
             onDiagnostics = { multitouchDiagnostics = it },
             onDevices = { touchDevices = it.toTypedArray() },
             onGesture = { gestures, eventTimeMs, anchor, startAnchor ->
@@ -287,6 +288,7 @@ class TaskManagerUserService() : ITaskManagerService.Stub() {
             displayTransform = { displayTransform },
             protocolOverride = { protocolOverride },
             devicePathOverride = { devicePathOverride },
+            currentRelay = touchTakeover::currentRelay,
             onDiagnostics = { multitouchDiagnostics = it },
             onDevices = { touchDevices = it.toTypedArray() },
             onGesture = { gestures, _, anchor, startAnchor ->

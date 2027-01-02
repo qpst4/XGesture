@@ -231,12 +231,12 @@
     <string name="todo_recognition_intro">简介</string>
     <string name="todo_recognition_intro_sub">识别屏幕中的日程与待办，支持规则识别与 AI 识别切换</string>
     <string name="todo_recognition_link_ocr">深度链接（规则识别）</string>
-    <string name="todo_recognition_link_ai">深度链接（AI 识别）</string>
+    <string name="todo_recognition_link_ai">深度链接（待办 AI 识别）</string>
     <string name="todo_recognition_execute">立即执行</string>
     <string name="todo_recognition_section_settings">设置</string>
     <string name="todo_recognition_mode">识别方式</string>
     <string name="todo_recognition_mode_ocr_sub">本地 OCR + 规则引擎识别待办</string>
-    <string name="todo_recognition_mode_ai_sub">使用已启用的 AI 识别场景识别待办</string>
+    <string name="todo_recognition_mode_ai_sub">使用已启用的场景识别待办意图</string>
     <string name="todo_recognition_mode_ocr">规则识别</string>
     <string name="todo_recognition_mode_ai">AI 识别</string>
     <string name="todo_recognition_running">识别中…</string>
@@ -381,4 +381,7 @@
 <string name="todo_sidebar_background_follow_system_title">自适应系统主题</string>
 <string name="todo_sidebar_background_follow_system_summary">深色主题使用黑色，亮色主题使用白色</string>
 <string name="todo_sidebar_background_follow_system_active">跟随系统主题（深色黑色 / 亮色白色）</string>
+    <string name="todo_voice_panel_position_title">录音面板位置</string>
+    <string name="todo_voice_panel_position_summary" formatted="false">面板中心在屏幕高度中的位置，默认 50% 居中</string>
+    <string name="todo_voice_panel_position_value">%1$d%%</string>
 </resources>

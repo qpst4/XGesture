@@ -248,7 +248,6 @@ fun SystemBackGestureWidthSettingsScreen(
 
     SettingsScreenScaffold(
         title = stringResource(R.string.system_back_gesture_width_title),
-        subtitle = stringResource(R.string.system_back_gesture_width_desc),
         onBack = onBack,
     ) {
         // 段一：Shizuku / Root 原生接管（免 LSPosed，首期覆盖四边触钮，放最顶部）

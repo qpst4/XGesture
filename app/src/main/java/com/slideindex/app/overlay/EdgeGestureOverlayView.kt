@@ -286,7 +286,13 @@ class EdgeGestureOverlayView(
 
     init {
         isClickable = true
-        isFocusableInTouchMode = true
+        // 空闲态全屏 presentation 挂在 TYPE_ACCESSIBILITY_OVERLAY 且带 FLAG_NOT_TOUCHABLE：
+        // 若长期可聚焦且未关闭默认焦点高亮，键盘/非触控切换（如「移至键盘上方」重排补挂窗口）
+        // 会让 ViewRootImpl 持续绘制整屏 ~16% 白色 defaultFocusHighlight 雾层（#190）。
+        // 仅在 Shell 面板需要收 KEYCODE_BACK 时由 setPresentationFocusable(true) 临时开焦点。
+        isFocusable = false
+        isFocusableInTouchMode = false
+        defaultFocusHighlightEnabled = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         overlayAccessibilityDelegate = installEdgeGestureOverlayAccessibility(this) {
             buildOverlayAccessibilitySnapshot()

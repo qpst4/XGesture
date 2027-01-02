@@ -6,6 +6,7 @@ import com.slideindex.app.launcher.QuickLauncherItemCodec
 
 enum class DockEdge(val wireName: String) {
     BOTTOM("Bottom"),
+    TOP("Top"),
     LEFT("Left"),
     RIGHT("Right"),
     ;
@@ -15,9 +16,25 @@ enum class DockEdge(val wireName: String) {
 
     companion object {
         fun fromWireName(name: String?): DockEdge = when (name) {
+            "Top" -> TOP
             "Left" -> LEFT
             "Right" -> RIGHT
             else -> BOTTOM
+        }
+    }
+}
+
+enum class DockBarAlignment(val wireName: String) {
+    START("Start"),
+    CENTER("Center"),
+    END("End"),
+    ;
+
+    companion object {
+        fun fromWireName(name: String?): DockBarAlignment = when (name) {
+            "Start" -> START
+            "End" -> END
+            else -> CENTER
         }
     }
 }
@@ -50,6 +67,8 @@ data class DockPinnedItem(
 data class DockConfig(
     val enabled: Boolean = false,
     val edge: DockEdge = DockEdge.BOTTOM,
+    /** 展开态 Dock 栏体沿所在长边的对齐档位（左/中/右 或 上/中/下）。 */
+    val barAlignment: DockBarAlignment = DockBarAlignment.CENTER,
     val backgroundColor: String = DEFAULT_BACKGROUND_COLOR,
     val showPinnedActions: Boolean = true,
     val maxPinnedItems: Int = DEFAULT_MAX_PINNED_ITEMS,
@@ -70,6 +89,8 @@ data class DockConfig(
     /** 锁屏界面是否自动隐藏 Dock 栏（解锁后自动恢复）。 */
     val hideOnLockScreen: Boolean = true,
     val appLongPressMenuEnabled: Boolean = true,
+    /** 长按 Dock 应用图标弹出的快捷菜单中，是否一并列出该应用的 Android 原生快捷方式（#202）。 */
+    val showAppShortcutsInMenu: Boolean = false,
     val showStatusBar: Boolean = true,
     val showToolbar: Boolean = true,
     /** Dock 栏点击、拖动与长按的触感反馈；仍受全局「震动」总开关约束。 */

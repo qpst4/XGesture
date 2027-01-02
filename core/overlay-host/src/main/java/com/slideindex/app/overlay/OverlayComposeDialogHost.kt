@@ -135,6 +135,7 @@ class OverlayComposeDialogHost(
         val view = OverlayCompose.createComposeView(themedContext(), dialogOwner).apply {
             isFocusable = true
             isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false
 
             setOnKeyListener { _, keyCode, event ->
 

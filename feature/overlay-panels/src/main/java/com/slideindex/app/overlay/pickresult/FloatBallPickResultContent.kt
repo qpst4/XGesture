@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
@@ -36,14 +35,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.overlay.panels.R
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import com.slideindex.app.barcode.BarcodeScanResult
 import com.slideindex.app.overlay.PickResultContentOrigin
 import com.slideindex.app.overlay.PickResultTextSource
@@ -72,7 +73,9 @@ import com.slideindex.app.ui.theme.OverlayAwareModuleTheme
 @Composable
 fun FloatBallPickResultContent(
     panelShowToken: Int,
+    awaitingDeferredImage: Boolean,
     panelRevealed: Boolean,
+    onPanelHidden: () -> Unit,
     panelNotification: PickResultPanelNotification?,
     onShowInPanelMessage: (PickResultPanelNotification?) -> Unit,
     text: String?,
@@ -162,7 +165,8 @@ fun FloatBallPickResultContent(
         contentOrigin == PickResultContentOrigin.STASH_CLIPBOARD
     val isEditMode = textMode == PickResultTextMode.EDIT
     val showTextSection = hasTextSection || isEditMode
-    val hasImageContent = panelImages.isNotEmpty() || screenshot != null
+    val hasImageContent = panelImages.isNotEmpty() || screenshot != null ||
+        (awaitingDeferredImage && screenRect?.isEmpty == false)
     val textFirstPanelEnabled = appSettings.floatBallPickTextFirstPanel
     // 屏幕取词入口（悬浮球点词/拖选、区域截图、指针悬停、触钮、通用复制）左上角保留一颗 OCR 来源芯片：
     // 识别开关没开或模型没装时置灰，而不是消失。分享图片 OCR 与剪贴板/收纳入口不适用，
@@ -309,9 +313,9 @@ fun FloatBallPickResultContent(
             imageSectionFixedChrome
         ).coerceAtLeast(PANEL_MIN_IMAGE_HEIGHT)
     val effectivePanelMaxImageHeight = panelImageHeightCeiling
-    val panelImageDisplaySize = screenshot?.let { bitmap ->
+    val panelImageDisplaySize = if (hasImageContent) {
         pickResultImageDisplaySize(
-            bitmap = bitmap,
+            bitmap = screenshot ?: panelImages.firstOrNull(),
             contentWidth = imageContentWidth,
             maxHeight = effectivePanelMaxImageHeight,
             density = density,
@@ -320,7 +324,7 @@ fun FloatBallPickResultContent(
             screenWidthPx = displayMetrics.widthPixels,
             screenHeightPx = displayMetrics.heightPixels,
         )
-    } ?: PickResultImageDisplaySize(0.dp, 0.dp)
+    } else PickResultImageDisplaySize(0.dp, 0.dp)
 
     // 临时诊断：图片尺寸类反馈无法靠读代码判定（基准尺寸？视口？面板上限？），只有真机数值能一刀切开。
     com.slideindex.app.diagnostic.EdgeDiag.log(
@@ -470,40 +474,36 @@ fun FloatBallPickResultContent(
 
     val isTabPaged = appSettings.floatBallPickPanelStyle == com.slideindex.app.settings.PickResultPanelStyle.TAB_PAGED && !landscapeDualColumn
     val showTabBar = isTabPaged && hasImageContent && showTextSection
-
-    val panelSlideDistance = remember(
-        panelContentHeight,
-        hasSearchGrid,
-        showImageSection,
-        minImageSectionHeight,
-        maxImageSectionHeight,
-        textImageDividerBaseHeight,
-        searchGridSectionPrefixHeight,
-        expandedSearchGridContentHeight,
-        minTextBodyHeight,
-        showTextSection,
-        maxPanelHeight,
-        landscapeDualColumn,
-        showTabBar
-    ) {
-        if (showTextSection || showImageSection) {
-            computePickResultExpandedPanelOuterHeight(
-                panelContentHeight = panelContentHeight,
-                hasSearchGrid = hasSearchGrid,
-                hasImageContent = showImageSection,
-                minImageSectionHeight = minImageSectionHeight,
-                maxImageSectionHeight = maxImageSectionHeight,
-                textImageDividerBaseHeight = textImageDividerBaseHeight,
-                searchGridSectionPrefixHeight = searchGridSectionPrefixHeight,
-                expandedSearchGridContentHeight = expandedSearchGridContentHeight,
-                minTextBodyHeight = minTextBodyHeight,
-                landscapeDualColumn = landscapeDualColumn,
-                showTabBar = showTabBar
-            )
-        } else {
-            maxPanelHeight * 0.35f
-        }
+    // 首次分词和截图都在不可见状态下排版，避免入场中途切换占位布局。
+    val waitForText = remember(panelShowToken) {
+        contentOrigin == PickResultContentOrigin.SCREEN_PICK &&
+            textSource == PickResultTextSource.A11Y && !text.isNullOrBlank() && !isEditMode
     }
+    var initialTextReady by remember(panelShowToken) { mutableStateOf(!waitForText) }
+    var entranceReady by remember(panelShowToken) { mutableStateOf(!waitForText) }
+    var timedOut by remember(panelShowToken) { mutableStateOf(false) }
+    var reservedBody by remember(panelShowToken, textMode, textSource) { mutableStateOf(false) }
+    val readyToEnter = initialTextReady && !awaitingDeferredImage
+    LaunchedEffect(panelShowToken, panelRevealed, readyToEnter) {
+        if (!waitForText || entranceReady) return@LaunchedEffect
+        if (!panelRevealed) {
+            onPanelHidden()
+            return@LaunchedEffect
+        }
+        if (!readyToEnter) {
+            delay(450)
+            timedOut = true
+            reservedBody = !initialTextReady
+        }
+        // 让最终内容先完成一次测量，再启动位移与文字铺开。
+        withFrameNanos { }
+        entranceReady = true
+        com.slideindex.app.diagnostic.EdgeDiag.log(
+            "pickEntrance", "token=$panelShowToken ready=$initialTextReady imagePending=$awaitingDeferredImage timeout=$timedOut"
+        )
+    }
+    val showPanel = panelRevealed && entranceReady
+
     LaunchedEffect(isEditMode) {
         if (!isEditMode) {
             com.slideindex.app.overlay.panels.PanelRuntimeHooks.requestPickResultPanelFocus?.invoke()
@@ -539,8 +539,6 @@ fun FloatBallPickResultContent(
     }
 
     var panelBoundsInRoot by remember { mutableStateOf(ComposeRect.Zero) }
-    var containerHeightPx by remember { mutableIntStateOf(0) }
-    var panelHeightPx by remember { mutableIntStateOf(0) }
     var translateTargetMenuVisible by remember { mutableStateOf(false) }
     val panelBoundsState = rememberUpdatedState(panelBoundsInRoot)
 
@@ -549,7 +547,6 @@ fun FloatBallPickResultContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onSizeChanged { containerHeightPx = it.height }
                 .pointerInput(imageViewerVisible) {
                     // 查看器盖住整屏时不能再认「点面板外 = 关面板」，否则点一下图就把面板关了。
                     if (!imageViewerVisible) {
@@ -564,7 +561,6 @@ fun FloatBallPickResultContent(
             Box(
                 modifier = Modifier
                     .overlayPickPanelWidth(appSettings.floatBallPickPanelPlacement)
-                    .onSizeChanged { panelHeightPx = it.height }
                     .then(
                         when {
                             // 居中样式：把居中区域抬到输入法之上，避免被键盘遮住（仅编辑态，见 panelImeBottom）。
@@ -575,9 +571,24 @@ fun FloatBallPickResultContent(
                         }
                     )
             ) {
+            val selectionOffset = remember(panelShowToken) {
+                screenRect?.let { rect ->
+                    Offset(
+                        rect.exactCenterX() - displayMetrics.widthPixels / 2f,
+                        rect.exactCenterY() - displayMetrics.heightPixels / 2f
+                    )
+                }
+            }
+            val selectionSize = remember(panelShowToken) {
+                screenRect?.takeIf { it.width() > 0 && it.height() > 0 }?.let { rect ->
+                    androidx.compose.ui.geometry.Size(rect.width().toFloat(), rect.height().toFloat())
+                }
+            }
             PickResultPanelSlideHost(
-                panelRevealed = panelRevealed,
-                panelSlideDistance = panelSlideDistance,
+                selectionOffset = selectionOffset,
+                selectionSize = selectionSize,
+                panelRevealed = showPanel,
+                onPanelHidden = onPanelHidden,
                 panelEnterAnimationMs = appSettings.floatBallPickPanelEnterAnimationMs,
                 panelExitAnimationMs = appSettings.floatBallPickPanelExitAnimationMs,
                 // 自定义落位（间距 > 0）时面板是"浮起来"的，用四角圆角的卡片外观，
@@ -589,6 +600,13 @@ fun FloatBallPickResultContent(
                 onPanelBoundsInRoot = { panelBoundsInRoot = it }
             ) { freezeCollapseAnimation ->
                 PickResultCollapsePanelColumn(
+                revealToken = panelShowToken.takeIf { contentOrigin == PickResultContentOrigin.SCREEN_PICK },
+                sessionToken = panelShowToken,
+                panelRevealed = showPanel,
+                onInitialTextReady = if (waitForText && !initialTextReady) {
+                    { initialTextReady = true }
+                } else null,
+                reserveLoadingHeight = reservedBody,
                 controller = scopedCollapseController,
                 panelContentHeight = panelContentHeight,
                 overlayImeBottom = panelImeBottom,

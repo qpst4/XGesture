@@ -109,7 +109,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenMasterCloak = { ctx.navigate(AppNavKey.MasterCloakSettings) },
             onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenTodoReminders = { ctx.navigate(AppNavKey.TodoReminders) },
-  onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
             onOpenNativeEnginePacks = { ctx.navigate(AppNavKey.NativeEnginePacks) },
             onOpenDiagnosticLogs = { ctx.navigate(AppNavKey.ExtensionDiagnosticLogs) },
@@ -161,6 +160,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onBack = { ctx.navigateBack() },
             onOpenNotificationSettings = { ctx.navigate(AppNavKey.TodoNotificationSettings) },
             onOpenTodoPreferences = { ctx.navigate(AppNavKey.TodoPreferences) },
+            onOpenTodoRecognition = { ctx.navigate(AppNavKey.TodoRecognitionSettings) },
         )
     }
 
@@ -173,7 +173,11 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
     }
 
     hiltEntry<AppNavKey.TodoRecognitionSettings> {
-        com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(onBack = { ctx.navigateBack() })
+        com.slideindex.app.ui.todo.TodoRecognitionSettingsScreen(
+            onBack = { ctx.navigateBack() },
+            onOpenAiRecognition = { ctx.navigate(AppNavKey.AiServiceRecognition) },
+            onOpenOcrRules = { ctx.navigate(AppNavKey.AiServiceOcrRules) },
+        )
     }
 
     hiltEntry<AppNavKey.TodoSidebarSettings> {
@@ -186,6 +190,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenGroup = { groupId ->
                 ctx.navigate(AppNavKey.InjectTextGroupEntries(groupId))
             },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
         )
     }
 
@@ -193,6 +198,7 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
         com.slideindex.app.ui.inject.InjectTextGroupEntriesScreen(
             groupId = key.groupId,
             onBack = { ctx.navigateBack() },
+            onOpenAiService = { ctx.navigate(AppNavKey.AiServiceHub) },
         )
     }
 
@@ -735,8 +741,8 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onGlobalPressTimeoutChange = viewModel::setDragDropFlowGlobalPressTimeout,
             onGlobalPressVibrateChange = viewModel::setDragDropFlowGlobalPressVibrate,
             onGlobalPressImmediateChange = viewModel::setDragDropFlowGlobalPressImmediate,
-            onGlobalPressEarlyTextChange = viewModel::setDragDropFlowGlobalPressEarlyText,
-            onGlobalPressWhitelistChange = viewModel::setDragDropFlowGlobalPressWhitelist,
+            onGlobalPressReleasePickChange = viewModel::setDragDropFlowGlobalPressReleasePick,
+            onOpenAdvancedSettings = { ctx.navigate(AppNavKey.DragDropFlowGlobalPressAdvancedSettings) },
             onOpenTextSearchEngines = { ctx.navigate(AppNavKey.FloatBallSearchEngine) },
             onOpenImageSearchEngines = { ctx.navigate(AppNavKey.FloatBallImageSearchEngine) },
             onOpenFileShareEngines = { ctx.navigate(AppNavKey.FileShareEngineSettings) },
@@ -772,6 +778,17 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onTransitionZoneChange = viewModel::setDragDropFlowTransitionZone,
             onItemAnimationChange = viewModel::setDragDropFlowItemAnimation,
             onTransitionMsChange = viewModel::setDragDropFlowTransitionMs,
+        )
+    }
+
+    hiltEntry<AppNavKey.DragDropFlowGlobalPressAdvancedSettings> {
+        val viewModel: ExtensionSettingsViewModel = hiltViewModel()
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        com.slideindex.app.ui.DragDropFlowGlobalPressAdvancedScreen(
+            settings = settings,
+            onBack = { ctx.navigateBack() },
+            onGlobalPressEarlyTextChange = viewModel::setDragDropFlowGlobalPressEarlyText,
+            onGlobalPressWhitelistChange = viewModel::setDragDropFlowGlobalPressWhitelist,
         )
     }
 

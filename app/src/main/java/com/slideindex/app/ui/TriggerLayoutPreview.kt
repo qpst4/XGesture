@@ -21,9 +21,18 @@ import com.slideindex.app.overlay.PanelSide
 import com.slideindex.app.overlay.TriggerZonePreviewRenderer
 import com.slideindex.app.settings.AppSettings
 
-private val triggerPairColors = listOf(Color(0xFF7E57C2), Color(0xFF26A69A), Color(0xFFFF7043))
+private val triggerPairColors = listOf(
+    Color(0xFF7E57C2), // 紫
+    Color(0xFF26A69A), // 青
+    Color(0xFFFF7043), // 橙
+    Color(0xFF2B8CEE), // 蓝
+    Color(0xFFEC407A), // 玫红
+    Color(0xFF66BB6A), // 绿
+    Color(0xFFFFA726), // 琥珀
+    Color(0xFF5C6BC0), // 靛蓝
+)
 
-internal fun triggerPairColor(index: Int): Color = triggerPairColors[index % triggerPairColors.size]
+internal fun triggerPairColor(index: Int): Color = triggerPairColors[index.coerceAtLeast(0) % triggerPairColors.size]
 
 private val LocalTriggerLayoutPreview = compositionLocalOf<TriggerLayoutDrawable?> { null }
 
@@ -123,18 +132,6 @@ private class TriggerLayoutDrawable(private val decor: View) : Drawable() {
         for (band in bands) {
             zone.set(band.left, band.top, band.right, band.bottom)
             TriggerZonePreviewRenderer.drawLayoutBounds(canvas, zone, density, triggerPairColor(band.colorIndex).toArgb())
-        }
-        val radius = 5f * density
-        val baselineOffset = (textPaint.ascent() + textPaint.descent()) / 2f
-        for ((band, label) in labels) {
-            labelPaint.style = Paint.Style.FILL
-            labelPaint.color = android.graphics.Color.rgb(22, 29, 39)
-            canvas.drawRoundRect(label, radius, radius, labelPaint)
-            labelPaint.style = Paint.Style.STROKE
-            labelPaint.strokeWidth = density
-            labelPaint.color = triggerPairColor(band.colorIndex).toArgb()
-            canvas.drawRoundRect(label, radius, radius, labelPaint)
-            canvas.drawText(band.configurationNumber.toString(), label.centerX(), label.centerY() - baselineOffset, textPaint)
         }
     }
 

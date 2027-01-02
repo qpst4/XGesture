@@ -75,7 +75,7 @@ import java.util.Date
 import kotlin.math.min
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 
 data class CNoticePanelEntryUi(
@@ -509,7 +509,7 @@ private fun CNoticePanelDetailContent(
                         .size(36.dp),
                 ) {
                     MiuixSymbolIcon(
-                        icon = MiuixIcons.Symbol.Close1.at(430f),
+                        icon = MiuixIcons.Symbol.Close.at(430f),
                         contentDescription = stringResource(R.string.message_overlay_menu_close),
                         tint = entry.headerTextColor,
                     )

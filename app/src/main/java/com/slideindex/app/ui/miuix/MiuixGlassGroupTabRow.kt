@@ -34,6 +34,7 @@ fun MiuixGlassGroupTabRow(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             backdrop = backdrop,
+            surfaceAlpha = if (LocalMiuixContentUnderBar.current.value) 1f else 0f,
             // 水平边距由外层容器（MiuixScaffoldSearchTabBottomContent 已有 12dp）负责；
             // 这里再加一份会变成 24dp，和库页对不上。
             modifier = modifier.fillMaxWidth(),

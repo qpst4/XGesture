@@ -638,6 +638,7 @@ internal object SettingsSnapshotReader {
             floatBallPositionYFraction = prefs[SettingsPreferenceKeys.FLOAT_BALL_POSITION_Y_FRACTION] ?: 0.55f,
             floatBallOcrFallbackEnabled = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_FALLBACK_ENABLED] ?: true,
             floatBallOcrModelId = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_MODEL_ID].orEmpty(),
+            floatBallOcrLocalModelId = prefs[SettingsPreferenceKeys.FLOAT_BALL_OCR_LOCAL_MODEL_ID].orEmpty(),
             ocrDownloadWifiOnly = prefs[SettingsPreferenceKeys.OCR_DOWNLOAD_WIFI_ONLY] ?: true,
             sttModelPackId = prefs[SettingsPreferenceKeys.STT_MODEL_PACK_ID].orEmpty(),
             floatBallPointerSpeedFraction = prefs[SettingsPreferenceKeys.FLOAT_BALL_POINTER_SPEED_FRACTION]
@@ -772,12 +773,12 @@ internal object SettingsSnapshotReader {
             floatBallPickPanelEnterAnimationMs =
                 PickPanelSlideAnimationDefaults.coerceMs(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_ENTER_ANIMATION_MS]
-                        ?: PickPanelSlideAnimationDefaults.DEFAULT_MS,
+                        ?: PickPanelSlideAnimationDefaults.DEFAULT_ENTER_MS,
                 ),
             floatBallPickPanelExitAnimationMs =
                 PickPanelSlideAnimationDefaults.coerceMs(
                     prefs[SettingsPreferenceKeys.FLOAT_BALL_PICK_PANEL_EXIT_ANIMATION_MS]
-                        ?: PickPanelSlideAnimationDefaults.DEFAULT_MS,
+                        ?: PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS,
                 ),
             floatBallPointerSlopDp = prefs[SettingsPreferenceKeys.FLOAT_BALL_POINTER_SLOP_DP] ?: 12f,
             floatBallHoverPauseDelayMs =
@@ -1079,7 +1080,11 @@ internal object SettingsSnapshotReader {
                 dragDropFlowGlobalPressEnabled = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_ENABLED] ?: false,
                 dragDropFlowGlobalPressTimeoutMs = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_TIMEOUT] ?: 450,
                 dragDropFlowGlobalPressVibrate = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_VIBRATE] ?: true,
-                dragDropFlowGlobalPressImmediate = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] ?: false,
+                dragDropFlowGlobalPressImmediate =
+                    (prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] ?: false) &&
+                        !(prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] ?: false),
+                dragDropFlowGlobalPressReleasePick =
+                    prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] ?: false,
                 dragDropFlowGlobalPressEarlyText = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_EARLY_TEXT] ?: false,
                 dragDropFlowGlobalPressWhitelist = prefs[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_WHITELIST] ?: "",
                 dragFlowTextEngines = SearchEngineStore.decodeOrEmpty(

@@ -1,6 +1,5 @@
 package com.slideindex.app.ui
 
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,10 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,13 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
 import com.slideindex.app.external.AppLinks
@@ -63,8 +57,6 @@ import com.slideindex.app.settings.TaskSwitcherSettingsLimits
 import com.slideindex.app.ui.miuix.MiuixAdaptiveDialog
 import com.slideindex.app.ui.miuix.MiuixDialogAction
 import com.slideindex.app.ui.miuix.MiuixLabeledTextField
-import com.slideindex.app.ui.miuix.MiuixSymbolIcon
-import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SETTINGS_SLIDER_PERCENT_KEY_POINTS_01
 import com.slideindex.app.ui.settings.components.SettingCheckboxRow
@@ -75,16 +67,14 @@ import com.slideindex.app.ui.settings.components.SettingsSliderRow
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
 import com.slideindex.app.ui.settings.components.settingsLazyTipCard
+import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.util.InputMethodActionPrefs
 import com.slideindex.app.util.InputMethodCatalog
 import java.util.Locale
 import kotlin.math.round
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -148,7 +138,6 @@ fun ActionDetailScreen(
     onExpandPanelBottomMarginDpChange: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val label = gestureActionLabel(action)
     val description = gestureActionDescription(action)
     val permissionHint = gestureActionPermissionHint(
@@ -200,6 +189,9 @@ fun ActionDetailScreen(
     }
     var remindMinutes by rememberSaveable(action.type) { mutableIntStateOf(5) }
     var pageScroll by remember(context) { mutableStateOf(PageScrollPrefs.read(context)) }
+    var voiceTodoPanelCenterPercent by remember(context) {
+        mutableFloatStateOf(TodoStore.loadVoiceTodoPanelCenterPercent(context))
+    }
     var screenDrawDefaultTool by remember(context) {
         mutableStateOf(com.slideindex.app.screendraw.ScreenDrawPrefs.readDefaultTool(context))
     }
@@ -346,90 +338,8 @@ fun ActionDetailScreen(
                     Column(
                         modifier = Modifier.padding(16.dp),
                     ) {
-                        if (!description.isNullOrBlank()) {
-                            Text(
-                                text = introTitle,
-                                style = MiuixTheme.textStyles.title4,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MiuixTheme.colorScheme.onSurfaceContainer,
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = description,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        if (specialHint != null) {
-                            if (!description.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                            }
-                            Text(
-                                text = specialHint,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.primary,
-                            )
-                        }
-                        if (permissionHint != null) {
-                            if (specialHint != null || !description.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                            }
-                            Text(
-                                text = permissionHint,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = deeplinkTitle,
-                                    style = MiuixTheme.textStyles.title4,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MiuixTheme.colorScheme.onSurfaceContainer,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = deeplink,
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (deeplinkHint != null) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = deeplinkHint,
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(deeplink))
-                                    Toast.makeText(
-                                        context,
-                                        R.string.action_center_deeplink_copied,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                },
-                            ) {
-                                MiuixSymbolIcon(
-                                    icon = MiuixIcons.Symbol.Copy.at(430f),
-                                    contentDescription = deeplinkTitle,
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(20.dp))
-
+                        ActionInfoIntro(introTitle, description, specialHint, permissionHint)
+                        ActionDeepLinkRow(deeplinkTitle, deeplink, deeplinkHint)
                         when (entry.testKind) {
                             ActionTestKind.OPEN_LINK -> {
                                 MiuixLabeledTextField(
@@ -562,16 +472,8 @@ fun ActionDetailScreen(
                             Spacer(modifier = Modifier.height(20.dp))
                         }
 
-                        Button(
-                            onClick = { builtAction?.let { onTest?.invoke(it) } },
-                            enabled = runEnabled,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = runLabel,
-                                style = MiuixTheme.textStyles.button,
-                            )
+                        ActionRunButton(runLabel, runEnabled) {
+                            builtAction?.let { onTest?.invoke(it) }
                         }
                     }
                 },
@@ -606,6 +508,32 @@ fun ActionDetailScreen(
             items = buildList {
                 when {
                     entry.type == GestureActionType.CIRCLE_TO_SEARCH -> Unit
+                    entry.type == GestureActionType.VOICE_TODO -> {
+                        add(
+                            settingsCardScopeItem("voice-todo-panel-position") {
+                                SettingsSliderRow(
+                                    title = stringResource(R.string.todo_voice_panel_position_title),
+                                    summary = stringResource(R.string.todo_voice_panel_position_summary),
+                                    value = voiceTodoPanelCenterPercent,
+                                    valueRange = 0f..100f,
+                                    steps = 19,
+                                    enabled = true,
+                                    label = stringResource(
+                                        R.string.todo_voice_panel_position_value,
+                                        voiceTodoPanelCenterPercent.roundToInt(),
+                                    ),
+                                    commitOnFinish = true,
+                                    onValueChange = { value ->
+                                        val snapped = (value / 5f).roundToInt() * 5f
+                                        if (snapped != voiceTodoPanelCenterPercent) {
+                                            voiceTodoPanelCenterPercent = snapped
+                                            TodoStore.saveVoiceTodoPanelCenterPercent(context, snapped)
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                    }
                     entry.type == GestureActionType.FREE_WINDOW_CURRENT_APP -> {
                         add(
                             settingsCardScopeItem("free-window-swap-existing") {

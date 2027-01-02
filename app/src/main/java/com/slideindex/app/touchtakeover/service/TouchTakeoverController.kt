@@ -12,6 +12,8 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 
+data class RelayState(val prefix: String, val grabbed: Boolean)
+
 /**
  * 运行在特权用户服务进程（Shizuku shell 或 Root 守护进程）内的原生触摸接管控制器。
  *
@@ -427,6 +429,14 @@ internal class TouchTakeoverController(
         if (enabled) {
             readinessMonitor?.refresh()
         }
+    }
+
+    fun currentRelay(): RelayState? {
+        val session = activeSession
+        if (session == 0L) return null
+        val grabbed = TouchTakeoverNative.nativeIsGrabbed()
+        if (activeSession != session) return null
+        return RelayState(RelayRegistration.prefix(session), grabbed)
     }
 
     fun isGrabbed(): Boolean =

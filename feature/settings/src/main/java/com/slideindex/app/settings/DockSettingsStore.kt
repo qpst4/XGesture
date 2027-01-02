@@ -15,6 +15,7 @@ object DockSettingsStore {
 
     private const val KEY_ENABLED = "dock_enabled"
     private const val KEY_EDGE = "dock_edge"
+    private const val KEY_BAR_ALIGNMENT = "dock_bar_alignment"
     private const val KEY_BACKGROUND_COLOR = "dock_background_color"
     private const val KEY_SHOW_PINNED = "dock_show_pinned_actions"
     private const val KEY_MAX_PINNED = "dock_max_pinned_items"
@@ -33,6 +34,7 @@ object DockSettingsStore {
     private const val KEY_HIDE_IME = "dock_hide_when_ime_visible"
     private const val KEY_HIDE_ON_LOCK_SCREEN = "dock_hide_on_lock_screen"
     private const val KEY_APP_LONG_PRESS_MENU = "dock_app_long_press_menu"
+    private const val KEY_SHOW_APP_SHORTCUTS_IN_MENU = "dock_show_app_shortcuts_in_menu"
     private const val KEY_SHOW_STATUS_BAR = "dock_show_status_bar"
     private const val KEY_SHOW_TOOLBAR = "dock_show_toolbar"
     private const val KEY_DOCK_HAPTIC_ENABLED = "dock_haptic_enabled"
@@ -119,6 +121,7 @@ object DockSettingsStore {
         return DockConfig(
             enabled = sp.getBoolean(KEY_ENABLED, false),
             edge = DockEdge.fromWireName(sp.getString(KEY_EDGE, null)),
+            barAlignment = DockBarAlignment.fromWireName(sp.getString(KEY_BAR_ALIGNMENT, null)),
             backgroundColor = sp.getString(KEY_BACKGROUND_COLOR, null) ?: DockConfig.DEFAULT_BACKGROUND_COLOR,
             showPinnedActions = sp.getBoolean(KEY_SHOW_PINNED, true),
             maxPinnedItems = sp.getInt(KEY_MAX_PINNED, DockConfig.DEFAULT_MAX_PINNED_ITEMS),
@@ -137,6 +140,7 @@ object DockSettingsStore {
             hideWhenImeVisible = sp.getBoolean(KEY_HIDE_IME, true),
             hideOnLockScreen = sp.getBoolean(KEY_HIDE_ON_LOCK_SCREEN, true),
             appLongPressMenuEnabled = sp.getBoolean(KEY_APP_LONG_PRESS_MENU, true),
+            showAppShortcutsInMenu = sp.getBoolean(KEY_SHOW_APP_SHORTCUTS_IN_MENU, false),
             showStatusBar = sp.getBoolean(KEY_SHOW_STATUS_BAR, true),
             showToolbar = sp.getBoolean(KEY_SHOW_TOOLBAR, true),
             dockHapticEnabled = sp.getBoolean(KEY_DOCK_HAPTIC_ENABLED, true),
@@ -147,6 +151,7 @@ object DockSettingsStore {
         sp.edit()
             .putBoolean(KEY_ENABLED, config.enabled)
             .putString(KEY_EDGE, config.edge.wireName)
+            .putString(KEY_BAR_ALIGNMENT, config.barAlignment.wireName)
             .putString(KEY_BACKGROUND_COLOR, config.backgroundColor)
             .putBoolean(KEY_SHOW_PINNED, config.showPinnedActions)
             .putInt(KEY_MAX_PINNED, config.maxPinnedItems)
@@ -165,6 +170,7 @@ object DockSettingsStore {
             .putBoolean(KEY_HIDE_IME, config.hideWhenImeVisible)
             .putBoolean(KEY_HIDE_ON_LOCK_SCREEN, config.hideOnLockScreen)
             .putBoolean(KEY_APP_LONG_PRESS_MENU, config.appLongPressMenuEnabled)
+            .putBoolean(KEY_SHOW_APP_SHORTCUTS_IN_MENU, config.showAppShortcutsInMenu)
             .putBoolean(KEY_SHOW_STATUS_BAR, config.showStatusBar)
             .putBoolean(KEY_SHOW_TOOLBAR, config.showToolbar)
             .putBoolean(KEY_DOCK_HAPTIC_ENABLED, config.dockHapticEnabled)

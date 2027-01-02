@@ -1235,6 +1235,10 @@ class OverlaySettingsMutator @Inject constructor(
         it[SettingsPreferenceKeys.FLOAT_BALL_OCR_MODEL_ID] = modelId
     }
 
+    suspend fun setFloatBallOcrLocalModelId(modelId: String) = editor.edit {
+        it[SettingsPreferenceKeys.FLOAT_BALL_OCR_LOCAL_MODEL_ID] = modelId
+    }
+
     suspend fun setOcrDownloadWifiOnly(enabled: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.OCR_DOWNLOAD_WIFI_ONLY] = enabled
     }
@@ -2824,6 +2828,17 @@ class OverlaySettingsMutator @Inject constructor(
 
     suspend fun setDragDropFlowGlobalPressImmediate(immediate: Boolean) = editor.edit {
         it[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] = immediate
+        // 「长按松手取词」占用原地长按的松手判定，两者互斥：打开任一项就关掉另一项。
+        if (immediate) {
+            it[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] = false
+        }
+    }
+
+    suspend fun setDragDropFlowGlobalPressReleasePick(enabled: Boolean) = editor.edit {
+        it[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_RELEASE_PICK] = enabled
+        if (enabled) {
+            it[SettingsPreferenceKeys.DRAG_DROP_FLOW_GLOBAL_PRESS_IMMEDIATE] = false
+        }
     }
 
     suspend fun setDragDropFlowGlobalPressEarlyText(earlyText: Boolean) = editor.edit {

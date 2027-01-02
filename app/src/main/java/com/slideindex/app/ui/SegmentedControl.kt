@@ -65,6 +65,8 @@ internal fun <T> SegmentedControl(
     indicatorColor: Color? = null,
     /** 整组禁用（如消息提醒总开关关闭时）；只挡点击并轻微降透明，不改布局。 */
     enabled: Boolean = true,
+    /** 逐项禁用（与 [enabled] 叠加）：禁用项不响应点击并降低透明度，不改布局。 */
+    itemEnabled: (T) -> Boolean = { true },
 ) {
     SegmentedControl(
         items = items,
@@ -74,6 +76,7 @@ internal fun <T> SegmentedControl(
         containerColor = containerColor,
         indicatorColor = indicatorColor,
         enabled = enabled,
+        itemEnabled = itemEnabled,
     )
 }
 
@@ -91,6 +94,8 @@ internal fun <T> SegmentedControl(
     containerColor: Color? = null,
     indicatorColor: Color? = null,
     enabled: Boolean = true,
+    /** 逐项禁用（与 [enabled] 叠加）：禁用项不响应点击并降低透明度，不改布局。 */
+    itemEnabled: (T) -> Boolean = { true },
 ) {
     if (items.isEmpty()) return
 
@@ -205,6 +210,7 @@ internal fun <T> SegmentedControl(
         ) {
             labels.forEachIndexed { index, label ->
                 val isSelected = index == selectedIndex
+                val isItemEnabled = itemEnabled(items[index])
                 val textColor by animateColorAsState(
                     targetValue = if (isSelected) selectedColor else unselectedColor,
                     animationSpec = if (!isInitialized) snap() else tween(durationMillis = 200),
@@ -216,8 +222,9 @@ internal fun <T> SegmentedControl(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(10.5.dp))
+                        .alpha(if (enabled && !isItemEnabled) 0.38f else 1f)
                         .clickable(
-                            enabled = enabled,
+                            enabled = enabled && isItemEnabled,
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
                         ) {

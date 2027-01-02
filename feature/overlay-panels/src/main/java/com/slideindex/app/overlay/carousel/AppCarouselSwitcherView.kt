@@ -169,6 +169,7 @@ class AppCarouselSwitcherView @JvmOverloads constructor(
     init {
         isFocusable = true
         isClickable = true
+        defaultFocusHighlightEnabled = false
         loadCandidateApps()
     }
 

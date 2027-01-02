@@ -9,4 +9,5 @@
     <string name="inject_text_ai_failed">AI 服务调用失败</string>
     <string name="inject_text_ai_running">AI 正在生成…</string>
     <string name="inject_text_type_ai_badge">AI</string>
+    <string name="inject_text_ai_config_sub">模型接入、识别与场景</string>
 </resources>

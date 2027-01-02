@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 
 import com.slideindex.app.R
 
+import com.slideindex.app.ocr.OcrModelSelection
+
 import com.slideindex.app.settings.AggregatedImageSearchEnginePreferencesStore
 import com.slideindex.app.settings.AppSettings
 import com.slideindex.app.settings.SearchEngineStore
@@ -670,6 +672,12 @@ private fun ImageViewerDropdownOption.toDropdownItem(): DropdownItem =
 @Composable
 
 internal fun ocrModelSelectionSubtitle(modelId: String): String {
+
+    if (OcrModelSelection.isCloud(modelId)) {
+
+        return stringResource(R.string.ai_service_cloud_ocr_title)
+
+    }
 
     if (modelId.isBlank()) {
 

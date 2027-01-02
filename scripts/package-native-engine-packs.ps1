@@ -10,7 +10,7 @@ if ($LASTEXITCODE) { throw "Gradle packageNativeEnginePacks failed" }
 
 $outputDir = Join-Path $ProjectRoot 'build/native-engine-release'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
-$names = @('onnx-runtime-arm64-v1', 'ocr-engine-arm64-v7', 'translate-engine-arm64-v1')
+$names = @('onnx-runtime-arm64-v1', 'ocr-engine-arm64-v8', 'translate-engine-arm64-v1')
 foreach ($name in $names) {
     Copy-Item -LiteralPath "build/native-engine-packs/$name.zip" -Destination $outputDir
 }

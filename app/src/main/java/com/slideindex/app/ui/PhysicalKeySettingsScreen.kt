@@ -44,7 +44,7 @@ import com.slideindex.app.ui.settings.components.settingsLazyTipCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -441,7 +441,7 @@ fun PhysicalKeySettingsScreen(
         startAction = {
             MiuixTopBarIconButton(onClick = { showDiagnostics = false }) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Close1.at(430f),
+                    icon = MiuixIcons.Symbol.Close.at(430f),
                     contentDescription = closeDescription,
                     tint = MiuixTheme.colorScheme.onBackground,
                 )

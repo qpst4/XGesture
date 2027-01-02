@@ -29,7 +29,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:native-engine"))
     implementation(libs.core.ktx)
-    implementation(platform(libs.compose.bom.alpha))
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.kotlinx.coroutines.android)

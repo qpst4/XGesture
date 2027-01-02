@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
+import android.util.DisplayMetrics
 import android.view.Choreographer
 import com.slideindex.app.barcode.ZxingBarcodeScanner
 import com.slideindex.app.ocr.OcrDependencyAccess
@@ -151,6 +152,8 @@ object InspireCoordinator {
         regionalRect: Boolean,
         ocrFallbackEnabled: Boolean,
         ocrModelId: String,
+        preferDeferredOcr: Boolean = false,
+        preferWholeTextBlock: Boolean = false,
         onResult: (FloatBallPickResult) -> Unit
     ) {
         if (!pickInFlight.compareAndSet(false, true)) {
@@ -167,6 +170,7 @@ object InspireCoordinator {
                 val screenSizeStart = SystemClock.elapsedRealtime()
                 val (screenWidth, screenHeight) = FloatBallOcrRegions.accessibilityScreenSizePx(context)
                 PickPerf.markStepDuration("pick_screen_size", screenSizeStart)
+                var smartBlockRect: Rect? = null
                 val (rect, resolvedPreviewPick) = if (regionalRect) {
                     rectBetween(startX, startY, endX, endY).let {
                         FloatBallOcrRegions.clampToScreen(it, screenWidth, screenHeight)
@@ -178,14 +182,45 @@ object InspireCoordinator {
                     if (controlBounds != null) {
                         FloatBallOcrRegions.clampToScreen(controlBounds, screenWidth, screenHeight) to true
                     } else {
-                        FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight) to false
+                        // 未命中控件预览框：默认取按压点周边小方块。若这是松手取词且按压处无障碍
+                        // 取不到有效文字（Compose/自绘页面，如 X 的推文正文），小方块 OCR 只能识到
+                        // 按压点附近被截断的几个字，改用所在内容块区域，让 OCR 拿到整段内容。
+                        val blockRect = if (preferWholeTextBlock) {
+                            resolveNoTextContentBlockRect(
+                                service, metrics, startX, startY, screenWidth, screenHeight
+                            )
+                        } else {
+                            null
+                        }
+                        smartBlockRect = blockRect
+                        (blockRect
+                            ?: FloatBallOcrRegions.expandPoint(metrics, startX, startY, screenWidth, screenHeight)) to false
                     }
+                }
+                // 智能取词：先按内容块 OCR；延迟 OCR 回来若文字太少，
+                // 再由 [launchDeferredOcr] 把同一按压点的整屏区域重拍重识别一次，避免只取到零碎几个字。
+                val autoExpandRect = if (smartBlockRect != null) {
+                    val screenRect = FloatBallOcrRegions.clampToScreen(
+                        FloatBallOcrRegions.expandPointToScreen(metrics, startX, startY, screenWidth, screenHeight),
+                        screenWidth,
+                        screenHeight
+                    )
+                    screenRect.takeIf {
+                        it.width() * it.height() > smartBlockRect.width() * smartBlockRect.height()
+                    }
+                } else {
+                    null
                 }
                 val ocrReadyStart = SystemClock.elapsedRealtime()
                 val ocrReady = isOcrReady(context, ocrFallbackEnabled, ocrModelId)
                 PickPerf.markStepDuration("ocr_ready_check", ocrReadyStart, "ready=$ocrReady")
-                val deferOcr = regionalRect && ocrReady
-                PickPerf.mark("pick_rect_ready", "regional=$regionalRect preview=$resolvedPreviewPick deferOcr=$deferOcr")
+                // 点选取词也允许延后 OCR：先把面板（带截图/无障碍文本）弹出来，OCR 回来再填入，
+                // 否则空白区域/图片上的松手取词要等完整 OCR 推理结束才出面板（体感 1~3 秒）。
+                val deferOcr = (regionalRect || preferDeferredOcr) && ocrReady
+                PickPerf.mark(
+                    "pick_rect_ready",
+                    "regional=$regionalRect preview=$resolvedPreviewPick deferOcr=$deferOcr"
+                )
                 val result = processScreenContent(
                     service = service,
                     context = context,
@@ -197,7 +232,9 @@ object InspireCoordinator {
                     regionalRectPick = regionalRect,
                     deferOcr = deferOcr,
                     ocrReady = ocrReady,
-                    pickSession = pickSession
+                    pickSession = pickSession,
+                    blockPointX = if (preferWholeTextBlock && !regionalRect) startX else null,
+                    blockPointY = if (preferWholeTextBlock && !regionalRect) startY else null
                 )
                 PickPerf.mark("pick_onResult_post")
                 // 取词面板一显示就记下这次展示的令牌：识码是异步的，回来时要确认面板还是这一次。
@@ -212,7 +249,11 @@ object InspireCoordinator {
                         context = context,
                         ocrModelId = ocrModelId,
                         result = result,
-                        switchToOcrOnComplete = result.ocrPreferSwitchOnComplete
+                        switchToOcrOnComplete = result.ocrPreferSwitchOnComplete,
+                        panelToken = panelToken,
+                        pickSession = pickSession,
+                        autoExpandRect = autoExpandRect,
+                        service = service
                     )
                 }
             } finally {
@@ -235,6 +276,9 @@ object InspireCoordinator {
         // 发起本次取词的会话号；0 表示不追踪（无延后截图的入口）。
         pickSession: Int = 0,
         rawDragSelectRect: Rect? = null,
+        // 点选整块文本坐标：非空时无障碍文本不足会用 collectTextBlockAt 做整块聚合兜底。
+        blockPointX: Float? = null,
+        blockPointY: Float? = null,
     ): FloatBallPickResult {
         PickPerf.mark(
             "processScreenContent_start",
@@ -289,7 +333,9 @@ object InspireCoordinator {
                     a11yWaitStart,
                     "words=${prefetchedA11y.size}"
                 )
-                InspireDataHolder.setAccessibilityContent(prefetchedA11y)
+                InspireDataHolder.setAccessibilityContent(
+                    expandPointA11yWithTextBlock(service, prefetchedA11y, blockPointX, blockPointY)
+                )
                 val elapsedFast = SystemClock.uptimeMillis() - startUptimeMs
                 PickPerf.mark(
                     "preview_fast_path",
@@ -310,7 +356,8 @@ object InspireCoordinator {
                     previewBoundsPick = previewBoundsPick,
                     regionalRectPick = regionalRectPick,
                     ocrReady = ocrReady,
-                    deferredScreenshot = true
+                    deferredScreenshot = true,
+                    preferDeferredPointA11y = blockPointX != null && blockPointY != null,
                 )
                 PickPerf.mark("buildPickResult_end", "source=${fastResult.activeSource}")
                 scheduleDeferredPreviewScreenshot(
@@ -347,7 +394,9 @@ object InspireCoordinator {
             }
             words
         }
-        InspireDataHolder.setAccessibilityContent(collected)
+        InspireDataHolder.setAccessibilityContent(
+            expandPointA11yWithTextBlock(service, collected, blockPointX, blockPointY)
+        )
 
         val elapsed = SystemClock.uptimeMillis() - startUptimeMs
         PickPerf.mark("transition_delay_skipped", "reason=no_artificial_delay elapsed=${elapsed}ms")
@@ -362,10 +411,62 @@ object InspireCoordinator {
             deferOcr = deferOcr,
             previewBoundsPick = previewBoundsPick,
             regionalRectPick = regionalRectPick,
-            ocrReady = ocrReady
+            ocrReady = ocrReady,
+            preferDeferredPointA11y = blockPointX != null && blockPointY != null,
         )
         PickPerf.mark("buildPickResult_end", "source=${result.activeSource}")
         return result
+    }
+
+    /**
+     * 点选未命中控件预览框、且按压处无障碍取不到有效文字（Compose/自绘页面，如 X 的推文正文）时，
+     * 返回用于 OCR 的内容块区域；无障碍能取到文字、或按压处是图片节点时返回 null（保持按压点周边小方块）。
+     */
+    private fun resolveNoTextContentBlockRect(
+        service: AccessibilityService,
+        metrics: DisplayMetrics,
+        x: Float,
+        y: Float,
+        screenWidth: Int,
+        screenHeight: Int
+    ): Rect? {
+        val blockText = runCatching {
+            AccessibilityTextExtractor.collectTextBlockAt(service, x, y)
+        }.getOrNull()
+        val hasUsableA11y = !blockText.isNullOrBlank() &&
+            !AccessibilityTextExtractor.isWeakA11yPickResult(blockText)
+        if (hasUsableA11y) return null
+        if (runCatching { AccessibilityTextExtractor.isImageNodeAt(service, x, y) }.getOrDefault(false)) {
+            return null
+        }
+        val containerBounds = runCatching {
+            AccessibilityTextExtractor.findContentBlockBoundsAt(service, x, y, screenWidth, screenHeight)
+        }.getOrNull()
+        val block = containerBounds
+            ?: FloatBallOcrRegions.expandPointToContentBlock(metrics, x, y, screenWidth, screenHeight)
+        return FloatBallOcrRegions.clampToScreen(block, screenWidth, screenHeight)
+    }
+
+    /**
+     * 点选整块文本兜底：控件预览矩形只命中手指下那一小段时（正文被拆成多行/多片段的 App），
+     * 用 [AccessibilityTextExtractor.collectTextBlockAt] 聚合出整块文本，仅当它更完整且包含原文本时替换。
+     */
+    private fun expandPointA11yWithTextBlock(
+        service: AccessibilityService,
+        words: List<String>,
+        pointX: Float?,
+        pointY: Float?
+    ): List<String> {
+        if (pointX == null || pointY == null) return words
+        // 与 buildPickResult 的口径一致：无障碍内容是按列表逐条拼接后再展示的。
+        val current = words.joinToString("").trim()
+        val block = runCatching {
+            AccessibilityTextExtractor.collectTextBlockAt(service, pointX, pointY)
+        }.getOrNull()
+        val chosen = AccessibilityTextExtractor.preferWholeBlockText(current, block)
+        if (chosen.isNullOrBlank()) return words
+        if (chosen == current && current.isNotEmpty()) return words
+        return listOf(chosen)
     }
 
     private fun launchA11yCollect(
@@ -462,7 +563,11 @@ object InspireCoordinator {
         context: Context,
         ocrModelId: String,
         result: FloatBallPickResult,
-        switchToOcrOnComplete: Boolean
+        switchToOcrOnComplete: Boolean,
+        panelToken: Int? = null,
+        pickSession: Int = 0,
+        autoExpandRect: Rect? = null,
+        service: AccessibilityService? = null
     ) {
         val bitmap = result.screenshot
         if (bitmap == null || bitmap.isRecycled) return
@@ -477,14 +582,65 @@ object InspireCoordinator {
                     ocrCopy
                 )
                 PickPerf.markStepDuration("ocr_async_end", ocrStart, "len=${ocrResult.textOrNull()?.length ?: 0}")
-                withContext(Dispatchers.Main.immediate) {
-                    when (ocrResult) {
-                        is com.slideindex.app.ocr.OcrRecognizeResult.Success -> {
-                            FloatBallPickResultPanel.updateOcrText(ocrResult.text, switchToOcrOnComplete)
+
+                // 旧入口（所有增强参数都保持默认）：完全保持 PR 之前的延迟 OCR 收尾行为。
+                val enhancedPickPath =
+                    panelToken != null || pickSession != 0 || autoExpandRect != null || service != null
+                if (!enhancedPickPath) {
+                    withContext(Dispatchers.Main.immediate) {
+                        when (ocrResult) {
+                            is com.slideindex.app.ocr.OcrRecognizeResult.Success -> {
+                                FloatBallPickResultPanel.updateOcrText(ocrResult.text, switchToOcrOnComplete)
+                            }
+                            is com.slideindex.app.ocr.OcrRecognizeResult.Failure -> {
+                                FloatBallPickResultPanel.finishOcrPending()
+                                FloatBallPickResultPanel.showOcrError(context, ocrResult.reason)
+                            }
                         }
-                        is com.slideindex.app.ocr.OcrRecognizeResult.Failure -> {
+                    }
+                    return@launch
+                }
+
+                // 智能取词：内容块只识别到很少的字（或没识别出文字）时，扩大到整屏再识别一次。
+                // 零碎的首次结果先不推给面板，等扩区结果回来再一次性展示更完整的那份。
+                val initialText = ocrResult.textOrNull()
+                var finalText: String? = initialText
+                var failureReason: String? =
+                    (ocrResult as? com.slideindex.app.ocr.OcrRecognizeResult.Failure)?.reason
+                val panelAlive = panelToken == null || FloatBallPickResultPanel.isStillShowing(panelToken)
+                if (
+                    service != null && autoExpandRect != null && panelAlive &&
+                    (initialText == null || FloatBallOcrRegions.shouldAutoExpandPickText(initialText))
+                ) {
+                    val expandedText = runCatching {
+                        recognizeExpandedPickRegion(context, ocrModelId, service, autoExpandRect, pickSession)
+                    }.getOrNull()
+                    if (!expandedText.isNullOrBlank()) {
+                        val chosen = FloatBallOcrRegions.chooseExpandedPickText(initialText, expandedText)
+                        if (!chosen.isNullOrBlank() && chosen != initialText) {
+                            finalText = chosen
+                            failureReason = null
+                        }
+                    }
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    // 只在开启后的松手取词路径里拿得到 panelToken/pickSession：旧结果不能写进新面板。
+                    if (isStalePickSession(pickSession)) return@withContext
+                    if (panelToken != null && !FloatBallPickResultPanel.isStillShowing(panelToken)) {
+                        return@withContext
+                    }
+                    val text = finalText
+                    when {
+                        text != null -> {
+                            FloatBallPickResultPanel.updateOcrText(text, switchToOcrOnComplete)
+                        }
+                        failureReason != null -> {
                             FloatBallPickResultPanel.finishOcrPending()
-                            FloatBallPickResultPanel.showOcrError(context, ocrResult.reason)
+                            FloatBallPickResultPanel.showOcrError(context, failureReason)
+                        }
+                        else -> {
+                            // OCR Success 但文本为空：也结束等待态，不能把面板永远留在 loading。
+                            FloatBallPickResultPanel.finishOcrPending()
                         }
                     }
                 }
@@ -492,6 +648,47 @@ object InspireCoordinator {
                 if (!ocrCopy.isRecycled) {
                     ocrCopy.recycle()
                 }
+            }
+        }
+    }
+
+    /**
+     * 智能取词的扩区重识别：把整屏区域重拍一张并 OCR。
+     *
+     * 此时取词面板已经在屏上，拍照前必须把面板一并藏掉，否则会把面板自己拍进截图里。
+     */
+    private suspend fun recognizeExpandedPickRegion(
+        context: Context,
+        ocrModelId: String,
+        service: AccessibilityService,
+        expandRect: Rect,
+        pickSession: Int
+    ): String? {
+        if (isStalePickSession(pickSession)) return null
+        val captureStart = SystemClock.elapsedRealtime()
+        PickPerf.mark("auto_expand_capture_start")
+        val crop = captureCroppedScreenshotCopy(
+            service = service,
+            dragSelectRect = expandRect,
+            deferred = false,
+            pickSession = pickSession,
+            hidePickPanel = true
+        )
+        PickPerf.markStepDuration("auto_expand_capture_end", captureStart, "cropped=${crop != null}")
+        if (crop == null) return null
+        if (isStalePickSession(pickSession)) {
+            crop.bitmap.recycle()
+            return null
+        }
+        return try {
+            val ocrStart = SystemClock.elapsedRealtime()
+            PickPerf.mark("auto_expand_ocr_start")
+            val text = RegionalScreenshotOcr.recognizeBitmapPublic(context, ocrModelId, crop.bitmap).textOrNull()
+            PickPerf.markStepDuration("auto_expand_ocr_end", ocrStart, "len=${text?.length ?: 0}")
+            text.takeIf { !isStalePickSession(pickSession) }
+        } finally {
+            if (!crop.bitmap.isRecycled) {
+                crop.bitmap.recycle()
             }
         }
     }
@@ -507,7 +704,9 @@ object InspireCoordinator {
         regionalRectPick: Boolean = false,
         ocrReady: Boolean? = null,
         /** 快路径：图还没拍，延后截图在路上（见 [scheduleDeferredPreviewScreenshot]）。 */
-        deferredScreenshot: Boolean = false
+        deferredScreenshot: Boolean = false,
+        /** 开启后的松手取词整块文本路径：延后 OCR 时优先展示整块无障碍文本。 */
+        preferDeferredPointA11y: Boolean = false,
     ): FloatBallPickResult {
         val rawAccessibility = InspireDataHolder.accessibilityContent.orEmpty()
         val a11yText = rawAccessibility.joinToString(separator = "").trim().takeIf { it.isNotEmpty() }
@@ -569,6 +768,7 @@ object InspireCoordinator {
             previewBoundsPick = previewBoundsPick,
             regionalRectPick = regionalRectPick,
             ocrOnly = ocrOnly,
+            preferDeferredPointA11y = preferDeferredPointA11y,
         )
 
         val preferOcrOnDeferredComplete = deferOcr && when (sourcePreference) {
@@ -619,7 +819,12 @@ object InspireCoordinator {
                 return@launch
             }
             val resolvedOcrReady = ocrReady ?: isOcrReady(context, ocrFallbackEnabled, ocrModelId)
-            val crop = captureCroppedScreenshotCopy(service, dragSelectRect, deferred = true)
+            val crop = captureCroppedScreenshotCopy(
+                service = service,
+                dragSelectRect = dragSelectRect,
+                deferred = true,
+                pickSession = pickSession
+            )
             if (isStalePickSession(pickSession)) {
                 PickPerf.mark("screenshot_deferred_dropped", "reason=stale_after_capture session=$pickSession")
                 crop?.bitmap?.recycle()
@@ -711,11 +916,13 @@ object InspireCoordinator {
     private suspend fun captureCroppedScreenshotCopy(
         service: AccessibilityService,
         dragSelectRect: Rect,
-        deferred: Boolean
+        deferred: Boolean,
+        pickSession: Int = 0,
+        hidePickPanel: Boolean = false
     ): RegionalScreenshotCrop? {
         var crop: RegionalScreenshotCrop? = null
         PickPerf.mark("overlays_hide_start")
-        withOverlaysHiddenForCapture(deferOverlayRestore = deferred) {
+        withOverlaysHiddenForCapture(deferOverlayRestore = deferred, hidePickPanel = hidePickPanel) {
             PickPerf.mark("overlays_hide_end")
             val shotStart = SystemClock.elapsedRealtime()
             val stepPrefix = if (deferred) "screenshot_deferred" else "screenshot"
@@ -724,7 +931,17 @@ object InspireCoordinator {
             val captured = RegionalScreenshotOcr.captureRectBitmap(
                 service = service,
                 screenRect = dragSelectRect,
-                edgePaddingPx = 0
+                edgePaddingPx = 0,
+                onRawCaptured = if (deferred) {
+                    {
+                        if (!isStalePickSession(pickSession)) {
+                            PickPerf.mark("${stepPrefix}_raw_captured")
+                            FloatBallPickResultPanel.onDeferredScreenshotCaptured()
+                        }
+                    }
+                } else {
+                    null
+                }
             )
             PickPerf.markStepDuration(
                 "${stepPrefix}_crop_done",
@@ -732,11 +949,8 @@ object InspireCoordinator {
                 "cropped=${captured != null}"
             )
             if (captured != null) {
-                val copy = captured.bitmap.copy(captured.bitmap.config ?: Bitmap.Config.ARGB_8888, false)
-                captured.bitmap.recycle()
-                if (copy != null) {
-                    crop = RegionalScreenshotCrop(copy, captured.layoutMeta)
-                }
+                // captureRectBitmap 返回的已是独占位图（非原图或未回收），无需再全图 copy 一次。
+                crop = captured
                 PickPerf.markStepDuration("${stepPrefix}_end", shotStart)
             } else {
                 PickPerf.markStepDuration("${stepPrefix}_end", shotStart, "no_bitmap")
@@ -747,6 +961,7 @@ object InspireCoordinator {
 
     private suspend fun <T> withOverlaysHiddenForCapture(
         deferOverlayRestore: Boolean = false,
+        hidePickPanel: Boolean = false,
         block: suspend () -> T
     ): T {
         withContext(Dispatchers.Main.immediate) {
@@ -757,6 +972,8 @@ object InspireCoordinator {
             SlideIndexAccessibilityService.suppressEdgeChromeForCapture()
             // 贴边收纳把手是另一个常驻窗（HistoryFloatService），也会被拍进去。
             HistoryHandleCaptureVisibility.suppress()
+            // 智能取词扩区重拍时取词面板已在屏上，不藏掉会把自己拍进截图。
+            if (hidePickPanel) FloatBallPickResultPanel.suppressForScreenshotCapture()
         }
         // 上面全是 View/窗口操作：要等它们真的合成过一帧再按快门。
         // 只 delay 一个固定值时，主线程一卡顿就会拍在"浮层还没撤下去"的那一帧上（偶发遮挡）。
@@ -773,6 +990,7 @@ object InspireCoordinator {
                     FloatBallOverlay.restoreAfterScreenshotCapture()
                     SlideIndexAccessibilityService.restoreEdgeChromeAfterCapture()
                     HistoryHandleCaptureVisibility.restore()
+                    if (hidePickPanel) FloatBallPickResultPanel.restoreAfterScreenshotCapture()
                 }
             } else {
                 withContext(Dispatchers.Main.immediate) {
@@ -780,6 +998,7 @@ object InspireCoordinator {
                     FloatBallOverlay.restoreAfterScreenshotCapture()
                     SlideIndexAccessibilityService.restoreEdgeChromeAfterCapture()
                     HistoryHandleCaptureVisibility.restore()
+                    if (hidePickPanel) FloatBallPickResultPanel.restoreAfterScreenshotCapture()
                 }
             }
         }

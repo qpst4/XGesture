@@ -39,7 +39,7 @@ internal class FloatBallDisplayHost(
         addView(cursorPreviewView)
     }
 
-    /** 原生定位球体；热路径直接 layout，不触发整树 requestLayout。 */
+    /** 原生定位球体：尺寸不变时只更新 RenderNode 平移（translationX/Y），热路径零 layout。 */
     fun layoutBall(left: Int, top: Int, widthPx: Int, heightPx: Int) {
         if (
             hasBallLayout &&
@@ -48,7 +48,7 @@ internal class FloatBallDisplayHost(
             widthPx == lastBallWidth &&
             heightPx == lastBallHeight
         ) return
-        val sizeChanged = widthPx != lastBallWidth || heightPx != lastBallHeight
+        val sizeChanged = !hasBallLayout || widthPx != lastBallWidth || heightPx != lastBallHeight
         hasBallLayout = widthPx > 0 && heightPx > 0
         lastBallLeft = left
         lastBallTop = top
@@ -60,11 +60,13 @@ internal class FloatBallDisplayHost(
         }
         if (sizeChanged) {
             ballIconView.measure(
-                MeasureSpec.makeMeasureSpec(widthPx, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(widthPx.coerceAtLeast(0), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(heightPx.coerceAtLeast(0), MeasureSpec.EXACTLY)
             )
+            ballIconView.layout(0, 0, widthPx.coerceAtLeast(0), heightPx.coerceAtLeast(0))
         }
-        ballIconView.layout(left, top, left + widthPx, top + heightPx)
+        ballIconView.translationX = left.toFloat()
+        ballIconView.translationY = top.toFloat()
     }
 
     fun setBallVisible(visible: Boolean) {
@@ -96,14 +98,13 @@ internal class FloatBallDisplayHost(
         val height = bottom - top
         cursorPreviewView.layout(0, 0, width, height)
         if (hasBallLayout && lastBallWidth > 0 && lastBallHeight > 0) {
-            ballIconView.layout(
-                lastBallLeft,
-                lastBallTop,
-                lastBallLeft + lastBallWidth,
-                lastBallTop + lastBallHeight
-            )
+            ballIconView.layout(0, 0, lastBallWidth, lastBallHeight)
+            ballIconView.translationX = lastBallLeft.toFloat()
+            ballIconView.translationY = lastBallTop.toFloat()
         } else {
             ballIconView.layout(0, 0, 0, 0)
+            ballIconView.translationX = 0f
+            ballIconView.translationY = 0f
         }
     }
 

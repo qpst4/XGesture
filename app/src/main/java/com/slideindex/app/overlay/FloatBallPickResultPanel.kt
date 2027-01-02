@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoRecognitionMode
@@ -79,6 +80,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -324,15 +327,22 @@ object FloatBallPickResultPanel {
         }
     }
 
-    /**
-     * 延后截图没回来（截图失败 / 被系统限流 / 会话已过期）：立刻把面板放上来。
-     * 与 [updatePickScreenshot] 二选一，谁先到谁负责 reveal。
-     */
+    /** 原图已捕获，可以解除遮挡限制，但裁剪结果还在路上。 */
+    fun onDeferredScreenshotCaptured() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { onDeferredScreenshotCaptured() }
+            return
+        }
+        revealDeferredNow()
+    }
+
+    /** 截图失败或被系统限流，取消图片预留并允许面板显示。 */
     fun finishDeferredScreenshot() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { finishDeferredScreenshot() }
             return
         }
+        session.awaitingDeferredImage = false
         revealDeferredNow()
     }
 
@@ -488,7 +498,7 @@ object FloatBallPickResultPanel {
     private fun exitEditModeFromBack() {
         hidePanelKeyboard()
         session.textModeState?.value = PickResultTextMode.WORD_TAP
-        rememberTextModeForNextOpen(PickResultTextMode.WORD_TAP)
+        session.rememberedTextMode = PickResultTextMode.WORD_TAP
     }
 
     private fun handlePanelBack() {
@@ -866,7 +876,17 @@ object FloatBallPickResultPanel {
         cancelIdleDestroy()
         val hostContext = overlayHostContext() ?: context.applicationContext
         ensureWindow(hostContext)
+        // 退场中再次悬停取词时保留正在缩回的面板，结果到达后从当前进度反向展开。
+        val reverseDismiss = session.panelDismissing &&
+            session.panelVisibilityState?.targetState == true &&
+            loadingSource == PickResultTextSource.A11Y
         lifecycle.markVisible()
+        if (reverseDismiss) {
+            session.panelRevealGeneration++
+            session.panelRevealedState?.value = true
+            PickPerf.mark("panel_showLoading", "source=$loadingSource reverseDismiss=true")
+            return
+        }
         // 新一轮的加载态：上一轮没等到的延后截图作废（showResult 会按需重新挂起）。
         cancelDeferredReveal()
         composeView?.visibility = View.GONE
@@ -1231,11 +1251,12 @@ object FloatBallPickResultPanel {
         session.imageViewerVisibleState?.value = false
         session.dragSuspended = false
         clearDragImageCache()
-        // 「记住上次」：面板隐藏时记录当前模式，下次进入按它还原。
-        session.textModeState?.value?.let { rememberTextModeForNextOpen(it) }
+        // 退场中重开也能读到最后的模式，写盘留到窗口真正隐藏后。
+        session.textModeState?.value?.let { session.rememberedTextMode = it }
         FloatBallOverlay.cancelPickPanelChromeRaiseDeferred()
         OverlaySceneController.onContentPanelHidden()
         session.panelRevealGeneration++
+        val dismissGeneration = session.panelRevealGeneration
         session.panelRevealedState?.value = false
 
         val currentOwner = session.owner
@@ -1243,9 +1264,13 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             val exitAnimationMs = session.settingsState?.value?.floatBallPickPanelExitAnimationMs
-                ?: PickPanelSlideAnimationDefaults.DEFAULT_MS
+                ?: PickPanelSlideAnimationDefaults.DEFAULT_EXIT_MS
             currentOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-                kotlinx.coroutines.delay(exitAnimationMs.toLong())
+                // 正常由 Compose 的最后一帧通知关闭，视图未挂载时仍能完成清理。
+                withTimeoutOrNull(exitAnimationMs.toLong() + 250L) {
+                    snapshotFlow { session.panelVisibilityState?.targetState != true }.first { it }
+                }
+                if (dismissGeneration != session.panelRevealGeneration) return@launch
                 if (!lifecycle.finishDismissIfStillHidden()) {
                     return@launch // Abort if re-shown
                 }
@@ -1273,6 +1298,7 @@ object FloatBallPickResultPanel {
                 }
                 clearTranslateState()
                 applyPanelShellPassive()
+                persistTextModeAfterClose()
                 session.pickPanelVisible = false
                 session.panelDismissing = false
                 scheduleIdleDestroy()
@@ -1281,6 +1307,7 @@ object FloatBallPickResultPanel {
             }
         } else {
             session.panelDismissing = false
+            persistTextModeAfterClose()
         }
     }
 
@@ -1300,6 +1327,10 @@ object FloatBallPickResultPanel {
         val wm = session.windowManager
         if (currentOwner != null && view != null && wm != null) {
             window.detach()
+            if (session.pickPanelVisible || session.panelDismissing) {
+                session.textModeState?.value?.let { session.rememberedTextMode = it }
+                persistTextModeAfterClose()
+            }
             session.screenOffReceiver?.let { receiver ->
                 appContext?.let { ctx -> runCatching { ctx.unregisterReceiver(receiver) } }
             }
@@ -1619,8 +1650,14 @@ object FloatBallPickResultPanel {
                 CompositionLocalProvider(LocalPickResultTodoAction provides todoActionHandler) {
                 FloatBallPickResultContent(
                     panelShowToken = panelShowToken,
+                    awaitingDeferredImage = session.awaitingDeferredImage,
                     clearSelectionRequest = clearSelectionRequest,
                     panelRevealed = panelRevealed,
+                    onPanelHidden = {
+                        if (session.panelDismissing) {
+                            session.panelVisibilityState?.targetState = false
+                        }
+                    },
                     panelNotification = panelNotificationHolder.value,
                     // 提示条 2 秒后自己清空（Content 侧回调）。写入统一走 showInPanelMessage(msg, success)。
                     onShowInPanelMessage = { panelNotificationHolder.value = it },
@@ -1717,15 +1754,16 @@ object FloatBallPickResultPanel {
                         }
                         session.textSourceChosenByUser = true
                         clearTranslateState()
-                        textSourceHolder.value = source
                         val switched = textForSource(
                             source = source,
                             a11yText = a11yTextHolder.value,
                             ocrText = ocrTextHolder.value,
                             barcodeResults = barcodeResultsHolder.value
                         )
+                        // 先更新正文再切来源，避免单帧出现 (OCR, text="") 闪出假加载转圈。
                         textHolder.value = switched
                         activeTextHolder.value = switched
+                        textSourceHolder.value = source
                         if (source == PickResultTextSource.OCR &&
                             contentOriginHolder.value == PickResultContentOrigin.STASH_CLIPBOARD
                         ) {
@@ -1736,8 +1774,14 @@ object FloatBallPickResultPanel {
                     onTextModeChange = { mode ->
                         val previousMode = textModeHolder.value
                         textModeHolder.value = mode
-                        updateWindowFocusableForMode(mode)
-                        rememberTextModeForNextOpen(mode)
+                        // 点词 ↔ 选择同属非编辑态，窗口 flags/焦点/返回处理器都不需要重建；
+                        // 只有进出编辑态才真正改变输入法交互方式。
+                        if ((previousMode == PickResultTextMode.EDIT) !=
+                            (mode == PickResultTextMode.EDIT)
+                        ) {
+                            updateWindowFocusableForMode(mode)
+                        }
+                        session.rememberedTextMode = mode
                         if (previousMode == PickResultTextMode.EDIT && mode != PickResultTextMode.EDIT) {
                             requestPanelFocus()
                         }
@@ -2206,14 +2250,9 @@ object FloatBallPickResultPanel {
         )
     }
 
-    /**
-     * 记录「上次退出面板时的点词状态」。
-     *
-     * 同步更新内存值（DataStore 回流有延迟，短时间重开面板要立刻生效），
-     * 同时异步写盘（跨进程/重启后仍能读到）。
-     */
-    private fun rememberTextModeForNextOpen(mode: PickResultTextMode) {
-        session.rememberedTextMode = mode
+    /** 每次写入都会触发设置快照解析，等面板关闭后再保存最后一次选择。 */
+    private fun persistTextModeAfterClose() {
+        val mode = session.rememberedTextMode ?: return
         if (session.persistedTextMode == mode) return
         val context = appContext ?: return
         val repository = OverlayDependencyAccess.overlayDependencies(context)?.settingsRepository ?: return

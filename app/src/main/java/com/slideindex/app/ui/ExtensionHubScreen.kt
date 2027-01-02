@@ -58,7 +58,6 @@ fun ExtensionHubScreen(
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
     onOpenLinkDispatch: () -> Unit = {},
-    onOpenAiService: () -> Unit = {},
     onOpenAbout: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -66,7 +65,6 @@ fun ExtensionHubScreen(
         reselectCount = bottomNavReselectCount,
         listState = listState
     )
-
     val messagesTitle = stringResource(R.string.main_nav_notification)
     val toolsTitle = stringResource(R.string.extension_section_tools)
     val shortcutsTitle = stringResource(R.string.extension_section_shortcuts)
@@ -121,20 +119,8 @@ fun ExtensionHubScreen(
             title = toolsTitle
         )
         groupedCardItems(
-            keyPrefix = "extension_tools",
+            keyPrefix = "extension_tools_global",
             items = buildList {
-                add(
-                    settingsCardScopeItem("ai-service") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("Memory", contentDescription = label) },
-                            title = stringResource(R.string.ai_service_section_title),
-                            subtitle = stringResource(R.string.ai_service_models_title) + " · " +
-                                stringResource(R.string.ai_service_recognition_title) + " · " +
-                                stringResource(R.string.ai_service_ocr_rules_title),
-                            onClick = onOpenAiService,
-                        )
-                    },
-                )
                 add(
                     settingsCardScopeItem("drag-drop-flow") {
                         val flowSub = if (settings.dragDropFlowEnabled) {
@@ -166,6 +152,21 @@ fun ExtensionHubScreen(
                     }
                 )
                 add(
+                    settingsCardScopeItem("freezer") {
+                        SettingNavigationRow(
+                            icon = { label -> SymbolsIcon("AcUnit", contentDescription = label) },
+                            title = stringResource(R.string.extension_freezer_title),
+                            subtitle = stringResource(R.string.extension_freezer_subtitle),
+                            onClick = onOpenFreezer
+                        )
+                    }
+                )
+            }
+        )
+        groupedCardItems(
+            keyPrefix = "extension_tools_content",
+            items = buildList {
+                add(
                     settingsCardScopeItem("stash-clipboard") {
                         StashClipboardEntryCard(
                             settings = settings,
@@ -182,16 +183,6 @@ fun ExtensionHubScreen(
                             title = stringResource(R.string.todo_title),
                             subtitle = stringResource(R.string.todo_hub_subtitle),
                             onClick = onOpenTodoReminders,
-                        )
-                    }
-                )
-                add(
-                    settingsCardScopeItem("freezer") {
-                        SettingNavigationRow(
-                            icon = { label -> SymbolsIcon("AcUnit", contentDescription = label) },
-                            title = stringResource(R.string.extension_freezer_title),
-                            subtitle = stringResource(R.string.extension_freezer_subtitle),
-                            onClick = onOpenFreezer
                         )
                     }
                 )
@@ -214,7 +205,7 @@ fun ExtensionHubScreen(
                                     contentDescription = label,
                                 )
                             },
-                            title = stringResource(R.string.gesture_action_inject_text),
+                            title = stringResource(R.string.inject_text_hub_title),
                             subtitle = stringResource(R.string.inject_text_hub_subtitle),
                             onClick = onOpenInjectText,
                         )
@@ -255,7 +246,7 @@ fun ExtensionHubScreen(
             title = maintenanceTitle
         )
         groupedCardItems(
-            keyPrefix = "extension_maintenance",
+            keyPrefix = "extension_maintenance_icons",
             items = buildList {
                 add(
                     settingsCardScopeItem("icon-theme") {
@@ -277,6 +268,11 @@ fun ExtensionHubScreen(
                         )
                     }
                 )
+            }
+        )
+        groupedCardItems(
+            keyPrefix = "extension_maintenance_system",
+            items = buildList {
                 add(
                     settingsCardScopeItem("settings-backup") {
                         SettingsBackupEntryCard(

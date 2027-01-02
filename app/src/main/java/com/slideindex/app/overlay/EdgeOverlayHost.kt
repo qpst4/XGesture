@@ -242,6 +242,79 @@ class EdgeOverlayHost(
             },
             readAutoBrightnessEnabled = { com.slideindex.app.util.BrightnessControlHelper.readAutoBrightnessEnabled(context) },
             toggleAutoBrightness = { com.slideindex.app.util.BrightnessControlHelper.toggleAutoBrightness(context) },
+            onQueryAppShortcuts = { packageName ->
+                val merged = linkedMapOf<String, String>()
+                com.slideindex.app.util.AppShortcutLoader.loadMenuShortcuts(context, packageName)
+                    .forEach { item ->
+                        val id = item.shortcutId?.takeIf { it.isNotBlank() } ?: return@forEach
+                        com.slideindex.app.util.AppShortcutLoader.cacheShortcutForLaunch(packageName, item)
+                        merged.putIfAbsent(id, item.label.ifBlank { id })
+                    }
+                com.slideindex.app.util.TaskManagerUtil.getPublishedShortcuts(packageName)
+                    .forEach { (id, label) ->
+                        if (id.isNotBlank()) {
+                            merged.putIfAbsent(id, label.ifBlank { id })
+                        }
+                    }
+                merged.entries.map { it.key to it.value }
+            },
+            onLaunchAppShortcut = { packageName, shortcutId ->
+                Thread {
+                    val resolved = com.slideindex.app.util.AppShortcutLoader.resolveShortcutForLaunch(
+                        context = context,
+                        packageName = packageName,
+                        shortcutId = shortcutId,
+                        label = shortcutId,
+                    )
+                    val intent = resolved.shortcutIntent
+                    if (intent != null) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            com.slideindex.app.util.ShortcutLaunchDispatcher.launch(
+                                context = context,
+                                packageName = packageName,
+                                intent = intent,
+                                exportedLaunch = { target ->
+                                    runCatching {
+                                        context.startActivity(
+                                            com.slideindex.app.service.LaunchTrampolineActivity.createIntent(
+                                                context,
+                                                target,
+                                            ),
+                                        )
+                                        true
+                                    }.getOrDefault(false)
+                                },
+                                onFailure = { failure ->
+                                    com.slideindex.app.util.ShortcutLaunchDispatcher.showFailure(
+                                        context,
+                                        failure,
+                                    )
+                                },
+                            )
+                        }
+                    } else if (!resolved.intentUris.isNullOrEmpty() || resolved.isServiceShortcut) {
+                        com.slideindex.app.util.AppShortcutLoader.launchShortcut(
+                            context = context,
+                            packageName = packageName,
+                            item = resolved,
+                        )
+                    } else {
+                        val ok = com.slideindex.app.util.TaskManagerUtil.startPublishedShortcut(
+                            packageName,
+                            shortcutId,
+                        )
+                        if (!ok) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    com.slideindex.app.R.string.float_ball_action_failed,
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    }
+                }.start()
+            },
             notEnabledToastText = { context.getString(com.slideindex.app.R.string.dock_not_enabled) },
             onTakeoverHitBoxChanged = {
                 com.slideindex.app.service.SlideIndexAccessibilityService.notifyDockTakeoverHitBoxChanged()
@@ -298,6 +371,7 @@ class EdgeOverlayHost(
                 onLongPressText = { text, sourcePackage ->
                     val snapshot = deps.settingsRepository.readSnapshot()
                     if (snapshot.clipboardLinkCapsuleEnabled) {
+                        // 开关关闭时仍走旧的单节点匹配/去重/同步时序，避免影响原有长按胶囊用户。
                         com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
                             .onLongPressText(
                                 context.applicationContext,
@@ -307,11 +381,83 @@ class EdgeOverlayHost(
                             )
                     }
                 },
+                onReleasePickCapsuleMatch = { text, sourcePackage ->
+                    val snapshot = deps.settingsRepository.readSnapshot()
+                    if (!snapshot.clipboardLinkCapsuleEnabled) {
+                        false
+                    } else {
+                        // 返回是否弹出了胶囊：命中链接/文本规则时优先留胶囊，未命中再走松手取词。
+                        com.slideindex.app.clipboardoverlay.capsule.ClipboardLinkCapsuleCoordinator
+                            .tryLongPressCapsule(
+                                context.applicationContext,
+                                text,
+                                sourcePackage,
+                                snapshot,
+                            )
+                    }
+                },
+                onReleasePickLoading = { x, y ->
+                    val hostContext = com.slideindex.app.di.OverlayDependencyAccess.overlayHostContext() ?: context
+                    FloatBallPickResultPanel.showLoading(
+                        hostContext,
+                        x,
+                        y,
+                        PickResultTextSource.A11Y,
+                    )
+                },
+                onReleasePickDismiss = {
+                    FloatBallPickResultPanel.dismiss()
+                },
+                onReleasePick = { x, y, origin ->
+                    val snapshot = deps.settingsRepository.readSnapshot()
+                    val hostContext = com.slideindex.app.di.OverlayDependencyAccess.overlayHostContext() ?: context
+                    // 走与悬浮球一致的取词管线：点到控件就按控件选区，否则点周边扩小矩形；
+                    // 无障碍取不到字时按设置回退 OCR，并异步识码（二维码 / 条形码）。
+                    // 加载态已在松手当下弹出（onReleasePickLoading）；点选取词把 OCR 延后，面板先出、OCR 回填。
+                    SlideIndexAccessibilityService.pickFloatBallOnRelease(
+                        context = hostContext,
+                        startX = x,
+                        startY = y,
+                        endX = x,
+                        endY = y,
+                        regionalRect = false,
+                        ocrFallbackEnabled = snapshot.floatBallOcrFallbackEnabled,
+                        ocrModelId = snapshot.floatBallOcrModelId,
+                        preferDeferredOcr = true,
+                        preferWholeTextBlock = true,
+                    ) { result ->
+                        // 识别期间切走应用或关掉开关：这次结果作废，避免把面板盖到别的界面。
+                        val stillSameApp = SlideIndexAccessibilityService.currentForegroundPackage()
+                            ?.let { it == origin } ?: true
+                        val stillEnabled = deps.settingsRepository.readSnapshot().let {
+                            it.dragDropFlowEnabled &&
+                                it.dragDropFlowGlobalPressEnabled &&
+                                it.dragDropFlowGlobalPressReleasePick
+                        }
+                        if (stillSameApp && stillEnabled) {
+                            FloatBallPickResultPanel.showResult(
+                                context = hostContext,
+                                anchorX = x,
+                                anchorY = y,
+                                result = result,
+                                initialTextMode = com.slideindex.app.overlay.pickresult.PickResultTextMode.WORD_TAP,
+                            )
+                        } else {
+                            FloatBallPickResultPanel.dismiss()
+                        }
+                    }
+                },
                 isVibrateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressVibrate
                 },
                 isImmediateEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressImmediate
+                },
+                isReleasePickEnabled = {
+                    val s = deps.settingsRepository.readSnapshot()
+                    s.dragDropFlowEnabled &&
+                        s.dragDropFlowGlobalPressEnabled &&
+                        s.dragDropFlowGlobalPressReleasePick
                 },
                 isEarlyTextEnabled = {
                     deps.settingsRepository.readSnapshot().dragDropFlowGlobalPressEarlyText

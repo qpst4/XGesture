@@ -1,16 +1,17 @@
 package com.slideindex.app.ui.todo
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.widget.Toast
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,22 +24,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.slideindex.app.R
+import com.slideindex.app.ai.AiModule
+import com.slideindex.app.ai.AiServiceStore
 import com.slideindex.app.todo.TodoRecognitionMode
 import com.slideindex.app.todo.TodoRecognitionRunner
 import com.slideindex.app.todo.TodoStore
+import com.slideindex.app.ui.ActionDeepLinkRow
+import com.slideindex.app.ui.ActionInfoIntro
+import com.slideindex.app.ui.ActionRunButton
 import com.slideindex.app.ui.miuix.CardSegment
-import com.slideindex.app.ui.miuix.CardItem
 import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
-import com.slideindex.app.ui.miuix.MiuixSymbolIcon
-import com.slideindex.app.ui.miuix.at
+import com.slideindex.app.ui.settings.components.settingsCardItem
+import com.slideindex.app.ui.settings.components.SettingsCardScopeContent
+import com.slideindex.app.ui.SymbolsIcon
+import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsScreenScaffold
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.slideindex.app.ui.ai.aiModuleBindingSubtitle
+import com.slideindex.app.ui.ai.rememberAiModuleBindingState
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val TODO_RECOGNIZE_DEEP_LINK_OCR =
@@ -47,12 +53,22 @@ const val TODO_RECOGNIZE_DEEP_LINK_AI =
     "floatwidget://action?id=app.todo_recognize&mode=ai"
 
 @Composable
-fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
+fun TodoRecognitionSettingsScreen(
+    onBack: () -> Unit,
+    onOpenAiRecognition: () -> Unit,
+    onOpenOcrRules: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf(TodoStore.loadRecognitionMode(context)) }
     var running by remember { mutableStateOf(false) }
+    val recognitionBinding = rememberAiModuleBindingState(AiModule.RECOGNITION)
+    var aiScenesReady by remember { mutableStateOf(false) }
 
+    LifecycleResumeEffect(Unit) {
+        aiScenesReady = AiServiceStore.loadScenes(context).any { it.enabled }
+        onPauseOrDispose { }
+    }
     val title = stringResource(R.string.todo_recognition_title)
     val basicSection = stringResource(R.string.todo_recognition_section_basic)
     val introTitle = stringResource(R.string.todo_recognition_intro)
@@ -61,7 +77,6 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
     val linkAiTitle = stringResource(R.string.todo_recognition_link_ai)
     val executeLabel = stringResource(R.string.todo_recognition_execute)
     val settingsSection = stringResource(R.string.todo_recognition_section_settings)
-    val modeTitle = stringResource(R.string.todo_recognition_mode)
     val ocrLabel = stringResource(R.string.todo_recognition_mode_ocr)
     val aiLabel = stringResource(R.string.todo_recognition_mode_ai)
     val ocrSub = stringResource(R.string.todo_recognition_mode_ocr_sub)
@@ -70,6 +85,24 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
     val successTemplate = stringResource(R.string.todo_recognition_success)
     val noneLabel = stringResource(R.string.todo_recognition_none)
     val failedTemplate = stringResource(R.string.todo_recognition_failed)
+    val aiReady = recognitionBinding.isReady && aiScenesReady
+    val recognitionSubtitle = if (recognitionBinding.isReady && !aiScenesReady) {
+        stringResource(R.string.ai_recognition_no_scenes)
+    } else {
+        aiModuleBindingSubtitle(recognitionBinding)
+    }
+
+    val pagerState = rememberPagerState(
+        initialPage = if (mode == TodoRecognitionMode.OCR) 0 else 1,
+        pageCount = { 2 },
+    )
+    LaunchedEffect(pagerState.settledPage) {
+        val targetMode = if (pagerState.settledPage == 0) TodoRecognitionMode.OCR else TodoRecognitionMode.AI
+        if (targetMode != mode) {
+            mode = targetMode
+            TodoStore.saveRecognitionMode(context, mode)
+        }
+    }
 
     SettingsScreenScaffold(
         title = title,
@@ -80,43 +113,18 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
             CardSegment(
                 isFirst = true,
                 isLast = true,
-                insidePadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                insidePadding = PaddingValues(16.dp),
+                outerBottomPadding = 12.dp,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column {
-                        Text(
-                            text = introTitle,
-                            style = MiuixTheme.textStyles.body1,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.padding(top = 2.dp))
-                        Text(
-                            text = introSub,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                        )
-                    }
-                    DeepLinkRow(
-                        title = linkOcrTitle,
-                        link = TODO_RECOGNIZE_DEEP_LINK_OCR,
-                        onCopy = {
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("todo_recognize", TODO_RECOGNIZE_DEEP_LINK_OCR))
-                            Toast.makeText(context, R.string.ai_recognition_copied, Toast.LENGTH_SHORT).show()
-                        },
-                    )
-                    DeepLinkRow(
-                        title = linkAiTitle,
-                        link = TODO_RECOGNIZE_DEEP_LINK_AI,
-                        onCopy = {
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("todo_recognize", TODO_RECOGNIZE_DEEP_LINK_AI))
-                            Toast.makeText(context, R.string.ai_recognition_copied, Toast.LENGTH_SHORT).show()
-                        },
-                    )
-                    Button(
+                Column {
+                    ActionInfoIntro(introTitle, introSub)
+                    ActionDeepLinkRow(linkOcrTitle, TODO_RECOGNIZE_DEEP_LINK_OCR)
+                    ActionDeepLinkRow(linkAiTitle, TODO_RECOGNIZE_DEEP_LINK_AI)
+                    ActionRunButton(
+                        runLabel = if (running) runningLabel else executeLabel,
+                        enabled = !running && (mode != TodoRecognitionMode.AI || aiReady),
                         onClick = {
-                            if (running) return@Button
+                            if (running) return@ActionRunButton
                             running = true
                             scope.launch {
                                 val result = TodoRecognitionRunner.run(context, mode)
@@ -139,12 +147,7 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
                                 )
                             }
                         },
-                        enabled = !running,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) {
-                        Text(if (running) runningLabel else executeLabel)
-                    }
+                    )
                 }
             }
         }
@@ -152,52 +155,50 @@ fun TodoRecognitionSettingsScreen(onBack: () -> Unit) {
         MiuixGroupedTabSettingsCard(
             keyPrefix = "todo-recognition-settings-card",
             tabs = listOf(ocrLabel, aiLabel),
-            selectedTabIndex = if (mode == TodoRecognitionMode.OCR) 0 else 1,
-            onTabSelected = {
-                mode = if (it == 0) TodoRecognitionMode.OCR else TodoRecognitionMode.AI
-                TodoStore.saveRecognitionMode(context, mode)
+            selectedTabIndex = pagerState.targetPage,
+            onTabSelected = { index ->
+                scope.launch { pagerState.springAnimateToPage(index) }
             },
-            items = listOf(CardItem("mode") {
-                top.yukonga.miuix.kmp.basic.BasicComponent(
-                    title = modeTitle,
-                    summary = if (mode == TodoRecognitionMode.OCR) ocrSub else aiSub,
-                )
-            }),
-        )
-    }
-}
-
-@Composable
-private fun DeepLinkRow(
-    title: String,
-    link: String,
-    onCopy: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onCopy)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.padding(top = 2.dp))
-            Text(
-                text = link,
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        MiuixSymbolIcon(
-            icon = MiuixIcons.Symbol.Copy.at(305f),
-            contentDescription = title,
-            tint = MiuixTheme.colorScheme.primary,
+            items = listOf(
+                settingsCardItem("recognition-options") {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxWidth().animateContentSize(),
+                        verticalAlignment = Alignment.Top,
+                        pageSpacing = 12.dp,
+                        flingBehavior = PagerDefaults.flingBehavior(
+                            state = pagerState,
+                            snapAnimationSpec = PagerNavigationSpringSpec,
+                        ),
+                    ) { page ->
+                        Column {
+                            Text(
+                                text = if (page == 0) ocrSub else aiSub,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                            SettingsCardScopeContent {
+                                if (page == 0) {
+                                    SettingNavigationRow(
+                                        icon = { label -> SymbolsIcon("Rule", contentDescription = label) },
+                                        title = stringResource(R.string.ai_service_ocr_rules_title),
+                                        subtitle = stringResource(R.string.ai_service_ocr_rules_subtitle),
+                                        onClick = onOpenOcrRules,
+                                    )
+                                } else {
+                                    SettingNavigationRow(
+                                        icon = { label -> SymbolsIcon("DocumentScanner", contentDescription = label) },
+                                        title = stringResource(R.string.todo_recognition_mode_ai),
+                                        subtitle = recognitionSubtitle,
+                                        onClick = onOpenAiRecognition,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+            ),
         )
     }
 }
