@@ -58,6 +58,33 @@ class SettingsSearchIndexTest {
     }
 
     @Test
+    fun `ai service belongs to home and todo-specific ai settings stay in extension`() {
+        listOf(
+            AppNavKey.AiServiceHub,
+            AppNavKey.AiServiceModels,
+            AppNavKey.AiCommunityCatalog,
+            AppNavKey.AiMagpieGateway,
+        ).forEach { key ->
+            assertEquals(
+                "$key 应跟随首页的 AI 服务入口",
+                MainBottomNavDestination.Home,
+                SettingsSearchIndex.byKey.getValue(key).tab,
+            )
+        }
+        listOf(
+            AppNavKey.AiServiceRecognition,
+            AppNavKey.AiServiceScenes,
+            AppNavKey.AiServiceOcrRules,
+        ).forEach { key ->
+            assertEquals(
+                "$key 属于待办识别链路，仍归扩展 tab",
+                MainBottomNavDestination.Extension,
+                SettingsSearchIndex.byKey.getValue(key).tab,
+            )
+        }
+    }
+
+    @Test
     fun `shared-key pages get unique result keys`() {
         // 索引允许多个标题共用同一路由（历史上的「内置动作」与「应用内直达」都落库根）：
         // 列表 key 必须带标题，否则 LazyColumn 抛重复 key（2026-12-11 真机崩溃）。
@@ -119,7 +146,8 @@ class SettingsSearchIndexTest {
         // 2027-01-01：全局长按新增「长按松手取词」一行（Extension +1）；同时校准 main 此前未同步的行数漂移。
         // 2027-01-01：合并上游 AI/OCR 设置调整后行数再增：Home 419 → 420、Extension 339 → 340（总行数 905 → 907）。
         // 2027-01-01：随后 main 又合入注入文本设置（Extension +6）与剪贴板历史容量（Extension +1），总行数 907 → 914。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 914, total)
+        // 2027-01-02：AI 服务入口移回首页顶栏；扩展 hub 入口删除 1 行，4 个 AI 页共 22 行从 Extension 改挂 Home。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 913, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -166,10 +194,10 @@ class SettingsSearchIndexTest {
                 //             Extension 漂移 +16（扩展 hub 322 → 339，总行数 888 → 905）。
                 // 2027-01-01：合并上游 AI/OCR 设置调整后 Home +1（420）、Extension +1（340），总行数 907。
                 // 2027-01-01：main 后续注入文本设置 +6、剪贴板历史容量 +1（均 Extension），总行数 914。
-                MainBottomNavDestination.Home to 420,
+                MainBottomNavDestination.Home to 442,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 109,
-                MainBottomNavDestination.Extension to 347,
+                MainBottomNavDestination.Extension to 324,
             ),
             byTab,
         )

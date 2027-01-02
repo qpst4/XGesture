@@ -2,6 +2,7 @@ package com.slideindex.app.ui
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -142,7 +143,12 @@ fun AiServiceHubScreen(
                 },
                 settingsCardScopeItem("ai-module-inject-text") {
                     SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("Edit", contentDescription = label) },
+                        icon = { label ->
+                            Icon(
+                                imageVector = AiServiceIcons.InjectText,
+                                contentDescription = label,
+                            )
+                        },
                         title = stringResource(R.string.ai_service_module_inject_model),
                         subtitle = injectModelSubtitle,
                         onClick = { onOpenModuleModel(AiModule.INJECT_TEXT) },
@@ -158,7 +164,12 @@ fun AiServiceHubScreen(
                 },
                 settingsCardScopeItem("ai-module-cloud-ocr") {
                     SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("Image", contentDescription = label) },
+                        icon = { label ->
+                            Icon(
+                                imageVector = AiServiceIcons.TextScanAi,
+                                contentDescription = label,
+                            )
+                        },
                         title = stringResource(R.string.ai_service_module_cloud_ocr_model),
                         subtitle = cloudOcrModelSubtitle,
                         onClick = { onOpenModuleModel(AiModule.CLOUD_OCR) },

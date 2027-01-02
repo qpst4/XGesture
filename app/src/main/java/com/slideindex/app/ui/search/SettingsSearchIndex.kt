@@ -164,22 +164,22 @@ internal object SettingsSearchIndex {
         page(R.string.gesture_hint_style_wave, MainBottomNavDestination.Home, AppNavKey.HomeWaveAnimationStyle)
         page(R.string.native_engine_packs_title, MainBottomNavDestination.Home, AppNavKey.NativeEnginePacks, parent = AppNavKey.TranslateModels)
         page(R.string.ocr_models_title, MainBottomNavDestination.Home, AppNavKey.OcrModels, parent = AppNavKey.FloatBallPick)
-        page(R.string.ai_service_section_title, MainBottomNavDestination.Extension, AppNavKey.AiServiceHub)
+        page(R.string.ai_service_section_title, MainBottomNavDestination.Home, AppNavKey.AiServiceHub)
         page(
             R.string.ai_service_models_title,
-            MainBottomNavDestination.Extension,
+            MainBottomNavDestination.Home,
             AppNavKey.AiServiceModels,
             parent = AppNavKey.AiServiceHub,
         )
         page(
             R.string.catalog_i18n_title,
-            MainBottomNavDestination.Extension,
+            MainBottomNavDestination.Home,
             AppNavKey.AiCommunityCatalog,
             parent = AppNavKey.AiServiceModels,
         )
         page(
             R.string.magpie_title,
-            MainBottomNavDestination.Extension,
+            MainBottomNavDestination.Home,
             AppNavKey.AiMagpieGateway,
             parent = AppNavKey.AiServiceModels,
         )

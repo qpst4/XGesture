@@ -29,6 +29,15 @@ class ActionGlyphIconsTest {
         }
     }
 
+    @Test fun aiServiceIconsResolveAndReuseInjectTextGlyph() {
+        val cloudOcr = AiServiceIcons.TextScanAi
+        assertNotNull("cloud OCR icon", cloudOcr)
+        assertSame(
+            gestureActionTypeOutlinedIcon(GestureActionType.INJECT_TEXT),
+            AiServiceIcons.InjectText,
+        )
+    }
+
     @Test fun openLinkUsesThinGlyphForBothVariants() {
         val action = GestureAction.OpenLink("https://example.com")
         assertSame(MaterialSymbolThinIcons.Link, gestureActionImageVector(action))

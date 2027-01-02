@@ -507,6 +507,8 @@ fun MiuixHubScaffold(
     scaffoldModifier: Modifier = Modifier,
     /** 顶栏前景的附加转场（搜索态缩放 + 模糊），见 [MiuixGlassTopBar]。 */
     topBarContentModifier: Modifier = Modifier,
+    /** 顶栏左侧导航槽（首页放 AI 服务入口）；其余 Hub 页面不传即保持空槽。 */
+    navigationIcon: @Composable (() -> Unit)? = null,
     /** 顶栏右侧动作（首页放全局搜索入口）；其余 Hub 页面不传即保持空槽。 */
     actions: @Composable RowScope.() -> Unit = {},
     /** 盖在整页之上的浮层（首页的设置搜索层）。 */
@@ -522,6 +524,7 @@ fun MiuixHubScaffold(
             title = title,
             modifier = Modifier.fillMaxSize().then(scaffoldModifier),
             listState = listState,
+            navigationIcon = navigationIcon,
             actions = actions,
             bandOverhang = bandOverhang,
             topBarContentModifier = topBarContentModifier,

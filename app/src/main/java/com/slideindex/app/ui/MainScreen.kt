@@ -44,10 +44,8 @@ import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ai
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Image
-import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -73,9 +71,7 @@ fun MainScreen(
     onRequestBatteryOptimization: () -> Unit = {},
     onGestureEnabledChange: (Boolean) -> Unit,
     onOpenBackgroundPermissions: () -> Unit,
-    onOpenAiServiceModels: () -> Unit = {},
-    onOpenAiRecognition: () -> Unit = {},
-    onOpenAiOcrRules: () -> Unit = {},
+    onOpenAiService: () -> Unit = {},
     onOpenFloatBallSettings: () -> Unit,
     onOpenPickSettings: () -> Unit,
     pickOcrFallbackEnabled: Boolean,
@@ -208,6 +204,16 @@ fun MainScreen(
         bottomContentPadding = bottomContentPadding,
         scaffoldModifier = Modifier.graphicsLayer { alpha = searchBarAlpha.value },
         topBarContentModifier = Modifier.glassSearchBarTransition(settingsSearchExpanded) { 1f },
+        navigationIcon = {
+            MiuixTopBarIconButton(onClick = onOpenAiService) {
+                MiuixSymbolIcon(
+                    icon = MiuixIcons.Symbol.Ai.at(330f),
+                    contentDescription = stringResource(R.string.ai_service_section_title),
+                    modifier = Modifier.size(28.dp),
+                    tint = MiuixTheme.colorScheme.onBackground,
+                )
+            }
+        },
         actions = {
             MiuixTopBarIconButton(onClick = { settingsSearchExpanded = true }) {
                 MiuixSymbolIcon(
@@ -608,4 +614,3 @@ fun SettingsCardScope.PreviousAppBlacklistEntryCard(
         onClick = onClick,
     )
 }
-

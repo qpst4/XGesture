@@ -14,23 +14,15 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.slideindex.app.R
-import com.slideindex.app.ai.AiModule
-import com.slideindex.app.ai.AiProviderStatus
-import com.slideindex.app.eta.data.repository.ProviderRepository
 import com.slideindex.app.gesture.GestureActionType
 import com.slideindex.app.message.MessageSettings
 import com.slideindex.app.settings.ExtensionHubSettings
-import com.slideindex.app.ui.ai.rememberAiModuleBindingState
 import com.slideindex.app.ui.miuix.MiuixHubScaffold
-import com.slideindex.app.ui.miuix.MiuixSymbolIcon
-import com.slideindex.app.ui.miuix.at
 import com.slideindex.app.ui.miuix.groupedCardItems
 import com.slideindex.app.ui.settings.components.SettingNavigationRow
 import com.slideindex.app.ui.settings.components.SettingsCardScope
@@ -38,8 +30,6 @@ import com.slideindex.app.ui.settings.components.settingsCardItem
 import com.slideindex.app.ui.settings.components.settingsCardItems
 import com.slideindex.app.ui.settings.components.settingsCardScopeItem
 import com.slideindex.app.ui.settings.components.settingsLazySmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ai
 
 @Composable
 fun ExtensionHubScreen(
@@ -67,7 +57,6 @@ fun ExtensionHubScreen(
     onOpenNativeEnginePacks: () -> Unit,
     onOpenDiagnosticLogs: () -> Unit,
     onOpenLinkDispatch: () -> Unit = {},
-    onOpenAiService: () -> Unit = {},
     onOpenAbout: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -75,36 +64,7 @@ fun ExtensionHubScreen(
         reselectCount = bottomNavReselectCount,
         listState = listState
     )
-    val providerState by ProviderRepository.providersFlow()
-        .collectAsStateWithLifecycle(initialValue = null)
-    val aiConfiguredCount = providerState.orEmpty().count { AiProviderStatus.isReady(it) }
-    val recognitionBinding = rememberAiModuleBindingState(AiModule.RECOGNITION)
-    val injectBinding = rememberAiModuleBindingState(AiModule.INJECT_TEXT)
-    val translateBinding = rememberAiModuleBindingState(AiModule.CLOUD_TRANSLATION)
-    val cloudOcrBinding = rememberAiModuleBindingState(AiModule.CLOUD_OCR)
-    val aiBindingLoading = providerState == null ||
-        recognitionBinding.isLoading ||
-        injectBinding.isLoading ||
-        translateBinding.isLoading ||
-        cloudOcrBinding.isLoading
-    val aiReadyModules = listOf(
-        recognitionBinding,
-        injectBinding,
-        translateBinding,
-        cloudOcrBinding,
-    ).count { it.isReady }
-    val aiServiceSubtitle = when {
-        aiBindingLoading -> stringResource(R.string.ai_module_loading)
-        aiConfiguredCount == 0 -> stringResource(R.string.ai_service_hub_subtitle_unconfigured)
-        else -> stringResource(
-            R.string.ai_service_hub_subtitle_summary,
-            aiConfiguredCount,
-            aiReadyModules,
-        )
-    }
-
     val messagesTitle = stringResource(R.string.main_nav_notification)
-    val aiTitle = stringResource(R.string.extension_section_ai)
     val toolsTitle = stringResource(R.string.extension_section_tools)
     val shortcutsTitle = stringResource(R.string.extension_section_shortcuts)
     val maintenanceTitle = stringResource(R.string.extension_section_maintenance)
@@ -151,29 +111,6 @@ fun ExtensionHubScreen(
                     }
                 )
             }
-        )
-
-        settingsLazySmallTitle(
-            key = "ai_section",
-            title = aiTitle
-        )
-        groupedCardItems(
-            keyPrefix = "extension_ai",
-            items = listOf(
-                settingsCardScopeItem("ai-service") {
-                    SettingNavigationRow(
-                        icon = { label ->
-                            MiuixSymbolIcon(
-                                icon = MiuixIcons.Symbol.Ai.at(330f),
-                                contentDescription = label,
-                            )
-                        },
-                        title = stringResource(R.string.ai_service_section_title),
-                        subtitle = aiServiceSubtitle,
-                        onClick = onOpenAiService,
-                    )
-                },
-            )
         )
 
         settingsLazySmallTitle(
