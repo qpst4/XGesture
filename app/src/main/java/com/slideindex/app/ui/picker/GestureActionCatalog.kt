@@ -275,7 +275,6 @@ object GestureActionCatalog {
         GestureActionType.SEARCH_PANEL,
         GestureActionType.VOLUME_PANEL,
         GestureActionType.AV_CONTROL_CENTER,
-        GestureActionType.MASTER_CLOAK,
         GestureActionType.SHAKE_MENU,
         GestureActionType.OPEN_LINK,
         -> GestureActionCategory.Panel
@@ -419,7 +418,6 @@ object GestureActionCatalog {
         GestureAction.OpenVolumeSlider,
         GestureAction.OpenVolumePanel,
         GestureAction.AvControlCenter(),
-        GestureAction.MasterCloak,
         GestureAction.ToggleMute(),
         GestureAction.RingerRing(),
         GestureAction.RingerVibrate(),

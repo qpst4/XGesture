@@ -619,7 +619,6 @@ internal fun GestureSession.handleClassifiedGesture(
         is GestureAction.MediaMute,
         GestureAction.MusicRecognition,
         is GestureAction.AvControlCenter,
-        GestureAction.MasterCloak,
         GestureAction.PreviousApp,
         GestureAction.OpenNotifications,
         GestureAction.ReadLatestMessage,

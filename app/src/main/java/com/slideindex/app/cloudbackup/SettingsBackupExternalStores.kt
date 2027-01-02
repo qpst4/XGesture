@@ -165,8 +165,6 @@ class SettingsBackupExternalStores @Inject constructor(
             prefs(com.slideindex.app.display.DisplayOpticsStore.PREFS_NAME)
         SettingsBackupExternalStore.PER_APP_VOLUME ->
             prefs(com.slideindex.app.audio.PerAppVolumeStore.PREFS_NAME)
-        SettingsBackupExternalStore.MASTER_CLOAK ->
-            prefs(com.slideindex.app.cloak.MasterCloakStore.PREFS_NAME)
 
         SettingsBackupExternalStore.CLIPBOARD_HISTORY ->
             clipboardHistoryRepository.exportRawJson().takeIf { it.isNotBlank() }
@@ -376,14 +374,6 @@ class SettingsBackupExternalStores @Inject constructor(
                     raw,
                 )
                 com.slideindex.app.audio.PerAppVolumeStore.refreshAfterImport()
-            }
-            SettingsBackupExternalStore.MASTER_CLOAK -> {
-                SharedPreferencesBackupCodec.import(
-                    context,
-                    com.slideindex.app.cloak.MasterCloakStore.PREFS_NAME,
-                    raw,
-                )
-                com.slideindex.app.cloak.MasterCloakStore.reload(context)
             }
         }
     }

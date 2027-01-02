@@ -430,8 +430,7 @@ enum class GestureActionType(val id: Int) {
     AV_CONTROL_CENTER(178),
 
     // 179 曾用于已下线的「双环齿轮启动器」；保留此 ID，不要复用。
-    /** 「一键隐身」：挂起看门狗并临时停用无障碍服务，避开银行/风控检测。 */
-    MASTER_CLOAK(180),
+    // 180 曾用于已下线的「一键隐身」；保留此 ID，不要复用。
     ;
 
     companion object {
@@ -869,12 +868,6 @@ sealed class GestureAction {
             fun fromPayload(raw: String): AvControlCenter =
                 AvControlCenter(raw.toIntOrNull()?.coerceIn(0, 1) ?: 0)
         }
-    }
-
-    /** 一键隐身 / 银行风控避嫌模式。 */
-    data object MasterCloak : GestureAction() {
-        override val type = GestureActionType.MASTER_CLOAK
-        override val payload = ""
     }
 
     data object PreviousApp : GestureAction() {
@@ -2024,7 +2017,6 @@ sealed class GestureAction {
                 GestureActionType.MEDIA_MUTE -> MediaMute(ToggleMode.decode(payload))
                 GestureActionType.MUSIC_RECOGNITION -> MusicRecognition
                 GestureActionType.AV_CONTROL_CENTER -> AvControlCenter.fromPayload(payload)
-                GestureActionType.MASTER_CLOAK -> MasterCloak
                 GestureActionType.PREVIOUS_APP -> PreviousApp
                 GestureActionType.OPEN_NOTIFICATIONS -> OpenNotifications
                 GestureActionType.READ_LATEST_MESSAGE -> ReadLatestMessage

@@ -106,7 +106,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenDragDropFlow = { ctx.navigate(AppNavKey.DragDropFlowSettings) },
             onOpenShareSheet = { ctx.navigate(AppNavKey.ShareSheetSettings) },
             onOpenFreezer = { ctx.navigate(AppNavKey.ExtensionFreezer) },
-            onOpenMasterCloak = { ctx.navigate(AppNavKey.MasterCloakSettings) },
             onOpenInjectText = { ctx.navigate(AppNavKey.InjectTextSettings) },
             onOpenTodoReminders = { ctx.navigate(AppNavKey.TodoReminders) },
             onOpenSettingsBackup = { ctx.navigate(AppNavKey.ExtensionBackup) },
@@ -116,12 +115,6 @@ fun NavEntryBuilder.extensionHubNavEntries(ctx: MainNavContext) {
             onOpenIconLibrary = { ctx.navigate(AppNavKey.GlobalIconLibrary) },
             onOpenIconTheme = { ctx.navigate(AppNavKey.IconThemeSettings) },
             onOpenAbout = { ctx.navigate(AppNavKey.ExtensionAbout) },
-        )
-    }
-
-    hiltEntry<AppNavKey.MasterCloakSettings> {
-        com.slideindex.app.ui.MasterCloakSettingsScreen(
-            onBack = { ctx.navigateBack() },
         )
     }
 
@@ -1099,7 +1092,6 @@ internal fun actionSettingsRoute(type: GestureActionType): AppNavKey? = when (ty
     GestureActionType.HONEYCOMB_LAUNCHER -> AppNavKey.HoneycombLauncher
     GestureActionType.APP_RING_LAUNCHER -> AppNavKey.RingLauncherSettings
     GestureActionType.HOLOGRAPHIC_LAUNCHER -> AppNavKey.HolographicLauncherSettings
-    GestureActionType.MASTER_CLOAK -> AppNavKey.MasterCloakSettings
     GestureActionType.WIDGET_POPUP_OVERLAY -> AppNavKey.WidgetPanel
     GestureActionType.FLOAT_COMPONENT -> AppNavKey.HotNewsSettings
     GestureActionType.QUICK_WHEEL -> AppNavKey.QuickWheelList

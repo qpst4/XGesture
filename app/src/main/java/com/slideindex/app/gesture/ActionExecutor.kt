@@ -926,10 +926,6 @@ class ActionExecutor(
                 context,
                 com.slideindex.app.overlay.avcenter.AvCenterTab.fromIndex(action.initialTab),
             )
-            GestureAction.MasterCloak -> {
-                com.slideindex.app.cloak.MasterCloakController.toggle(context)
-                true
-            }
             GestureAction.OpenInternetPanel -> SystemGestureActions.openNativeInternetPanel(context)
             GestureAction.OpenVolumePanel -> SystemGestureActions.openNativeVolumePanel(context)
             GestureAction.OpenVolumeSlider -> SystemGestureActions.openNativeVolumeHud(context)

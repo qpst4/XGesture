@@ -996,7 +996,6 @@ sealed interface AppNavKey : NavKey {
         val initialCommand: String = "",
     ) : AppNavKey
 
-    @Serializable data object MasterCloakSettings : AppNavKey
 }
 
 @Serializable

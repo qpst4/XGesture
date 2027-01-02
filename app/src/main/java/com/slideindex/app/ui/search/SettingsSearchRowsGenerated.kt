@@ -891,7 +891,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.link_dispatch_title,
         R.string.extension_freezer_title,
         R.string.todo_title,
-        R.string.master_cloak_title,
         R.string.inject_text_hub_title,
         R.string.share_sheet_settings_title,
         R.string.extension_icon_theme_title,
@@ -907,11 +906,6 @@ internal val SettingsSearchRowsFromSource: Map<AppNavKey, List<Int>> = mapOf(
         R.string.holographic_settings_haptic,
         R.string.quick_launcher_icon_shape_section,
         R.string.holographic_apps_entry_title,
-    ),
-    AppNavKey.MasterCloakSettings to listOf(
-        R.string.master_cloak_toggle_title,
-        R.string.master_cloak_pause_overlays_title,
-        R.string.master_cloak_no_other_services,
     ),
     AppNavKey.HomeLayout to listOf(
         R.string.hide_empty_index_letters,

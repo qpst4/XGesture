@@ -7511,24 +7511,6 @@
     <string name="av_center_magnifier">Magnifier</string>
     <string name="av_center_reset_auto_brightness">Reset auto</string>
 
-    <string name="gesture_action_master_cloak">Master Cloak</string>
-    <string name="gesture_action_master_cloak_desc">Pause watchdog and temporarily disable accessibility services for banking apps</string>
-    <string name="tile_master_cloak">Master Cloak</string>
-    <string name="tile_master_cloak_active">Cloaked</string>
-    <string name="master_cloak_title">Master Cloak</string>
-    <string name="master_cloak_subtitle">Temporarily hide accessibility services from sensitive apps</string>
-    <string name="master_cloak_section_status">Status</string>
-    <string name="master_cloak_toggle_title">Cloak mode</string>
-    <string name="master_cloak_status_on">Active — accessibility suspended</string>
-    <string name="master_cloak_status_off">Standby — services running normally</string>
-    <string name="master_cloak_pause_overlays_title">Pause overlays while cloaked</string>
-    <string name="master_cloak_pause_overlays_desc">Hide edge triggers and dismiss active panels immediately</string>
-    <string name="master_cloak_section_services">Companion accessibility services</string>
-    <string name="master_cloak_no_other_services">No other accessibility services</string>
-    <string name="master_cloak_no_other_services_desc">Only this app\'s accessibility service will be toggled</string>
-    <string name="master_cloak_toast_on">Master Cloak enabled</string>
-    <string name="master_cloak_toast_off">Master Cloak disabled — restoring services</string>
-
     <string name="side_gestures_tab_direct_dial">ダイヤル</string>
     <string name="side_gestures_tab_hover">ホバー</string>
     <string name="side_gestures_dial_short_badge">短</string>

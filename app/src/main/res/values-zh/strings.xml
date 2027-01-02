@@ -7578,24 +7578,6 @@ RAM</string>
     <string name="av_center_magnifier">放大镜</string>
     <string name="av_center_reset_auto_brightness">恢复自动</string>
 
-    <string name="gesture_action_master_cloak">一键隐身</string>
-    <string name="gesture_action_master_cloak_desc">挂起看门狗并临时停用无障碍服务，避开银行/风控检测</string>
-    <string name="tile_master_cloak">一键隐身</string>
-    <string name="tile_master_cloak_active">已隐身</string>
-    <string name="master_cloak_title">一键隐身</string>
-    <string name="master_cloak_subtitle">临时停用无障碍服务以避开风控检测</string>
-    <string name="master_cloak_section_status">状态</string>
-    <string name="master_cloak_toggle_title">隐身模式</string>
-    <string name="master_cloak_status_on">隐身中 — 无障碍已挂起</string>
-    <string name="master_cloak_status_off">待机中 — 服务正常运行</string>
-    <string name="master_cloak_pause_overlays_title">隐身时暂停悬浮层</string>
-    <string name="master_cloak_pause_overlays_desc">立即隐藏边缘触钮并收起当前悬浮面板</string>
-    <string name="master_cloak_section_services">联动关闭的无障碍服务</string>
-    <string name="master_cloak_no_other_services">暂无其他无障碍服务</string>
-    <string name="master_cloak_no_other_services_desc">仅切换本应用的无障碍服务</string>
-    <string name="master_cloak_toast_on">已进入隐身模式</string>
-    <string name="master_cloak_toast_off">已退出隐身，正在恢复服务</string>
-
     <string name="inject_text_panel_blur_scope_screen">屏幕背景</string>
     <string name="inject_text_panel_blur_scope_screen_summary">模糊面板后方的整块屏幕背景</string>
     <string name="inject_text_panel_blur_scope_panel">仅悬浮窗区域</string>

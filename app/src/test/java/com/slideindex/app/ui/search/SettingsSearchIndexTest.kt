@@ -152,7 +152,8 @@ class SettingsSearchIndexTest {
         // 2027-01-02：双环设置页新增内/外环的「添加快捷项」入口（Library +1），总行数 921 → 922。
         // 2027-01-02：移除双环齿轮启动器：库入口 1 行 + 双环设置页 4 行（Library -5），总行数 922 → 917。
         // 2027-01-02：库 hub 的「面板与启动」拆成两张卡并新增应用索引入口（Library +1），总行数 917 → 918。
-        assertEquals("索引总行数变了：有意的增删请更新这个快照", 918, total)
+        // 2027-01-02：移除一键隐身：扩展入口 1 行 + 隐身设置页 3 行（Extension -4），总行数 918 → 914。
+        assertEquals("索引总行数变了：有意的增删请更新这个快照", 914, total)
         assertEquals(
             "各 tab 行数变了：有意的增删请更新这个快照",
             mapOf(
@@ -202,7 +203,7 @@ class SettingsSearchIndexTest {
                 MainBottomNavDestination.Home to 442,
                 MainBottomNavDestination.Shake to 38,
                 MainBottomNavDestination.Library to 110,
-                MainBottomNavDestination.Extension to 328,
+                MainBottomNavDestination.Extension to 324,
             ),
             byTab,
         )

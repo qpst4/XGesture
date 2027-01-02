@@ -219,13 +219,6 @@ enum class SettingsBackupExternalStore(
         "per_app_volume_prefs",
     ),
 
-    /** 一键隐身（Master Cloak）配置与服务快照；`master_cloak_prefs`。 */
-    MASTER_CLOAK(
-        "master_cloak",
-        SettingsModule.GENERAL,
-        "master_cloak_prefs",
-    ),
-
     ;
 
     companion object {

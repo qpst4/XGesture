@@ -50,12 +50,14 @@ class TextEditingActionTest {
         )
     }
 
-    @Test fun retiredActionId179IsReservedAndDecodesAsNone() {
-        assertTrue(GestureActionType.entries.none { it.id == 179 })
-        assertEquals(GestureActionType.NONE, GestureActionType.fromId(179))
-        assertEquals(
-            GestureAction.None,
-            GestureAction.from(GestureActionType.fromId(179), ""),
-        )
+    @Test fun retiredActionIdsAreReservedAndDecodeAsNone() {
+        listOf(179, 180).forEach { id ->
+            assertTrue(GestureActionType.entries.none { it.id == id })
+            assertEquals(GestureActionType.NONE, GestureActionType.fromId(id))
+            assertEquals(
+                GestureAction.None,
+                GestureAction.from(GestureActionType.fromId(id), ""),
+            )
+        }
     }
 }
