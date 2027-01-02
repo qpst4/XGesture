@@ -115,8 +115,12 @@ object ShizukuUserServiceHost {
      * 86：ITaskManagerService 新增分应用音量特权接口（queryActiveAudioPackages /
      *     applyPerAppVolume / replacePerAppVolumeEntries / clearPerAppVolumes），
      *     root RPC 增加 op=150–153；旧用户服务/root 守护进程没有这些方法，必须换进程名。
+     *
+     * 87：Shizuku UserService 启动时为 UID 2000 安装 `com.android.shell` AttributionSource，
+     *     修复 Android 16 AudioFlinger 以 EX_SECURITY 拒绝创建 LoudnessEnhancer；
+     *     必须换进程名强制重启旧服务。
      */
-    const val SERVICE_BUILD = 86
+    const val SERVICE_BUILD = 87
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindLock = Any()
