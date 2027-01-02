@@ -42,6 +42,7 @@ fun LibraryScreen(
     onOpenMacro: () -> Unit,
     onOpenShortcuts: () -> Unit,
     onOpenDirectLinks: () -> Unit,
+    onOpenAppIndex: () -> Unit,
     onOpenQuickLauncher: () -> Unit,
     onOpenQuickWheel: () -> Unit,
     onOpenHoneycombLauncher: () -> Unit,
@@ -153,8 +154,23 @@ fun LibraryScreen(
             title = panelsTitle,
         )
         groupedCardItems(
-            keyPrefix = "library_panels",
+            keyPrefix = "library_launchers",
             items = buildList {
+                add(
+                    settingsCardScopeItem("library-app-index") {
+                        SettingNavigationRow(
+                            icon = { label ->
+                                Icon(
+                                    HubLeadingIcons.layoutSettings(outlined = false),
+                                    contentDescription = label,
+                                )
+                            },
+                            title = stringResource(R.string.layout_settings_entry_title),
+                            subtitle = stringResource(R.string.layout_settings_entry_desc),
+                            onClick = onOpenAppIndex,
+                        )
+                    },
+                )
                 add(
                     settingsCardScopeItem("library-quick-launcher") {
                         SettingNavigationRow(
@@ -166,32 +182,12 @@ fun LibraryScreen(
                     },
                 )
                 add(
-                    settingsCardScopeItem("library-widget-panel") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(MiuixWidgetIcon, contentDescription = label) },
-                            title = stringResource(R.string.widget_panel_settings_title),
-                            subtitle = stringResource(R.string.widget_panel_hub_subtitle),
-                            onClick = onOpenWidgetPanel,
-                        )
-                    },
-                )
-                add(
                     settingsCardScopeItem("library-ring-launcher") {
                         SettingNavigationRow(
                             icon = { label -> Icon(ThinActionIcons.RingLauncher, contentDescription = label) },
                             title = stringResource(R.string.fv_ring_launcher_entry_title),
                             subtitle = stringResource(R.string.fv_ring_launcher_entry_desc),
                             onClick = onOpenRingLauncher,
-                        )
-                    },
-                )
-                add(
-                    settingsCardScopeItem("library-quick-wheel") {
-                        SettingNavigationRow(
-                            icon = { label -> Icon(ThinActionIcons.QuickWheel, contentDescription = label) },
-                            title = stringResource(R.string.quick_wheel_title),
-                            subtitle = stringResource(R.string.quick_wheel_library_desc),
-                            onClick = onOpenQuickWheel,
                         )
                     },
                 )
@@ -212,6 +208,31 @@ fun LibraryScreen(
                             title = stringResource(R.string.holographic_launcher_entry_title),
                             subtitle = stringResource(R.string.holographic_launcher_entry_desc),
                             onClick = onOpenHolographicLauncher,
+                        )
+                    },
+                )
+            },
+        )
+        groupedCardItems(
+            keyPrefix = "library_panels",
+            items = buildList {
+                add(
+                    settingsCardScopeItem("library-widget-panel") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(MiuixWidgetIcon, contentDescription = label) },
+                            title = stringResource(R.string.widget_panel_settings_title),
+                            subtitle = stringResource(R.string.widget_panel_hub_subtitle),
+                            onClick = onOpenWidgetPanel,
+                        )
+                    },
+                )
+                add(
+                    settingsCardScopeItem("library-quick-wheel") {
+                        SettingNavigationRow(
+                            icon = { label -> Icon(ThinActionIcons.QuickWheel, contentDescription = label) },
+                            title = stringResource(R.string.quick_wheel_title),
+                            subtitle = stringResource(R.string.quick_wheel_library_desc),
+                            onClick = onOpenQuickWheel,
                         )
                     },
                 )

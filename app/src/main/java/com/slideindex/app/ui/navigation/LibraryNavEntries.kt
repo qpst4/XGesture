@@ -42,6 +42,7 @@ fun NavEntryBuilder.libraryNavEntries(ctx: MainNavContext) {
             onOpenMacro = { ctx.navigate(AppNavKey.MacroList) },
             onOpenShortcuts = { ctx.navigate(AppNavKey.LibraryShortcuts) },
             onOpenDirectLinks = { ctx.navigate(AppNavKey.LibraryDirectLinks) },
+            onOpenAppIndex = { ctx.navigate(AppNavKey.HomeLayout) },
             onOpenQuickLauncher = { ctx.navigate(AppNavKey.QuickLauncher) },
             onOpenQuickWheel = { ctx.navigate(AppNavKey.QuickWheelList) },
             onOpenHoneycombLauncher = { ctx.navigate(AppNavKey.HoneycombLauncher) },
