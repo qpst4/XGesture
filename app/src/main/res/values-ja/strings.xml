@@ -5454,7 +5454,7 @@
     <string name="quick_wheel_sector_dir_bottom_left">左下のセクター</string>
     <string name="quick_wheel_sector_dir_top_left">左上のセクター</string>
     <string name="quick_wheel_action_sector_title">セクター（プライマリ円形）</string>
-    <string name="quick_wheel_hud_tap">タップ: %1$s</string>
+    <string name="quick_wheel_hud_tap">%1$s</string>
     <string name="quick_wheel_hud_long_press">%1$s</string>
     <string name="quick_wheel_hud_no_action">動作なし</string>
     <string name="quick_wheel_action_sector_auto">自動（トリガー位置から）</string>

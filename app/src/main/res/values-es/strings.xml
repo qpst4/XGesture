@@ -5474,7 +5474,7 @@ o revocar Root permanente para Shell en APatch.</string>
     <string name="quick_wheel_sector_dir_bottom_left">Sector inferior izquierdo</string>
     <string name="quick_wheel_sector_dir_top_left">Sector superior izquierdo</string>
     <string name="quick_wheel_action_sector_title">Sector (círculo primario)</string>
-    <string name="quick_wheel_hud_tap">Tap:%1$s</string>
+    <string name="quick_wheel_hud_tap">%1$s</string>
     <string name="quick_wheel_hud_long_press">%1$s</string>
     <string name="quick_wheel_hud_no_action">Ninguna acción</string>
     <string name="quick_wheel_action_sector_auto">Auto (desde la posición del disparador)</string>

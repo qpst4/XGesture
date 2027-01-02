@@ -188,7 +188,7 @@
     <string name="quick_wheel_sector_dir_bottom_left">左下扇区</string>
     <string name="quick_wheel_sector_dir_top_left">左上扇区</string>
     <string name="quick_wheel_action_sector_title">扇区（一级圆形）</string>
-    <string name="quick_wheel_hud_tap">单击：%1$s</string>
+    <string name="quick_wheel_hud_tap">%1$s</string>
     <string name="quick_wheel_hud_long_press">%1$s</string>
     <string name="quick_wheel_hud_no_action">未设置动作</string>
     <string name="quick_wheel_action_sector_auto">自动（按触发位置）</string>

@@ -149,7 +149,9 @@ fun quickWheelHudContent(
         QuickWheelHudMode.LONG_PRESS -> QuickWheelHudContent(
             primaryIsLongPress = true,
             primaryText = longPressLine,
-            secondaryText = if (distinct && hasTap) tapLine else null,
+            // 已按满（或二级展开命中父容器）时松手就是长按动作，不再预告单击；
+            // 单击预告只在 TAP 模式（长按未满）有意义。
+            secondaryText = null,
             showProgress = false,
         )
     }
