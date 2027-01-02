@@ -1,8 +1,12 @@
 package com.slideindex.app.touchtakeover.client
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Binder
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -108,6 +112,34 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
 
     private var reconnectJob: Job? = null
     private var displayListener: DisplayManager.DisplayListener? = null
+    @Volatile
+    private var retryJob: Job? = null
+    @Volatile
+    private var retryAttempt: Int = 0
+
+    private val shizukuBinderReceivedListener = Shizuku.OnBinderReceivedListener {
+        requestSync("shizuku-binder")
+    }
+
+    private val shizukuPermissionResultListener =
+        Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+            if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                requestSync("shizuku-permission")
+            }
+        }
+
+    private val activityLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            requestSync("activity-resumed")
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
 
     private data class PanelBounds(
         val minX: Int,
@@ -142,6 +174,11 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                 syncState(settings)
             }
         }
+        runCatching { Shizuku.addBinderReceivedListenerSticky(shizukuBinderReceivedListener) }
+        runCatching { Shizuku.addRequestPermissionResultListener(shizukuPermissionResultListener) }
+        (context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(
+            activityLifecycleCallbacks,
+        )
         applicationScope.launch(Dispatchers.IO) {
             SlideIndexAccessibilityService.dockTakeoverRevision.collect {
                 if (activeService != null && panelBounds != null) {
@@ -155,6 +192,14 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
                     pushGateConfiguration()
                 }
             }
+        }
+    }
+
+    private fun requestSync(reason: String) {
+        if (!started) return
+        applicationScope.launch(Dispatchers.IO) {
+            Log.d(TAG, "resync: $reason")
+            syncState(latestSettings)
         }
     }
 
@@ -180,6 +225,7 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
     fun emergencyRelease() {
         applicationScope.launch(Dispatchers.IO) {
             runCatching { activeService?.setNativeTouchGrabEnabled(false) }
+            resetPrivilegeRetry()
             stopLocked()
             runCatching { settingsRepository.setNativeTouchTakeoverEnabled(false) }
             _status.value = _status.value.copy(
@@ -192,16 +238,15 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
         }
     }
 
-    private suspend fun syncState(settings: AppSettings) {
+    private suspend fun syncState(settings: AppSettings, resetRetryBudget: Boolean = true) {
         syncMutex.withLock {
-            val hasAnyGroup = settings.nativeTouchTakeoverTop ||
-                settings.nativeTouchTakeoverSides ||
-                settings.nativeTouchTakeoverBottom
-            val shouldRun = settings.serviceEnabled && settings.nativeTouchTakeoverEnabled && hasAnyGroup
+            if (resetRetryBudget) resetPrivilegeRetry()
+            val runNeeded = shouldRun(settings)
 
             _status.value = _status.value.copy(enabled = settings.nativeTouchTakeoverEnabled)
 
-            if (!shouldRun) {
+            if (!runNeeded) {
+                resetPrivilegeRetry()
                 stopLocked()
                 return
             }
@@ -214,12 +259,18 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
             }
 
             if (alive && streamThread?.isAlive == true) {
+                resetPrivilegeRetry()
                 pushGateConfiguration()
                 return
             }
 
             stopLocked()
             startLocked(settings)
+            if (_status.value.running) {
+                resetPrivilegeRetry()
+            } else {
+                schedulePrivilegeRetry(settings)
+            }
         }
     }
 
@@ -644,6 +695,36 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
         }
     }
 
+    private fun shouldRun(settings: AppSettings): Boolean =
+        settings.serviceEnabled &&
+            settings.nativeTouchTakeoverEnabled &&
+            (
+                settings.nativeTouchTakeoverTop ||
+                    settings.nativeTouchTakeoverSides ||
+                    settings.nativeTouchTakeoverBottom
+                )
+
+    private fun resetPrivilegeRetry() {
+        retryAttempt = 0
+        retryJob?.cancel()
+        retryJob = null
+    }
+
+    private fun schedulePrivilegeRetry(settings: AppSettings) {
+        if (!shouldRun(settings) || retryJob?.isActive == true) return
+        val attempt = retryAttempt
+        if (attempt >= PRIVILEGE_RETRY_DELAYS_MS.size) return
+        retryAttempt = attempt + 1
+        val delayMs = PRIVILEGE_RETRY_DELAYS_MS[attempt]
+        retryJob = applicationScope.launch(Dispatchers.IO) {
+            delay(delayMs)
+            retryJob = null
+            if (shouldRun(latestSettings)) {
+                syncState(latestSettings, resetRetryBudget = false)
+            }
+        }
+    }
+
     private fun acquirePrivilegedService(mode: PrivilegeMode): Pair<String, ITaskManagerService?> {
         fun tryShizuku(): ITaskManagerService? {
             if (!ShizukuUserServiceHost.hasShizukuPermission(context)) return null
@@ -669,5 +750,6 @@ class NativeTouchTakeoverCoordinator @Inject constructor(
     private companion object {
         const val TAG = "NativeTouchTakeover"
         const val REQUIRED_SERVICE_BUILD = 85
+        val PRIVILEGE_RETRY_DELAYS_MS = longArrayOf(1_500L, 3_000L, 6_000L, 12_000L, 24_000L)
     }
 }
