@@ -55,6 +55,7 @@ internal object ProviderSourceTypes {
     const val OPENROUTER = "openrouter"
     const val MISTRAL = "mistral"
     const val MAGPIE = "magpie"
+    const val AIAPI_NETWORK = "aiapi_network"
 }
 
 @Serializable

@@ -29,6 +29,7 @@ internal fun providerBrandLogoRes(sourceType: String): Int? =
         ProviderSourceTypes.SILICONFLOW -> R.drawable.provider_logo_siliconflow
         ProviderSourceTypes.OPENROUTER -> R.drawable.provider_logo_openrouter
         ProviderSourceTypes.MAGPIE -> R.drawable.provider_logo_magpie
+        ProviderSourceTypes.AIAPI_NETWORK -> R.drawable.provider_logo_aiapi_network
         else -> null
     }
 

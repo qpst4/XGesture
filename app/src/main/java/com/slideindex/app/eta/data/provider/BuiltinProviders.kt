@@ -39,6 +39,7 @@ internal object BuiltinProviders {
     const val STEPFUN_ID = "builtin-stepfun"
     const val OPENROUTER_ID = "builtin-openrouter"
     const val SILICONFLOW_ID = "builtin-siliconflow"
+    const val AIAPI_NETWORK_ID = "builtin-aiapi-network"
 
     val PROVIDERS: List<ProviderSetting> = listOf(
         OpenAiCompatibleProviderSetting(
@@ -179,6 +180,15 @@ internal object BuiltinProviders {
             sortOrder = 14,
             systemPrompt = DEFAULT_SYSTEM_PROMPT,
         ),
+        OpenAiCompatibleProviderSetting(
+            id = AIAPI_NETWORK_ID,
+            name = "AI API (aiapi.network)",
+            baseUrl = "https://api.aiapi.network/v1",
+            sourceType = ProviderSourceTypes.AIAPI_NETWORK,
+            isBuiltIn = true,
+            sortOrder = 15,
+            systemPrompt = DEFAULT_SYSTEM_PROMPT,
+        ),
     )
 
     private val PROTOCOL_BASE_URLS: Map<String, Map<ApiProtocol, String>> = mapOf(
@@ -224,6 +234,11 @@ internal object BuiltinProviders {
         SILICONFLOW_ID to mapOf(
             ApiProtocol.ANTHROPIC_MESSAGES to "https://api.siliconflow.cn",
             ApiProtocol.OPENAI_CHAT_COMPLETIONS to "https://api.siliconflow.cn/v1",
+        ),
+        AIAPI_NETWORK_ID to mapOf(
+            ApiProtocol.ANTHROPIC_MESSAGES to "https://api.aiapi.network",
+            ApiProtocol.OPENAI_CHAT_COMPLETIONS to "https://api.aiapi.network/v1",
+            ApiProtocol.OPENAI_RESPONSES to "https://api.aiapi.network/v1",
         ),
     )
 
