@@ -5,8 +5,10 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.window.OnBackInvokedCallback
+import com.slideindex.app.overlay.panels.PanelRuntimeHooks
 import com.slideindex.app.util.PredictiveBackHelper
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -82,6 +84,31 @@ class SearchPanelBackAcceptanceTest {
         backCallback(openPanel()).onBackInvoked()
         idle()
         assertFalse(SearchPanelOverlayWindow.isShowing)
+    }
+
+    @Test
+    fun stalePanel_rebuildFailureNotifiesClosureOnce() {
+        val frame = openPanel()
+        val wm = SearchPanelOverlayWindow::class.java.getDeclaredField("windowManager")
+            .apply { isAccessible = true }.get(SearchPanelOverlayWindow) as WindowManager
+        wm.removeViewImmediate(frame)
+        assertFalse(frame.isAttachedToWindow)
+
+        var closed = 0
+        var hidden = 0
+        val previousHidden = PanelRuntimeHooks.onContentPanelHidden
+        SearchPanelSessionState.onPanelClosed = { closed++ }
+        PanelRuntimeHooks.onContentPanelHidden = { hidden++ }
+        try {
+            assertFalse(SearchPanelOverlayWindow.show(context))
+            assertEquals(1, hidden)
+            assertEquals(1, closed)
+            assertFalse(SearchPanelOverlayWindow.show(context))
+            assertEquals(1, hidden)
+            assertEquals(1, closed)
+        } finally {
+            PanelRuntimeHooks.onContentPanelHidden = previousHidden
+        }
     }
 
     @Test
@@ -180,8 +207,9 @@ class SearchPanelBackAcceptanceTest {
             ShadowWindowOnBackInvokedDispatcher::class.java.getDeclaredMethod("setEnablePredictiveBack", Boolean::class.javaPrimitiveType)
                 .apply { isAccessible = true }.invoke(null, true)
         }
-        SearchPanelOverlayWindow::class.java.getDeclaredMethod("ensureWindow", Context::class.java)
-            .apply { isAccessible = true }.invoke(SearchPanelOverlayWindow, context)
+        SearchPanelOverlayWindow::class.java.getDeclaredMethod("ensureWindow", Context::class.java, Int::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+            .invoke(SearchPanelOverlayWindow, context, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         SearchPanelOverlayWindow::class.java.getDeclaredMethod("applyPanelShellActive")
             .apply { isAccessible = true }.invoke(SearchPanelOverlayWindow)
         idle()

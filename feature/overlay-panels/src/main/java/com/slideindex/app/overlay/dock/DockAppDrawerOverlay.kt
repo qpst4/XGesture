@@ -220,6 +220,7 @@ object DockAppDrawerOverlay {
         }
 
         runCatching {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, context)
             wm.addView(root, params)
             windowManager = wm
             rootContainer = root

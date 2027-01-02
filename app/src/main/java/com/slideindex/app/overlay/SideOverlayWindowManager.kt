@@ -685,6 +685,9 @@ internal class SideOverlayWindowManager(
             pinnedWindowApplied = pinned
             EdgeDiag.log("window", "presentation 钉住态=${pinned}（窗口保持全屏）") // i18n-ignore
         }
+        OverlayWindowTypes.applyFullScreen(params)
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, overlayContext)
+        OverlayWindowTypes.ensureNoBrightnessOverride(params)
         content.setPresentationWindowGeometry(
             originX = 0,
             originY = 0,
@@ -692,8 +695,6 @@ internal class SideOverlayWindowManager(
             heightPx = content.logicalHeightPx(),
             shrunk = false,
         )
-        OverlayWindowTypes.applyFullScreen(params)
-        OverlayWindowTypes.ensureNoBrightnessOverride(params)
         syncPinnedTouchWindow(content)
     }
 

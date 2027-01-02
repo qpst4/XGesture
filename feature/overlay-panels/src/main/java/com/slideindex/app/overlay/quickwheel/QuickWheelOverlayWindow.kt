@@ -380,7 +380,7 @@ object QuickWheelOverlayWindow {
             // 事件流，所以跟手高亮 / 松手确认仍由外部事件（onExternalMove / confirmContinuousRelease）
             // 驱动；同机上的圆环启动器用的就是同一套模型（它持续触发时同样不带 NOT_TOUCHABLE）。
             OverlayWindowTypes.applyPresentationInteractiveFlags(this)
-            type = if (canHostOpaqueOverlay) {
+            type = if (canHostOpaqueOverlay && !OverlayWindowTypes.foregroundHidesApplicationOverlays(hostContext)) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             } else {
                 OverlayWindowTypes.overlayWindowType(hostContext)
@@ -391,6 +391,7 @@ object QuickWheelOverlayWindow {
             alpha = 1f
             // 便于真机排查：adb shell dumpsys window windows | findstr SlideIndexQuickWheel
             title = "SlideIndexQuickWheel"
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(this, hostContext)
         }
         Log.i(
             TAG,

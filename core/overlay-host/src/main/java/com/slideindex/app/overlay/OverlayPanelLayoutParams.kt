@@ -49,6 +49,7 @@ object OverlayPanelLayoutParams {
             this.softInputMode = softInputMode
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(this, context)
         }
     }
 

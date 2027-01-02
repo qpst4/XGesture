@@ -173,6 +173,7 @@ class WindowAttachment(val windowTitle: String) {
         /** 生产用：把 `WindowManager` 包成 sink（支持立即摘除）。 */
         fun fromWindowManager(manager: WindowManager): WindowSink = object : ImmediateWindowSink {
             override fun add(view: View, params: WindowManager.LayoutParams) {
+                OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, view.context)
                 manager.addView(view, params)
             }
 

@@ -62,6 +62,7 @@ object OverlayCompositor {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
 
+        OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, hostContext)
         val added = runCatching { wm.addView(root, params) }
             .onFailure { Log.e(TAG, "ensureAttached: addView failed", it) }
             .isSuccess

@@ -314,6 +314,7 @@ object ClipboardItemMenuOverlayWindow {
         windowManager = wm
 
         val added = runCatching {
+            OverlayWindowTypes.sanitizeOplusAntiFraudOverlay(params, windowContext)
             wm.addView(container, params)
         }.isSuccess
         if (!added) {
