@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -32,6 +33,7 @@ import com.slideindex.app.todo.TodoStore
 import com.slideindex.app.ui.ActionDeepLinkRow
 import com.slideindex.app.ui.ActionInfoIntro
 import com.slideindex.app.ui.ActionRunButton
+import com.slideindex.app.ui.AiServiceIcons
 import com.slideindex.app.ui.miuix.CardSegment
 import com.slideindex.app.ui.miuix.MiuixGroupedTabSettingsCard
 import com.slideindex.app.ui.settings.components.settingsCardItem
@@ -188,7 +190,12 @@ fun TodoRecognitionSettingsScreen(
                                     )
                                 } else {
                                     SettingNavigationRow(
-                                        icon = { label -> SymbolsIcon("DocumentScanner", contentDescription = label) },
+                                        icon = { label ->
+                                            Icon(
+                                                imageVector = AiServiceIcons.ListAi,
+                                                contentDescription = label,
+                                            )
+                                        },
                                         title = stringResource(R.string.todo_recognition_mode_ai),
                                         subtitle = recognitionSubtitle,
                                         onClick = onOpenAiRecognition,

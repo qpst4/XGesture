@@ -135,7 +135,12 @@ fun AiServiceHubScreen(
             items = listOf(
                 settingsCardScopeItem("ai-module-recognition") {
                     SettingNavigationRow(
-                        icon = { label -> SymbolsIcon("DocumentScanner", contentDescription = label) },
+                        icon = { label ->
+                            Icon(
+                                imageVector = AiServiceIcons.ListAi,
+                                contentDescription = label,
+                            )
+                        },
                         title = stringResource(R.string.ai_service_module_recognition_model),
                         subtitle = recognitionModelSubtitle,
                         onClick = { onOpenModuleModel(AiModule.RECOGNITION) },
@@ -145,7 +150,7 @@ fun AiServiceHubScreen(
                     SettingNavigationRow(
                         icon = { label ->
                             Icon(
-                                imageVector = AiServiceIcons.InjectText,
+                                imageVector = AiServiceIcons.InputAi,
                                 contentDescription = label,
                             )
                         },

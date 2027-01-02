@@ -2,6 +2,7 @@ package com.slideindex.app.ui
 
 import com.slideindex.app.gesture.GestureAction
 import com.slideindex.app.gesture.GestureActionType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -29,13 +30,16 @@ class ActionGlyphIconsTest {
         }
     }
 
-    @Test fun aiServiceIconsResolveAndReuseInjectTextGlyph() {
+    @Test fun aiServiceIconsResolveWithDedicatedTablerGlyphs() {
         val cloudOcr = AiServiceIcons.TextScanAi
+        val todoAi = AiServiceIcons.ListAi
+        val injectAi = AiServiceIcons.InputAi
         assertNotNull("cloud OCR icon", cloudOcr)
-        assertSame(
-            gestureActionTypeOutlinedIcon(GestureActionType.INJECT_TEXT),
-            AiServiceIcons.InjectText,
-        )
+        assertNotNull("todo AI icon", todoAi)
+        assertNotNull("inject AI icon", injectAi)
+        assertEquals("AiTextScanAi", cloudOcr.name)
+        assertEquals("AiListAi", todoAi.name)
+        assertEquals("AiInputAi", injectAi.name)
     }
 
     @Test fun openLinkUsesThinGlyphForBothVariants() {

@@ -207,7 +207,7 @@ fun MainScreen(
         navigationIcon = {
             MiuixTopBarIconButton(onClick = onOpenAiService) {
                 MiuixSymbolIcon(
-                    icon = MiuixIcons.Symbol.Ai.at(330f),
+                    icon = MiuixIcons.Symbol.Ai.at(305f),
                     contentDescription = stringResource(R.string.ai_service_section_title),
                     modifier = Modifier.size(28.dp),
                     tint = MiuixTheme.colorScheme.onBackground,
